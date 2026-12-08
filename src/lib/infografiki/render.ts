@@ -8,6 +8,7 @@
  * linie 1 px. Dwa formaty z jednej treści: pion 1080×1350 (Instagram, Facebook, X) i poziom
  * 1200×675 (X, LinkedIn, prezentacje), każdy w dwóch motywach: jasnym (białe tło, jak obrazki OG)
  * i ciemnym (nocne wartości tych samych tokenów, jak strona w trybie nocnym).
+ * Wymiary to układ; plik PNG ma SCALE (2) razy więcej pikseli w każdym wymiarze, żeby tekst był ostry.
  * Do 4 wierszy układ luźny; przy 5–8 wiersze gęstnieją (zob. G i GD). Liczby wyłącznie z modułów
  * danych stron (zob. ./zestawy.ts).
  *
@@ -52,6 +53,16 @@ export const FORMATS: Record<FormatKey, { width: number; height: number; label: 
   pion: { width: 1080, height: 1350, label: 'pion', use: 'Instagram, Facebook, X' },
   poziom: { width: 1200, height: 675, label: 'poziom', use: 'X, LinkedIn, prezentacje' },
 };
+
+/**
+ * Skala pliku względem układu: PNG ma dwa razy więcej pikseli w każdym wymiarze niż `FORMATS`, bo przy 1×
+ * tekst (kontury bez hintingu) wychodził miękki na ekranach o dużej gęstości pikseli i po kompresji w serwisach
+ * społecznościowych. Układ, adresy plików i atrybuty width/height zostają w wymiarach `FORMATS`.
+ */
+export const SCALE = 2;
+
+/** Wymiary pobieranego pliku w pikselach, np. „2160×2700”. */
+export const fileSize = (f: FormatKey) => `${FORMATS[f].width * SCALE}×${FORMATS[f].height * SCALE}`;
 
 export type ThemeKey = 'jasny' | 'ciemny';
 
@@ -433,7 +444,7 @@ export function setEntries(all: Record<string, InfographicSet>, refs: string[]) 
 
 /** Akapit nad siatką infografik: formaty i to, co jest na grafice. */
 export const infographicsLead = (count: number) =>
-  `${count > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${FORMATS.pion.width}×${FORMATS.pion.height} (${FORMATS.pion.use}) i poziomym ${FORMATS.poziom.width}×${FORMATS.poziom.height} (${FORMATS.poziom.use}), w wersji jasnej i ciemnej. Źródła, adres strony i kod QR do niej są na grafice.`;
+  `${count > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use}), w wersji jasnej i ciemnej. Źródła, adres strony i kod QR do niej są na grafice.`;
 
 const setSlug = (route: string) => route.replace(/^\/|\/$/g, '').split('/').pop()!;
 
@@ -1489,5 +1500,6 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? distributionLayout(set, i, i.distribution, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
-  return sharp(Buffer.from(svg)).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
+  // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze
+  return sharp(Buffer.from(svg), { density: 72 * SCALE }).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
 }

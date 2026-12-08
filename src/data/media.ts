@@ -18,6 +18,10 @@ export const mediaPage = {
    */
   infographicsChangelog: [
     {
+      date: new Date('2026-12-08'),
+      text: 'Grafika [„Pieniądze rosną. Kolejka nie maleje.”](/dane/budzet-nfz/#pieniadze-a-kolejka): niebieska linia to teraz wszystkie publiczne nakłady na ochronę zdrowia według art. 131c ustawy o świadczeniach (wykonanie do 2024 r., potem plan), a nie same koszty w planie NFZ — od 2022 r. +39%. Zniknął dopisek o szacunku Rady Fiskalnej, bo dotyczył tylko NFZ. W wersji jasnej linie mają żywsze kolory.',
+    },
+    {
       date: new Date('2026-10-27'),
       text: 'Grafiki [„Pieniądze rosną. Kolejka nie maleje.”](/dane/budzet-nfz/#pieniadze-a-kolejka) i kolejki do specjalistów: zestawienie „Pieniądze a kolejka” jest teraz częścią [Budżetu NFZ i kolejek](/dane/budzet-nfz/), więc kod QR i podpis strony prowadzą tam. Pliki mają nowy adres, stare przekierowują. Liczby bez zmian.',
     },

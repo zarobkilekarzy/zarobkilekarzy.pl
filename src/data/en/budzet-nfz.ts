@@ -20,6 +20,7 @@ import {
   change,
   type BudgetYear,
 } from '@/data/budzet-nfz';
+import { PUBLIC_HEALTH } from '@/data/naklady-oz';
 import {
   CPI,
   FROM,
@@ -67,6 +68,14 @@ export {
   priceLevel,
   LINKS as QUEUE_LINKS,
 } from '@/data/kolejki';
+export {
+  EXECUTED_GDP_SAME_YEAR_2024,
+  LAST_EXECUTED,
+  LAST_PLANNED,
+  LINKS as PUBLIC_LINKS,
+  OVERRUN as PUBLIC_OVERRUN,
+  publicHealth,
+} from '@/data/naklady-oz';
 
 /** jednostka na wykresach i w tabeli */
 export const UNIT = 'PLN bn';
@@ -306,6 +315,38 @@ export const SOURCES_TABLE: CompareTable = {
 const SURVEY_EN: Record<string, string> = {
   'Struktura wynagrodzeń': 'Structure of wages and salaries by occupation',
   'Rozkład wynagrodzeń': 'Distribution of wages and salaries',
+};
+
+/** Publiczne nakłady na zdrowie według art. 131c (src/data/naklady-oz.ts) — ta sama tabela co w wersji polskiej. */
+export const PUBLIC_HEALTH_TABLE: CompareTable = {
+  columns: ['Year', 'Statutory minimum', 'Plan', 'Outturn', 'Outturn, % of GDP'],
+  hints: [
+    undefined,
+    'Minimum under Article 131c(1), % of GDP from two years earlier',
+    'Amount in the budget act for the year, as at the start of the year',
+    'GUS and Ministry of Health; not yet published for 2025',
+    'Relative to GDP from two years earlier, like the minimum',
+  ],
+  rows: PUBLIC_HEALTH.map((r) => ({
+    cells: [
+      String(r.year),
+      `${formatEN(r.threshold, 2)}%`,
+      `PLN ${f1(r.plan)} bn`,
+      r.executed ? `PLN ${f1(r.executed)} bn` : '—',
+      r.executedGdp ? `${formatEN(r.executedGdp, 2)}%` : '—',
+    ],
+    cellHints: [
+      undefined,
+      undefined,
+      r.planStatus === 'derived'
+        ? 'Calculated from the health minister’s statements to the Sejm Health Committee: 247.8 − 25.5 PLN bn'
+        : r.planStatus === 'draft'
+          ? 'Draft budget act (print no. 3150)'
+          : undefined,
+      undefined,
+      undefined,
+    ],
+  })),
 };
 
 export const CONTRIBUTION_TABLE: CompareTable = {

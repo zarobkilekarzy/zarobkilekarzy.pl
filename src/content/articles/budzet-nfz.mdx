@@ -7,6 +7,8 @@ format: Wykresy
 stat: { value: "×2", unit: realnie od 2015 r. }
 date: 2026-07-06
 changelog:
+  - date: 2026-12-08
+    text: "Dodana część o wszystkich publicznych nakładach na ochronę zdrowia według art. 131c ustawy o świadczeniach: plan i wykonanie od 2019 r., w projekcie budżetu na 2027 r. 274,1 mld zł. Na infografice „Pieniądze rosną. Kolejka nie maleje.” te nakłady zastąpiły koszty w planie NFZ."
   - date: 2026-10-27
     text: "Dołączona część o kolejkach i wydatkach pacjentów, wcześniej osobne zestawienie „Pieniądze a kolejka”: średni czas oczekiwania na świadczenie według Barometru WHC wydłużył się od 2015 r. o ok. 43%, do 4,2 miesiąca, a gospodarstwa domowe wydały w 2024 r. na leczenie z własnej kieszeni 47,6 mld zł, o 23% więcej niż rok wcześniej."
   - date: 2026-10-17
@@ -42,6 +44,7 @@ import {
   OUT_OF_POCKET, POPULATION_2024, PRIVATE_TOTAL_2024, SPECIALISTS_2025, TO, TWO_SOURCES, WHC_2021, WHC_LATEST,
   contribution, priceLevel,
 } from '@/data/kolejki';
+import { EXECUTED_GDP_SAME_YEAR_2024, LAST_EXECUTED, LAST_PLANNED, LINKS as OZ, OVERRUN, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
 import { formatPL } from '@/lib/format';
 
 export const f1 = (n) => formatMld(n);
@@ -61,6 +64,33 @@ export const lastMedian = MEDIAN_WAGES.at(-1);
 export const CONTRIBUTION_TABLE = {
   columns: ['Rok', 'Mediana płac brutto, październik', 'Składka zdrowotna rocznie (nasz rachunek)', 'Badanie GUS'],
   rows: MEDIAN_WAGES.map((m) => ({ cells: [String(m.year), `${formatPL(m.median, 2)} zł`, `ok. ${formatPL(contribution(m.median))} zł`, `„${m.survey}”`] })),
+};
+
+export const PUBLIC_HEALTH_TABLE = {
+  columns: ['Rok', 'Próg ustawowy', 'Plan', 'Wykonanie', 'Wykonanie, % PKB'],
+  hints: [
+    undefined,
+    'Minimum z art. 131c ust. 1, % PKB sprzed dwóch lat',
+    'Kwota w ustawie budżetowej na dany rok, z początku roku',
+    'GUS i MZ; za 2025 r. jeszcze nieopublikowane',
+    'Wobec PKB sprzed dwóch lat, tak jak próg',
+  ],
+  rows: PUBLIC_HEALTH.map((r) => ({
+    cells: [
+      String(r.year),
+      `${formatPL(r.threshold, 2)}%`,
+      `${f1(r.plan)} mld zł`,
+      r.executed ? `${f1(r.executed)} mld zł` : '—',
+      r.executedGdp ? `${formatPL(r.executedGdp, 2)}%` : '—',
+    ],
+    cellHints: [
+      undefined,
+      undefined,
+      r.planStatus === 'derived' ? 'Wyliczony z wystąpień ministra zdrowia na Komisji Zdrowia: 247,8 − 25,5 mld zł' : r.planStatus === 'draft' ? 'Projekt ustawy budżetowej (druk nr 3150)' : undefined,
+      undefined,
+      undefined,
+    ],
+  })),
 };
 
 export const SOURCES_TABLE = {
@@ -148,6 +178,36 @@ Do 2019 r. plan NFZ nie miał dotacji podmiotowej z budżetu państwa. Były w n
 />
 
 Wzrost dotacji liczymy między planami ostatecznymi albo między planem ostatecznym a aktualnym. Porównanie z projektem albo z planem zatwierdzonym przed początkiem roku daje zupełnie inny wynik, bo dotację często podnosi się w trakcie roku — na 2026 r. z {DRAFT_2026.subsidy} mld zł w projekcie do {f1(CURRENT.subsidy)} mld zł.[^kz88][^z73] Dlaczego składka nie wystarcza na koszty świadczeń, opisujemy w analizie [Śladem publicznej złotówki](/analizy/sladem-zlotowki/).
+
+## Wszystkie publiczne pieniądze na zdrowie
+
+Plan NFZ to największa, ale nie jedyna część publicznych pieniędzy na zdrowie. Ustawa o świadczeniach (art. 131c) wymaga, by co roku zaplanować na ochronę zdrowia co najmniej określony odsetek PKB. Próg rośnie z roku na rok i w {LAST_PLANNED.year} r. wynosi {formatPL(LAST_PLANNED.threshold)}%.[^131c] Do tej kwoty wlicza się wydatki ministra zdrowia, w tym dotację dla NFZ, wydatki na ochronę zdrowia w innych częściach budżetu państwa, na przykład u wojewodów, oraz koszty NFZ pomniejszone o pieniądze, które Fundusz dostaje z budżetu.[^131c] Dzięki temu nic nie jest liczone dwa razy. Z tego samego powodu tej kwoty nie można dodawać do kosztów w planie NFZ: Fundusz już w niej jest.
+
+Na {LAST_PLANNED.year} r. projekt ustawy budżetowej przewiduje w ten sposób **{f1(LAST_PLANNED.plan)} mld zł**. Ustawowe minimum, liczone od PKB z 2025 r., to 273,9 mld zł.[^druki] To inna kwota niż {f1(DRAFT_2027.total)} mld zł w projekcie planu NFZ: tamta obejmuje tylko Fundusz, razem z dotacją z budżetu państwa.[^kz152]
+
+Ustawa wyznacza minimum dla planu. Wykonanie było co roku wyższe od kwoty z ustawy budżetowej, w latach 2019–{LAST_EXECUTED.year} o {f1(OVERRUN.min)}–{f1(OVERRUN.max)} mld zł.[^gus-oz] Najwięcej w 2021 r., gdy na zdrowie trafiło też 23,7 mld zł z Funduszu Przeciwdziałania COVID-19. W {LAST_EXECUTED.year} r. wykonanie wyniosło **{f1(LAST_EXECUTED.executed)} mld zł**, czyli {formatPL(LAST_EXECUTED.executedGdp, 2)}% PKB sprzed dwóch lat, przy progu {formatPL(LAST_EXECUTED.threshold, 2)}%. Wobec PKB z tego samego roku to {formatPL(EXECUTED_GDP_SAME_YEAR_2024, 2)}%.[^gus-oz] Wykonania za 2025 r. GUS jeszcze nie opublikował, a plan na ten rok wyliczamy z wystąpień ministra zdrowia.[^mz-kz]
+
+<Figure
+  title={`Wykonanie co roku przewyższało plan: w ${LAST_EXECUTED.year} r. ${f1(LAST_EXECUTED.executed)} mld zł wobec ${f1(LAST_EXECUTED.plan)} mld zł w ustawie budżetowej.`}
+  note={`Publiczne nakłady na ochronę zdrowia według art. 131c ustawy o świadczeniach. Plan: kwota w ustawie budżetowej na początek roku; ${publicHealth(2025).year} — wyliczona z wystąpień ministra zdrowia, ${LAST_PLANNED.year} — projekt ustawy budżetowej. Próg i udział w PKB liczone od PKB sprzed dwóch lat.`}
+  source={[
+    { label: 'GUS i MZ, Wydatki na ochronę zdrowia', links: [
+      { label: '2018–2020', href: OZ.gus1820 },
+      { label: '2019–2021', href: OZ.gus1921 },
+      { label: '2020–2022', href: OZ.gus2022 },
+      { label: '2021–2023', href: OZ.gus2123 },
+      { label: '2022–2024', href: OZ.gus2224 },
+    ] },
+    { label: 'Sejm: Komisja Zdrowia i projekty ustaw budżetowych', links: [
+      { label: 'KZ nr 103', href: OZ.kz103 },
+      { label: 'KZ nr 171', href: OZ.kz171 },
+      { label: 'druk 1749', href: OZ.druk1749 },
+      { label: 'druk 3150', href: OZ.druk3150 },
+    ] },
+  ]}
+>
+  <Comparison table={PUBLIC_HEALTH_TABLE} />
+</Figure>
 
 ## Ile z tego to płace
 
@@ -302,6 +362,14 @@ Ile wynoszą długi publicznych szpitali, pokazujemy w zestawieniu [Zadłużenie
 [^kz152]: Sejm RP, [Pełny zapis przebiegu posiedzenia Komisji Zdrowia (nr 152)](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/152/pdf), 2.07.2026 — projekt planu finansowego NFZ na 2027 r.: przychody 237 342 389 tys. zł, koszty 237 342 389 tys. zł, dotacja z budżetu państwa 35 000 000 tys. zł.
 
 [^rf]: Rada Fiskalna, [Opinia Rady Fiskalnej o projekcie ustawy budżetowej na rok 2027 z dnia 27 sierpnia 2026 roku](https://www.radafiskalna.gov.pl/wp-content/uploads/2026/09/2026-09-11_opinia-RF-o-wPUB27.pdf), 11.09.2026 — s. 29: niedobór finansowania NFZ w 2027 r. szacowany przez Biuro Rady Fiskalnej na ok. 16 mld zł „już po uwzględnieniu dotacji podmiotowej w wysokości 41,5 mld zł”; wykonanie kosztów NFZ w latach 2021–2025 wyższe od planu pierwotnego o ok. 19–22 mld zł rocznie; plan NFZ w zakresie dotacji niespójny z projektem budżetu. S. 35–36: dotacja podmiotowa dla NFZ w projekcie ustawy budżetowej na 2027 r. — 41,5 mld zł.
+
+[^131c]: [Ustawa z 27 sierpnia 2004 r. o świadczeniach opieki zdrowotnej finansowanych ze środków publicznych](https://api.sejm.gov.pl/eli/acts/DU/2025/1461/text.pdf) (t.j. Dz.U. 2025 poz. 1461), art. 131c — ust. 1: progi od 4,86% PKB w 2019 r. do 7% PKB od 2027 r.; ust. 3: co wlicza się do nakładów, w tym koszty NFZ po odjęciu środków z budżetu państwa.
+
+[^gus-oz]: GUS i Ministerstwo Zdrowia, „Wydatki na ochronę zdrowia w latach …”, rozdział o publicznych nakładach na ochronę zdrowia, tabl. 2 i 3 — wydania [2018–2020](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2018-2020,27,1.html) (rok 2019), [2019–2021](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2019-2021,27,2.html) (2020), [2020–2022](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2020-2022,27,3.html) (2021, w tym 23,7 mld zł z Funduszu Przeciwdziałania COVID-19), [2021–2023](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2021-2023,27,4.html) (2022) i [2022–2024](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2022-2024,27,5.html) (2023 i 2024: wykonanie 210,6 mld zł, 6,85% PKB z roku n-2 i 5,79% PKB z 2024 r.). Plan to kwota „zgodnie z ustawą budżetową”, udział w PKB liczony od PKB z roku n-2.
+
+[^mz-kz]: Sejm RP, pełny zapis przebiegu posiedzeń Komisji Zdrowia [nr 103](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/103/pdf) (16.10.2025) i [nr 171](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/171/pdf) (21.10.2026) — wystąpienia ministra zdrowia przy opiniowaniu projektów budżetu: na 2026 r. 247,8 mld zł, o 25,5 mld zł więcej niż w 2025 r.; na 2027 r. 274,1 mld zł, o 51,8 mld zł więcej niż w 2025 r. Plan na 2025 r. (222,3 mld zł) to nasz rachunek z tych kwot.
+
+[^druki]: Uzasadnienia rządowych projektów ustaw budżetowych [na 2026 r.](https://api.sejm.gov.pl/sejm/term10/prints/1749/1749-uzasadnienie.pdf) (druk nr 1749) — 247,8 mld zł, i [na 2027 r.](https://api.sejm.gov.pl/sejm/term10/prints/3150/3150-uzasadnienie.pdf) (druk nr 3150), s. 18 — ustawowe minimum 7% PKB to 273,9 mld zł, zaplanowano 274,1 mld zł.
 
 [^tvn]: TVN24, [„Grzech pierworodny” ustawy. Kulisy finansowania płac minimalnych w ochronie zdrowia](https://tvn24.pl/zdrowie/podwyzki-plac-minimalnych-w-ochronie-zdrowia-ile-beda-kosztowaly-st9013918), 23.04.2026 — koszt w 2025 r. za analizami Federacji Przedsiębiorców Polskich, w 2026 r. według wiceprezesa NFZ podczas Europejskiego Kongresu Gospodarczego.
 

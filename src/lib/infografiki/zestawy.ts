@@ -9,8 +9,9 @@ import { COUNTRIES, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, tot
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { LATEST } from '@/data/english-division';
 import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
-import { BUDGET, CURRENT, DRAFT_2027, GAP_2027, budget, formatMld } from '@/data/budzet-nfz';
-import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { formatMld } from '@/data/budzet-nfz';
+import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
 import { SPZOZ_QUARTERS } from '@/data/zadluzenie';
 import { AGE_BASE, AGE_LADDER } from '@/data/pielegniarstwo-w-polsce';
 import { FIRST_YEAR as STUDENTS_FIRST_YEAR, LINKS as ODSIEW_LINKS, PES_2025, PES_2025_ALL, PES_LINK, funnelRows, pesYear } from '@/data/odsiew-na-medycynie';
@@ -228,16 +229,21 @@ const symulator: InfographicSet = {
 /* ---------- Pieniądze a kolejka: wykres indeksowy ---------- */
 
 /*
- * Koszty NFZ, składka i dopłaty z kieszeni (co płacimy) obok kolejki.
+ * Publiczne nakłady na zdrowie (art. 131c: budżet państwa i NFZ razem, bez liczenia dwa razy), składka
+ * i dopłaty z kieszeni (co płacimy) obok kolejki. Nakłady: wykonanie do ostatniego roku zamkniętego,
+ * potem plan linią przerywaną — wykonanie bywa wyższe od planu o 5–21 mld zł, więc spłaszczenie na styku
+ * to zmiana miary, nie hamowanie; liczba nad wykresem tylko z wykonania (decyzja usera 8.12.2026).
  * Rok bazowy 2022 — jedyny, dla którego są wszystkie cztery serie: składka (mediana płac GUS, co dwa lata
  * i od 2024 co rok) i dopłaty (NRZ) zaczynają się w 2020 r., a w 2020 r. nie było Barometru WHC.
  * Zmiana w liczbach nad wykresem: od 2022 r. do ostatniego pomiaru danej serii.
  */
 const BASE_YEAR = 2022;
-const DRAFT_YEAR = 2027;
+const DRAFT_YEAR = LAST_PLANNED.year;
 const SINCE = 2020;
 const pct = (to: number, from: number) => `+${formatPL((to / from - 1) * 100)}%`;
-const budgetIndex = (costs: number) => (costs / budget(BASE_YEAR).costs) * 100;
+const publicBase = publicHealth(BASE_YEAR).executed!;
+const publicIndex = (v: number) => (v / publicBase) * 100;
+const publicValue = (r: (typeof PUBLIC_HEALTH)[number]) => r.executed ?? r.plan;
 const medianOf = (year: number) => MEDIAN_WAGES.find((m) => m.year === year)!.median;
 const oopOf = (year: number) => OUT_OF_POCKET.find((o) => o.year === year)!.value;
 const whcOf = (year: number) => WHC_EDITIONS.find((e) => e.year === year)!;
@@ -271,15 +277,13 @@ const kolejki: InfographicSet = {
         xTicks: Array.from({ length: DRAFT_YEAR - SINCE + 1 }, (_, k) => ({ x: SINCE + k + 0.5, label: String(SINCE + k) })),
         series: [
           {
-            label: 'Koszty NFZ',
+            // pełna nazwa „Wydatki publiczne na zdrowie” łamie się w legendzie
+            label: 'Wydatki publiczne',
             tone: 'blue',
-            points: [
-              ...BUDGET.filter((r) => r.year >= SINCE).map((r) => ({ x: r.year + 0.5, v: budgetIndex(r.costs) })),
-              { x: DRAFT_YEAR + 0.5, v: budgetIndex(DRAFT_2027.total) },
-            ],
-            dashedFrom: CURRENT.year + 0.5,
-            value: pct(budget(TO).costs, budget(BASE_YEAR).costs),
-            detail: `z ${formatMld(budget(BASE_YEAR).costs)} do ${formatMld(budget(TO).costs)} mld zł (${TO})`,
+            points: PUBLIC_HEALTH.filter((r) => r.year >= SINCE).map((r) => ({ x: r.year + 0.5, v: publicIndex(publicValue(r)) })),
+            dashedFrom: LAST_EXECUTED.year + 1.5,
+            value: pct(LAST_EXECUTED.executed!, publicBase),
+            detail: `wykonanie: z ${formatMld(publicBase)} do ${formatMld(LAST_EXECUTED.executed!)} mld zł (${LAST_EXECUTED.year})`,
           },
           {
             label: 'Składka zdrowotna',
@@ -306,12 +310,12 @@ const kolejki: InfographicSet = {
         ],
         note: {
           x: DRAFT_YEAR + 0.5,
-          v: budgetIndex(DRAFT_2027.total),
-          lines: [`${DRAFT_YEAR}: ${formatMld(DRAFT_2027.total)} mld zł w projekcie planu`, `brakuje ok. ${GAP_2027.value} mld zł według Rady Fiskalnej`],
+          v: publicIndex(LAST_PLANNED.plan),
+          lines: [`${DRAFT_YEAR}: ${formatMld(LAST_PLANNED.plan)} mld zł w projekcie budżetu`],
         },
       },
-      sources: 'Źródła: plany NFZ, GUS, Barometr WHC, Rada Fiskalna · składka przy medianie płac: rachunek własny',
-      alt: `Infografika, wykres indeksowy (${BASE_YEAR} = 100), lata ${SINCE}–${DRAFT_YEAR}. Od ${BASE_YEAR} r.: koszty w planie NFZ ${pct(budget(TO).costs, budget(BASE_YEAR).costs)} (z ${formatMld(budget(BASE_YEAR).costs)} do ${formatMld(budget(TO).costs)} mld zł w ${TO} r.), składka zdrowotna przy medianie płac ${pct(lastMedian.median, medianOf(BASE_YEAR))} (do ${yearly(contribution(lastMedian.median))} zł rocznie w ${lastMedian.year} r.), wydatki gospodarstw domowych na leczenie z własnej kieszeni ${pct(lastOop.value, oopOf(BASE_YEAR))} (do ${formatMld(lastOop.value)} mld zł w ${lastOop.year} r.), a średni czas oczekiwania na świadczenie według Barometru WHC ${pct(WHC_LATEST.single, whcOf(BASE_YEAR).single)} (z ${formatPL(whcOf(BASE_YEAR).single, 1)} do ${formatPL(WHC_LATEST.single, 1)} mies.). Projekt planu NFZ na ${DRAFT_YEAR} r.: ${formatMld(DRAFT_2027.total)} mld zł; Rada Fiskalna szacuje, że zabraknie ok. ${GAP_2027.value} mld zł.`,
+      sources: 'Źródła: GUS i MZ (art. 131c), GUS, Barometr WHC · składka przy medianie płac: rachunek własny',
+      alt: `Infografika, wykres indeksowy (${BASE_YEAR} = 100), lata ${SINCE}–${DRAFT_YEAR}. Od ${BASE_YEAR} r.: wykonane publiczne nakłady na ochronę zdrowia według art. 131c ustawy o świadczeniach (budżet państwa i NFZ razem) ${pct(LAST_EXECUTED.executed!, publicBase)} (z ${formatMld(publicBase)} do ${formatMld(LAST_EXECUTED.executed!)} mld zł w ${LAST_EXECUTED.year} r.), składka zdrowotna przy medianie płac ${pct(lastMedian.median, medianOf(BASE_YEAR))} (do ${yearly(contribution(lastMedian.median))} zł rocznie w ${lastMedian.year} r.), wydatki gospodarstw domowych na leczenie z własnej kieszeni ${pct(lastOop.value, oopOf(BASE_YEAR))} (do ${formatMld(lastOop.value)} mld zł w ${lastOop.year} r.), a średni czas oczekiwania na świadczenie według Barometru WHC ${pct(WHC_LATEST.single, whcOf(BASE_YEAR).single)} (z ${formatPL(whcOf(BASE_YEAR).single, 1)} do ${formatPL(WHC_LATEST.single, 1)} mies.). Od ${LAST_EXECUTED.year + 1} r. linia pokazuje plan: ${PUBLIC_HEALTH.filter((r) => r.year > LAST_EXECUTED.year).map((r) => `${r.year} — ${formatMld(r.plan)} mld zł`).join(', ')} (${DRAFT_YEAR} — projekt ustawy budżetowej).`,
     },
     {
       id: 'kolejki-do-specjalistow',

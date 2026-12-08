@@ -572,8 +572,15 @@ const CG = {
   poziom: { legendW: 280, gap: 32, chartH: 360, gutter: 44, xLab: 28, label: 11, value: 50, valueDense: 36, detail: 12, tick: 12, stroke: 3.5, dot: 4.5, note: 15, noteSub: 13 },
 };
 
+/**
+ * Wykres liniowy w wersji jasnej: bursztyn i czerwień żywsze niż --amber i --bad, które są przyciemnione pod
+ * kontrast drobnego tekstu i na wykresie wyglądały „mdło” (decyzja usera 8.12.2026). Obie ≥ 3:1 na bieli
+ * (3,4 i 4,8), więc wystarczają dla linii i dużych liczb nad wykresem. Tytuł i rama zostają w kolorach tokenów.
+ */
+const LIGHT_CHART = { amber: '#C27C00', bad: '#D92D20' };
+
 function chartLayout(set: InfographicSet, i: Infographic, c: LineChart, f: FormatKey, theme: ThemeKey): Node {
-  const C = THEMES[theme].colors;
+  const C = theme === 'jasny' ? { ...THEMES[theme].colors, ...LIGHT_CHART } : THEMES[theme].colors;
   const g = G[f];
   const cg = CG[f];
   const pion = f === 'pion';

@@ -10,8 +10,8 @@ import { COUNTRY_EN } from '@/data/en/odpowiedzialnosc-zawodowa-lekarzy';
 import { LATEST } from '@/data/english-division';
 import { uwQueueRows as uwQueueRowsEn } from '@/data/en/studia-lekarskie';
 import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
-import { BUDGET, CURRENT, DRAFT_2027, GAP_2027, budget } from '@/data/budzet-nfz';
-import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
 import { SPECIALIST_ROWS } from '@/data/en/budzet-nfz';
 import { SPZOZ_QUARTERS } from '@/data/zadluzenie';
 import { AGE_LADDER } from '@/data/pielegniarstwo-w-polsce';
@@ -164,10 +164,12 @@ const englishDivision: InfographicSet = {
 
 // rok bazowy i serie jak w wersji polskiej (zestawy.ts → kolejki)
 const BASE_YEAR = 2022;
-const DRAFT_YEAR = 2027;
+const DRAFT_YEAR = LAST_PLANNED.year;
 const SINCE = 2020;
 const pct = (to: number, from: number) => `+${formatEN((to / from - 1) * 100)}%`;
-const budgetIndex = (costs: number) => (costs / budget(BASE_YEAR).costs) * 100;
+const publicBase = publicHealth(BASE_YEAR).executed!;
+const publicIndex = (v: number) => (v / publicBase) * 100;
+const publicValue = (r: (typeof PUBLIC_HEALTH)[number]) => r.executed ?? r.plan;
 const medianOf = (year: number) => MEDIAN_WAGES.find((m) => m.year === year)!.median;
 const oopOf = (year: number) => OUT_OF_POCKET.find((o) => o.year === year)!.value;
 const whcOf = (year: number) => WHC_EDITIONS.find((e) => e.year === year)!;
@@ -202,15 +204,12 @@ const kolejki: InfographicSet = {
         xTicks: Array.from({ length: DRAFT_YEAR - SINCE + 1 }, (_, k) => ({ x: SINCE + k + 0.5, label: String(SINCE + k) })),
         series: [
           {
-            label: 'NFZ costs',
+            label: 'Public spending',
             tone: 'blue',
-            points: [
-              ...BUDGET.filter((r) => r.year >= SINCE).map((r) => ({ x: r.year + 0.5, v: budgetIndex(r.costs) })),
-              { x: DRAFT_YEAR + 0.5, v: budgetIndex(DRAFT_2027.total) },
-            ],
-            dashedFrom: CURRENT.year + 0.5,
-            value: pct(budget(TO).costs, budget(BASE_YEAR).costs),
-            detail: `from PLN ${bnEN(budget(BASE_YEAR).costs)} to ${bnEN(budget(TO).costs)} bn (${TO})`,
+            points: PUBLIC_HEALTH.filter((r) => r.year >= SINCE).map((r) => ({ x: r.year + 0.5, v: publicIndex(publicValue(r)) })),
+            dashedFrom: LAST_EXECUTED.year + 1.5,
+            value: pct(LAST_EXECUTED.executed!, publicBase),
+            detail: `outturn: from PLN ${bnEN(publicBase)} to ${bnEN(LAST_EXECUTED.executed!)} bn (${LAST_EXECUTED.year})`,
           },
           {
             label: 'Health contribution',
@@ -236,12 +235,12 @@ const kolejki: InfographicSet = {
         ],
         note: {
           x: DRAFT_YEAR + 0.5,
-          v: budgetIndex(DRAFT_2027.total),
-          lines: [`${DRAFT_YEAR}: PLN ${bnEN(DRAFT_2027.total)} bn in the draft plan`, `about PLN ${formatEN(GAP_2027.value)} bn short, says the Fiscal Council`],
+          v: publicIndex(LAST_PLANNED.plan),
+          lines: [`${DRAFT_YEAR}: PLN ${bnEN(LAST_PLANNED.plan)} bn in the draft budget`],
         },
       },
-      sources: 'Sources: NFZ plans, GUS, WHC Barometer, Fiscal Council · contribution at median pay: our calculation',
-      alt: `Infographic, index chart (${BASE_YEAR} = 100), ${SINCE}–${DRAFT_YEAR}. Since ${BASE_YEAR}: costs in the NFZ plan ${pct(budget(TO).costs, budget(BASE_YEAR).costs)} (from PLN ${bnEN(budget(BASE_YEAR).costs)} to ${bnEN(budget(TO).costs)} billion in ${TO}), the health contribution at median pay ${pct(lastMedian.median, medianOf(BASE_YEAR))} (to PLN ${yearly(contribution(lastMedian.median))} a year in ${lastMedian.year}), household out-of-pocket spending on healthcare ${pct(lastOop.value, oopOf(BASE_YEAR))} (to PLN ${bnEN(lastOop.value)} billion in ${lastOop.year}), and the average waiting time for a service according to the WHC Barometer ${pct(WHC_LATEST.single, whcOf(BASE_YEAR).single)} (from ${f1(whcOf(BASE_YEAR).single)} to ${f1(WHC_LATEST.single)} months). The draft NFZ plan for ${DRAFT_YEAR}: PLN ${bnEN(DRAFT_2027.total)} billion; the Fiscal Council estimates a shortfall of about PLN ${formatEN(GAP_2027.value)} billion.`,
+      sources: 'Sources: GUS and MoH (Art. 131c), GUS, WHC Barometer · contribution at median pay: our calculation',
+      alt: `Infographic, index chart (${BASE_YEAR} = 100), ${SINCE}–${DRAFT_YEAR}. Since ${BASE_YEAR}: actual public spending on healthcare as defined in Article 131c of the Act on publicly funded healthcare services (state budget and NFZ together) ${pct(LAST_EXECUTED.executed!, publicBase)} (from PLN ${bnEN(publicBase)} to ${bnEN(LAST_EXECUTED.executed!)} billion in ${LAST_EXECUTED.year}), the health contribution at median pay ${pct(lastMedian.median, medianOf(BASE_YEAR))} (to PLN ${yearly(contribution(lastMedian.median))} a year in ${lastMedian.year}), household out-of-pocket spending on healthcare ${pct(lastOop.value, oopOf(BASE_YEAR))} (to PLN ${bnEN(lastOop.value)} billion in ${lastOop.year}), and the average waiting time for a service according to the WHC Barometer ${pct(WHC_LATEST.single, whcOf(BASE_YEAR).single)} (from ${f1(whcOf(BASE_YEAR).single)} to ${f1(WHC_LATEST.single)} months). From ${LAST_EXECUTED.year + 1} the line shows the plan: ${PUBLIC_HEALTH.filter((r) => r.year > LAST_EXECUTED.year).map((r) => `${r.year} — PLN ${bnEN(r.plan)} billion`).join(', ')} (${DRAFT_YEAR} — draft budget act).`,
     },
     {
       id: 'specialist-waiting-times',

@@ -9,6 +9,8 @@ keyPoints:
   - "The plan does not show how much pay costs. The cost of the act on minimum pay in healthcare is known from estimates: PLN 71–72 billion in 2026, about one third of costs."
   - "In 2024 households spent PLN 47.6 billion on healthcare out of their own pockets, 23% more than a year earlier."
 changelog:
+  - date: 2026-12-08
+    text: "Added a section on all public spending on healthcare as defined in Article 131c of the Act on publicly funded healthcare services: plan and outturn since 2019, PLN 274.1 billion in the draft budget for 2027. On the infographic “The money is growing. The waiting list is not getting shorter.” this spending replaced costs in the NFZ plan."
   - date: 2026-10-27
     text: "Added the section on waiting lists and patients’ own spending, previously a separate page (“Money and waiting lists”): according to the WHC Barometer the average waiting time for a service has grown by about 43% since 2015, to 4.2 months, and in 2024 households spent PLN 47.6 billion on healthcare out of their own pockets, 23% more than a year earlier."
   - date: 2026-10-17
@@ -18,9 +20,9 @@ changelog:
     correction: true
 translation:
   of: budzet-nfz
-  files: [src/data/budzet-nfz.ts, src/data/kolejki.ts]
-  hash: "504561cc00d1"
-  date: 2026-10-28
+  files: [src/data/budzet-nfz.ts, src/data/kolejki.ts, src/data/naklady-oz.ts]
+  hash: "d8cd28bbb007"
+  date: 2026-12-08
 ---
 import StatRow from '@/components/blocks/StatRow.astro';
 import Figure from '@/components/blocks/Figure.astro';
@@ -70,6 +72,13 @@ import {
   WHC_LATEST,
   contribution,
   editionEN,
+  EXECUTED_GDP_SAME_YEAR_2024,
+  LAST_EXECUTED,
+  LAST_PLANNED,
+  PUBLIC_HEALTH_TABLE,
+  PUBLIC_LINKS,
+  PUBLIC_OVERRUN,
+  publicHealth,
 } from '@/data/en/budzet-nfz';
 import { formatEN } from '@/lib/format';
 
@@ -168,6 +177,36 @@ Until 2019 the NFZ plan contained no general subsidy (dotacja podmiotowa) from t
 />
 
 We calculate the growth of the subsidy between final plans, or between a final plan and the current one. A comparison with the draft, or with the plan approved before the start of the year, gives a completely different result, because the subsidy is often raised during the year — for 2026 from <Money value={bn(DRAFT_2026.subsidy, 0)} scale="billion" decimals={0} /> in the draft to <Money value={bn(CURRENT.subsidy)} scale="billion" />.[^kz88][^z73] Why the health contribution does not cover the costs of services is explained in our analysis [Following the public zloty](/en/analysis/following-the-public-zloty/).
+
+## All public money for health
+
+The NFZ plan is the largest, but not the only part of public money for health. The Act on publicly funded healthcare services (Article 131c) requires that at least a set share of GDP be planned for healthcare every year. The minimum rises year by year and in {LAST_PLANNED.year} it is {formatEN(LAST_PLANNED.threshold)}%.[^131c] The amount includes the health minister’s spending, including the subsidy to the NFZ, healthcare spending in other parts of the state budget, for example by voivodes (the government’s regional representatives), and NFZ costs net of the money the Fund receives from the budget.[^131c] This way nothing is counted twice. For the same reason the amount cannot be added to the costs in the NFZ plan: the Fund is already in it.
+
+For {LAST_PLANNED.year} the draft budget act provides **<Money value={bn(LAST_PLANNED.plan)} scale="billion" />** on this basis. The statutory minimum, calculated from 2025 GDP, is <Money value={273.9e9} scale="billion" />.[^druki] This is a different amount from <Money value={bn(DRAFT_2027.total)} scale="billion" /> in the draft NFZ plan: that figure covers only the Fund, including the subsidy from the state budget.[^kz152]
+
+The Act sets a minimum for the plan. Outturn was higher than the amount in the budget act every year, in 2019–{LAST_EXECUTED.year} by PLN {f1(PUBLIC_OVERRUN.min)}–{f1(PUBLIC_OVERRUN.max)} billion.[^gus-oz] The gap was largest in 2021, when health also received <Money value={23.7e9} scale="billion" /> from the COVID-19 Response Fund. In {LAST_EXECUTED.year} outturn was **<Money value={bn(LAST_EXECUTED.executed)} scale="billion" />**, or {formatEN(LAST_EXECUTED.executedGdp, 2)}% of GDP from two years earlier, against a minimum of {formatEN(LAST_EXECUTED.threshold, 2)}%. Relative to GDP in the same year it was {formatEN(EXECUTED_GDP_SAME_YEAR_2024, 2)}%.[^gus-oz] GUS has not yet published outturn for 2025, and we calculate the plan for that year from the health minister’s statements.[^mz-kz]
+
+<Figure
+  title={`Outturn exceeded the plan every year: in ${LAST_EXECUTED.year} PLN ${f1(LAST_EXECUTED.executed)} billion against PLN ${f1(LAST_EXECUTED.plan)} billion in the budget act.`}
+  note={`Public spending on healthcare as defined in Article 131c of the Act on publicly funded healthcare services. Plan: the amount in the budget act at the start of the year; ${publicHealth(2025).year} — calculated from the health minister’s statements, ${LAST_PLANNED.year} — draft budget act. The minimum and the share of GDP are calculated relative to GDP from two years earlier.`}
+  source={[
+    { label: 'GUS and Ministry of Health, Health expenditure (in Polish)', links: [
+      { label: '2018–2020', href: PUBLIC_LINKS.gus1820 },
+      { label: '2019–2021', href: PUBLIC_LINKS.gus1921 },
+      { label: '2020–2022', href: PUBLIC_LINKS.gus2022 },
+      { label: '2021–2023', href: PUBLIC_LINKS.gus2123 },
+      { label: '2022–2024', href: PUBLIC_LINKS.gus2224 },
+    ] },
+    { label: 'Sejm: Health Committee and draft budget acts (in Polish)', links: [
+      { label: 'HC no. 103', href: PUBLIC_LINKS.kz103 },
+      { label: 'HC no. 171', href: PUBLIC_LINKS.kz171 },
+      { label: 'print 1749', href: PUBLIC_LINKS.druk1749 },
+      { label: 'print 3150', href: PUBLIC_LINKS.druk3150 },
+    ] },
+  ]}
+>
+  <Comparison table={PUBLIC_HEALTH_TABLE} />
+</Figure>
 
 ## How much of this is pay
 
@@ -320,6 +359,14 @@ How large the debts of public hospitals are is shown in our compilation [Hospita
 [^kz152]: Sejm, [“<span lang="pl">Pełny zapis przebiegu posiedzenia Komisji Zdrowia (nr 152)</span>”](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/152/pdf) (“Full record of the Health Committee sitting (no. 152)”, in Polish), 2.07.2026 — draft NFZ financial plan for 2027: revenue PLN 237,342,389 thousand, costs PLN 237,342,389 thousand, subsidy from the state budget PLN 35,000,000 thousand.
 
 [^rf]: Fiscal Council, [“<span lang="pl">Opinia Rady Fiskalnej o projekcie ustawy budżetowej na rok 2027 z dnia 27 sierpnia 2026 roku</span>”](https://www.radafiskalna.gov.pl/wp-content/uploads/2026/09/2026-09-11_opinia-RF-o-wPUB27.pdf) (“Opinion of the Fiscal Council on the draft budget act for 2027 of 27 August 2026”, in Polish), 11.09.2026 — p. 29: NFZ funding shortfall in 2027 estimated by the Office of the Fiscal Council at about PLN 16 billion “already after taking into account a general subsidy of PLN 41.5 billion” (our translation); NFZ costs actually incurred in 2021–2025 higher than the initial plan by about PLN 19–22 billion a year; the NFZ plan inconsistent with the draft budget as regards the subsidy. Pp. 35–36: general subsidy for the NFZ in the draft budget act for 2027 — PLN 41.5 billion.
+
+[^131c]: Act of 27 August 2004 on publicly funded healthcare services, [Article 131c](https://api.sejm.gov.pl/eli/acts/DU/2025/1461/text.pdf) (in Polish; consolidated text Dz.U. 2025 item 1461) — paragraph 1: minimum shares from 4.86% of GDP in 2019 to 7% of GDP from 2027; paragraph 3: what counts towards the spending, including NFZ costs net of funds from the state budget.
+
+[^gus-oz]: GUS and Ministry of Health, “<span lang="pl">Wydatki na ochronę zdrowia w latach …</span>” (“Health expenditure in …”, in Polish), chapter on public spending on healthcare, tables 2 and 3 — editions [2018–2020](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2018-2020,27,1.html) (year 2019), [2019–2021](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2019-2021,27,2.html) (2020), [2020–2022](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2020-2022,27,3.html) (2021, including PLN 23.7 billion from the COVID-19 Response Fund), [2021–2023](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2021-2023,27,4.html) (2022) and [2022–2024](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/wydatki-na-ochrone-zdrowia-w-latach-2022-2024,27,5.html) (2023 and 2024: outturn PLN 210.6 billion, 6.85% of GDP from year n-2 and 5.79% of 2024 GDP). The plan is the amount “in line with the budget act”; the share of GDP is calculated relative to GDP from year n-2.
+
+[^mz-kz]: Sejm, full records of the Health Committee sittings [no. 103](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/103/pdf) (16.10.2025) and [no. 171](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/171/pdf) (21.10.2026) (in Polish) — statements by the health minister on the draft budgets: for 2026 PLN 247.8 billion, PLN 25.5 billion more than in 2025; for 2027 PLN 274.1 billion, PLN 51.8 billion more than in 2025. The plan for 2025 (PLN 222.3 billion) is our calculation from these amounts.
+
+[^druki]: Justifications of the government draft budget acts [for 2026](https://api.sejm.gov.pl/sejm/term10/prints/1749/1749-uzasadnienie.pdf) (print no. 1749) — PLN 247.8 billion, and [for 2027](https://api.sejm.gov.pl/sejm/term10/prints/3150/3150-uzasadnienie.pdf) (print no. 3150), p. 18 — the statutory minimum of 7% of GDP is PLN 273.9 billion, PLN 274.1 billion planned (in Polish).
 
 [^tvn]: TVN24, [“<span lang="pl">„Grzech pierworodny” ustawy. Kulisy finansowania płac minimalnych w ochronie zdrowia</span>”](https://tvn24.pl/zdrowie/podwyzki-plac-minimalnych-w-ochronie-zdrowia-ile-beda-kosztowaly-st9013918) (“The act’s ‘original sin’. Behind the funding of minimum pay in healthcare”, in Polish), 23.04.2026 — the cost in 2025 based on analyses by the Federation of Polish Entrepreneurs, in 2026 according to the NFZ vice-president at the European Economic Congress.
 

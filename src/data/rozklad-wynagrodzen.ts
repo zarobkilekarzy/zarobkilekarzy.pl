@@ -219,3 +219,90 @@ export const PER_100H = { from: B2B.mid.from * 100, to: B2B.max * 100 } as const
 
 /** Anonimowy przykład ze źródła: anestezjolog na kontrakcie w szpitalu wojewódzkim. */
 export const INVOICE_EXAMPLE = { hours: 220, dutyHours: 100, amount: 48_400 } as const;
+
+/* ---------- Infografika: pensje Polaków i model zarobków lekarzy ---------- */
+
+/**
+ * GUS, „Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.”, tabl. 15: górne granice decyli
+ * miesięcznego wynagrodzenia brutto (zł). Piąty decyl = mediana.
+ */
+export const GUS_MAY_2026 = {
+  href: 'https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html',
+  deciles: [4806, 5323.79, 6043.33, 6785.75, 7550.32, 8434.53, 9500, 11068.39, 14239],
+} as const;
+
+/** Dystrybuanta rozkładu normalnego (Abramowitz–Stegun 7.1.26, błąd < 2·10⁻⁷). */
+const phi = (z: number) => {
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const erf = 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-(z * z) / 2);
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+};
+const normalPdf = (z: number) => Math.exp(-(z * z) / 2) / Math.sqrt(2 * Math.PI);
+
+/**
+ * Pensje Polaków jako ciągła krzywa: przesunięty rozkład log-normalny (miesięcznie: shift + e^(mu + sigma·z)),
+ * dopasowany metodą najmniejszych kwadratów w skali logarytmicznej do decyli GUS z maja 2026 r.
+ * Odtwarza każdy decyl z błędem do ok. 2% (build przerywa przy ponad 2,5%).
+ */
+const POLES_FIT = { shift: 3350, mu: 8.306625987923026, sigma: 0.7915820032350492 } as const;
+GUS_MAY_2026.deciles.forEach((d, k) => {
+  const z = [-1.2816, -0.8416, -0.5244, -0.2533, 0, 0.2533, 0.5244, 0.8416, 1.2816][k];
+  const fit = POLES_FIT.shift + Math.exp(POLES_FIT.mu + POLES_FIT.sigma * z);
+  if (Math.abs(fit / d - 1) > 0.025) throw new Error(`[rozklad-wynagrodzen] dopasowanie GUS: decyl ${k + 1} ${fit.toFixed(0)} zamiast ${d}`);
+});
+
+/**
+ * Gęstość rocznych pensji Polaków na jednostkę ln(zł rocznie) — pole pod krzywą = 100%, więc na osi
+ * logarytmicznej krzywą da się porównać z modelem lekarzy.
+ */
+export const polesDensity = (yearly: number) => {
+  const m = yearly / 12;
+  if (m <= POLES_FIT.shift) return 0;
+  const z = (Math.log(m - POLES_FIT.shift) - POLES_FIT.mu) / POLES_FIT.sigma;
+  return (normalPdf(z) / (POLES_FIT.sigma * (m - POLES_FIT.shift))) * m;
+};
+
+/**
+ * MODEL, nie pomiar: roczne zarobki lekarzy ze wszystkich miejsc pracy jako mieszanka trzech rozkładów
+ * log-normalnych na 140 tys. aktywnych lekarzy (podstawa przeliczenia Rynku Zdrowia, zob. SUMMED).
+ * Znane liczby: stażyści (NIL, stan na 30.06.2026) z pensją z ustawy; lekarze w szkoleniu specjalizacyjnym
+ * (MZ, 31.12.2025, odpowiedź na interpelację nr 16529 — może obejmować lekarzy dentystów) z medianą AOTMiT
+ * „bez specjalizacji, etat” z jednej placówki. Rozrzut w tych grupach — założenie. Pozostałych lekarzy build
+ * dobiera tak, by mediana całości wyniosła `median` (szacunek), a `topShare`% zarabiało ponad `threshold`
+ * rocznie — górna granica szacunku prezesa AOTMiT (5–10% ponad 100 tys. zł miesięcznie).
+ */
+export const PAY_MODEL = {
+  active: ACTIVE_DOCTORS,
+  interns: { n: 5_824, monthly: INTERN_FLOOR.monthly, sigma: 0.12 },
+  trainees: { n: 31_431, monthly: MEDIANS.bezEtat, sigma: 0.35 },
+  median: 550_000,
+  threshold: OVER_100K.threshold * 12,
+  topShare: SUMMED_SHARE.to,
+} as const;
+
+const modelGroups = (() => {
+  const { active, interns, trainees } = PAY_MODEL;
+  const known = [interns, trainees].map((g) => ({ w: g.n / active, m: Math.log(g.monthly * 12), s: g.sigma }));
+  const rest = (m: number, s: number) => [...known, { w: 1 - known.reduce((a, g) => a + g.w, 0), m, s }];
+  const cdf = (groups: { w: number; m: number; s: number }[], x: number) => groups.reduce((a, g) => a + g.w * phi((Math.log(x) - g.m) / g.s), 0);
+  const bisect = (f: (v: number) => number, lo: number, hi: number) => {
+    for (let k = 0; k < 100; k++) { const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
+    return (lo + hi) / 2;
+  };
+  // dla rozrzutu s: położenie m, przy którym mediana całości = PAY_MODEL.median (dystrybuanta maleje z m)
+  const mFor = (s: number) => bisect((m) => 0.5 - cdf(rest(m, s), PAY_MODEL.median), Math.log(1e5), Math.log(1e7));
+  // rozrzut, przy którym ponad progiem jest topShare% (ogon rośnie z rozrzutem)
+  const s = bisect((s) => 1 - cdf(rest(mFor(s), s), PAY_MODEL.threshold) - PAY_MODEL.topShare / 100, 0.05, 3);
+  const groups = rest(mFor(s), s);
+  const median = Math.exp(bisect((u) => cdf(groups, Math.exp(u)) - 0.5, Math.log(1e4), Math.log(1e8)));
+  if (Math.abs(median / PAY_MODEL.median - 1) > 1e-3) throw new Error('[rozklad-wynagrodzen] model lekarzy: mediana nie zbiegła');
+  return groups;
+})();
+
+/** Gęstość modelu lekarzy na jednostkę ln(zł rocznie), pole = 100%. */
+export const doctorsModelDensity = (yearly: number) =>
+  modelGroups.reduce((a, g) => a + (g.w * normalPdf((Math.log(yearly) - g.m) / g.s)) / g.s, 0);
+
+/** Mediana rocznych pensji Polaków (GUS, maj 2026 × 12) i ile razy mniej od mediany modelu lekarzy. */
+export const POLES_MEDIAN_YEARLY = GUS_MAY_2026.deciles[4] * 12;
+export const MODEL_RATIO = PAY_MODEL.median / POLES_MEDIAN_YEARLY;

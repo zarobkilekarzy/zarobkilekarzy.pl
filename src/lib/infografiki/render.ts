@@ -29,6 +29,8 @@
  * plusy = reszta kolejki) z liczbą — i obok druga miara jako cienki pasek, np. próg (zob. queueLayout; na stronie blocks/QueueChart).
  * Jedenasty, „skład” (pole `roster`): członkowie gremium osoba po osobie — gwiazda albo kropka jak węzły grafu
  * Konstelacji, funkcja, zawód, klub; powiązanie w ramce pod wierszem (zob. rosterLayout).
+ * Dwunasty, „rozkład” (pole `distribution`): dwie krzywe gęstości na osi logarytmicznej (np. płace), znaczniki
+ * kwot, próg z ogonem i ramka z opisem metody; nad wykresem dwie liczby i słupki ich stosunku (zob. distributionLayout).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów.
  */
 import sharp from 'sharp';
@@ -316,6 +318,43 @@ export interface Roster {
   legend: [string, string];
 }
 
+/** Seria rozkładu: krzywa gęstości na osi logarytmicznej i duża liczba nad wykresem. */
+export interface DistributionSeries {
+  /** etykieta nad liczbą (wersaliki, mono) */
+  label: string;
+  tone: 'blue' | 'slate';
+  /** podpis nad szczytem krzywej */
+  curve: string;
+  /** przedział, w którym szukać szczytu do podpisu */
+  peakRange: [number, number];
+  /** gęstość na jednostkę ln(x): pole pod krzywą = 100%, więc krzywe grup o różnej liczebności są porównywalne */
+  density: (x: number) => number;
+  /** liczba nad wykresem i wartość do słupków stosunku */
+  value: string;
+  unit?: string;
+  amount: number;
+  detail: string;
+}
+
+/**
+ * Rozkład (np. płac): dwie krzywe na wspólnej osi logarytmicznej, znaczniki kwot (przerywane linie z podpisem
+ * na półprzezroczystym tle), próg z mocniej wypełnionym ogonem niebieskiej krzywej i ramka z opisem metody.
+ */
+export interface Distribution {
+  xMin: number;
+  xMax: number;
+  /** górna granica osi gęstości */
+  yMax: number;
+  xTicks: { x: number; label: string }[];
+  /** [szara, niebieska]; słupki stosunku: druga liczba = pełna długość */
+  series: [DistributionSeries, DistributionSeries];
+  ratio: { value: string; note: string };
+  /** znaczniki od lewej, podpisy schodkami w dół */
+  markers: { x: number; tone: 'blue' | 'slate'; label: string; amount: string }[];
+  threshold: { x: number; lines: [string, string] };
+  note: { lead: string; text: string };
+}
+
 export interface Infographic {
   /** slug pliku */
   id: string;
@@ -341,6 +380,8 @@ export interface Infographic {
   queue?: Queue;
   /** zamiast wierszy: cytat */
   quote?: Quote;
+  /** zamiast wierszy: dwie krzywe rozkładu na osi logarytmicznej */
+  distribution?: Distribution;
   /** zamiast wierszy: skład gremium osoba po osobie (znaki z grafu Konstelacji) */
   roster?: Roster;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
@@ -506,7 +547,7 @@ function frame(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKe
         h('span', { style: { fontSize: g.url, color: C.ink } }, pageUrl.replace(/^https:\/\/|\/$/g, '')),
         followX(C, g.src + 2, { marginTop: pion ? 8 : 5 }, set.locale),
         h('span', { style: { marginTop: pion ? 8 : 5, fontSize: g.src, lineHeight: 1.4, color: C.muted } }, typo(i.sources))),
-      qr(pageUrl, night ? g.qr - 2 * Math.round(g.qr / 12) : g.qr, night)));
+      h('div', { style: { flexShrink: 0 } }, qr(pageUrl, night ? g.qr - 2 * Math.round(g.qr / 12) : g.qr, night))));
 }
 
 /* ---------- Styl „wykres”: linie w czasie na jednej osi, duże liczby nad wykresem ---------- */
@@ -1296,6 +1337,132 @@ function rosterLayout(set: InfographicSet, i: Infographic, r: Roster, f: FormatK
     h('div', { style: { marginTop: rg.padY, alignItems: 'center' } }, ...legend(true, r.legend[0], true), ...legend(false, r.legend[1], false))));
 }
 
+/* ---------- Styl „rozkład”: dwie krzywe gęstości na osi logarytmicznej, nad nimi dwie liczby i słupki ich stosunku ---------- */
+
+/**
+ * Geometria. Pion: liczby w rzędzie (słupki stosunku pionowe, pośrodku między liczbami), pod nimi wykres
+ * na całą szerokość i ramka z opisem metody. Poziom: liczby w kolumnie po lewej (słupki poziome między nimi),
+ * wykres i opis po prawej. `pillRow0`/`pillStep` — wiersze podpisów znaczników schodkami od lewej.
+ */
+const DG2 = {
+  pion: { legendW: 0, gap: 32, label: 14, value: 80, detail: 15, stroke: 5, chartH: 480, top: 30, xLab: 40, tick: 19, curve: 22, pill: 19, pillPad: '3px 9px', pillRow0: 120, pillStep: 38, thTop: 80, dot: 4, barLong: 110, barThick: 56, barGap: 24, ratio: 24, ratioNote: 13, note: 15, notePad: '12px 16px', noteGap: 14, chartGap: 24 },
+  poziom: { legendW: 250, gap: 32, label: 11, value: 46, detail: 11, stroke: 3.5, chartH: 250, top: 14, xLab: 24, tick: 13, curve: 15, pill: 13, pillPad: '1px 6px', pillRow0: 52, pillStep: 23, thTop: 30, dot: 3, barLong: 150, barThick: 16, barGap: 6, ratio: 16, ratioNote: 10, note: 11, notePad: '7px 10px', noteGap: 10, chartGap: 0 },
+};
+
+/** #rrggbb albo #rgb → rgba z przezroczystością (tło podpisów na wykresie). */
+const alpha = (hex: string, a: number) => {
+  const h6 = hex.length === 4 ? hex.replace(/^#(.)(.)(.)$/, '$1$1$2$2$3$3') : hex.slice(1);
+  const n = parseInt(h6, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+function distributionLayout(set: InfographicSet, i: Infographic, d: Distribution, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const g = G[f];
+  const dg = DG2[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * g.padX;
+  const W = pion ? inner : inner - dg.legendW - dg.gap;
+  const H = dg.chartH;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const color = (tone: 'blue' | 'slate') => (tone === 'blue' ? C.blue : C.muted);
+
+  // oś x logarytmiczna, oś y: gęstość na jednostkę ln (pole pod każdą krzywą = 100% grupy)
+  const plotH = H - dg.top - dg.xLab;
+  const lx = (v: number) => (Math.log(v / d.xMin) / Math.log(d.xMax / d.xMin)) * W;
+  const ly = (y: number) => dg.top + plotH - (y / d.yMax) * plotH;
+  const base = ly(0);
+  const N = 400;
+  const curve = (fn: (x: number) => number, from: number, to: number) =>
+    Array.from({ length: N + 1 }, (_, k) => { const x = from * (to / from) ** (k / N); return [r1(lx(x)), r1(ly(fn(x)))] as const; });
+  const line = (pts: readonly (readonly [number, number])[]) => `M${pts.map((p) => p.join(',')).join('L')}`;
+  const area = (pts: readonly (readonly [number, number])[]) => `${line(pts)}L${pts.at(-1)![0]},${r1(base)}L${pts[0][0]},${r1(base)}Z`;
+  const peak = (fn: (x: number) => number, [from, to]: [number, number]) => {
+    let best = [from, 0];
+    for (let k = 0; k <= N; k++) { const x = from * (to / from) ** (k / N); if (fn(x) > best[1]) best = [x, fn(x)]; }
+    return best;
+  };
+
+  const svg: string[] = [];
+  for (const t of d.xTicks) svg.push(`<line x1="${r1(lx(t.x))}" x2="${r1(lx(t.x))}" y1="${dg.top}" y2="${r1(base)}" stroke="${C.line}"/>`);
+  const curves = d.series.map((s) => curve(s.density, d.xMin, d.xMax));
+  d.series.forEach((s, k) => svg.push(`<path d="${area(curves[k])}" fill="${s.tone === 'blue' ? C.blue : C.bar}" fill-opacity="${s.tone === 'blue' ? 0.1 : 0.22}"/>`));
+  // ogon ponad progiem: mocniej wypełniony
+  const tailSeries = d.series.find((s) => s.tone === 'blue')!;
+  svg.push(`<path d="${area(curve(tailSeries.density, d.threshold.x, d.xMax))}" fill="${C.blue}" fill-opacity="${theme === 'ciemny' ? 0.45 : 0.28}"/>`);
+  d.series.forEach((s, k) => svg.push(`<path d="${line(curves[k])}" fill="none" stroke="${color(s.tone)}" stroke-width="${dg.stroke}" stroke-linejoin="round"/>`));
+  svg.push(`<line x1="0" x2="${W}" y1="${r1(base)}" y2="${r1(base)}" stroke="${C.ink}"/>`);
+  const rowY = (k: number) => dg.top + dg.pillRow0 + k * dg.pillStep;
+  d.markers.forEach((m, k) => {
+    const x = r1(lx(m.x));
+    svg.push(`<line x1="${x}" x2="${x}" y1="${rowY(k)}" y2="${r1(base)}" stroke="${color(m.tone)}" stroke-width="${pion ? 2 : 1.5}" stroke-dasharray="${pion ? '4 5' : '3 4'}"/>`);
+    svg.push(`<circle cx="${x}" cy="${rowY(k)}" r="${dg.dot}" fill="${color(m.tone)}"/>`);
+  });
+  svg.push(`<line x1="${r1(lx(d.threshold.x))}" x2="${r1(lx(d.threshold.x))}" y1="${dg.top + dg.thTop + Math.round(dg.pill * 0.6)}" y2="${r1(base)}" stroke="${C.blue}" stroke-width="${pion ? 2 : 1.5}"/>`);
+  const lines = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg.join('')}</svg>`).toString('base64')}`;
+
+  // podpisy na półprzezroczystym tle, żeby krzywe pod nimi nie mieszały się z tekstem
+  const pill = (style: Record<string, string | number>, tone: 'blue' | 'slate', ...children: (Node | string)[]) =>
+    h('div', { style: { position: 'absolute', padding: dg.pillPad, borderRadius: 4, background: alpha(C.bg, 0.82), fontFamily: BODY, fontSize: dg.pill, lineHeight: 1.3, color: color(tone), whiteSpace: 'nowrap', ...style } }, ...children);
+  const bold = (text: string) => h('span', { style: { marginLeft: '0.35em', fontWeight: 600 } }, typo(text));
+  const curveLabel = (s: DistributionSeries) => {
+    const [px, py] = peak(s.density, s.peakRange);
+    return h('div', { style: { position: 'absolute', left: Math.round(lx(px) - 120), width: 240, top: Math.round(ly(py) - dg.curve * 1.6), justifyContent: 'center', fontFamily: BODY, fontWeight: 600, fontSize: dg.curve, lineHeight: 1.2, color: color(s.tone) } }, typo(s.curve));
+  };
+  const chart = h('div', { style: { position: 'relative', width: W, height: H, flexShrink: 0 } },
+    h('img', { src: lines, width: W, height: H, style: { position: 'absolute', left: 0, top: 0 } }),
+    ...d.series.map(curveLabel),
+    ...d.markers.map((m, k) => pill({ left: Math.round(lx(m.x) + dg.dot * 2), top: Math.round(rowY(k) - dg.pill * 0.65 - 3) }, m.tone, typo(m.label), bold(m.amount))),
+    pill({ left: Math.round(lx(d.threshold.x) + dg.dot * 2), top: dg.top + dg.thTop - Math.round(dg.pill * 0.65), flexDirection: 'column' }, 'blue',
+      h('span', {}, typo(d.threshold.lines[0])), h('span', { style: { fontWeight: 600 } }, typo(d.threshold.lines[1]))),
+    ...d.xTicks.map((t) => h('div', { style: { position: 'absolute', left: Math.round(lx(t.x) - 60), width: 120, top: Math.round(base + dg.xLab * 0.3), justifyContent: 'center', fontFamily: BODY, fontSize: dg.tick, lineHeight: 1, color: C.ink } }, t.label)));
+
+  const legendItem = (s: DistributionSeries) =>
+    h('div', { style: { flexDirection: 'column', flexShrink: 0, paddingTop: pion ? 18 : 10, borderTop: `1px solid ${C.line}` } },
+      h('div', { style: { alignItems: 'center', fontFamily: MONO, fontSize: dg.label, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.ink } },
+        h('div', { style: { width: pion ? 28 : 20, height: dg.stroke, marginRight: 10, background: color(s.tone), flexShrink: 0 } }),
+        typo(s.label)),
+      h('div', { style: { marginTop: pion ? 12 : 6, alignItems: 'baseline', fontFamily: DISPLAY, fontWeight: 300, fontSize: dg.value, lineHeight: 1, letterSpacing: '-0.05em', color: color(s.tone) } },
+        s.value,
+        s.unit && h('span', { style: { marginLeft: 8, fontSize: Math.round(dg.value * UNIT_SCALE), letterSpacing: '-0.02em' } }, s.unit)),
+      h('div', { style: { marginTop: pion ? 10 : 5, fontFamily: MONO, fontSize: dg.detail, lineHeight: 1.35, color: C.muted } }, typo(s.detail)));
+
+  // słupki stosunku dwóch liczb: wspólna skala, dłuższy = druga liczba; nad nim mnożnik, pod nimi dopisek (np. „wynik modelu”)
+  const [a, b] = d.series;
+  const short = Math.max(4, Math.round((dg.barLong * a.amount) / b.amount));
+  const ratioText = h('span', { style: { fontFamily: MONO, fontWeight: 500, fontSize: dg.ratio, lineHeight: 1, color: C.blue } }, d.ratio.value);
+  const ratioNote = h('span', { style: { fontFamily: MONO, fontSize: dg.ratioNote, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.blue } }, typo(d.ratio.note));
+  const bars = pion
+    ? h('div', { style: { flexGrow: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingTop: 18, borderTop: `1px solid ${C.line}` } },
+        h('div', { style: { alignItems: 'flex-end' } },
+          h('div', { style: { width: dg.barThick, height: short, marginRight: dg.barGap, background: C.bar } }),
+          h('div', { style: { flexDirection: 'column', alignItems: 'center' } },
+            h('div', { style: { marginBottom: 6 } }, ratioText),
+            h('div', { style: { width: dg.barThick, height: dg.barLong, background: C.blue } }))),
+        h('div', { style: { width: dg.barThick * 2 + dg.barGap + 40, height: 1, background: C.ink } }),
+        h('div', { style: { marginTop: 10 } }, ratioNote))
+    : h('div', { style: { flexDirection: 'column', paddingTop: 10, paddingBottom: 10, borderTop: `1px solid ${C.line}` } },
+        h('div', { style: { width: short, height: dg.barThick, marginBottom: dg.barGap, background: C.bar } }),
+        h('div', { style: { alignItems: 'center' } },
+          h('div', { style: { width: dg.barLong, height: dg.barThick, marginRight: 10, background: C.blue } }),
+          ratioText),
+        h('div', { style: { marginTop: 8 } }, ratioNote));
+
+  const note = h('div', { style: { marginTop: dg.noteGap, padding: dg.notePad, borderLeft: `3px solid ${C.blue}`, background: C.tint, fontFamily: BODY, fontSize: dg.note, lineHeight: 1.45, color: C.ink, flexWrap: 'wrap' } },
+    h('span', { style: { fontWeight: 600, marginRight: '0.3em' } }, typo(d.note.lead)),
+    typo(d.note.text));
+
+  return frame(set, i, f, theme,
+    pion
+      ? h('div', { style: { flexDirection: 'column' } },
+          h('div', { style: { width: W, justifyContent: 'space-between' } }, legendItem(a), bars, legendItem(b)),
+          h('div', { style: { marginTop: dg.chartGap } }, chart),
+          note)
+      : h('div', { style: { alignItems: 'stretch' } },
+          h('div', { style: { flexDirection: 'column', width: dg.legendW, flexShrink: 0, justifyContent: 'space-between', marginRight: dg.gap } }, legendItem(a), bars, legendItem(b)),
+          h('div', { style: { flexDirection: 'column', width: W } }, chart, note)));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -1318,6 +1485,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? timelineLayout(set, i, i.timeline, f, theme)
               : i.roster
               ? rosterLayout(set, i, i.roster, f, theme)
+              : i.distribution
+              ? distributionLayout(set, i, i.distribution, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   return sharp(Buffer.from(svg)).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();

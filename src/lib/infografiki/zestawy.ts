@@ -10,7 +10,7 @@ import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { LATEST } from '@/data/english-division';
 import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
 import { BUDGET, CURRENT, DRAFT_2027, GAP_2027, budget, formatMld } from '@/data/budzet-nfz';
-import { MEDIAN_WAGES, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { SPZOZ_QUARTERS } from '@/data/zadluzenie';
 import { AGE_BASE, AGE_LADDER } from '@/data/pielegniarstwo-w-polsce';
 import { FIRST_YEAR as STUDENTS_FIRST_YEAR, LINKS as ODSIEW_LINKS, PES_2025, PES_2025_ALL, PES_LINK, funnelRows, pesYear } from '@/data/odsiew-na-medycynie';
@@ -22,6 +22,9 @@ import { DOBA_MODEL } from '@/data/film';
 import { uwQueueRows } from '@/data/studia-lekarskie';
 import { OVER_60_GROUPS, REGISTER_BY_AGE, over60Share } from '@/data/dlaczego-brakuje-lekarzy';
 import { STUDIES } from '@/data/zadowolenie-z-ochrony-zdrowia';
+import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY, doctorsModelDensity, polesDensity } from '@/data/rozklad-wynagrodzen';
+import { BASE } from '@/data/personel-medyczny';
+import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
 import { formatPL } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -813,6 +816,51 @@ const konstelacja: InfographicSet = {
   ],
 };
 
+/* ---------- Rozkład wynagrodzeń: pensje Polaków i model zarobków lekarzy ---------- */
+
+// kwoty na osi: roczne (×12); znaczniki: płaca minimalna i przeciętna z 2025 r., stażysta i rezydent (pensja zasadnicza w pierwszych dwóch latach, dziedzina niepriorytetowa)
+const MIN_WAGE_2025 = MIN_WAGE.find((m) => m.year === 2025)!.value;
+const monthly = (zl: number) => `${formatPL(Math.round(zl))} zł/mies.`;
+const thousandsPL = (zl: number) => formatPL(zl / 1000, zl % 1000 ? 1 : 0);
+const internsK = formatPL(PAY_MODEL.interns.n / 1000, 1);
+const traineesK = formatPL(PAY_MODEL.trainees.n / 1000, 1);
+const topPersons = formatPL((PAY_MODEL.active * PAY_MODEL.topShare) / 100 / 1000);
+const payNote = `Standardowy rozkład płac (log-normalny), dostrojony do znanych liczb. Na ${formatPL(PAY_MODEL.active / 1000)} tys. aktywnych lekarzy: ${internsK} tys. stażystów z pensją z ustawy i ${traineesK} tys. lekarzy w szkoleniu specjalizacyjnym, w tym rezydentów, z medianą ${formatPL(PAY_MODEL.trainees.monthly / 1000, 1)} tys. zł mies. w jednej placówce. Pozostałych dobrano tak, by mediana wyniosła ${thousandsPL(PAY_MODEL.median)} tys. zł (szacunek), a ${PAY_MODEL.topShare}%, czyli ${topPersons} tys. osób, dostawało ponad ${formatPL(PAY_MODEL.threshold / 12 / 1000)} tys. zł mies. (górna granica szacunku 5–10%).`;
+
+const rozklad: InfographicSet = {
+  route: '/dane/rozklad-wynagrodzen/',
+  page: 'Dane: Rozkład wynagrodzeń lekarzy',
+  filePrefix: 'zarobkilekarzy',
+  items: [
+    {
+      id: 'pensje-polakow-i-zarobki-lekarzy',
+      title: 'Pensje Polaków i zarobki lekarzy',
+      measure: 'roczne brutto, zł, skala logarytmiczna · lekarze: model, nie pomiar',
+      distribution: {
+        xMin: 40_000,
+        xMax: 2_600_000,
+        yMax: 1.04,
+        xTicks: [[50e3, '50 tys.'], [100e3, '100 tys.'], [200e3, '200 tys.'], [500e3, '500 tys.'], [1e6, '1 mln'], [2e6, '2 mln']].map(([x, label]) => ({ x: x as number, label: label as string })),
+        series: [
+          { label: 'Polacy · GUS, maj 2026', tone: 'slate', curve: 'Polacy', peakRange: [50e3, 150e3], density: polesDensity, value: formatPL(POLES_MEDIAN_YEARLY / 1000, 1), unit: 'tys. zł', amount: POLES_MEDIAN_YEARLY, detail: `mediana: ${formatPL(Math.round(GUS_MAY_2026.deciles[4]))} zł mies. × 12` },
+          { label: 'Lekarze · model', tone: 'blue', curve: 'Lekarze (model)', peakRange: [300e3, 1.5e6], density: doctorsModelDensity, value: thousandsPL(PAY_MODEL.median), unit: 'tys. zł', amount: PAY_MODEL.median, detail: 'mediana: szacunek' },
+        ],
+        ratio: { value: `${formatPL(MODEL_RATIO, 1)}×`, note: 'wynik modelu' },
+        markers: [
+          { x: MIN_WAGE_2025 * 12, tone: 'slate', label: 'Płaca minimalna 2025', amount: monthly(MIN_WAGE_2025) },
+          { x: INTERN_FLOOR.monthly * 12, tone: 'blue', label: 'Lekarz stażysta', amount: monthly(INTERN_FLOOR.monthly) },
+          { x: BASE.amount * 12, tone: 'slate', label: 'Przeciętna płaca 2025', amount: monthly(BASE.amount) },
+          { x: RESIDENT_PAY.other.first * 12, tone: 'blue', label: 'Rezydent', amount: monthly(RESIDENT_PAY.other.first) },
+        ],
+        threshold: { x: PAY_MODEL.threshold, lines: [`${formatPL(PAY_MODEL.threshold / 1e6, 1)} mln zł`, `${PAY_MODEL.topShare}% lekarzy`] },
+        note: { lead: 'Jak powstał model lekarzy.', text: payNote },
+      },
+      sources: 'Źródła: GUS (rozkład płac, maj 2026; przeciętne 2025) · Dz.U. 2024 poz. 1362 · NIL (stażyści, 30.06.2026) · MZ (szkolenie specjalizacyjne, 31.12.2025) · AOTMiT (mediana, luty 2026) · szacunek: prezes AOTMiT, Rynek Zdrowia',
+      alt: `Infografika: rozkład rocznych pensji brutto Polaków (GUS, maj 2026; mediana ${formatPL(Math.round(GUS_MAY_2026.deciles[4]))} zł miesięcznie, czyli ${formatPL(POLES_MEDIAN_YEARLY / 1000, 1)} tys. zł rocznie) i modelowy rozkład rocznych zarobków lekarzy ze wszystkich miejsc pracy (mediana ${thousandsPL(PAY_MODEL.median)} tys. zł — szacunek), na osi logarytmicznej. Mediana modelu jest ${formatPL(MODEL_RATIO, 1)} raza wyższa — to wynik modelu, nie pomiar. Znaczniki: płaca minimalna 2025 ${monthly(MIN_WAGE_2025)}, lekarz stażysta ${monthly(INTERN_FLOOR.monthly)}, przeciętna płaca 2025 ${monthly(BASE.amount)}, rezydent ${monthly(RESIDENT_PAY.other.first)}. Próg ${formatPL(PAY_MODEL.threshold / 1e6, 1)} mln zł rocznie: ${PAY_MODEL.topShare}% lekarzy w modelu. ${payNote}`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
   konstelacja,
   'studia-lekarskie': studiaLekarskie,
@@ -833,4 +881,5 @@ export const infographicSets: Record<string, InfographicSet> = {
   'reglamentacja-dostepu': reglamentacja,
   'dlaczego-brakuje-lekarzy': brakujeLekarzy,
   'zadowolenie-z-ochrony-zdrowia': zadowolenie,
+  'rozklad-wynagrodzen': rozklad,
 };

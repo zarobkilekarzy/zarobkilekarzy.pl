@@ -11,7 +11,7 @@ import { LATEST } from '@/data/english-division';
 import { uwQueueRows as uwQueueRowsEn } from '@/data/en/studia-lekarskie';
 import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
 import { BUDGET, CURRENT, DRAFT_2027, GAP_2027, budget } from '@/data/budzet-nfz';
-import { MEDIAN_WAGES, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
+import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, TO, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { SPECIALIST_ROWS } from '@/data/en/budzet-nfz';
 import { SPZOZ_QUARTERS } from '@/data/zadluzenie';
 import { AGE_LADDER } from '@/data/pielegniarstwo-w-polsce';
@@ -24,6 +24,9 @@ import { SELF_GOVERNMENT_STANCES, SURPLUS_YEAR } from '@/data/reglamentacja-dost
 import { DOBA_MODEL } from '@/data/film';
 import { OVER_60_GROUPS, REGISTER_BY_AGE, over60Share } from '@/data/dlaczego-brakuje-lekarzy';
 import { STUDIES_EN } from '@/data/en/zadowolenie-z-ochrony-zdrowia';
+import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY, doctorsModelDensity, polesDensity } from '@/data/rozklad-wynagrodzen';
+import { BASE } from '@/data/personel-medyczny';
+import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, TableSeries, ViewPart } from './render';
 
@@ -704,6 +707,48 @@ const satisfaction: InfographicSet = {
   ],
 };
 
+/* ---------- Pay distribution: wages in Poland and a model of doctors’ earnings ---------- */
+
+const MIN_WAGE_2025 = MIN_WAGE.find((m) => m.year === 2025)!.value;
+const perMonth = (zl: number) => `PLN ${formatEN(Math.round(zl))}/month`;
+const kPLN = (zl: number) => formatEN(zl / 1000, zl % 1000 ? 1 : 0);
+const payNoteEn = `A standard pay distribution (log-normal), tuned to known figures. Of ${formatEN(PAY_MODEL.active / 1000)},000 active doctors: ${f1(PAY_MODEL.interns.n / 1000)} thousand interns on the statutory salary and ${f1(PAY_MODEL.trainees.n / 1000)} thousand doctors in specialist training, residents included, with a median of PLN ${f1(PAY_MODEL.trainees.monthly / 1000)} thousand a month at one facility. The others were set so that the median is PLN ${kPLN(PAY_MODEL.median)} thousand (estimate) and ${PAY_MODEL.topShare}%, or ${formatEN((PAY_MODEL.active * PAY_MODEL.topShare) / 100)} people, earn over PLN ${formatEN(PAY_MODEL.threshold / 12)} a month (upper end of the 5–10% estimate).`;
+
+const rozklad: InfographicSet = {
+  route: '/en/data/doctor-pay-distribution/',
+  page: 'Data: Distribution of doctors’ pay in Poland',
+  filePrefix: 'zarobkilekarzy',
+  locale: 'en',
+  items: [
+    {
+      id: 'pensje-polakow-i-zarobki-lekarzy',
+      title: 'Pay in Poland and doctors’ earnings',
+      measure: 'annual gross, PLN, log scale · doctors: model, not measurement',
+      distribution: {
+        xMin: 40_000,
+        xMax: 2_600_000,
+        yMax: 1.04,
+        xTicks: [[50e3, '50k'], [100e3, '100k'], [200e3, '200k'], [500e3, '500k'], [1e6, '1m'], [2e6, '2m']].map(([x, label]) => ({ x: x as number, label: label as string })),
+        series: [
+          { label: 'Employees · GUS, May 2026', tone: 'slate', curve: 'All employees', peakRange: [50e3, 150e3], density: polesDensity, value: f1(POLES_MEDIAN_YEARLY / 1000), unit: 'PLN k', amount: POLES_MEDIAN_YEARLY, detail: `median: PLN ${formatEN(Math.round(GUS_MAY_2026.deciles[4]))}/month × 12` },
+          { label: 'Doctors · model', tone: 'blue', curve: 'Doctors (model)', peakRange: [300e3, 1.5e6], density: doctorsModelDensity, value: kPLN(PAY_MODEL.median), unit: 'PLN k', amount: PAY_MODEL.median, detail: 'median: estimate' },
+        ],
+        ratio: { value: `${f1(MODEL_RATIO)}×`, note: 'model result' },
+        markers: [
+          { x: MIN_WAGE_2025 * 12, tone: 'slate', label: 'Minimum wage 2025', amount: perMonth(MIN_WAGE_2025) },
+          { x: INTERN_FLOOR.monthly * 12, tone: 'blue', label: 'Intern doctor', amount: perMonth(INTERN_FLOOR.monthly) },
+          { x: BASE.amount * 12, tone: 'slate', label: 'Average wage 2025', amount: perMonth(BASE.amount) },
+          { x: RESIDENT_PAY.other.first * 12, tone: 'blue', label: 'Resident', amount: perMonth(RESIDENT_PAY.other.first) },
+        ],
+        threshold: { x: PAY_MODEL.threshold, lines: [`PLN ${f1(PAY_MODEL.threshold / 1e6)}m`, `${PAY_MODEL.topShare}% of doctors`] },
+        note: { lead: 'How the doctors’ model was built.', text: payNoteEn },
+      },
+      sources: 'Sources: GUS (pay distribution, May 2026; average 2025) · Journal of Laws 2024 item 1362 · NIL (interns, 30.06.2026) · Ministry of Health (specialist training, 31.12.2025) · AOTMiT (median, Feb 2026) · estimate: AOTMiT president, Rynek Zdrowia',
+      alt: `Infographic: distribution of annual gross wages of employees in Poland (GUS, May 2026; median PLN ${formatEN(Math.round(GUS_MAY_2026.deciles[4]))} a month, or PLN ${f1(POLES_MEDIAN_YEARLY / 1000)} thousand a year) and a model distribution of doctors’ annual earnings from all workplaces (median PLN ${kPLN(PAY_MODEL.median)} thousand — an estimate), on a log scale. The model median is ${f1(MODEL_RATIO)} times higher — a model result, not a measurement. Markers: minimum wage 2025 ${perMonth(MIN_WAGE_2025)}, intern doctor ${perMonth(INTERN_FLOOR.monthly)}, average wage 2025 ${perMonth(BASE.amount)}, resident ${perMonth(RESIDENT_PAY.other.first)}. Threshold PLN ${f1(PAY_MODEL.threshold / 1e6)} million a year: ${PAY_MODEL.topShare}% of doctors in the model. ${payNoteEn}`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
   'studia-lekarskie': studiaLekarskie,
   'specjalizacja-lekarska': specjalizacja,
@@ -720,4 +765,5 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'reglamentacja-dostepu': reglamentacja,
   'dlaczego-brakuje-lekarzy': shortOfDoctors,
   'zadowolenie-z-ochrony-zdrowia': satisfaction,
+  'rozklad-wynagrodzen': rozklad,
 };

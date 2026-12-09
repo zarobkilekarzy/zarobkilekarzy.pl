@@ -5,7 +5,7 @@
  * Liczby wyłącznie z modułów danych stron — te same funkcje, z których liczy tekst artykułu,
  * więc aktualizacja danych zmienia grafiki w następnym buildzie.
  */
-import { COUNTRIES, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
+import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { LATEST } from '@/data/english-division';
 import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
@@ -38,7 +38,10 @@ const country = (key: CountryKey): ComparisonRow => {
   const value = ratePer100k(key);
   return { label: c.name, sub: c.body, value, display: formatPL(value), highlight: key === 'pl' };
 };
-const rows = [country('no'), country('se'), country('uk'), country('pl')];
+// Niemcy: jedna liczba z lat 2020–2024 (ankieta „Spiegla” w landach), bez podziału na lata — więc tylko tu,
+// nie w tabeli rok po roku; inne okno niż reszta, dlatego lata przy nazwie kraju (decyzja usera 9.12.2026)
+const germany: ComparisonRow = { label: `Niemcy (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'urząd landu', value: DE_RATE, display: formatPL(DE_RATE) };
+const rows = [country('no'), country('se'), country('uk'), germany, country('pl')];
 
 // tabela rok po roku: Polska na końcu (w pionie skrajna prawa kolumna), jak na grafice z porównaniem
 // krajów; pod latami suma i wskaźnik na 100 tys. z okna porównania — liczby całkowite
@@ -63,8 +66,8 @@ const odpowiedzialnosc: InfographicSet = {
       title: 'Ilu lekarzom odebrano prawo do zawodu',
       measure: `na 100 tys. lekarzy rocznie · ${span}`,
       rows,
-      sources: 'Źródła: Helsetilsynet, HSAN, GMC, NIL · definicje różnią się między krajami',
-      alt: `Infografika: odebrania prawa do zawodu lekarzom na 100 tys. lekarzy, średnio rocznie w latach ${span}: ${rows.map((r) => `${r.label} ${r.display}`).join(', ')}. Definicje różnią się między krajami. Źródła: Helsetilsynet, HSAN, GMC, NIL.`,
+      sources: 'Źródła: Helsetilsynet, HSAN, GMC, ankieta „Spiegla” w landach, BÄK, NIL · definicje różnią się między krajami',
+      alt: `Infografika: odebrania prawa do zawodu lekarzom na 100 tys. lekarzy, średnio rocznie w latach ${span}: ${rows.map((r) => `${r.label} ${r.display}`).join(', ')}. Niemcy: lata ${DE_SURVEY.from}–${DE_SURVEY.to}, ${DE_SURVEY.total} odebrań według ankiety „Spiegla” w ministerstwach zdrowia landów. Definicje różnią się między krajami. Źródła: Helsetilsynet, HSAN, GMC, „Der Spiegel”, Bundesärztekammer, NIL.`,
     },
     {
       id: 'rok-po-roku',

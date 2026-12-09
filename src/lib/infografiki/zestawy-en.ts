@@ -5,7 +5,7 @@
  * nazwy z angielskich modułów stron (src/data/en/); kwoty tylko w PLN — grafika krąży jako plik, bez kursu euro.
  * Zmiana zestawu polskiego (nowa grafika, inny podział) = ta sama zmiana tutaj.
  */
-import { COUNTRIES, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
+import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { COUNTRY_EN } from '@/data/en/odpowiedzialnosc-zawodowa-lekarzy';
 import { LATEST } from '@/data/english-division';
 import { uwQueueRows as uwQueueRowsEn } from '@/data/en/studia-lekarskie';
@@ -45,13 +45,16 @@ const journal = (label: string) => `Journal of Laws ${label.replace(', poz. ', '
 const span = `${WINDOW.from}–${WINDOW.to}`;
 const years = `${FIRST_YEAR}–${LAST_YEAR}`;
 const SOURCES_REVOCATIONS = 'Sources: Helsetilsynet, HSAN, GMC, NIL · definitions differ between countries';
+const SOURCES_RATES = 'Sources: Helsetilsynet, HSAN, GMC, Der Spiegel survey of the Länder, BÄK, NIL · definitions differ between countries';
 
 // jak w wersji polskiej: liczby całkowite, bo to porównanie rzędu wielkości
 const country = (key: CountryKey): ComparisonRow => {
   const value = ratePer100k(key);
   return { label: COUNTRY_EN[key].name, sub: COUNTRY_EN[key].body, value, display: formatEN(value), highlight: key === 'pl' };
 };
-const rows = [country('no'), country('se'), country('uk'), country('pl')];
+// Niemcy jak w wersji polskiej: jedna liczba z lat 2020–2024, lata przy nazwie kraju, tylko na tej grafice
+const germany: ComparisonRow = { label: `Germany (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'Land authority', value: DE_RATE, display: formatEN(DE_RATE) };
+const rows = [country('no'), country('se'), country('uk'), germany, country('pl')];
 
 const tableCountries = [...COUNTRIES.filter((c) => c.key !== 'pl'), ...COUNTRIES.filter((c) => c.key === 'pl')];
 const revocationTable: DataTable = {
@@ -74,8 +77,8 @@ const odpowiedzialnosc: InfographicSet = {
       title: 'How many doctors lost their licence to practise',
       measure: `per 100,000 doctors a year · ${span}`,
       rows,
-      sources: SOURCES_REVOCATIONS,
-      alt: `Infographic: revocations of doctors’ licences to practise per 100,000 doctors, annual average ${span}: ${rows.map((r) => `${r.label} ${r.display}`).join(', ')}. Definitions differ between countries. Sources: Helsetilsynet, HSAN, GMC, NIL.`,
+      sources: SOURCES_RATES,
+      alt: `Infographic: revocations of doctors’ licences to practise per 100,000 doctors, annual average ${span}: ${rows.map((r) => `${r.label} ${r.display}`).join(', ')}. Germany: ${DE_SURVEY.from}–${DE_SURVEY.to}, ${DE_SURVEY.total} revocations according to a Der Spiegel survey of the health ministries of the German states. Definitions differ between countries. Sources: Helsetilsynet, HSAN, GMC, Der Spiegel, German Medical Association (BÄK), NIL.`,
     },
     {
       id: 'year-by-year',

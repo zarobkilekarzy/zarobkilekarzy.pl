@@ -42,6 +42,17 @@ export const LINKS = {
   gmc2024: 'https://www.gmc-uk.org/cdn/documents/fitness-to-practise-statistics-report-2024_pdf-112202260.pdf',
   /** GMC, raport o kadrach 2025 — lekarze z licencją */
   gmcWorkforce: 'https://www.gmc-uk.org/cdn/documents/wfr25-report-251117_pdf-112967442.pdf',
+  /** Niemcy: depesza dts (2.10.2025) z wynikiem ankiety „Spiegla” w ministerstwach zdrowia landów */
+  deSurvey: 'https://www.finanznachrichten.de/nachrichten-2025-10/66598182-bericht-dutzende-aerzte-ohne-zulassung-arbeiten-in-deutschland-003.htm',
+  /** Niemcy: artykuł „Spiegla” z ankietą (płatny) */
+  deSpiegel: 'https://www.spiegel.de/panorama/justiz/approbation-warum-fragwuerdige-mediziner-in-deutschland-praktizieren-koennen-a-4135c5f8-c700-4f78-a7e6-d556e168a371',
+  /** Niemcy: Bundesärztekammer, statystyka lekarzy na 31.12.2025 (tab. 1: lekarze wykonujący zawód od 1960 r.) */
+  baek: 'https://www.bundesaerztekammer.de/fileadmin/user_upload/BAEK/Ueber_uns/Statistik/AErztestatistik_2025.pdf',
+  /** Niemcy: ustawa o zawodzie lekarza (BÄO), § 12 ust. 4 — o odebraniu decyduje urząd landu */
+  baeo: 'https://www.gesetze-im-internet.de/b_o/__12.html',
+  /** Bundestag, odpowiedzi rządu federalnego z 2026 r.: brak krajowych danych */
+  bundestag4787: 'https://dserver.bundestag.de/btd/21/047/2104787.pdf',
+  bundestag5308: 'https://dserver.bundestag.de/btd/21/053/2105308.pdf',
 } as const;
 
 /* ---------- Kary orzeczone przez okręgowe sądy lekarskie, I instancja ---------- */
@@ -299,6 +310,35 @@ export const RATIO_ROUNDED = Math.round(RATIO / 10) * 10;
 
 /** Ile razy częściej trybunał w Wielkiej Brytanii niż polskie sądy lekarskie: ≈ 16. */
 export const RATIO_UK = ratePer100k('uk') / ratePer100k('pl');
+
+/* ---------- Niemcy: jedna liczba z ankiety w landach ---------- */
+
+/**
+ * Niemcy: Approbację odbiera urząd kraju związkowego (BÄO § 12 ust. 4), a krajowej statystyki nie ma —
+ * rząd federalny w 2026 r. odesłał Bundestag do landów (druki 21/4787 i 21/5308). Jedyna liczba dla całego
+ * kraju: 141 lekarzy, którym w latach 2020–2024 odebrano Approbation, z ankiety „Spiegla” w ministerstwach
+ * zdrowia landów (projekt „Bad Practice”, depesza dts z 2.10.2025). Bez podziału na lata i landy, bez
+ * definicji — nie wiadomo, czy liczba obejmuje tymczasowe zawieszenia (Ruhen; Saksonia liczyła je jako
+ * „entzogen”). Dlatego Niemcy są tylko na infografice z przeliczeniem na 100 tys., nie w tabeli rok po roku.
+ * Rząd Dolnej Saksonii (8% lekarzy w Niemczech) podaje roczną serię: 9 odebrań w latach 2020–2024 —
+ * ten sam rząd wielkości (research/odbieranie-pwz-niemcy-2026-12.md).
+ */
+export const DE_SURVEY = { total: 141, from: 2020, to: 2024 } as const;
+
+/** Bundesärztekammer, statystyka na 31.12.2025, tab. 1: lekarze wykonujący zawód (berufstätig), stan na koniec roku. */
+export const DE_DOCTORS: Record<number, number> = {
+  2020: 409121,
+  2021: 416120,
+  2022: 421303,
+  2023: 428474,
+  2024: 437162,
+};
+
+const deYears = Array.from({ length: DE_SURVEY.to - DE_SURVEY.from + 1 }, (_, i) => DE_SURVEY.from + i);
+/** ≈ 422 436 */
+export const DE_DOCTORS_AVG = avg(deYears.map((y) => DE_DOCTORS[y]));
+/** Średnio rocznie na 100 tys. lekarzy w latach 2020–2024: ≈ 6,7. */
+export const DE_RATE = (DE_SURVEY.total / deYears.length / DE_DOCTORS_AVG) * 100000;
 
 /* ---------- Sprawy u rzeczników i w sądach ---------- */
 

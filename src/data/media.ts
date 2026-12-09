@@ -18,6 +18,10 @@ export const mediaPage = {
    */
   infographicsChangelog: [
     {
+      date: new Date('2026-12-09'),
+      text: 'Grafika [„Ilu lekarzom odebrano prawo do zawodu”](/analizy/odpowiedzialnosc-zawodowa-lekarzy/) z porównaniem krajów: dodane Niemcy (2020–2024) — ok. 7 odebrań rocznie na 100 tys. lekarzy według ankiety „Spiegla” w ministerstwach zdrowia landów. Pozostałe liczby bez zmian.',
+    },
+    {
       date: new Date('2026-12-08'),
       text: 'Grafika [„Pieniądze rosną. Kolejka nie maleje.”](/dane/budzet-nfz/#pieniadze-a-kolejka): niebieska linia to teraz wszystkie publiczne nakłady na ochronę zdrowia według art. 131c ustawy o świadczeniach (wykonanie do 2024 r., potem plan), a nie same koszty w planie NFZ — od 2022 r. +39%. Zniknął dopisek o szacunku Rady Fiskalnej, bo dotyczył tylko NFZ. W wersji jasnej linie mają żywsze kolory.',
     },

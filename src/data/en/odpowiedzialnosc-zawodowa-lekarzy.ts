@@ -17,6 +17,8 @@ import {
 } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 
 export {
+  DE_RATE,
+  DE_SURVEY,
   FIRST_INSTANCE,
   FIRST_INSTANCE_2000_2009,
   FIRST_INSTANCE_TOTAL,

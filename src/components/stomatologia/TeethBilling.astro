@@ -1,0 +1,173 @@
+---
+/**
+ * Te same 28 zębów stałych w dwóch rozliczeniach NFZ: „za każdy ząb” (28 pozycji) i „za ćwiartkę łuku” (4 pozycje).
+ * Łuki w widoku od strony zgryzu jak w karcie stomatologicznej: prawa strona pacjenta po lewej, w pierwszym panelu
+ * numery zębów według FDI (siekacze przyśrodkowe 11, 21, 31, 41). Geometria: lib/zeby.
+ * Wskazanie zęba (mysz, dotyk) podświetla go w obu panelach i pokazuje pod schematem jego wartość w obu rozliczeniach
+ * (`<zl-teeth>`); bez JS zostaje sam schemat z liczbami. Wąski kontener: panele dalej obok siebie, bez numerów w zębach.
+ *
+ *   <TeethBilling points={{ tooth: 6, quarter: 5 }} price={[1.46, 1.54]} />
+ */
+import { formatPL } from '@/lib/format';
+import { TEETH_SCHEME } from '@/lib/zeby';
+
+interface Props {
+  /** punkty za ząb („leczenie próchnicy powierzchniowej”) i za ćwiartkę łuku („lakierowanie”) */
+  points: { tooth: number; quarter: number };
+  /** cena punktu w zł: od, do */
+  price: [number, number];
+}
+
+const { points, price } = Astro.props;
+const { teeth, bands, viewBox, halfW, sideY } = TEETH_SCHEME;
+const r2 = (v: number) => v.toFixed(2);
+
+const zl = (pts: number) => {
+  const lo = Math.round(pts * price[0]), hi = Math.round(pts * price[1]);
+  return lo === hi ? `ok. ${lo} zł` : `${lo}–${hi} zł`;
+};
+const zl2 = (pts: number) => `${formatPL(pts * price[0], 2)}–${formatPL(pts * price[1], 2)} zł`;
+const panels = [
+  {
+    id: 'a', code: `lp. 9 · ${points.tooth} pkt za ząb`, name: 'Leczenie próchnicy powierzchniowej', rule: 'za każdy ząb',
+    n: 28, unit: 'pozycji', sum: [`28 × ${points.tooth} pkt = ${28 * points.tooth} pkt`, zl(28 * points.tooth)],
+    label: '28 zębów stałych, każdy rozliczony jako osobna pozycja',
+  },
+  {
+    id: 'b', code: `lp. 38 · ${points.quarter} pkt za ćwiartkę`, name: 'Lakierowanie zębów', rule: 'za każdą ćwiartkę łuku, najwyżej raz na kwartał',
+    n: 4, unit: 'pozycje', sum: [`4 × ${points.quarter} pkt = ${4 * points.quarter} pkt`, zl(4 * points.quarter)],
+    label: 'Te same 28 zębów w czterech ćwiartkach łuku: cztery pozycje',
+  },
+];
+---
+<zl-teeth class="teeth" data-tooth={zl2(points.tooth)} data-quarter={zl2(points.quarter)} data-pt={points.tooth} data-pq={points.quarter}>
+  <div class="teeth__panels">
+    {panels.map((p) => (
+      <section class={`teeth__panel teeth__panel--${p.id}`}>
+        <div class="teeth__code">{p.code}</div>
+        <div class="teeth__name">{p.name}</div>
+        <div class="teeth__rule">{p.rule}</div>
+        <svg viewBox={viewBox} role="img" aria-label={p.label}>
+          {p.id === 'b' && bands.map((b) => <path class="teeth__quad" d={b.d} data-q={b.q} />)}
+          {p.id === 'b' && bands.map((b) => <text class="teeth__qnum" x={b.lx} y={b.ly}>{b.q}</text>)}
+          {teeth.map((t) => (
+            <g class="tooth" transform={t.transform} data-k={t.seq} data-fdi={t.fdi} data-q={t.q} data-label={t.label}>
+              <path class="tooth__body" d={t.body} />
+              <path class="tooth__groove" d={t.groove} />
+              {p.id === 'a' && <text transform={t.textTransform}>{t.fdi}</text>}
+            </g>
+          ))}
+          <text class="teeth__side" x={r2(-halfW + 3)} y={sideY}>P</text>
+          <text class="teeth__side" x={r2(halfW - 3)} y={sideY}>L</text>
+        </svg>
+        <div class="teeth__count"><b>{p.n}</b><span>{p.unit}</span></div>
+        <div class="teeth__sum">{p.sum.map((l) => <span>{l}</span>)}</div>
+      </section>
+    ))}
+  </div>
+  <p class="teeth__hint" hidden>Najedź na ząb albo go dotknij, żeby zobaczyć, ile jest wart w obu rozliczeniach.</p>
+  <p class="teeth__info" aria-live="polite" hidden></p>
+</zl-teeth>
+
+<style>
+  .teeth { display: block; container-type: inline-size; }
+  .teeth__panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line-2); }
+  .teeth__panel { display: flex; flex-direction: column; min-width: 0; padding: 20px 22px 18px; }
+  .teeth__panel + .teeth__panel { border-left: 1px solid var(--line-2); }
+  .teeth__code { font: 500 .6875rem/1.4 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .teeth__name { margin-top: 4px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+  .teeth__rule { margin-top: 2px; font-size: .875rem; line-height: 1.4; color: var(--text); }
+  .teeth svg { display: block; width: 100%; max-width: 300px; height: auto; margin: auto auto 10px; padding-top: 16px; overflow: visible; }
+  .teeth__count { display: flex; align-items: baseline; gap: 8px; }
+  .teeth__count b { font: 300 2.75rem/1 var(--f-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .teeth__panel--a .teeth__count b { color: var(--blue); }
+  .teeth__count span { font-size: .875rem; color: var(--text-strong); }
+  .teeth__sum { margin-top: 6px; font: 500 .75rem/1.4 var(--f-mono); letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .teeth__sum span { display: block; }
+  .teeth__hint { margin: 12px 0 0; font-size: .8125rem; color: var(--muted); }
+  .teeth__info { min-height: 3em; margin: 10px 0 0; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: .8125rem; line-height: 1.45; color: var(--text); }
+  .teeth__info :global(strong) { color: var(--ink); }
+
+  /* zęby */
+  .tooth { cursor: pointer; }
+  .tooth__body { transition: fill .18s, stroke .18s; }
+  .tooth__groove { fill: none; stroke-linecap: round; stroke-width: .35; }
+  .tooth text { font: 500 2.5px var(--f-mono); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  /* panel A: każdy ząb to osobna pozycja */
+  .teeth__panel--a .tooth__body { fill: var(--blue-fill); stroke: var(--bg); stroke-width: .5; }
+  /* kolor-stały: początek — biel na stałym wypełnieniu --blue-fill */
+  .teeth__panel--a .tooth__groove { stroke: #fff; opacity: .35; }
+  .teeth__panel--a .tooth text { fill: #fff; }
+  /* kolor-stały: koniec */
+  .teeth__panel--a .tooth.is-hot .tooth__body { fill: var(--blue-700); stroke: var(--ink); stroke-width: .8; }
+  /* panel B: ćwiartki */
+  .teeth__panel--b .tooth__body { fill: var(--bg-soft); stroke: var(--chart); stroke-width: .4; }
+  .teeth__panel--b .tooth__groove { stroke: var(--chart); opacity: .7; }
+  .teeth__panel--b .tooth.is-hot .tooth__body { stroke: var(--ink); stroke-width: .8; }
+  .teeth__quad { fill: transparent; stroke: var(--blue); stroke-width: 1.1; stroke-linejoin: round; transition: fill .18s; }
+  .teeth__quad.is-hot { fill: var(--blue-50); }
+  .teeth__qnum { font: 300 7px var(--f-display); text-anchor: middle; dominant-baseline: central; fill: var(--blue); }
+  .teeth__side { font: 500 2.6px var(--f-mono); letter-spacing: .08em; text-anchor: middle; fill: var(--muted); }
+
+  /* wąsko: panele dalej obok siebie — porównanie jest sednem ilustracji */
+  @container (max-width: 520px) {
+    .teeth__panel { padding: 14px 12px; }
+    .teeth__code { font-size: .625rem; letter-spacing: .04em; }
+    .teeth__name { font-size: .875rem; }
+    .teeth__rule { font-size: .75rem; line-height: 1.35; }
+    .teeth svg { padding-top: 12px; margin-bottom: 8px; }
+    .teeth__count b { font-size: 2rem; }
+    .teeth__count span { font-size: .75rem; }
+    .teeth__sum { font-size: .625rem; }
+    .teeth__panel--a .tooth text, .teeth__side { display: none; }
+  }
+</style>
+
+<script>
+  class ZlTeeth extends HTMLElement {
+    connectedCallback() {
+      const info = this.querySelector<HTMLElement>('.teeth__info');
+      const hint = this.querySelector<HTMLElement>('.teeth__hint');
+      if (!info || !hint) return;
+      hint.hidden = false;
+      info.hidden = false;
+      const teeth = [...this.querySelectorAll<SVGGElement>('.tooth')];
+      const bands = [...this.querySelectorAll<SVGPathElement>('.teeth__quad')];
+      const { tooth, quarter, pt, pq } = this.dataset;
+
+      const line = (parts: [string, boolean][]) => {
+        info.replaceChildren(...parts.map(([text, bold]) => {
+          if (!bold) return document.createTextNode(text);
+          const s = document.createElement('strong');
+          s.textContent = text;
+          return s;
+        }));
+      };
+
+      const hot = (g: SVGGElement | null) => {
+        const k = g?.dataset.k, q = g?.dataset.q;
+        teeth.forEach((t) => t.classList.toggle('is-hot', !!k && t.dataset.k === k));
+        bands.forEach((b) => b.classList.toggle('is-hot', !!q && b.dataset.q === q));
+        if (!g || !q) return;
+        line([
+          [`Ząb ${g.dataset.fdi}`, true],
+          [` — ${g.dataset.label}. `, false],
+          ['Leczenie:', true],
+          [` osobna pozycja, ${pt} pkt, ${tooth}. `, false],
+          ['Lakierowanie:', true],
+          [` ten ząb wchodzi w ćwiartkę ${q} razem z 6 innymi (${q}1–${q}7); cała ćwiartka to jedna pozycja, ${pq} pkt, ${quarter}.`, false],
+        ]);
+      };
+
+      teeth.forEach((g) => {
+        g.addEventListener('pointerenter', () => hot(g));
+        g.addEventListener('click', () => hot(g));
+      });
+      // na dotyk wskazany ząb zostaje do następnego dotknięcia; myszą — tylko pod kursorem
+      this.querySelectorAll('svg').forEach((s) => s.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') hot(null);
+      }));
+    }
+  }
+  customElements.define('zl-teeth', ZlTeeth);
+</script>

@@ -4,7 +4,7 @@ import Icon from '@/components/ui/Icon.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import TextSizeToggle from './TextSizeToggle.astro';
 import type { Link } from '@/types';
-import { isCurrent } from '@/lib/links';
+import { isCurrent, isExternal, linkAttrs } from '@/lib/links';
 import { LOCALE_META, type Locale } from '@/i18n/locales';
 import { uiOf } from '@/i18n/ui';
 
@@ -26,11 +26,17 @@ const menu = nav.length + mobileExtras.length > 0;
   <div class="wrap header__inner">
     <Logo />
 
-    <nav class="nav" aria-label={t.nav.main}>
+    <nav class="nav" aria-label={t.nav.main} data-nav>
       <ul class="nav__list">
-        {nav.map((link) => {
+        {nav.map((link, i) => {
           const current = isCurrent(link, pathname);
-          return <li><a class:list={{ 'is-active': current }} aria-current={current ? 'page' : undefined} href={link.href} data-label={link.label}>{link.label}</a></li>;
+          const tipId = link.tip ? `nav-tip-${i}` : undefined;
+          return <li>
+            <a class:list={{ 'is-active': current }} aria-current={current ? 'page' : undefined} {...linkAttrs(link.href)} aria-describedby={tipId} data-label={link.label}>
+              {link.label}{isExternal(link.href) && <Icon name="arrow-ne" size={14} class="nav__ext" />}
+            </a>
+            {link.tip && <span class="nav__tip" id={tipId} role="tooltip">{link.tip}</span>}
+          </li>;
         })}
       </ul>
     </nav>
@@ -62,7 +68,7 @@ const menu = nav.length + mobileExtras.length > 0;
   {menu && <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
     <nav aria-label={t.nav.main}>
       <ul>
-        {[...nav, ...mobileExtras].map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+        {[...nav, ...mobileExtras].map((link) => <li><a {...linkAttrs(link.href)}>{link.label}{isExternal(link.href) && <Icon name="arrow-ne" size={20} class="mobile-menu__ext" />}</a></li>)}
       </ul>
     </nav>
     {/* Na telefonie nagłówek mieści tylko tryb nocny — „Większy tekst” jest tu, z podpisem */}
@@ -102,6 +108,11 @@ const menu = nav.length + mobileExtras.length > 0;
     setMenu(false);
     toggle?.focus();
   });
+  // Esc chowa dymek pozycji menu bez ruszania kursorem (WCAG 1.4.13); wraca po zjechaniu z menu albo przy następnym fokusie
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && nav?.classList.add('is-tips-off'));
+  nav?.addEventListener('pointerleave', () => nav.classList.remove('is-tips-off'));
+  nav?.addEventListener('focusin', () => nav.classList.remove('is-tips-off'));
   window.matchMedia('(min-width: 1025px)').addEventListener('change', (e) => e.matches && setMenu(false));
   // Otwarcie wyszukiwarki zamyka menu mobilne (zdarzenie z SearchDialog.astro)
   document.addEventListener('zl:search-open', () => setMenu(false));
@@ -142,6 +153,27 @@ const menu = nav.length + mobileExtras.length > 0;
   .nav__list a:hover::after { transform: scaleX(1); }
   .nav__list a.is-active { font-weight: 600; color: var(--ink); }
   .nav__list a.is-active::after { transform: scaleX(1); background: var(--ink); }
+  /* Link zewnętrzny (Wesprzyj → Suppi): strzałka jak w stopce */
+  .nav__list :global(.nav__ext) { display: inline-block; margin-left: 3px; vertical-align: -2px; opacity: .55; }
+
+  /* Dymek pozycji menu: wygląd jak ui/Popover, pod linkiem; po najechaniu (tylko kursor) i po fokusie z klawiatury */
+  .nav__list li { position: relative; }
+  .nav__tip {
+    position: absolute; top: 100%; left: 50%; z-index: 1;
+    width: max-content; max-width: 260px; margin-top: 8px; padding: 12px 14px;
+    background: var(--float-bg); box-shadow: var(--shadow-float);
+    color: light-dark(var(--text-strong), rgba(255, 255, 255, .82)); /* kolor-stały: w nocy tekst na granatowym dymku, jak w ui/Popover */
+    font: 400 0.84375rem/1.55 var(--f-body); text-align: left; white-space: normal;
+    translate: -50% -4px; opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .15s, translate .15s var(--ease), visibility 0s .15s;
+  }
+  /* most nad 8-px przerwą: kursor przechodzi z linku na dymek, a dymek nie znika */
+  .nav__tip::before { content: ""; position: absolute; inset: -8px 0 100%; }
+  @media (hover: hover) {
+    .nav:not(.is-tips-off) li:hover > .nav__tip { translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  }
+  .nav:not(.is-tips-off) a:focus-visible + .nav__tip { translate: -50% 0; opacity: 1; visibility: visible; transition-delay: 0s; }
+  @media (prefers-reduced-motion: reduce) { .nav__tip { translate: -50% 0; } }
 
   .header__tools { display: flex; align-items: center; gap: 8px; }
   /* Większy tekst i tryb nocny jako jeden zestaw: kwadraty ze wspólną krawędzią */
@@ -183,6 +215,7 @@ const menu = nav.length + mobileExtras.length > 0;
     padding: 16px 0; border-bottom: 1px solid var(--line);
     font: 400 1.375rem/1.1 var(--f-display); letter-spacing: -0.02em; color: var(--ink);
   }
+  .mobile-menu :global(.mobile-menu__ext) { opacity: .55; }
 
   @media (max-width: 1180px) {
     .nav__list a { padding-inline: 10px; }

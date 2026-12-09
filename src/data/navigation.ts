@@ -26,7 +26,7 @@ export const mainNav: Link[] = [
   { label: 'Analizy', href: '/analizy/', match: '/analizy/' },
   { label: 'Kraje', href: '/kraje/', match: '/kraje/' },
   { label: 'Dla pacjenta', href: '/dla-pacjenta/', match: '/dla-pacjenta/', also: '/prawa-pacjenta/' },
-  { label: 'Konstelacja', href: '/konstelacja/', match: '/konstelacja/' },
+  { label: 'Wesprzyj', href: 'https://suppi.pl/zarobkilekarzy', tip: 'Dobrowolna wpłata przez Suppi: BLIK, karta lub przelew, bez zakładania konta, także anonimowo.' },
   { label: 'Postulat', href: '/postulat/', match: '/postulat/' },
 ];
 

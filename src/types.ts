@@ -61,6 +61,8 @@ export interface Link {
   match?: string;
   /** drugi taki prefiks, gdy pozycja obejmuje dwa drzewa adresów (np. „Dla pacjenta”: ścieżka i prawa pacjenta) */
   also?: string;
+  /** dymek po najechaniu lub fokusie z klawiatury (pozycja menu głównego, np. dokąd prowadzi link zewnętrzny) */
+  tip?: string;
 }
 
 export interface NavGroup {

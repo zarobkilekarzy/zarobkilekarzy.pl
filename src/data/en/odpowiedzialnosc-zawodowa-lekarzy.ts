@@ -131,7 +131,7 @@ export const COUNTRY_EN: Record<CountryKey, CountryEn> = {
     doctorsNote: `employed in healthcare, estimated average for ${span}`,
   },
   uk: {
-    name: 'United Kingdom', body: 'tribunal',
+    name: 'United Kingdom', body: 'statutory tribunal',
     doctorsLabel: thousands(doctorsOf('uk')),
     doctorsNote: `licensed, estimated average for ${span}`,
   },

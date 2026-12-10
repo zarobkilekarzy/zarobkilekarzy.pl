@@ -50,16 +50,16 @@ const SOURCES_RATES = 'Sources: Helsetilsynet, HSAN, GMC, Der Spiegel survey of 
 // jak w wersji polskiej: liczby całkowite, bo to porównanie rzędu wielkości
 const country = (key: CountryKey): ComparisonRow => {
   const value = ratePer100k(key);
-  return { label: COUNTRY_EN[key].name, sub: COUNTRY_EN[key].body, value, display: formatEN(value), highlight: key === 'pl' };
+  return { label: COUNTRY_EN[key].name, sub: COUNTRY_EN[key].body, value, display: formatEN(value), highlight: key === 'pl', flag: COUNTRIES.find((c) => c.key === key)!.flag };
 };
 // Niemcy jak w wersji polskiej: jedna liczba z lat 2020–2024, lata przy nazwie kraju, tylko na tej grafice
-const germany: ComparisonRow = { label: `Germany (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'Land authority', value: DE_RATE, display: formatEN(DE_RATE) };
+const germany: ComparisonRow = { label: `Germany (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'Land authority', value: DE_RATE, display: formatEN(DE_RATE), flag: 'de' };
 const rows = [country('no'), country('se'), country('uk'), germany, country('pl')];
 
 const tableCountries = [...COUNTRIES.filter((c) => c.key !== 'pl'), ...COUNTRIES.filter((c) => c.key === 'pl')];
 const revocationTable: DataTable = {
   periods: REVOCATIONS.map((r) => String(r.year)),
-  series: tableCountries.map((c) => ({ label: COUNTRY_EN[c.key].name, sub: COUNTRY_EN[c.key].body, values: REVOCATIONS.map((r) => r[c.key]), highlight: c.key === 'pl' })),
+  series: tableCountries.map((c) => ({ label: COUNTRY_EN[c.key].name, sub: COUNTRY_EN[c.key].body, values: REVOCATIONS.map((r) => r[c.key]), highlight: c.key === 'pl', flag: c.flag })),
   summary: [
     { label: 'Total', sub: years, values: tableCountries.map((c) => formatEN(total(c.key))) },
     { label: 'Per 100,000 doctors', sub: `a year, ${span}`, values: tableCountries.map((c) => formatEN(ratePer100k(c.key))) },

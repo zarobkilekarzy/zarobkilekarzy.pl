@@ -36,11 +36,11 @@ const span = `${WINDOW.from}–${WINDOW.to}`;
 const country = (key: CountryKey): ComparisonRow => {
   const c = COUNTRIES.find((x) => x.key === key)!;
   const value = ratePer100k(key);
-  return { label: c.name, sub: c.body, value, display: formatPL(value), highlight: key === 'pl' };
+  return { label: c.name, sub: c.body, value, display: formatPL(value), highlight: key === 'pl', flag: c.flag };
 };
 // Niemcy: jedna liczba z lat 2020–2024 (ankieta „Spiegla” w landach), bez podziału na lata — więc tylko tu,
 // nie w tabeli rok po roku; inne okno niż reszta, dlatego lata przy nazwie kraju (decyzja usera 9.12.2026)
-const germany: ComparisonRow = { label: `Niemcy (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'urząd landu', value: DE_RATE, display: formatPL(DE_RATE) };
+const germany: ComparisonRow = { label: `Niemcy (${DE_SURVEY.from}–${DE_SURVEY.to})`, sub: 'urząd landu', value: DE_RATE, display: formatPL(DE_RATE), flag: 'de' };
 const rows = [country('no'), country('se'), country('uk'), germany, country('pl')];
 
 // tabela rok po roku: Polska na końcu (w pionie skrajna prawa kolumna), jak na grafice z porównaniem
@@ -49,7 +49,7 @@ const years = `${FIRST_YEAR}–${LAST_YEAR}`;
 const tableCountries = [...COUNTRIES.filter((c) => c.key !== 'pl'), ...COUNTRIES.filter((c) => c.key === 'pl')];
 const revocationTable: DataTable = {
   periods: REVOCATIONS.map((r) => String(r.year)),
-  series: tableCountries.map((c) => ({ label: c.name, sub: c.body, values: REVOCATIONS.map((r) => r[c.key]), highlight: c.key === 'pl' })),
+  series: tableCountries.map((c) => ({ label: c.name, sub: c.body, values: REVOCATIONS.map((r) => r[c.key]), highlight: c.key === 'pl', flag: c.flag })),
   summary: [
     { label: 'Razem', sub: years, values: tableCountries.map((c) => formatPL(total(c.key))) },
     { label: 'Na 100 tys. lekarzy', sub: `rocznie ${span}`, values: tableCountries.map((c) => formatPL(ratePer100k(c.key))) },

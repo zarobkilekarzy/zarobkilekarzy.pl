@@ -260,6 +260,8 @@ export interface Country {
   name: string;
   /** kto decyduje */
   body: string;
+  /** flaga na infografikach: kod pliku z ui/flags (ISO 3166-1 alfa-2) */
+  flag: string;
   /** lekarze w mianowniku wskaźnika */
   doctors: number;
   doctorsLabel: string;
@@ -269,22 +271,22 @@ export interface Country {
 
 export const COUNTRIES: Country[] = [
   {
-    key: 'pl', name: 'Polska', body: 'sądy lekarskie',
+    key: 'pl', name: 'Polska', body: 'sądy lekarskie', flag: 'pl',
     doctors: PL_DOCTORS, doctorsLabel: '164 892',
     doctorsNote: 'wykonujących zawód na koniec 2025 r., bez lekarzy dentystów',
   },
   {
-    key: 'no', name: 'Norwegia', body: 'urząd państwowy',
+    key: 'no', name: 'Norwegia', body: 'urząd państwowy', flag: 'no',
     doctors: NO_DOCTORS_AVG, doctorsLabel: thousands(NO_DOCTORS_AVG),
     doctorsNote: `zatrudnionych, średnia z lat ${WINDOW.from}–${WINDOW.to}`,
   },
   {
-    key: 'se', name: 'Szwecja', body: 'urząd państwowy',
+    key: 'se', name: 'Szwecja', body: 'urząd państwowy', flag: 'se',
     doctors: SE_DOCTORS_AVG, doctorsLabel: thousands(SE_DOCTORS_AVG),
     doctorsNote: `zatrudnionych w ochronie zdrowia, szacunek średniej z lat ${WINDOW.from}–${WINDOW.to}`,
   },
   {
-    key: 'uk', name: 'Wielka Brytania', body: 'trybunał',
+    key: 'uk', name: 'Wielka Brytania', body: 'trybunał ustawowy', flag: 'gb',
     doctors: UK_DOCTORS_AVG, doctorsLabel: thousands(UK_DOCTORS_AVG),
     doctorsNote: `z licencją, szacunek średniej z lat ${WINDOW.from}–${WINDOW.to}`,
   },

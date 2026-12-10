@@ -89,6 +89,8 @@ export interface ComparisonRow {
   /** dopisek pod liczbą (np. „szacunek”), wersaliki, mono */
   valueNote?: string;
   highlight?: boolean;
+  /** flaga kraju przed nazwą: kod pliku z ui/flags (ISO 3166-1 alfa-2, np. „gb”) */
+  flag?: string;
 }
 
 /** Punkt wykresu: położenie na osi lat (rok + ułamek) i wartość (indeks albo liczba). */
@@ -175,6 +177,8 @@ export interface TableSeries {
   /** liczby w kolejności `periods` */
   values: number[];
   highlight?: boolean;
+  /** flaga kraju nad nazwą (pion) albo przed nią (poziom): kod pliku z ui/flags */
+  flag?: string;
 }
 
 /** Styl „tabela”: liczby rok po roku dla kilku podmiotów, z sumą na końcu. */
@@ -464,6 +468,18 @@ function qr(url: string, size: number, night: boolean): Node {
   return night ? h('div', { style: { padding: pad, background: '#fff' } }, img) : img;
 }
 
+/** Flagi krajów z ui/flags (4:3, jak w hubie /kraje/ i na OG), SVG jako <img> jak kod QR. */
+const FLAG_FILES = import.meta.glob<string>('/src/components/ui/flags/*.svg', { query: '?raw', import: 'default', eager: true });
+
+/** Flaga kraju o szerokości `w` (wysokość 3/4) w ramce 1 px w kolorze linii — biały pas (Polska) nie znika w tle. */
+function flag(code: string, w: number, C: Palette): Node {
+  const svg = FLAG_FILES[`/src/components/ui/flags/${code}.svg`];
+  if (!svg) throw new Error(`[infografiki] brak flagi src/components/ui/flags/${code}.svg`);
+  const hh = Math.round((w * 3) / 4);
+  return h('div', { style: { width: w, height: hh, flexShrink: 0, border: `1px solid ${C.line}` } },
+    h('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: w - 2, height: hh - 2 }));
+}
+
 /* ---------- Geometria (jawne wymiary: Satori nie przekaże szerokości flex do pasków) ---------- */
 const G = {
   pion: { padX: 72, padY: 64, title: 60, measure: 18, rowH: 200, label: 24, sub: 15, num: 150, numW: 250, labelW: 250, bar: 28, url: 18, src: 14, qr: 92 },
@@ -513,16 +529,24 @@ function layout(set: InfographicSet, i: Infographic, rows: ComparisonRow[], f: F
       : h('div', { style: { width: numW, flexShrink: 0 } }, figure(r));
   const bar = (r: ComparisonRow, w: number) =>
     h('div', { style: { width: Math.max(8, (r.value / max) * w), height: g.bar, background: r.highlight ? C.blue : C.bar } });
+  // flaga w linii nazwy; dopisek pod nazwą wcięty do jej początku, żeby nazwy stały w jednej kolumnie
+  const flagW = Math.round(g.label * 2);
+  const flagGap = Math.round(g.label * 0.6);
+  const flagOf = (r: ComparisonRow) => r.flag && h('div', { style: { marginRight: flagGap } }, flag(r.flag, flagW, C));
+  const name = (r: ComparisonRow) => {
+    const text = h('span', { style: { fontFamily: BODY, fontSize: g.label, color: C.ink } }, typo(r.label));
+    return r.flag ? h('div', { style: { alignItems: 'center' } }, flagOf(r), text) : text;
+  };
 
   const row = (r: ComparisonRow) =>
     stacked
       ? h('div', { style: { flexDirection: 'column', justifyContent: 'center', height: g.rowH, borderTop: `1px solid ${C.line}` } },
-          h('div', { style: { alignItems: 'baseline', fontFamily: BODY, fontSize: g.label, color: C.ink } }, typo(r.label), r.sub && h('span', { style: { marginLeft: 10 } }, subLine(r))),
+          h('div', { style: { alignItems: r.flag ? 'center' : 'baseline', fontFamily: BODY, fontSize: g.label, color: C.ink } }, flagOf(r), typo(r.label), r.sub && h('span', { style: { marginLeft: 10 } }, subLine(r))),
           h('div', { style: { alignItems: 'center', marginTop: 10 } }, number(r), bar(r, inner - numW)))
       : h('div', { style: { alignItems: 'center', height: g.rowH, borderTop: `1px solid ${C.line}` } },
           h('div', { style: { flexDirection: 'column', width: g.labelW, flexShrink: 0, paddingRight: 16 } },
-            h('span', { style: { fontFamily: BODY, fontSize: g.label, color: C.ink } }, typo(r.label)),
-            r.sub && h('div', { style: { marginTop: 4 } }, subLine(r))),
+            name(r),
+            r.sub && h('div', { style: { marginTop: 4, ...(r.flag ? { marginLeft: flagW + flagGap } : {}) } }, subLine(r))),
           number(r),
           bar(r, inner - g.labelW - numW));
 
@@ -767,9 +791,15 @@ function splitLayout(set: InfographicSet, i: Infographic, sp: Split, f: FormatKe
  * małe paski nic nie mówiły (decyzja 21.10.2026); proporcje niesie grafika z porównaniem krajów.
  */
 const TG = {
-  pion: { headH: 84, rowH: 39, sumH: 60, periodW: 150, num: 24, numW: 60, label: 22, sub: 13, period: 16, sumSub: 12, total: 30 },
-  poziom: { headH: 46, rowH: 76, labelW: 190, sumW: 92, num: 20, label: 17, sub: 10, period: 11, sumSub: 10, total: 24 },
+  pion: { headH: 84, rowH: 39, sumH: 60, periodW: 150, num: 24, numW: 60, label: 22, sub: 13, period: 16, sumSub: 12, total: 30, flagW: 0 },
+  poziom: { headH: 46, rowH: 76, labelW: 190, sumW: 92, num: 20, label: 17, sub: 10, period: 11, sumSub: 10, total: 24, flagW: 32 },
 };
+/**
+ * Pion z flagami: flaga nad nazwą w nagłówku kolumny (obok nazwy „Wielka Brytania” by się nie zmieściła),
+ * więc nagłówek rośnie o flagę z odstępem, a wiersze lat i podsumowań oddają tyle samo wysokości.
+ */
+const TG_FLAGS_PION = { ...TG.pion, headH: 121, rowH: 37, sumH: 58, flagW: 36 };
+const TABLE_FLAG_GAP = { pion: 10, poziom: 10 };
 
 function tableLayout(set: InfographicSet, i: Infographic, t: DataTable, f: FormatKey, theme: ThemeKey): Node {
   const C = THEMES[theme].colors;
@@ -792,7 +822,7 @@ function tableLayout(set: InfographicSet, i: Infographic, t: DataTable, f: Forma
   // Wiersz bez alignItems: komórki rozciągają się na wnętrze wiersza (bez jego linii), więc tło
   // kolumny wyróżnionej nie zasłania linii; treść komórki centruje sama komórka.
   if (f === 'pion') {
-    const g = TG.pion;
+    const g = t.series.some((s) => s.flag) ? TG_FLAGS_PION : TG.pion;
     const colW = Math.floor((inner - g.periodW) / t.series.length);
     const cell = (s: TableSeries, ...children: (Node | false | undefined)[]) =>
       h('div', { style: { width: colW, flexShrink: 0, alignItems: 'center', paddingLeft: 12, background: tint(s) } }, ...children);
@@ -800,7 +830,9 @@ function tableLayout(set: InfographicSet, i: Infographic, t: DataTable, f: Forma
     const header = h('div', { style: { height: g.headH, borderBottom: line(C.line) } },
       h('div', { style: { width: g.periodW, flexShrink: 0 } }),
       ...t.series.map((s) =>
-        h('div', { style: { width: colW, flexShrink: 0, flexDirection: 'column', justifyContent: 'flex-end', paddingLeft: 12, paddingBottom: 12, background: tint(s) } }, ...head(s, g))));
+        h('div', { style: { width: colW, flexShrink: 0, flexDirection: 'column', justifyContent: 'flex-end', paddingLeft: 12, paddingBottom: 12, background: tint(s) } },
+          s.flag && h('div', { style: { marginBottom: TABLE_FLAG_GAP.pion } }, flag(s.flag, g.flagW, C)),
+          ...head(s, g))));
     const row = (period: string, k: number) =>
       h('div', { style: { height: g.rowH, borderBottom: line(C.line) } },
         h('div', { style: { width: g.periodW, flexShrink: 0, alignItems: 'center', ...mono(g.period, C.muted), textTransform: 'none' } }, period),
@@ -825,7 +857,11 @@ function tableLayout(set: InfographicSet, i: Infographic, t: DataTable, f: Forma
       h('div', { style: { width: g.sumW, flexShrink: 0, flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-end', paddingBottom: 6, paddingRight: 8, textAlign: 'right' } }, ...sumHead(sum, g))));
   const row = (s: TableSeries, j: number) =>
     h('div', { style: { height: g.rowH, alignItems: 'center', borderBottom: `1px solid ${C.line}`, background: tint(s) } },
-      h('div', { style: { width: g.labelW, flexShrink: 0, flexDirection: 'column', paddingLeft: 8 } }, ...head(s, g)),
+      s.flag
+        ? h('div', { style: { width: g.labelW, flexShrink: 0, alignItems: 'center', paddingLeft: 8 } },
+            h('div', { style: { marginRight: TABLE_FLAG_GAP.poziom } }, flag(s.flag, g.flagW, C)),
+            h('div', { style: { flexDirection: 'column' } }, ...head(s, g)))
+        : h('div', { style: { width: g.labelW, flexShrink: 0, flexDirection: 'column', paddingLeft: 8 } }, ...head(s, g)),
       ...s.values.map((v) =>
         h('div', { style: { width: cellW, flexShrink: 0, justifyContent: 'center', ...numStyle(s, v, g.num) } }, formatNumber(v, 0, set.locale ?? 'pl'))),
       ...t.summary.map((sum) =>

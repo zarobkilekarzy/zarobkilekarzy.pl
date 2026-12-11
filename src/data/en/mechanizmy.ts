@@ -12,7 +12,7 @@ export const mechanizmyPage = {
   docTitle: 'Mechanisms: how doctors are paid in Poland',
   eyebrow: 'How the system works',
   lead: 'We describe systemic mechanisms, not individuals: how the design of the system allows a narrow group to accumulate income from public funds — at the expense of patients and honest doctors.',
-  description: 'How the NFZ pays hospitals and who sets prices, how contracts and several jobs at once work, where fictitious visits come from and who regulates access to the profession.',
+  description: 'How the NFZ pays hospitals, who sets prices, how contracts and multiple jobs work, where fictitious visits come from, who regulates access to the profession.',
   common: {
     title: 'The common denominator: no transparency',
     text: 'All these mechanisms have one thing in common: there is no register that adds up the public payments to one doctor. That is why our demand concerns transparency, not individuals. Every claim on the subpages has a publicly available source.',

@@ -222,6 +222,8 @@ const newsEn = defineCollection({
   schema: z.object({
     title: z.string(),
     summary: z.string(),
+    /** meta description, gdy `summary` ma ponad 160 znaków (krótsza wersja leadu; sam lead zostaje wiernym tłumaczeniem); domyślnie `summary` */
+    description: z.string().optional(),
     links: z.array(z.object({ label: z.string(), href: z.string() })).optional(),
     x: z.url().optional(),
     /** opis i podpis zdjęcia z polskiego wpisu (`cover`) */

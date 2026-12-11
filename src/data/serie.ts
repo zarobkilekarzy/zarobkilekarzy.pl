@@ -82,7 +82,7 @@ export const series: Series[] = [
         title: 'Limity płac medyków',
         note: 'Ile wolno zapłacić i kto to sprawdza',
         state: 'bill',
-        status: 'Po poprawkach Senatu, u prezydenta · druk nr\u00a03389',
+        status: 'Podpisana przez prezydenta 11.12.2026, czeka na ogłoszenie',
         openness: 'Nie ujawnia kwot. Jawny miał być tylko rejestr zakazów pracy na NFZ, ale nie wszedł do ustawy.',
         act: { label: 'Druk senacki nr 893', href: 'https://www.senat.gov.pl/download/gfx/senat/pl/senatdruki/14799/druk/893.pdf' },
         stages: [
@@ -90,7 +90,8 @@ export const series: Series[] = [
           { label: 'Sejm', state: 'done' },
           { label: 'Senat', state: 'done' },
           { label: 'Sejm: poprawki Senatu', state: 'done' },
-          { label: 'Prezydent', state: 'current' },
+          { label: 'Prezydent', state: 'done' },
+          { label: 'Ogłoszenie w Dzienniku Ustaw', state: 'current' },
           { label: 'Wejście w życie', state: 'next' },
         ],
       },

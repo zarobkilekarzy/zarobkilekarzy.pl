@@ -4,7 +4,8 @@
  * ustawy o świadczeniach): czytelnik wpisuje miejsca pracy (rodzaj placówki, forma, podmiot, etat, stawka, dodatki),
  * a kalkulator rysuje paski względem pułapów (1/20, 8× albo 12× × etat, 16× łącznie, dwa etaty) i wypisuje ocenę.
  * Warunki dodatków: art. 132ab ust. 2–6, art. 4 ust. 1 i art. 65 ustawy o działalności leczniczej.
- * Pełny etat w miesiącu liczy skrypt (art. 132aa ust. 2, święta z ustawy o dniach wolnych od pracy).
+ * Pełny etat w miesiącu liczy skrypt (art. 132aa ust. 2, święta z ustawy o dniach wolnych od pracy); godziny na umowie o pracę
+ * według normy 7 h 35 min na dobę (art. 93 ust. 1 u.d.l.), na kontrakcie po 8 h.
  * Wszystko liczy się w przeglądarce — nic nie jest wysyłane ani zapisywane (nota nad kalkulatorem).
  * Na stronach angielskich (/en/) teksty z `TEXT.en`, liczby w zapisie angielskim, „PLN” przed kwotą.
  */
@@ -30,28 +31,28 @@ const TEXT = {
     privacy: 'Wpisane dane nie są nigdzie wysyłane ani zapisywane. Kalkulator liczy wszystko w Twojej przeglądarce.',
     nojs: 'Kalkulator działa po włączeniu JavaScriptu.',
     profession: 'Zawód',
-    professions: ['Lekarz lub lekarz dentysta', 'Pielęgniarka albo położna', 'Fizjoterapeuta', 'Ratownik medyczny', 'Inny zawód medyczny'],
+    professions: [['core', 'Lekarz'], ['dentist', 'Lekarz dentysta'], ['core', 'Pielęgniarka albo położna'], ['core', 'Fizjoterapeuta'], ['core', 'Ratownik medyczny'], ['other', 'Inny zawód medyczny']],
     month: 'Miesiąc',
     avgMonth: `Średni miesiąc ${year} r.`,
     months: ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'],
     jobs: 'Miejsca pracy',
     add: '+ Dodaj miejsce pracy',
     result: 'Wynik',
-    note: 'Pułapy płacy liczy się jako średnią z okresu rozliczeniowego do 4 miesięcy, a limit czasu pracy w każdym miesiącu kalendarzowym osobno. Godziny w placówce bez umowy z NFZ: dosłowne brzmienie art. 132aa ust. 1 wlicza je do dwóch etatów, poradnik Naczelnej Izby Lekarskiej — nie. Kalkulator pokazuje oba wyniki. Do limitów nie wlicza się nagrody jubileuszowej, odprawy, ustawowych odszkodowań ze stosunku pracy ani „trzynastki” w jednostkach budżetowych.',
+    note: 'Pułapy płacy liczy się jako średnią z okresu rozliczeniowego do 4 miesięcy, a limit czasu pracy w każdym miesiącu kalendarzowym osobno. Godziny na umowie o pracę kalkulator liczy według normy 7 godzin 35 minut na dobę (art. 93 ustawy o działalności leczniczej), a na kontrakcie i w placówce bez umowy z NFZ po 8 godzin, jak w art. 132aa ust. 2. Wszystkie godziny w placówce z umową z NFZ traktuje jako świadczenia z NFZ. Godziny w placówce bez umowy z NFZ: dosłowne brzmienie art. 132aa ust. 1 wlicza je do dwóch etatów, poradnik Naczelnej Izby Lekarskiej — nie. Kalkulator pokazuje oba wyniki. Do limitów nie wlicza się nagrody jubileuszowej, świadczeń związanych z rozwiązaniem stosunku pracy (np. odprawy emerytalnej), ustawowych odszkodowań ze stosunku pracy ani „trzynastki” w jednostkach budżetowych.',
     sources: 'Źródła',
   },
   en: {
     privacy: 'The data you enter is not sent or stored anywhere. The calculator does all the work in your browser.',
     nojs: 'The calculator works with JavaScript turned on.',
     profession: 'Profession',
-    professions: ['Doctor or dentist', 'Nurse or midwife', 'Physiotherapist', 'Paramedic', 'Other health profession'],
+    professions: [['core', 'Doctor'], ['dentist', 'Dentist'], ['core', 'Nurse or midwife'], ['core', 'Physiotherapist'], ['core', 'Paramedic'], ['other', 'Other health profession']],
     month: 'Month',
     avgMonth: `Average month in ${year}`,
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     jobs: 'Places of work',
     add: '+ Add a place of work',
     result: 'Result',
-    note: 'The pay caps are calculated as an average over a settlement period of up to 4 months, and the working-time limit separately in each calendar month. Hours at a facility without an NFZ contract: the literal wording of Article 132aa(1) counts them towards the two full-time posts, the Supreme Medical Chamber’s guide does not. The calculator shows both results. Jubilee awards, severance pay, statutory compensation under the employment relationship and the “thirteenth salary” in budgetary units are not counted towards the limits.',
+    note: 'The pay caps are calculated as an average over a settlement period of up to 4 months, and the working-time limit separately in each calendar month. The calculator counts hours under an employment contract using the norm of 7 hours 35 minutes a day (Article 93 of the Act on medical activity), and under a civil-law contract and at a facility without an NFZ contract at 8 hours, as in Article 132aa(2). It treats all hours at a facility with an NFZ contract as NFZ-funded services. Hours at a facility without an NFZ contract: the literal wording of Article 132aa(1) counts them towards the two full-time posts, the Supreme Medical Chamber’s guide does not. The calculator shows both results. Jubilee awards, benefits on termination of employment (e.g. retirement severance pay), statutory compensation under the employment relationship and the “thirteenth salary” in budgetary units are not counted towards the limits.',
     sources: 'Sources',
   },
 }[locale];
@@ -59,24 +60,26 @@ const TEXT = {
 /** Teksty skryptu; {x} — miejsca na wartości. */
 const SCRIPT = {
   pl: {
-    facts: 'Pełny etat: <b>{ft}</b> · dwa etaty: <b>{ft2}</b> · płaca minimalna: <b>{min}</b> · stawka do <b>{rate}</b>',
+    facts: 'Pełny etat: <b>{ft}</b> (na umowie o pracę <b>{ftu}</b>) · dwa etaty: <b>{ft2}</b> · płaca minimalna: <b>{min}</b> · stawka do <b>{rate}</b>',
     kinds: { hospital: 'Szpital lub poradnia przyszpitalna z umową z NFZ', clinic: 'Inna placówka z umową z NFZ (POZ, poradnia)', private: 'Placówka bez umowy z NFZ' },
     short: { hospital: 'Szpital', clinic: 'Przychodnia z NFZ', private: 'Bez umowy z NFZ' },
     forms: { uop: 'Umowa o pracę', civil: 'Kontrakt' },
-    entities: { spzoz: 'SPZOZ', company: 'Spółka lub przedsiębiorca', institute: 'Instytut badawczy', foundation: 'Fundacja, stowarzyszenie', church: 'Kościelny lub wojskowy', budget: 'Jednostka budżetowa' },
+    entities: { spzoz: 'SPZOZ', company: 'Spółka lub przedsiębiorca', institute: 'Instytut badawczy', foundation: 'Fundacja, stowarzyszenie', church: 'Podmiot kościelny', military: 'Jednostka wojskowa', budget: 'Jednostka budżetowa' },
     kindLabel: 'Rodzaj placówki', form: 'Forma', entity: 'Podmiot', fte: 'Wymiar', rate: 'Stawka zasadnicza',
-    unitFte: 'etatu', unitRate: 'zł/h', unitMonth: 'zł/mies.', unitYears: 'lat stażu',
-    hours: '≈ {h} w miesiącu', remove: 'Usuń', removeLabel: 'Usuń to miejsce pracy',
+    unitFte: 'etatu', unitRate: 'zł/h', unitMonth: 'zł/mies.', unitYears: 'lat stażu', seniorityYears: 'Staż pracy w latach',
+    hours: '≈ {h} w miesiącu', remove: 'Usuń', removeLabel: 'Usuń miejsce pracy {n}',
     privateNote: 'Bez umowy z NFZ ustawa nie ogranicza płacy. Według dosłownego brzmienia te godziny liczą się do dwóch etatów.',
     allows: 'Dodatki i warunki ich przyznania', allowSum: '{v} · pułap {m}×',
-    motiv: ['Dodatek motywacyjny', 'Może przyznać każda placówka. Nie podnosi pułapu: mieści się w 8 płacach minimalnych × etat (ust. 2 pkt 1, ust. 7).'],
+    motiv: ['Dodatek motywacyjny', 'Może przyznać każda placówka. Nie podnosi pułapu: bez innych dodatków mieści się w 8 płacach minimalnych × etat, a gdy placówka przyznaje też dodatek podnoszący pułap — w 12 × etat (ust. 2 pkt 1, ust. 7–8).'],
     seniority: 'Dodatek za wysługę lat',
     seniorityLaw: 'Należy się pracownikowi SPZOZ z mocy ustawy o działalności leczniczej (art. 65). To dodatek ustawowy, więc podnosi pułap do 12×.',
     seniorityCivil: 'Art. 65 ustawy o działalności leczniczej dotyczy pracowników SPZOZ, a art. 132ab ust. 3 nie wymienia SPZOZ. Na kontrakcie w SPZOZ żaden z tych przepisów go nie daje.',
     seniorityBudget: 'Art. 132ab ust. 3 nie wymienia jednostek budżetowych. Ich pracownikom należy się jednak z mocy ustawy dodatek za wieloletnią pracę w tej samej wysokości (art. 88 ustawy o działalności leczniczej): wpisz go niżej jako dodatek ustawowy.',
+    seniorityBudgetCivil: 'Art. 88 ustawy o działalności leczniczej dotyczy pracowników jednostek budżetowych, a art. 132ab ust. 3 ich nie wymienia. Na kontrakcie żaden z tych przepisów go nie daje.',
+    seniorityMilitary: 'Pracownikom jednostek wojskowych należy się z mocy ustawy dodatek za wieloletnią pracę w tej samej wysokości (art. 88 ustawy o działalności leczniczej): wpisz go niżej jako dodatek ustawowy.',
     seniorityGrant: 'Placówka może go przyznać do wysokości jak w SPZOZ (art. 132ab ust. 3). Podnosi pułap do 12×.',
     senioritySize: 'Wysokość: po 5 latach 5% płacy zasadniczej, potem +1 pkt proc. za rok, najwyżej 20%.',
-    seniorityOut: '{v} ({p}%)', seniorityUpTo: 'do {v} ({p}%)', granted: 'placówka przyznaje', na: 'nie przysługuje',
+    seniorityOut: '{v} ({p}%)', seniorityUpTo: 'do {v} ({p}%)', granted: 'placówka przyznaje', na: 'nie przysługuje', asStatutory: 'jako dodatek ustawowy',
     statutory: ['Inne dodatki należne z mocy ustawy', 'Tylko takie, które przysługują na podstawie ustawy, i tylko do wysokości, którą ta ustawa wyznacza. Podnoszą pułap do 12× (ust. 2 pkt 2, ust. 8).'],
     manage: 'Funkcja kierownicza, dydaktyka, nauka',
     manageUop: 'Za kierowanie jednostką lub komórką organizacyjną zakładu leczniczego albo za zadania dydaktyczne lub naukowe w zakładzie tej placówki. Podnosi pułap do 12× (ust. 4, ust. 8).',
@@ -84,11 +87,11 @@ const SCRIPT = {
     manageNa: 'nie na kontrakcie',
     whatLabel: 'Co to za dodatek?',
     what: {
-      motiv: 'Ustawa o świadczeniach nie określa, za co się go przyznaje ani ile może wynosić. Placówka przyznaje go na własnych zasadach, a ogranicza go tylko pułap 8 płac minimalnych × etat.',
+      motiv: 'Ustawa o świadczeniach nie określa, za co się go przyznaje ani ile może wynosić. Placówka przyznaje go na własnych zasadach, a ogranicza go tylko pułap miesięczny: 8 albo 12 płac minimalnych × etat.',
       seniority: 'Dodatek za staż pracy, liczony procentem miesięcznej płacy zasadniczej. Które okresy pracy wlicza się do stażu, ustalają przepisy o wynagradzaniu obowiązujące w danej placówce (art. 65 ust. 2 ustawy o działalności leczniczej).',
       statutory: 'Dodatki, które daje wprost ustawa, np. w szpitalu całodobowym przy pracy zmianowej co najmniej 65% stawki godzinowej za każdą godzinę w nocy i 45% za każdą godzinę w dzień w niedziele, święta i inne dni wolne od pracy (art. 99 ustawy o działalności leczniczej) albo 30% stawki za każdą godzinę pracy w zespole ratownictwa medycznego (art. 99b). Dodatek zapisany tylko w umowie albo w regulaminie wynagradzania do nich nie należy.',
-      manage: 'Np. ordynator oddziału, kierownik poradni albo pracowni; przy dydaktyce i nauce — osoba, która w szpitalu klinicznym prowadzi zajęcia ze studentami albo badania naukowe. Ustawa nazywa to wynagrodzeniem dodatkowym, nie dodatkiem.',
-      special: 'Świadczenie wysokospecjalistyczne to według ustawy o świadczeniach takie, które wymaga wysokiego zaawansowania technicznego placówki i zaawansowanych umiejętności personelu i ma wysoki koszt jednostkowy (art. 5 pkt 39). Centrum urazowe to wydzielona część szpitala z SOR, w której oddziały specjalistyczne współpracują tak, by szybko diagnozować i leczyć osoby z ciężkimi, mnogimi lub wielonarządowymi obrażeniami (art. 3 pkt 11 i 12 ustawy o Państwowym Ratownictwie Medycznym). Transplantologia to tu pobieranie i przeszczepianie narządów. Ustawa nazywa to wynagrodzeniem dodatkowym, nie dodatkiem.',
+      manage: 'Np. ordynator oddziału, kierownik poradni albo pracowni; przy dydaktyce i nauce — osoba, która w zakładzie leczniczym placówki, np. w szpitalu klinicznym, prowadzi zajęcia ze studentami albo badania naukowe. Ustawa nazywa to wynagrodzeniem dodatkowym, nie dodatkiem.',
+      special: 'Świadczenie wysokospecjalistyczne to według ustawy o świadczeniach takie, które wymaga wysokiego zaawansowania technicznego placówki i zaawansowanych umiejętności personelu i ma wysoki koszt jednostkowy (art. 5 pkt 39). Centrum urazowe to wydzielona część szpitala z SOR, w której oddziały specjalistyczne współpracują tak, by szybko diagnozować i leczyć osoby z ciężkimi, mnogimi lub wielonarządowymi obrażeniami (art. 3 pkt 11, 11a, 12 i 12a ustawy o Państwowym Ratownictwie Medycznym). Transplantologia to tu pobieranie i przeszczepianie narządów. Ustawa nazywa to wynagrodzeniem dodatkowym, nie dodatkiem.',
     },
     special: ['Transplantologia, świadczenia wysokospecjalistyczne, centra urazowe', 'Za zadania określone w umowie: pobieranie lub przeszczepianie narządów, świadczenia wysokospecjalistyczne albo świadczenia w centrum urazowym, także dla dzieci. Podnosi pułap do 12× (ust. 5, ust. 8).'],
     reasons: ['dodatek za wysługę lat', 'dodatek ustawowy', 'wynagrodzenie za funkcję, dydaktykę lub naukę', 'wynagrodzenie za transplantologię, świadczenia wysokospecjalistyczne lub centrum urazowe'],
@@ -100,31 +103,35 @@ const SCRIPT = {
     payBad: '{place}: {v} miesięcznie przy pułapie {cap} ({m} płac minimalnych × {f} etatu). Za dużo o {d}.',
     totalOk: 'Łącznie {v} z placówek z umową z NFZ — w łącznym pułapie {cap}.',
     totalBad: 'Łącznie {v} — ponad łączny pułap 16 płac minimalnych ({cap}) o {d}. Dodatki go nie podnoszą.',
-    timeOk: 'Czas pracy: {f} etatu ({h}) z dwóch ({cap}).', timeOkPrivate: 'Czas pracy: {f} etatu ({h}) z dwóch ({cap}); bez placówki bez umowy z NFZ {g} etatu.',
-    timeWarn: 'Czas pracy: {f} etatu ze wszystkimi miejscami — ponad dwa etaty według dosłownego brzmienia. Bez placówki bez umowy z NFZ {g} etatu, czyli w limicie według poradnika NIL.',
-    timeBad: 'Czas pracy: {f} etatu ({h}) — ponad dwa etaty ({cap}).',
+    timeOk: 'Czas pracy: {h} — w limicie dwóch pełnych wymiarów ({cap}).', timeOkPrivate: 'Czas pracy: {h} — w limicie dwóch pełnych wymiarów ({cap}); bez placówki bez umowy z NFZ {hn}.',
+    timeWarn: 'Czas pracy: {h} ze wszystkimi miejscami — ponad dwa pełne wymiary ({cap}) według dosłownego brzmienia. Bez placówki bez umowy z NFZ {hn}, czyli w limicie według poradnika Naczelnej Izby Lekarskiej.',
+    timeBad: 'Czas pracy: {h} — ponad dwa pełne wymiary ({cap}) o {d}.',
+    noNfz: 'Żadne z miejsc pracy nie ma umowy z NFZ, więc limity płacy i czasu pracy z ustawy ich nie obejmują.',
     quarterOk: 'Ćwierć etatu: w każdym szpitalu co najmniej 0,25 etatu.',
-    quarterBad: 'Ćwierć etatu: {list} poniżej 0,25 etatu. Przy pracy w kilku szpitalach to dopuszczalne tylko w wyjątkach (dyżury, praca zmianowa, geriatria, patomorfologia, psychiatria, harmonogram poradni).',
+    quarterBad: 'Ćwierć etatu: {list} poniżej 0,25 etatu. Przy pracy w kilku szpitalach to dopuszczalne tylko w wyjątkach (dyżury medyczne, praca poza normalnymi godzinami w systemie zmianowym lub równoważnym, lekarze geriatrzy, patomorfolodzy i psychiatrzy, harmonogram poradni).',
+    quarterDentist: ' Ustawa wymienia zawód lekarza i nie rozstrzyga, czy wymóg dotyczy lekarza dentysty.',
   },
   en: {
-    facts: 'Full-time post: <b>{ft}</b> · two posts: <b>{ft2}</b> · minimum wage: <b>{min}</b> · rate up to <b>{rate}</b>',
+    facts: 'Full-time post: <b>{ft}</b> (under an employment contract <b>{ftu}</b>) · two posts: <b>{ft2}</b> · minimum wage: <b>{min}</b> · rate up to <b>{rate}</b>',
     kinds: { hospital: 'Hospital or hospital outpatient clinic with an NFZ contract', clinic: 'Other facility with an NFZ contract (primary care, outpatient clinic)', private: 'Facility without an NFZ contract' },
     short: { hospital: 'Hospital', clinic: 'NFZ clinic', private: 'No NFZ contract' },
     forms: { uop: 'Employment', civil: 'Civil-law' },
-    entities: { spzoz: 'SPZOZ (public facility)', company: 'Company or other business', institute: 'Research institute', foundation: 'Foundation, association', church: 'Church or military', budget: 'Budgetary unit' },
+    entities: { spzoz: 'SPZOZ (public facility)', company: 'Company or other business', institute: 'Research institute', foundation: 'Foundation, association', church: 'Church entity', military: 'Military unit', budget: 'Budgetary unit' },
     kindLabel: 'Type of facility', form: 'Contract', entity: 'Entity', fte: 'Working time', rate: 'Base rate',
-    unitFte: 'FTE', unitRate: 'PLN/h', unitMonth: 'PLN/month', unitYears: 'years of service',
-    hours: '≈ {h} a month', remove: 'Remove', removeLabel: 'Remove this place of work',
+    unitFte: 'FTE', unitRate: 'PLN/h', unitMonth: 'PLN/month', unitYears: 'years of service', seniorityYears: 'Years of service',
+    hours: '≈ {h} a month', remove: 'Remove', removeLabel: 'Remove place of work {n}',
     privateNote: 'Without an NFZ contract the act does not limit pay. Under the literal wording these hours count towards the two full-time posts.',
     allows: 'Allowances and conditions for granting them', allowSum: '{v} · cap {m}×',
-    motiv: ['Performance bonus', 'Any facility may grant it. It does not raise the cap: it fits within 8 minimum wages × FTE (para. 2 point 1, para. 7).'],
+    motiv: ['Performance bonus', 'Any facility may grant it. It does not raise the cap: without other allowances it fits within 8 minimum wages × FTE, and if the facility also grants an allowance that raises the cap, within 12 × FTE (para. 2 point 1, paras. 7–8).'],
     seniority: 'Seniority allowance',
     seniorityLaw: 'An employee of an SPZOZ is entitled to it under the Act on medical activity (Article 65). It is a statutory allowance, so it raises the cap to 12×.',
     seniorityCivil: 'Article 65 of the Act on medical activity concerns employees of an SPZOZ, and Article 132ab(3) does not list SPZOZs. On a civil-law contract at an SPZOZ neither provision grants it.',
     seniorityBudget: 'Article 132ab(3) does not list budgetary units. Their employees are, however, entitled by law to a long-service allowance of the same amount (Article 88 of the Act on medical activity): enter it below as a statutory allowance.',
+    seniorityBudgetCivil: 'Article 88 of the Act on medical activity concerns employees of budgetary units, and Article 132ab(3) does not list them. On a civil-law contract neither provision grants it.',
+    seniorityMilitary: 'Employees of military units are entitled by law to a long-service allowance of the same amount (Article 88 of the Act on medical activity): enter it below as a statutory allowance.',
     seniorityGrant: 'The facility may grant it up to the same level as in an SPZOZ (Article 132ab(3)). It raises the cap to 12×.',
     senioritySize: 'Amount: after 5 years 5% of base pay, then +1 percentage point a year, up to 20%.',
-    seniorityOut: '{v} ({p}%)', seniorityUpTo: 'up to {v} ({p}%)', granted: 'granted by the facility', na: 'not available',
+    seniorityOut: '{v} ({p}%)', seniorityUpTo: 'up to {v} ({p}%)', granted: 'granted by the facility', na: 'not available', asStatutory: 'as a statutory allowance',
     statutory: ['Other allowances due under an act', 'Only those due under an act, and only up to the amount that act sets. They raise the cap to 12× (para. 2 point 2, para. 8).'],
     manage: 'Managerial role, teaching, research',
     manageUop: 'For heading a unit or organisational cell of a medical establishment, or for teaching or research tasks at that facility. It raises the cap to 12× (para. 4, para. 8).',
@@ -132,11 +139,11 @@ const SCRIPT = {
     manageNa: 'not on a civil-law contract',
     whatLabel: 'What is this allowance?',
     what: {
-      motiv: 'The Act on healthcare services does not say what it is granted for or how much it may be. The facility grants it on its own terms; it is limited only by the cap of 8 minimum wages × FTE.',
+      motiv: 'The Act on healthcare services does not say what it is granted for or how much it may be. The facility grants it on its own terms; it is limited only by the monthly cap of 8 or 12 minimum wages × FTE.',
       seniority: 'An allowance for length of service, calculated as a percentage of monthly base pay. Which periods of work count towards it is set by the pay rules in force at the facility (Article 65(2) of the Act on medical activity).',
       statutory: 'Allowances granted directly by an act, e.g. in a 24-hour hospital for shift work at least 65% of the hourly rate for each night hour and 45% for each daytime hour on Sundays, public holidays and other days off (Article 99 of the Act on medical activity), or 30% of the rate for each hour of work in an emergency medical team (Article 99b). An allowance set only in a contract or in pay regulations is not one of them.',
-      manage: 'E.g. the head of a hospital department, an outpatient clinic or a laboratory; for teaching and research, a person who teaches students or conducts research in a clinical hospital. The act calls this additional pay, not an allowance.',
-      special: 'Under the Act on healthcare services, a highly specialised service requires a high level of technical sophistication at the facility and advanced skills of the staff, and has a high unit cost (Article 5 point 39). A trauma centre is a separate part of a hospital with an emergency department, where specialist wards work together to diagnose and treat people with severe, multiple or multi-organ injuries quickly (Article 3 points 11 and 12 of the Act on the State Emergency Medical Service). Transplantology here means retrieving and transplanting organs. The act calls this additional pay, not an allowance.',
+      manage: 'E.g. the head of a hospital department, an outpatient clinic or a laboratory; for teaching and research, a person who teaches students or conducts research at the facility’s medical establishment, e.g. a clinical hospital. The act calls this additional pay, not an allowance.',
+      special: 'Under the Act on healthcare services, a highly specialised service requires a high level of technical sophistication at the facility and advanced skills of the staff, and has a high unit cost (Article 5 point 39). A trauma centre is a separate part of a hospital with an emergency department, where specialist wards work together to diagnose and treat people with severe, multiple or multi-organ injuries quickly (Article 3 points 11, 11a, 12 and 12a of the Act on the State Emergency Medical Service). Transplantology here means retrieving and transplanting organs. The act calls this additional pay, not an allowance.',
     },
     special: ['Transplantology, highly specialised services, trauma centres', 'For tasks set out in the contract: retrieving or transplanting organs, highly specialised services or services in a trauma centre, including for children. It raises the cap to 12× (para. 5, para. 8).'],
     reasons: ['seniority allowance', 'statutory allowance', 'pay for a managerial role, teaching or research', 'pay for transplantology, highly specialised services or a trauma centre'],
@@ -148,15 +155,24 @@ const SCRIPT = {
     payBad: '{place}: {v} a month against a cap of {cap} ({m} minimum wages × {f} FTE). Over by {d}.',
     totalOk: 'In total {v} from facilities with an NFZ contract — within the overall cap of {cap}.',
     totalBad: 'In total {v} — above the overall cap of 16 minimum wages ({cap}) by {d}. Allowances do not raise it.',
-    timeOk: 'Working time: {f} FTE ({h}) out of two ({cap}).', timeOkPrivate: 'Working time: {f} FTE ({h}) out of two ({cap}); without the facility with no NFZ contract {g} FTE.',
-    timeWarn: 'Working time: {f} FTE with all places of work — above two full-time posts under the literal wording. Without the facility with no NFZ contract {g} FTE, i.e. within the limit according to the NIL guide.',
-    timeBad: 'Working time: {f} FTE ({h}) — above two full-time posts ({cap}).',
+    timeOk: 'Working time: {h} — within the limit of two full-time posts ({cap}).', timeOkPrivate: 'Working time: {h} — within the limit of two full-time posts ({cap}); without the facility with no NFZ contract {hn}.',
+    timeWarn: 'Working time: {h} with all places of work — above two full-time posts ({cap}) under the literal wording. Without the facility with no NFZ contract {hn}, i.e. within the limit according to the Supreme Medical Chamber’s guide.',
+    timeBad: 'Working time: {h} — above two full-time posts ({cap}) by {d}.',
+    noNfz: 'None of the places of work has an NFZ contract, so the act’s pay and working-time limits do not cover them.',
     quarterOk: 'Quarter-time post: at least 0.25 FTE at every hospital.',
-    quarterBad: 'Quarter-time post: {list} below 0.25 FTE. When working at several hospitals this is allowed only in exceptions (on-call duty, shift work, geriatrics, pathology, psychiatry, outpatient clinic schedule).',
+    quarterBad: 'Quarter-time post: {list} below 0.25 FTE. When working at several hospitals this is allowed only in exceptions (on-call duty, work outside normal hours in a shift or equivalent system, doctors specialising in geriatrics, pathology and psychiatry, outpatient clinic schedule).',
+    quarterDentist: ' The act names the profession of doctor and does not settle whether the requirement applies to dentists.',
   },
 }[locale];
+
+/** typografia (twarde spacje po spójnikach i przed jednostkami) we wszystkich tekstach skryptu — tylko po polsku */
+const typoDeep = (v: unknown): unknown =>
+  typeof v === 'string' ? typo(v)
+    : Array.isArray(v) ? v.map(typoDeep)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typoDeep(x)]))
+    : v;
 ---
-<zl-pay-limits class:list={['pc', className]} data-min={min} data-year={year} data-locale={locale} data-t={JSON.stringify(SCRIPT)} {...rest}>
+<zl-pay-limits class:list={['pc', className]} data-min={min} data-year={year} data-locale={locale} data-t={JSON.stringify(locale === 'pl' ? typoDeep(SCRIPT) : SCRIPT)} {...rest}>
   <p class="pc__privacy"><Icon name="shield" size={16} />{typo(TEXT.privacy)}</p>
   <p class="pc__nojs">{typo(TEXT.nojs)}</p>
 
@@ -165,7 +181,7 @@ const SCRIPT = {
       <label class="pc-field">
         <span class="pc-field__label">{TEXT.profession}</span>
         <select data-el="profession">
-          {TEXT.professions.map((p, i) => <option value={i === TEXT.professions.length - 1 ? 'other' : 'core'}>{p}</option>)}
+          {TEXT.professions.map(([value, label]) => <option value={value}>{label}</option>)}
         </select>
       </label>
       <label class="pc-field">
@@ -186,7 +202,7 @@ const SCRIPT = {
       <p class="pc__legend">{TEXT.result}</p>
       <div class="pc-meter pc-meter--big" data-el="pay"></div>
       <div class="pc-meter pc-meter--big" data-el="time"></div>
-      <ul class="pc__verdict" data-el="verdict" role="status"></ul>
+      <div role="status"><ul class="pc__verdict" data-el="verdict"></ul></div>
     </div>
   </div>
 
@@ -202,7 +218,7 @@ const SCRIPT = {
   type Kind = 'hospital' | 'clinic' | 'private';
   type Form = 'uop' | 'civil';
   /** rodzaj podmiotu leczniczego (art. 4 ust. 1 u.d.l.) — od niego zależy dodatek za wysługę lat */
-  type Entity = 'spzoz' | 'company' | 'institute' | 'foundation' | 'church' | 'budget';
+  type Entity = 'spzoz' | 'company' | 'institute' | 'foundation' | 'church' | 'military' | 'budget';
   interface Job {
     kind: Kind; form: Form; entity: Entity; fte: number; rate: number;
     motiv: number; years: number; grant: boolean; statutory: number; manage: number; special: number;
@@ -230,7 +246,7 @@ const SCRIPT = {
     const shift = (n: number) => new Date(e.getFullYear(), e.getMonth(), e.getDate() + n);
     // ustawa o dniach wolnych od pracy, art. 1 pkt 1 (od 2025 r. także Wigilia)
     const holidays = [new Date(y, 0, 1), new Date(y, 0, 6), e, shift(1), new Date(y, 4, 1), new Date(y, 4, 3), shift(49), shift(60),
-      new Date(y, 7, 15), new Date(y, 10, 1), new Date(y, 10, 11), new Date(y, 11, 24), new Date(y, 11, 25), new Date(y, 11, 26)];
+      new Date(y, 7, 15), new Date(y, 10, 1), new Date(y, 10, 11), ...(y >= 2025 ? [new Date(y, 11, 24)] : []), new Date(y, 11, 25), new Date(y, 11, 26)];
     let hours = 0;
     for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
       const dow = new Date(y, m, d).getDay();
@@ -242,11 +258,20 @@ const SCRIPT = {
   /** Dodatek za wysługę lat jak w art. 65 u.d.l.: po 5 latach 5% płacy zasadniczej, +1 pkt za każdy rok, najwyżej 20%. */
   const seniorityPct = (years: number) => (years >= 5 ? Math.min(20, Math.floor(years)) : 0);
 
+  /** Pełny etat na umowie o pracę w podmiocie leczniczym: 7 h 35 min zamiast 8 h na dobę (art. 93 ust. 1 u.d.l.). */
+  const UOP_NORM = (7 + 35 / 60) / 8;
+  /** Górne granice pól — chronią wynik przed absurdalnymi wartościami. */
+  const MAX: Record<string, number> = { fte: 2, rate: 10000, years: 60, motiv: 1e7, statutory: 1e7, manage: 1e7, special: 1e7 };
+  /** Tolerancje porównań z limitem: złote, stawka, godziny. */
+  const TOL = { money: 0.5, rate: 0.005, hours: 0.05 };
+
   const fill = (tpl: string, vars: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 
   class ZlPayLimits extends HTMLElement {
     /** które opisy „Co to za dodatek?” są rozwinięte — przeżywa przerysowanie kart */
     whatOpen = new WeakMap<Job, Set<string>>();
+    /** ostatnio wpisany werdykt — region na żywo odświeża się tylko po zmianie treści */
+    lastVerdict = '';
     jobs: Job[] = [
       { kind: 'hospital', form: 'uop', entity: 'spzoz', fte: 1, rate: 200, motiv: 2000, years: 8, grant: false, statutory: 0, manage: 0, special: 0, open: true },
       { kind: 'hospital', form: 'civil', entity: 'company', fte: 0.5, rate: 247.5, motiv: 0, years: 0, grant: false, statutory: 0, manage: 0, special: 0, open: false },
@@ -254,6 +279,8 @@ const SCRIPT = {
     ];
 
     connectedCallback() {
+      if (this.dataset.ready) return;
+      this.dataset.ready = '1';
       const t = JSON.parse(this.dataset.t ?? '{}') as Texts;
       const en = this.dataset.locale === 'en';
       const format = en ? formatEN : formatPL;
@@ -264,16 +291,21 @@ const SCRIPT = {
       const ft = () => (month.value === 'avg' ? avg : fullTime(year, Number(month.value)));
       const rateCap = min / 20;
 
-      const money = (v: number) => (en ? `PLN ${format(Math.round(v))}` : `${format(Math.round(v))} zł`);
-      const rate = (v: number) => (en ? `PLN ${format(v, 2)}` : `${format(v, 2)} zł`);
+      const NB = '\u00a0';
+      const money = (v: number) => (en ? `PLN${NB}${format(Math.round(v))}` : `${format(Math.round(v))}${NB}zł`);
+      const rate = (v: number) => (en ? `PLN${NB}${format(v, 2)}` : `${format(v, 2)}${NB}zł`);
       const num = (v: number, max = 2) => format(v, max).replace(en ? /\.?0+$/ : /,?0+$/, '');
-      const hrs = (v: number) => `${format(Math.round(v))} h`;
+      const hrs = (v: number) => `${num(v, 1)}${NB}h`;
+      /** godziny jednego miejsca pracy: umowa o pracę według normy z art. 93 u.d.l., reszta po 8 h */
+      const hoursOf = (j: Job, full: number) => j.fte * full * (j.kind !== 'private' && j.form === 'uop' ? UOP_NORM : 1);
       const nr = (i: number) => String(i + 1).padStart(2, '0');
 
       /** Kto i na jakiej podstawie może dostać dodatek za wysługę lat. */
-      const seniorityRule = (j: Job): { mode: 'law' | 'grant' | 'none'; text: string } => {
+      const seniorityRule = (j: Job): { mode: 'law' | 'grant' | 'none'; text: string; na?: string } => {
         if (j.entity === 'spzoz') return j.form === 'uop' ? { mode: 'law', text: t.seniorityLaw } : { mode: 'none', text: t.seniorityCivil };
-        if (j.entity === 'budget') return { mode: 'none', text: t.seniorityBudget };
+        // art. 88 u.d.l. daje dodatek za wieloletnią pracę pracownikom jednostek budżetowych i wojskowych (art. 83)
+        if (j.entity === 'budget') return j.form === 'uop' ? { mode: 'none', text: t.seniorityBudget, na: t.asStatutory } : { mode: 'none', text: t.seniorityBudgetCivil };
+        if (j.entity === 'military' && j.form === 'uop') return { mode: 'none', text: t.seniorityMilitary, na: t.asStatutory };
         return { mode: 'grant', text: t.seniorityGrant };
       };
 
@@ -288,9 +320,9 @@ const SCRIPT = {
       };
 
       /** Pasek: segmenty na skali, kreska limitu, pole ponad limitem. */
-      const meter = (title: string, segments: Segment[], cap: number, capLabel: string, fmt: (v: number) => string) => {
+      const meter = (title: string, segments: Segment[], cap: number, capLabel: string, fmt: (v: number) => string, tol: number) => {
         const total = segments.reduce((s, x) => s + x.value, 0);
-        const max = Math.max(cap * 1.2, total * 1.04);
+        const max = Math.max(cap * 1.2, total * 1.04) || 1;
         const pct = (v: number) => `${(v / max) * 100}%`;
         const shown = segments.filter((s) => s.value > 0);
         const keys = segments.length > 1
@@ -299,7 +331,7 @@ const SCRIPT = {
         return `
           <div class="pc-meter__top">
             <span class="pc-meter__title">${title}</span>
-            <span class="pc-meter__value${total > cap + 0.005 ? ' is-over' : ''}">${fill(t.of, { v: `<b>${fmt(total)}</b>`, cap: fmt(cap) })}</span>
+            <span class="pc-meter__value${total > cap + tol ? ' is-over' : ''}">${fill(t.of, { v: `<b>${fmt(total)}</b>`, cap: fmt(cap) })}</span>
           </div>
           <div class="pc-meter__track" aria-hidden="true">
             <span class="pc-meter__zone" style="left:${pct(cap)}"></span>
@@ -309,8 +341,9 @@ const SCRIPT = {
           ${keys}`;
       };
 
-      const input = (k: keyof Job, value: number, unit: string, step: string, label: string) =>
-        `<span class="pc-input"><input type="number" inputmode="decimal" min="0" step="${step}" value="${value}" data-k="${k}" aria-label="${label}"><span>${unit}</span></span>`;
+      // pole tekstowe z klawiaturą liczbową: przyjmuje przecinek i kropkę, błędny wpis oznacza aria-invalid
+      const input = (k: keyof Job, value: number, unit: string, label: string) =>
+        `<span class="pc-input"><input type="text" inputmode="decimal" autocomplete="off" value="${en ? value : String(value).replace('.', ',')}" data-k="${k}" aria-label="${label} (${unit})"><span aria-hidden="true">${unit}</span></span>`;
       const select = (k: keyof Job, options: Record<string, string>, value: string, label: string) =>
         `<select data-k="${k}" aria-label="${label}">${Object.entries(options).map(([v, s]) => `<option value="${v}"${v === value ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
 
@@ -324,16 +357,16 @@ const SCRIPT = {
             <div class="pc-allow__control">${control}</div>
           </li>`;
         const seniorityControl = rule.mode === 'none'
-          ? `<span class="pc-allow__na">${t.na}</span>`
-          : `${input('years', j.years, t.unitYears, '1', t.seniority)}${rule.mode === 'grant'
+          ? `<span class="pc-allow__na">${rule.na ?? t.na}</span>`
+          : `${input('years', j.years, t.unitYears, t.seniorityYears)}${rule.mode === 'grant'
               ? `<label class="pc-check"><input type="checkbox" data-k="grant"${j.grant ? ' checked' : ''}> ${t.granted}</label>` : ''}<span class="pc-allow__out" data-out="seniority"></span>`;
         return [
-          row('motiv', t.motiv[0], t.motiv[1], input('motiv', j.motiv, t.unitMonth, '100', t.motiv[0])),
+          row('motiv', t.motiv[0], t.motiv[1], input('motiv', j.motiv, t.unitMonth, t.motiv[0])),
           row('seniority', t.seniority, rule.mode === 'none' ? rule.text : `${rule.text} ${t.senioritySize}`, seniorityControl),
-          row('statutory', t.statutory[0], t.statutory[1], input('statutory', j.statutory, t.unitMonth, '100', t.statutory[0])),
+          row('statutory', t.statutory[0], t.statutory[1], input('statutory', j.statutory, t.unitMonth, t.statutory[0])),
           row('manage', t.manage, j.form === 'uop' ? t.manageUop : t.manageCivil,
-            j.form === 'uop' ? input('manage', j.manage, t.unitMonth, '100', t.manage) : `<span class="pc-allow__na">${t.manageNa}</span>`),
-          row('special', t.special[0], t.special[1], input('special', j.special, t.unitMonth, '100', t.special[0])),
+            j.form === 'uop' ? input('manage', j.manage, t.unitMonth, t.manage) : `<span class="pc-allow__na">${t.manageNa}</span>`),
+          row('special', t.special[0], t.special[1], input('special', j.special, t.unitMonth, t.special[0])),
         ].join('');
       };
 
@@ -342,14 +375,14 @@ const SCRIPT = {
           <li class="pc-job" data-i="${i}">
             <div class="pc-job__head">
               <span class="pc-job__num">${nr(i)}</span>
-              <span class="pc-job__kind">${select('kind', t.kinds, j.kind, t.kindLabel)}</span>
-              ${this.jobs.length > 1 ? `<button type="button" class="pc-job__remove" data-act="remove" aria-label="${t.removeLabel}">${t.remove}</button>` : ''}
+              <span class="pc-job__kind">${select('kind', t.kinds, j.kind, `${t.kindLabel}, ${fill(t.place, { n: nr(i) })}`)}</span>
+              ${this.jobs.length > 1 ? `<button type="button" class="pc-job__remove" data-act="remove" aria-label="${fill(t.removeLabel, { n: nr(i) })}">${t.remove}</button>` : ''}
             </div>
             <div class="pc-job__fields">
               ${j.kind === 'private' ? '' : `<label class="pc-field"><span class="pc-field__label">${t.form}</span>${select('form', t.forms, j.form, t.form)}</label>
               <label class="pc-field"><span class="pc-field__label">${t.entity}</span>${select('entity', t.entities, j.entity, t.entity)}</label>`}
-              <label class="pc-field"><span class="pc-field__label">${t.fte}</span>${input('fte', j.fte, t.unitFte, '0.05', t.fte)}<span class="pc-field__hint" data-out="hours"></span></label>
-              ${j.kind === 'private' ? '' : `<label class="pc-field"><span class="pc-field__label">${t.rate}</span>${input('rate', j.rate, t.unitRate, '0.5', t.rate)}</label>`}
+              <label class="pc-field"><span class="pc-field__label">${t.fte}</span>${input('fte', j.fte, t.unitFte, t.fte)}<span class="pc-field__hint" data-out="hours"></span></label>
+              ${j.kind === 'private' ? '' : `<label class="pc-field"><span class="pc-field__label">${t.rate}</span>${input('rate', j.rate, t.unitRate, t.rate)}</label>`}
             </div>
             ${j.kind === 'private'
               ? `<p class="pc-job__note">${t.privateNote}</p>`
@@ -362,10 +395,11 @@ const SCRIPT = {
         add.hidden = this.jobs.length >= 4;
         compute();
       };
+      const focusIn = (i: number, sel: string) => list.querySelector<HTMLElement>(`[data-i="${i}"] ${sel}`)?.focus();
 
       const compute = () => {
         const full = ft();
-        $('facts').innerHTML = fill(t.facts, { ft: `${num(full, 1)} h`, ft2: `${num(full * 2, 1)} h`, min: money(min), rate: `${rate(rateCap)}/h` });
+        $('facts').innerHTML = fill(t.facts, { ft: hrs(full), ftu: hrs(full * UOP_NORM), ft2: hrs(full * 2), min: money(min), rate: `${rate(rateCap)}/h` });
         const verdict: [string, string][] = [];
         const pays: Segment[] = [];
         const tones = ['a', 'b', 'c', 'd'];
@@ -373,7 +407,7 @@ const SCRIPT = {
 
         this.jobs.forEach((j, i) => {
           const card = list.querySelector<HTMLElement>(`[data-i="${i}"]`)!;
-          const hours = j.fte * full;
+          const hours = hoursOf(j, full);
           card.querySelector<HTMLElement>('[data-out="hours"]')!.textContent = fill(t.hours, { h: hrs(hours) });
           if (j.kind === 'private') return;
           const base = j.rate * hours;
@@ -391,43 +425,47 @@ const SCRIPT = {
           card.querySelector<HTMLElement>('[data-out="allowsum"]')!.textContent = fill(t.allowSum, { v: money(a.total), m: a.mult });
           pays.push({ value: pay, label: `${nr(i)} ${t.short[j.kind]}`, tone: tones[i] });
           card.querySelector<HTMLElement>('[data-out="rate"]')!.innerHTML =
-            meter(t.rateMeter, [{ value: j.rate, label: t.rateSeg, tone: tones[i] }], rateCap, '1/20', rate);
+            meter(t.rateMeter, [{ value: j.rate, label: t.rateSeg, tone: tones[i] }], rateCap, '1/20', rate, TOL.rate);
           card.querySelector<HTMLElement>('[data-out="month"]')!.innerHTML =
             meter(fill(t.monthMeter, { m: a.mult, why: a.mult === 12 ? `(${a.reasons.join(', ')})` : t.noRaise }),
               [{ value: base, label: t.baseSeg, tone: tones[i] }, { value: a.total, label: t.allowSeg, tone: 'soft' }],
-              cap, fill(t.capJob, { m: a.mult, f: num(j.fte) }), money);
-          if (j.rate > rateCap + 0.005) { rateOver = true; verdict.push(['bad', fill(t.rateBad, { place, v: rate(j.rate), cap: rate(rateCap) })]); }
-          if (pay > cap + 0.5) verdict.push(['bad', fill(t.payBad, { place, v: money(pay), cap: money(cap), m: a.mult, f: num(j.fte), d: money(pay - cap) })]);
+              cap, fill(t.capJob, { m: a.mult, f: num(j.fte) }), money, TOL.money);
+          if (j.rate > rateCap + TOL.rate) { rateOver = true; verdict.push(['bad', fill(t.rateBad, { place, v: rate(j.rate), cap: rate(rateCap) })]); }
+          if (pay > cap + TOL.money) verdict.push(['bad', fill(t.payBad, { place, v: money(pay), cap: money(cap), m: a.mult, f: format(j.fte, 2), d: money(Math.round(pay) - Math.round(cap)) })]);
         });
 
         if (pays.length && !rateOver) verdict.unshift(['ok', t.rateOk]);
 
         const totalCap = 16 * min;
         const totalPay = pays.reduce((s, p) => s + p.value, 0);
-        $('pay').innerHTML = meter(t.payMeter, pays, totalCap, '16×', money);
-        verdict.push(totalPay > totalCap + 0.5
-          ? ['bad', fill(t.totalBad, { v: money(totalPay), cap: money(totalCap), d: money(totalPay - totalCap) })]
+        $('pay').innerHTML = meter(t.payMeter, pays, totalCap, '16×', money, TOL.money);
+        verdict.push(totalPay > totalCap + TOL.money
+          ? ['bad', fill(t.totalBad, { v: money(totalPay), cap: money(totalCap), d: money(Math.round(totalPay) - Math.round(totalCap)) })]
           : ['ok', fill(t.totalOk, { v: money(totalPay), cap: money(totalCap) })]);
 
-        const timeSegs: Segment[] = this.jobs.map((j, i) => ({ value: j.fte * full, label: `${nr(i)} ${t.short[j.kind]}`, tone: j.kind === 'private' ? 'x' : tones[i] }));
+        const timeSegs: Segment[] = this.jobs.map((j, i) => ({ value: hoursOf(j, full), label: `${nr(i)} ${t.short[j.kind]}`, tone: j.kind === 'private' ? 'x' : tones[i] }));
         const allHours = timeSegs.reduce((s, x) => s + x.value, 0);
-        const nfzHours = this.jobs.filter((j) => j.kind !== 'private').reduce((s, j) => s + j.fte * full, 0);
+        const nfzHours = this.jobs.filter((j) => j.kind !== 'private').reduce((s, j) => s + hoursOf(j, full), 0);
         const hasPrivate = this.jobs.some((j) => j.kind === 'private');
-        $('time').innerHTML = meter(t.timeMeter, timeSegs, full * 2, t.capTime, hrs);
-        const v = { f: num(allHours / full), g: num(nfzHours / full), h: hrs(allHours), cap: hrs(full * 2) };
-        if (allHours > full * 2 + 0.5) verdict.push(hasPrivate && nfzHours <= full * 2 + 0.5 ? ['warn', fill(t.timeWarn, v)] : ['bad', fill(t.timeBad, v)]);
+        $('time').innerHTML = meter(t.timeMeter, timeSegs, full * 2, t.capTime, hrs, TOL.hours);
+        const v = { h: hrs(allHours), hn: hrs(nfzHours), cap: hrs(full * 2), d: hrs(allHours - full * 2) };
+        if (allHours > full * 2 + TOL.hours) verdict.push(hasPrivate && nfzHours <= full * 2 + TOL.hours ? ['warn', fill(t.timeWarn, v)] : ['bad', fill(t.timeBad, v)]);
         else verdict.push(['ok', fill(hasPrivate ? t.timeOkPrivate : t.timeOk, v)]);
 
+        // ćwierć etatu (art. 132aa ust. 6): ustawa wymienia „zawód lekarza”; o lekarzu dentyście nie mówi osobno
         const hospitals = this.jobs.map((j, i) => ({ j, i })).filter(({ j }) => j.kind === 'hospital');
-        if (profession.value === 'core' && hospitals.length > 1) {
+        if (profession.value !== 'other' && hospitals.length > 1) {
           const low = hospitals.filter(({ j }) => j.fte < 0.25 - 1e-9);
           verdict.push(low.length
-            ? ['bad', fill(t.quarterBad, { list: low.map(({ i }) => fill(t.place, { n: nr(i) })).join(', ') })]
+            ? ['warn', fill(t.quarterBad, { list: low.map(({ i }) => fill(t.place, { n: nr(i) })).join(', ') }) + (profession.value === 'dentist' ? t.quarterDentist : '')]
             : ['ok', t.quarterOk]);
         }
 
-        $('verdict').innerHTML = verdict.map(([tone, text]) =>
+        // limity wiążą tylko placówkę z umową z NFZ (art. 132aa ust. 1, art. 132ab ust. 7)
+        const shown = this.jobs.some((j) => j.kind !== 'private') ? verdict : [['ok', t.noNfz] as [string, string]];
+        const html = shown.map(([tone, text]) =>
           `<li class="pc-v pc-v--${tone}"><span class="pc-v__mark" aria-hidden="true">${tone === 'ok' ? '✓' : tone === 'warn' ? '!' : '×'}</span><span>${text}</span></li>`).join('');
+        if (html !== this.lastVerdict) { $('verdict').innerHTML = html; this.lastVerdict = html; }
       };
 
       const update = (e: Event) => {
@@ -436,10 +474,15 @@ const SCRIPT = {
         const k = el.dataset.k;
         if (!li || !k) return;
         const job = this.jobs[Number(li.dataset.i)] as unknown as Record<string, unknown>;
-        if (k === 'kind' || k === 'form' || k === 'entity') { job[k] = el.value; render(); return; }
+        // przerysowanie karty zabiera fokus — wraca na to samo pole
+        if (k === 'kind' || k === 'form' || k === 'entity') { job[k] = el.value; render(); focusIn(Number(li.dataset.i), `[data-k="${k}"]`); return; }
         if (k === 'grant') { job.grant = (el as HTMLInputElement).checked; compute(); return; }
-        const value = Number(el.value.replace(',', '.'));
-        job[k] = Number.isFinite(value) && value >= 0 ? value : 0;
+        const raw = el.value.replace(/\s/g, '').replace(',', '.');
+        const value = raw === '' ? 0 : Number(raw);
+        const max = MAX[k] ?? Infinity;
+        const bad = !Number.isFinite(value) || value < 0 || value > max;
+        job[k] = bad ? (value > max ? max : 0) : value;
+        if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
         compute();
       };
       list.addEventListener('input', update);
@@ -459,12 +502,15 @@ const SCRIPT = {
       list.addEventListener('click', (e) => {
         const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="remove"]');
         if (!b) return;
-        this.jobs.splice(Number(b.closest<HTMLElement>('[data-i]')!.dataset.i), 1);
+        const i = Number(b.closest<HTMLElement>('[data-i]')!.dataset.i);
+        this.jobs.splice(i, 1);
         render();
+        focusIn(Math.min(i, this.jobs.length - 1), '[data-k="kind"]');
       });
       add.addEventListener('click', () => {
         this.jobs.push({ kind: 'clinic', form: 'uop', entity: 'company', fte: 0.25, rate: 150, motiv: 0, years: 0, grant: false, statutory: 0, manage: 0, special: 0, open: false });
         render();
+        focusIn(this.jobs.length - 1, '[data-k="kind"]');
       });
       month.addEventListener('change', compute);
       profession.addEventListener('change', compute);
@@ -507,6 +553,7 @@ const SCRIPT = {
   .pc :global(.pc-field) { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .pc :global(.pc-input) { display: flex; align-items: center; gap: 8px; font: 400 0.8125rem/1.4 var(--f-mono); color: var(--muted); white-space: nowrap; }
   .pc :global(.pc-input input) { width: 100%; min-width: 0; font-family: var(--f-mono); }
+  .pc :global(.pc-input input[aria-invalid="true"]) { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
   .pc :global(.pc-field__hint) { font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
 
   .pc__legend { margin-bottom: 10px; }

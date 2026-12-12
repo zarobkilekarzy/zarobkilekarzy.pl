@@ -14,11 +14,12 @@ import { head } from './rules/head';
 import { hreflang } from './rules/hreflang';
 import { legacy } from './rules/legacy';
 import { links } from './rules/links';
+import { reading } from './rules/reading';
 import { redirects } from './rules/redirects';
 import { sitemap } from './rules/sitemap';
 import { structuredData } from './rules/structured-data';
 
-const RULES: Rule[] = [head, content, structuredData, links, sitemap, redirects, legacy, hreflang];
+const RULES: Rule[] = [head, content, structuredData, links, reading, sitemap, redirects, legacy, hreflang];
 
 export interface AuditReport {
   generated: string;

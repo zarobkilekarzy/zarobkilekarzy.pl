@@ -75,11 +75,83 @@ export async function getAllArticles() {
 /** Artykuły z treścią — dla tras /[sekcja]/[id]/. */
 export const getPublishedArticles = () => getCollection('articles', isPublished);
 
+/** Ile pozycji ma lista „Czytaj dalej” pod artykułem. */
+const RELATED_LIMIT = 3;
+
+/** Odnośnik do artykułu w treści: /<dział>/<id>/, także z kotwicą albo w pełnym adresie serwisu. */
+const ARTICLE_LINK = new RegExp(`/(?:${Object.values(SECTIONS).map((s) => s.path).join('|')})/([a-z0-9-]+)/`, 'g');
+
+/** Dodaje `source` do zbioru `target` w mapie; pomija odnośnik do samego siebie i do tekstów spoza `known`. */
+function link(map: Map<string, Set<string>>, target: string, source: string, known: Map<string, Article>) {
+  if (target === source || !known.has(target)) return;
+  let set = map.get(target);
+  if (!set) map.set(target, (set = new Set()));
+  set.add(source);
+}
+
 /**
- * Powiązane materiały: wskazane we frontmatterze (`related`),
- * a gdy ich brak — inne z tej samej kategorii.
+ * Powiązane wszystkich artykułów w indeksie, liczone razem: miejsce na jednej liście zależy od już rozdanych.
+ *
+ * Ręczne `related` pisze się w nowym tekście, więc wskazują starsze teksty, a starsze o nowych nie wiedzą. Dlatego
+ * powiązanie działa w obie strony: tekst, który linkuje do artykułu (w treści albo w swoim `related`), jest jego
+ * kandydatem. Lista: dwa pierwsze ręczne, jedno miejsce dla tekstu linkującego tutaj, potem pozostałe ręczne,
+ * pozostałe linkujące, a gdy wciąż brakuje — inne z tej samej kategorii. Z linkujących wybieramy ten, do którego
+ * prowadzi najmniej dróg (linki w treści innych tekstów i miejsca na listach już rozdanych; artykuły idą po kolei
+ * według id), przy remisie nowszy. Wejścia trafiają więc do tekstów, do których trudno dotrzeć, a nie do tych,
+ * które linkuje każdy. Teksty z najwyżej jednym wejściem wypisuje audyt SEO (reguła `reading`).
+ *
+ * Kandydatem może być też strona-narzędzie (wpis bez treści z adresem `href`, np. prawa pacjenta, symulator);
+ * sama listy nie ma, bo nie stoi na ArticleLayout.
  */
-export async function getRelated(article: Article, limit = 3): Promise<Article[]> {
+async function computeRelated(): Promise<Map<string, Article[]>> {
+  const targets = await getCollection('articles', (a) => isListed(a) && (isPublished(a) || Boolean(a.data.href)));
+  const byId = new Map(targets.map((a) => [a.id, a]));
+  const listed = targets.filter(isPublished).sort((a, b) => a.id.localeCompare(b.id));
+
+  // cel → teksty, które linkują do niego w treści; cel → linkujące w treści albo w `related`
+  const inBody = new Map<string, Set<string>>();
+  const pointing = new Map<string, Set<string>>();
+  for (const a of listed) {
+    for (const [, id] of a.body!.matchAll(ARTICLE_LINK)) {
+      link(inBody, id!, a.id, byId);
+      link(pointing, id!, a.id, byId);
+    }
+    for (const ref of a.data.related ?? []) link(pointing, ref.id, a.id, byId);
+  }
+
+  // drogi do każdego tekstu: linki w treści, a potem także miejsca na listach rozdanych po drodze
+  const ways = new Map([...inBody].map(([id, sources]) => [id, new Set(sources)]));
+  const waysTo = (id: string) => ways.get(id)?.size ?? 0;
+  const time = (id: string) => byId.get(id)!.data.date?.getTime() ?? 0;
+
+  const result = new Map<string, Article[]>();
+  for (const a of listed) {
+    const manual = (a.data.related ?? []).map((r) => r.id).filter((id) => id !== a.id && byId.has(id));
+    const back = [...(pointing.get(a.id) ?? [])]
+      .filter((id) => !manual.includes(id))
+      .sort((x, y) => waysTo(x) - waysTo(y) || time(y) - time(x) || x.localeCompare(y));
+    const same = manual.length + back.length < RELATED_LIMIT
+      ? targets.filter((b) => b.id !== a.id && b.data.category === a.data.category).sort((x, y) => x.data.title.localeCompare(y.data.title, 'pl')).map((b) => b.id)
+      : [];
+    const ids = [...new Set([...manual.slice(0, back.length ? RELATED_LIMIT - 1 : RELATED_LIMIT), ...back.slice(0, 1), ...manual, ...back, ...same])]
+      .slice(0, RELATED_LIMIT);
+    for (const id of ids) link(ways, id, a.id, byId);
+    result.set(a.id, ids.map((id) => byId.get(id)!));
+  }
+  return result;
+}
+
+let relatedCache: Promise<Map<string, Article[]>> | undefined;
+
+/**
+ * Powiązane materiały pod artykułem („Czytaj dalej”): ręczne `related` i teksty, które linkują tutaj — zob. computeRelated.
+ * Szkic (noindex) nie bierze udziału w podziale: dostaje swoje `related`, a bez nich inne z tej samej kategorii.
+ */
+export async function getRelated(article: Article, limit = RELATED_LIMIT): Promise<Article[]> {
+  // build liczy podział raz; `astro dev` za każdym razem, żeby zmiana treści była widoczna od razu
+  const all = await (import.meta.env.DEV ? computeRelated() : (relatedCache ??= computeRelated()));
+  const found = all.get(article.id);
+  if (found) return found.slice(0, limit);
   if (article.data.related?.length) {
     const entries = await getEntries(article.data.related);
     return entries.filter((a): a is Article => Boolean(a)).slice(0, limit);

@@ -52,7 +52,10 @@ const articles = defineCollection({
        * Najnowszy wpis = data „Aktualizacja” w nagłówku, w JSON-LD (dateModified), w sitemapie i w RSS.
        */
       changelog: z.array(changelogEntry).min(1).optional(),
-      /** powiązane materiały; bez tego pola — inne z tej samej kategorii */
+      /**
+       * ręcznie wskazane powiązania na liście „Czytaj dalej”: dwa pierwsze stoją na niej zawsze, trzecie — gdy żaden tekst
+       * nie linkuje tutaj. Resztę miejsc dostają teksty, które linkują do tego artykułu (lib/content.ts → getRelated)
+       */
       related: z.array(reference('articles')).optional(),
       /** tymczasowy adres dla materiałów bez treści — zob. lib/content.ts → articleHref */
       href: z.string().optional(),

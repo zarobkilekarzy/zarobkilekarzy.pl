@@ -27,6 +27,13 @@ export interface PageFacts {
   h1: number;
   jsonLd: JsonLdBlock[];
   links: string[];
+  /** strona artykułu (`.article__main` w ArticleLayout) */
+  article: boolean;
+  /**
+   * linki, którymi czytelnik idzie z tekstu dalej: w treści (`.prose`) i na liście „Czytaj dalej” (`.article__related`) —
+   * bez menu, spisu treści, przypisów i stopki (reguła `reading`)
+   */
+  readingLinks: string[];
   /** id elementów (cele kotwic `#…`) — poza <template> */
   ids: string[];
   images: { src?: string; alt?: string }[];
@@ -55,13 +62,23 @@ const insideTemplate = (node: Node) => {
   return false;
 };
 
+const classesOf = (node: Node): string[] => (node.attributes?.class ?? '').split(/\s+/);
+const READING = ['prose', 'article__related'];
+
+/** Link w treści albo na liście „Czytaj dalej”. */
+const insideReading = (node: Node) => {
+  for (let p = node.parent; p; p = p.parent) if (classesOf(p).some((c) => READING.includes(c))) return true;
+  return false;
+};
+
 export function factsFromHtml(html: string, path: string): PageFacts {
-  const facts: PageFacts = { path, titles: [], alternates: [], h1: 0, jsonLd: [], links: [], ids: [], images: [] };
+  const facts: PageFacts = { path, titles: [], alternates: [], h1: 0, jsonLd: [], links: [], article: false, readingLinks: [], ids: [], images: [] };
 
   walkSync(parse(html), (node) => {
     if (node.type !== ELEMENT_NODE) return;
     const a: Record<string, string> = node.attributes ?? {};
     if (a.id && !insideTemplate(node)) facts.ids.push(decode(a.id));
+    if (classesOf(node).includes('article__main')) facts.article = true;
     switch (node.name) {
       case 'html':
         facts.lang = a.lang;
@@ -97,7 +114,10 @@ export function factsFromHtml(html: string, path: string): PageFacts {
         facts.h1++;
         break;
       case 'a':
-        if (a.href !== undefined && !insideTemplate(node)) facts.links.push(decode(a.href));
+        if (a.href !== undefined && !insideTemplate(node)) {
+          facts.links.push(decode(a.href));
+          if (insideReading(node)) facts.readingLinks.push(decode(a.href));
+        }
         break;
       case 'img':
         facts.images.push({ src: a.src && decode(a.src), alt: a.alt === undefined ? undefined : decode(a.alt) });

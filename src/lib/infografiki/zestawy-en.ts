@@ -11,6 +11,8 @@ import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
 import { uwQueueRows as uwQueueRowsEn } from '@/data/en/studia-lekarskie';
 import { BEFORE, BOTTOM, dayRows } from '@/data/ciecie-limitow-na-medycyne';
 import { dayRows as dayRowsEn } from '@/data/en/ciecie-limitow-na-medycyne';
+import { EXAM_RULES, LEK_POLISH, LEW_TOTAL } from '@/data/lekarze-ze-wschodu';
+import { ORIGIN_TABLE } from '@/data/egzamin';
 import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
 import { SPECIALIST_ROWS } from '@/data/en/budzet-nfz';
@@ -176,6 +178,49 @@ const recovered = dayPoints.find((r, k) => k > 0 && r.value > BEFORE)!;
 const cutRatio = f1(dayLast.value / BOTTOM);
 const totalRows = [...EARLY_LIMITS, ...LIMITS];
 const totalFirst = totalRows[0];
+
+// jak w wersji polskiej (zestawy.ts → lekarzeZeWschodu): liczby i reguły z modułu polskiego, okresy po angielsku
+const freshQuestions = ORIGIN_TABLE.rows.find((r) => r.label === 'nowe');
+if (!freshQuestions) throw new Error('[infografiki EN] brak wiersza „nowe” w ORIGIN_TABLE (data/egzamin.ts)');
+const freshShare = `${f1(freshQuestions.share)}%`;
+const passPct = (p: { passed: number; attempts: number }) => `${f1((100 * p.passed) / p.attempts)}%`;
+const LEK_PERIOD_EN = 'spring 2023 – spring 2026';
+const LEW_PERIOD_EN = '2021 – spring 2026';
+const passResult = (p: { passed: number; attempts: number }, period: string) => `${formatEN(p.passed)} of ${formatEN(p.attempts)} · ${period}`;
+
+const doctorsOutsideEu: InfographicSet = {
+  route: '/en/analysis/doctors-from-outside-the-eu/',
+  page: 'Analysis: Doctors from the East — three routes into the profession with a non-EU diploma',
+  filePrefix: 'zarobkilekarzy-en',
+  locale: 'en',
+  items: [
+    {
+      id: 'lek-lew-rules',
+      title: 'Same examiner, different rules',
+      measure: 'LEK and LEW · rules in the Act and pass rates, 2026',
+      rules: {
+        columns: [{ label: 'LEK', sub: 'Polish university diploma' }, { label: 'LEW', sub: 'non-EU diploma', highlight: true }],
+        rows: [
+          { label: 'Questions known before the exam', values: [`${EXAM_RULES.lek.fromBank}%`, `${EXAM_RULES.lew.fromBank}%`], big: true },
+          { label: 'Questions published after the exam', values: [`after ${EXAM_RULES.lek.publishedAfterDays} days`, `after ${EXAM_RULES.lew.publishedAfterYears} years`] },
+          { label: 'Pass mark', values: [`${EXAM_RULES.lek.passMark}%`, `${EXAM_RULES.lew.passMark}%`], big: true },
+          { label: 'Language of the test', values: ['Polish or foreign', 'Polish only'] },
+          { label: 'Fee per attempt', values: ['first one free', `PLN ${formatEN(EXAM_RULES.lew.fee)} each`] },
+          { label: 'Exams on the way to the profession', values: ['one: LEK', 'two: LEW, then LEK'] },
+        ],
+        result: {
+          label: 'Passed',
+          sub: 'of candidates, resits included',
+          values: [passPct(LEK_POLISH), passPct(LEW_TOTAL)],
+          subs: [passResult(LEK_POLISH, LEK_PERIOD_EN), passResult(LEW_TOTAL, LEW_PERIOD_EN)],
+        },
+        note: { text: `On new LEK questions, unknown before the exam like all LEW questions, candidates answered ${freshShare} correctly on average — just above the LEW pass mark.`, strong: [freshShare] },
+      },
+      sources: 'Sources: Act on the professions of doctor and dentist (Art. 5, 6c–6g, 14a–14e), MoH regulation Dz.U. 2021 item 341, CEM (LEK statistics), CEM data on the LEW via Rzeczpospolita',
+      alt: `Infographic, table: rules of the Medical Final Examination (LEK, Polish university diploma) and the Medical Verification Examination (LEW, non-EU diploma). Questions known before the exam: LEK ${EXAM_RULES.lek.fromBank}% (from a public question bank), LEW ${EXAM_RULES.lew.fromBank}%. Questions published after the exam: LEK after ${EXAM_RULES.lek.publishedAfterDays} days, LEW after ${EXAM_RULES.lew.publishedAfterYears} years. Pass mark: ${EXAM_RULES.lek.passMark}% and ${EXAM_RULES.lew.passMark}%. Language of the test: LEK in Polish or a foreign language, LEW in Polish only. Fee: the first LEK attempt is free, the LEW costs PLN ${formatEN(EXAM_RULES.lew.fee)} per attempt. Exams on the way to the profession: one with a Polish diploma (LEK), two with a non-EU diploma (LEW, then LEK). Passed, counting all attempts: LEK ${passPct(LEK_POLISH)} (${formatEN(LEK_POLISH.passed)} of ${formatEN(LEK_POLISH.attempts)}, sessions ${LEK_PERIOD_EN}), LEW ${passPct(LEW_TOTAL)} (${formatEN(LEW_TOTAL.passed)} of ${formatEN(LEW_TOTAL.attempts)}, ${LEW_PERIOD_EN}). On new LEK questions candidates answered ${freshShare} correctly on average. Sources: Act on the professions of doctor and dentist, Minister of Health regulation on the LEW, Medical Examinations Centre (CEM), Rzeczpospolita.`,
+    },
+  ],
+};
 
 const cuttingPlaces: InfographicSet = {
   route: '/en/analysis/cutting-medical-school-places/',
@@ -816,6 +861,7 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'odpowiedzialnosc-zawodowa-lekarzy': odpowiedzialnosc,
   'english-division': englishDivision,
   'ciecie-limitow-na-medycyne': cuttingPlaces,
+  'lekarze-ze-wschodu': doctorsOutsideEu,
   'budzet-nfz': kolejki,
   'zadluzenie-szpitali': zadluzenie,
   'pielegniarstwo-w-polsce': pielegniarstwo,

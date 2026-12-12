@@ -62,6 +62,49 @@ export const lewRows: BarRow[] = [...LEW, LEW_TOTAL].map((r) => ({
   highlight: r === LEW_TOTAL,
 }));
 
+/* ---------- 1a. LEK i LEW: reguły i zdawalność (infografika „Ten sam egzaminator, inne reguły”) ---------- */
+
+/**
+ * Reguły obu egzaminów — ustawa o zawodach lekarza (tekst jedn. Dz.U. 2026 poz. 37): LEK art. 14c ust. 3–5 (baza pytań
+ * udostępniana przed egzaminem, 70% pytań z bazy, publikacja pytań z odpowiedziami w 7 dni), art. 14e ust. 4 (próg 56%);
+ * LEW art. 6e ust. 3–5 (test niedostępny, pytania z odpowiedziami po 5 latach), art. 6g ust. 4 (próg 60%).
+ * Opłata za LEW: rozporządzenie MZ, Dz.U. 2021 poz. 341, § 16.
+ */
+export const EXAM_RULES = {
+  lek: { fromBank: 70, publishedAfterDays: 7, passMark: 56 },
+  lew: { fromBank: 0, publishedAfterYears: 5, passMark: 60, fee: 700 },
+} as const;
+
+/** Okres danych LEW (CEM dla Rz) — podpis wyniku na infografice. */
+export const LEW_PERIOD = { from: '2021', to: 'wiosna 2026' };
+
+/**
+ * LEK w sesjach od wiosny 2023 do wiosny 2026: pierwsza tabela „Zbiorcze wyniki” statystyki CEM (lep_s.php, odczyt
+ * 12.12.2026) — przystąpiło i zdało, wszyscy (OGÓŁEM) i wiersz „uczelnie zagraniczne”. Jesienią 2024 r. pod nią są
+ * jeszcze tabele według ukończenia studiów i podejścia — nie te. Tabele z lat 2021–2022 mają inny układ (wiosna 2021
+ * bez tabeli), dlatego okres zaczyna się od 2023 r.
+ */
+const LEK_SESSIONS = [
+  { session: 'wiosna 2023', all: { sat: 8483, passed: 8237 }, foreign: { sat: 467, passed: 436 } },
+  { session: 'jesień 2023', all: { sat: 8442, passed: 8282 }, foreign: { sat: 597, passed: 566 } },
+  { session: 'wiosna 2024', all: { sat: 9818, passed: 9608 }, foreign: { sat: 718, passed: 679 } },
+  { session: 'jesień 2024', all: { sat: 8852, passed: 8474 }, foreign: { sat: 864, passed: 782 } },
+  { session: 'wiosna 2025', all: { sat: 10714, passed: 10554 }, foreign: { sat: 1030, passed: 997 } },
+  { session: 'jesień 2025', all: { sat: 9850, passed: 9679 }, foreign: { sat: 1189, passed: 1141 } },
+  { session: 'wiosna 2026', all: { sat: 11030, passed: 10677 }, foreign: { sat: 911, passed: 816 } },
+];
+export const LEK_PERIOD = { from: LEK_SESSIONS[0].session, to: LEK_SESSIONS.at(-1)!.session };
+
+/** Absolwenci polskich uczelni (z egzaminem po angielsku) = OGÓŁEM bez „uczelni zagranicznych”, z powtórkami — ta sama miara co LEW_TOTAL. */
+export const LEK_POLISH: Attempts = {
+  label: 'LEK, polskie uczelnie',
+  passed: LEK_SESSIONS.reduce((s, r) => s + r.all.passed - r.foreign.passed, 0),
+  attempts: LEK_SESSIONS.reduce((s, r) => s + r.all.sat - r.foreign.sat, 0),
+};
+
+/** 60 094 z 61 413 → 97,9% */
+export const lekPolishPct = pct(share(LEK_POLISH.passed, LEK_POLISH.attempts));
+
 /* ---------- 2. Wygaszone PWZ po terminie B1 (1.05.2026): narastająco ---------- */
 
 /** Jedna seria w kolejnych dniach, a nie różne miary; ostatni wiersz to szacunek, nie dane. */

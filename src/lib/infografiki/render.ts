@@ -32,6 +32,9 @@
  * Konstelacji, funkcja, zawód, klub; powiązanie w ramce pod wierszem (zob. rosterLayout).
  * Dwunasty, „rozkład” (pole `distribution`): dwie krzywe gęstości na osi logarytmicznej (np. płace), znaczniki
  * kwot, próg z ogonem i ramka z opisem metody; nad wykresem dwie liczby i słupki ich stosunku (zob. distributionLayout).
+ * Trzynasty, „reguły” (pole `rules`): dwie kolumny (np. dwa egzaminy) zestawione wiersz po wierszu — etykieta po lewej,
+ * wartości w kolumnach, kolumna z tezą na jasnym tle w kobalcie; pod kreską wynik dużymi liczbami z rachunkiem i jedno
+ * zdanie pod tabelą (zob. rulesLayout).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów.
  */
 import sharp from 'sharp';
@@ -370,6 +373,21 @@ export interface Distribution {
   note: { lead: string; text: string };
 }
 
+/**
+ * Styl „reguły”: dwie kolumny zestawione wiersz po wierszu (np. zasady dwóch egzaminów), pod kreską wynik.
+ * Wartości to krótkie frazy albo liczby (`big`); zdanie pod tabelą (`note`) niesie jedną liczbę, która łączy reguły z wynikiem.
+ */
+export interface Rules {
+  /** nagłówki kolumn; kolumna `highlight` (teza) w kobalcie na jasnym tle */
+  columns: { label: string; sub: string; highlight?: boolean }[];
+  /** etykieta wiersza i wartość w każdej kolumnie; `big` — wartość liczbowa dużym krojem */
+  rows: { label: string; values: string[]; big?: boolean }[];
+  /** wynik pod kreską: duże liczby, pod nimi rachunek (`subs`; w pionie łamany w wiersze po „ · ”) */
+  result: { label: string; sub?: string; values: string[]; subs: string[] };
+  /** zdanie pod tabelą; fragmenty `strong` pogrubione (szukane w słowach po `typo`, więc bez spójki doklejonej twardą spacją) */
+  note?: { text: string; strong: string[] };
+}
+
 export interface Infographic {
   /** slug pliku */
   id: string;
@@ -399,6 +417,8 @@ export interface Infographic {
   distribution?: Distribution;
   /** zamiast wierszy: skład gremium osoba po osobie (znaki z grafu Konstelacji) */
   roster?: Roster;
+  /** zamiast wierszy: dwie kolumny reguł i wynik pod kreską */
+  rules?: Rules;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -1517,6 +1537,65 @@ function distributionLayout(set: InfographicSet, i: Infographic, d: Distribution
           h('div', { style: { flexDirection: 'column', width: W } }, chart, note)));
 }
 
+/* ---------- Styl „reguły”: dwie kolumny zestawione wiersz po wierszu, wynik pod kreską ---------- */
+
+/** Geometria stylu „reguły”. Poziom: wiersze niskie, wartości w jednej linii; pion: wiersze po 76 px, etykiety łamią się w dwie linie. */
+const RULES_G = {
+  pion: { labelW: 290, headH: 104, padT: 16, padB: 16, rowH: 76, resultH: 150, colName: 40, colSub: 14, label: 21, val: 25, big: 50, total: 76, totalSub: 13, resultLabel: 16, note: 21, noteH: 96, notePad: 14 },
+  poziom: { labelW: 300, headH: 62, padT: 10, padB: 8, rowH: 30, resultH: 66, colName: 24, colSub: 10, label: 15, val: 17, big: 28, total: 40, totalSub: 10, resultLabel: 12, note: 14, noteH: 30, notePad: 6 },
+};
+
+function rulesLayout(set: InfographicSet, i: Infographic, r: Rules, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const g = RULES_G[f];
+  const inner = FORMATS[f].width - 2 * G[f].padX;
+  const colW = Math.floor((inner - g.labelW) / r.columns.length);
+  const hl = (k: number) => !!r.columns[k]?.highlight;
+  const ink = (k: number) => (hl(k) ? C.blue : C.ink);
+  const mono = (size: number, color: string) => ({ fontFamily: MONO, fontSize: size, lineHeight: 1.3, letterSpacing: '0.06em', textTransform: 'uppercase', color });
+  // komórka kolumny: tło kolumny z tezą ciągnie się przez nagłówek, wiersze i wynik
+  const cell = (k: number, style: Record<string, unknown>, ...children: (Node | false | undefined)[]) =>
+    h('div', { style: { width: colW, flexShrink: 0, paddingLeft: 20, paddingRight: 12, background: hl(k) ? C.tint : 'transparent', ...style } }, ...children);
+
+  const header = h('div', { style: { height: g.headH } },
+    h('div', { style: { width: g.labelW, flexShrink: 0 } }),
+    ...r.columns.map((c, k) => cell(k, { flexDirection: 'column', justifyContent: 'flex-end', paddingTop: g.padT, paddingBottom: g.padB },
+      h('span', { style: { fontFamily: DISPLAY, fontWeight: 400, fontSize: g.colName, lineHeight: 1, letterSpacing: '-0.03em', color: ink(k) } }, typo(c.label)),
+      h('span', { style: { marginTop: 6, ...mono(g.colSub, hl(k) ? C.blue : C.muted) } }, typo(c.sub)))));
+  const row = (w: Rules['rows'][number]) =>
+    h('div', { style: { height: g.rowH, borderTop: `1px solid ${C.line}` } },
+      h('div', { style: { width: g.labelW, flexShrink: 0, alignItems: 'center', paddingRight: 16, fontFamily: BODY, fontSize: g.label, lineHeight: 1.2, color: C.muted } }, typo(w.label)),
+      ...w.values.map((v, k) => cell(k, { alignItems: 'center' },
+        h('span', { style: w.big
+          ? { fontFamily: DISPLAY, fontWeight: 300, fontSize: g.big, lineHeight: 1, letterSpacing: '-0.04em', color: ink(k) }
+          : { fontFamily: BODY, fontSize: g.val, lineHeight: 1.15, color: ink(k) } }, typo(v)))));
+  const res = r.result;
+  const result = h('div', { style: { height: g.resultH, borderTop: `1px solid ${C.ink}` } },
+    h('div', { style: { width: g.labelW, flexShrink: 0, flexDirection: 'column', justifyContent: 'center', paddingRight: 24 } },
+      h('span', { style: mono(g.resultLabel, C.ink) }, typo(res.label)),
+      res.sub && h('span', { style: { marginTop: 6, ...mono(g.totalSub, C.muted) } }, typo(res.sub))),
+    ...res.values.map((v, k) => cell(k, { flexDirection: 'column', justifyContent: 'center' },
+      h('span', { style: { fontFamily: DISPLAY, fontWeight: 300, fontSize: g.total, lineHeight: 1, letterSpacing: '-0.05em', color: ink(k) } }, v),
+      // rachunek: w pionie wiersz na fragment, żeby obie kolumny łamały się tak samo; w poziomie mieści się w jednej linii
+      ...(f === 'pion' ? res.subs[k].split(' · ') : [res.subs[k]]).map((line, n) =>
+        h('span', { style: { marginTop: n ? 2 : 8, ...mono(g.totalSub, hl(k) ? C.blue : C.muted) } }, typo(line))))));
+  // zdanie: słowa osobno, żeby tekst się łamał; pogrubiony tylko fragment `strong`
+  const note = r.note && (() => {
+    const strong = r.note.strong;
+    const words = typo(r.note.text).split(' ').map((word) => {
+      const st = strong.find((s) => word.includes(s));
+      if (!st) return h('span', { style: { marginRight: '0.25em' } }, word);
+      const at = word.indexOf(st);
+      return h('div', { style: { marginRight: '0.25em' } },
+        at > 0 && h('span', { style: { whiteSpace: 'pre' } }, word.slice(0, at)),
+        h('span', { style: { fontWeight: 600, color: C.ink } }, st),
+        at + st.length < word.length && h('span', { style: { whiteSpace: 'pre' } }, word.slice(at + st.length)));
+    });
+    return h('div', { style: { minHeight: g.noteH, alignItems: 'center', flexWrap: 'wrap', borderTop: `1px solid ${C.line}`, paddingTop: g.notePad, fontFamily: BODY, fontSize: g.note, lineHeight: 1.35, color: C.muted } }, ...words);
+  })();
+  return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column', width: inner } }, header, ...r.rows.map(row), result, note));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -1541,6 +1620,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? rosterLayout(set, i, i.roster, f, theme)
               : i.distribution
               ? distributionLayout(set, i, i.distribution, f, theme)
+              : i.rules
+              ? rulesLayout(set, i, i.rules, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

@@ -45,12 +45,12 @@ export const mediaPage = {
    */
   topics: [
     { key: 'zarobki', label: 'Zarobki', sets: ['rozklad-wynagrodzen', 'film-doba'] },
-    { key: 'kadry', label: 'Kadry i studia', sets: ['ciecie-limitow-na-medycyne', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'reglamentacja-dostepu', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'english-division', 'symulator-podazy-lekarzy', 'egzamin'] },
+    { key: 'kadry', label: 'Kadry i studia', sets: ['lekarze-ze-wschodu', 'ciecie-limitow-na-medycyne', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'reglamentacja-dostepu', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'english-division', 'symulator-podazy-lekarzy', 'egzamin'] },
     { key: 'nfz', label: 'NFZ i szpitale', sets: ['budzet-nfz', 'zadluzenie-szpitali', 'zadowolenie-z-ochrony-zdrowia'] },
     { key: 'nadzor', label: 'Samorząd i nadzór', sets: ['odpowiedzialnosc-zawodowa-lekarzy', 'nil-a-kontrakty-lekarskie', 'konstelacja'] },
   ],
   /** klucze zestawów infografik, od najnowszego */
-  sets: ['ciecie-limitow-na-medycyne', 'rozklad-wynagrodzen', 'konstelacja', 'zadowolenie-z-ochrony-zdrowia', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'film-doba', 'reglamentacja-dostepu', 'nil-a-kontrakty-lekarskie', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'zadluzenie-szpitali', 'budzet-nfz', 'english-division', 'symulator-podazy-lekarzy', 'egzamin', 'odpowiedzialnosc-zawodowa-lekarzy'],
+  sets: ['lekarze-ze-wschodu', 'ciecie-limitow-na-medycyne', 'rozklad-wynagrodzen', 'konstelacja', 'zadowolenie-z-ochrony-zdrowia', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'film-doba', 'reglamentacja-dostepu', 'nil-a-kontrakty-lekarskie', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'zadluzenie-szpitali', 'budzet-nfz', 'english-division', 'symulator-podazy-lekarzy', 'egzamin', 'odpowiedzialnosc-zawodowa-lekarzy'],
   film: {
     /** opis obok nagłówka „Filmy” na /media/ */
     lead: 'Filmy z lektorem, w formacie 16:9, część także w pionie. Źródło każdej liczby jest w stopce kadru i w napisach na stronie filmu.',

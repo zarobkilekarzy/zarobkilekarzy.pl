@@ -9,6 +9,8 @@ import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WIND
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
 import { BEFORE, BOTTOM, dayRows } from '@/data/ciecie-limitow-na-medycyne';
+import { EXAM_RULES, LEK_PERIOD, LEK_POLISH, LEW_PERIOD, LEW_TOTAL, lekPolishPct, lewTotalPct } from '@/data/lekarze-ze-wschodu';
+import { ORIGIN_TABLE } from '@/data/egzamin';
 import { formatMld } from '@/data/budzet-nfz';
 import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
@@ -238,6 +240,48 @@ const ciecieLimitow: InfographicSet = {
       },
       sources: 'Źródła: prasa (do 2010 r.), rozporządzenia MZ · liczby do 2003 r. bez źródła pierwotnego',
       alt: `Infografika, wykres: miejsca na kierunku lekarskim od 1987 r. Studia stacjonarne po polsku: ${dayPoints.map((r) => `${r.label} — ${r.display}`).join(', ')}; w latach 1994–2000 niewiele ponad 2 000, bez danych rocznych. Dziś to ${cutRatio} raza więcej niż w 2003 r. Poziom z 1987 r. (linia przerywana) studia stacjonarne przekroczyły dopiero w roku ${recovered.label}. Limit łączny, ze studiami niestacjonarnymi i w języku obcym: ${formatPL(totalFirst.total)} miejsc w roku ${totalFirst.year}, ${formatPL(LATEST.total)} w ${LATEST.year}. Liczby do 2003 r. pochodzą z prasy, bez źródła pierwotnego. Źródła: Rynek Zdrowia, Polityka Zdrowotna, Forum Akademickie, rozporządzenia Ministra Zdrowia.`,
+    },
+  ],
+};
+
+/* ---------- Lekarze ze wschodu: reguły LEK i LEW obok siebie, zdawalność pod kreską ---------- */
+
+// trafność na nowych pytaniach LEK (obliczenie redakcji na wskaźnikach trudności CEM, strona /egzamin/)
+const freshQuestions = ORIGIN_TABLE.rows.find((r) => r.label === 'nowe');
+if (!freshQuestions) throw new Error('[infografiki] brak wiersza „nowe” w ORIGIN_TABLE (data/egzamin.ts)');
+const freshShare = `${formatPL(freshQuestions.share, 1)}%`;
+const lekLewResult = (p: { passed: number; attempts: number }, period: { from: string; to: string }) =>
+  `${formatPL(p.passed)} z ${formatPL(p.attempts)} · ${period.from} – ${period.to}`;
+
+const lekarzeZeWschodu: InfographicSet = {
+  route: '/analizy/lekarze-ze-wschodu/',
+  page: 'Analiza: Lekarze ze wschodu — trzy drogi do zawodu z dyplomem spoza UE',
+  filePrefix: 'zarobkilekarzy',
+  items: [
+    {
+      id: 'lek-lew-reguly',
+      title: 'Ten sam egzaminator, inne reguły',
+      measure: 'LEK i LEW · reguły z ustawy i zdawalność, stan 2026',
+      rules: {
+        columns: [{ label: 'LEK', sub: 'dyplom polskiej uczelni' }, { label: 'LEW', sub: 'dyplom spoza UE', highlight: true }],
+        rows: [
+          { label: 'Pytania znane przed egzaminem', values: [`${EXAM_RULES.lek.fromBank}%`, `${EXAM_RULES.lew.fromBank}%`], big: true },
+          { label: 'Pytania jawne po egzaminie', values: [`po ${EXAM_RULES.lek.publishedAfterDays} dniach`, `po ${EXAM_RULES.lew.publishedAfterYears} latach`] },
+          { label: 'Próg zdania', values: [`${EXAM_RULES.lek.passMark}%`, `${EXAM_RULES.lew.passMark}%`], big: true },
+          { label: 'Język testu', values: ['polski albo obcy', 'tylko polski'] },
+          { label: 'Opłata za podejście', values: ['pierwsze bez opłaty', `${formatPL(EXAM_RULES.lew.fee)} zł każde`] },
+          { label: 'Egzaminy na drodze do zawodu', values: ['jeden: LEK', 'dwa: LEW, potem LEK'] },
+        ],
+        result: {
+          label: 'Zdało',
+          sub: 'przystępujących, z powtórkami',
+          values: [lekPolishPct, lewTotalPct],
+          subs: [lekLewResult(LEK_POLISH, LEK_PERIOD), lekLewResult(LEW_TOTAL, LEW_PERIOD)],
+        },
+        note: { text: `Na nowych pytaniach LEK, nieznanych przed egzaminem jak wszystkie w LEW, zdający odpowiadali dobrze średnio w ${freshShare} — tuż nad progiem LEW.`, strong: [freshShare] },
+      },
+      sources: 'Źródła: ustawa o zawodach lekarza (art. 5, 6c–6g, 14a–14e), rozp. MZ Dz.U. 2021 poz. 341, CEM (statystyki LEK), dane CEM o LEW za: Rzeczpospolita',
+      alt: `Infografika, tabela: reguły Lekarskiego Egzaminu Końcowego (LEK, dyplom polskiej uczelni) i Lekarskiego Egzaminu Weryfikacyjnego (LEW, dyplom spoza UE). Pytania znane przed egzaminem: LEK ${EXAM_RULES.lek.fromBank}% (z jawnej bazy), LEW ${EXAM_RULES.lew.fromBank}%. Pytania jawne po egzaminie: LEK po ${EXAM_RULES.lek.publishedAfterDays} dniach, LEW po ${EXAM_RULES.lew.publishedAfterYears} latach. Próg zdania: ${EXAM_RULES.lek.passMark}% i ${EXAM_RULES.lew.passMark}%. Język testu: LEK po polsku albo w języku obcym, LEW tylko po polsku. Opłata: pierwsze podejście do LEK bez opłaty, LEW ${formatPL(EXAM_RULES.lew.fee)} zł za każde. Egzaminy na drodze do zawodu: z polskim dyplomem jeden (LEK), z dyplomem spoza UE dwa (LEW, potem LEK). Zdało, licząc wszystkie podejścia: LEK ${lekPolishPct} (${formatPL(LEK_POLISH.passed)} z ${formatPL(LEK_POLISH.attempts)}, sesje ${LEK_PERIOD.from} – ${LEK_PERIOD.to}), LEW ${lewTotalPct} (${formatPL(LEW_TOTAL.passed)} z ${formatPL(LEW_TOTAL.attempts)}, ${LEW_PERIOD.from} – ${LEW_PERIOD.to}). Na nowych pytaniach LEK zdający odpowiadali dobrze średnio w ${freshShare}. Źródła: ustawa o zawodach lekarza i lekarza dentysty, rozporządzenie Ministra Zdrowia w sprawie LEW, Centrum Egzaminów Medycznych, Rzeczpospolita.`,
     },
   ],
 };
@@ -938,6 +982,7 @@ export const infographicSets: Record<string, InfographicSet> = {
   'odpowiedzialnosc-zawodowa-lekarzy': odpowiedzialnosc,
   'english-division': englishDivision,
   'ciecie-limitow-na-medycyne': ciecieLimitow,
+  'lekarze-ze-wschodu': lekarzeZeWschodu,
   'symulator-podazy-lekarzy': symulator,
   'budzet-nfz': kolejki,
   'zadluzenie-szpitali': zadluzenie,

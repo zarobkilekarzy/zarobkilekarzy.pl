@@ -26,6 +26,7 @@ import { tokenColor } from '@/lib/tokens';
 import { CLUBS_LAST, limityVoting } from '@/data/glosowania';
 import { ageRows, dayRows } from '@/data/ciecie-limitow-na-medycyne';
 import { BUDGET } from '@/data/budzet-nfz';
+import { filmDuration, filmHref, films } from '@/data/film';
 import filmDobaOg from '@/assets/aktualnosci/film-doba-og.webp';
 import stronaPoAngielsku from '@/assets/aktualnosci/strona-po-angielsku.webp';
 import { AOS_FIRST, AOS_LAST, WHC_2022, WHC_2024, pct as change } from '@/data/wizyty-prywatne-kolejka-cena';
@@ -410,7 +411,19 @@ export const ogPages: Record<string, OgPage> = {
   '/media/': {
     eyebrow: 'O serwisie',
     title: 'Materiały\nmedialne',
-    lead: 'Infografiki do pobrania: źródła, adres strony i kod QR na każdej grafice.',
+    lead: 'Filmy, infografiki i logo do pobrania. Źródła, adres strony i kod QR na każdej grafice.',
+    footer: { text: 'Licencja CC BY 4.0' },
+  },
+  ...Object.fromEntries(films.map((f) => [filmHref(f), {
+    eyebrow: `Film · ${filmDuration(f)}`,
+    title: f.title,
+    lead: `${f.topic}. Z lektorem, do pobrania w MP4, ze źródłami każdej liczby.`,
+    footer: { text: 'Licencja CC BY 4.0' },
+  }])),
+  '/dane/do-pobrania/': {
+    eyebrow: 'Dane',
+    title: 'Dane\ndo pobrania',
+    lead: 'Pliki CSV z tych samych danych co teksty i infografiki, ze źródłem pierwotnym.',
     footer: { text: 'Licencja CC BY 4.0' },
   },
   '/sklep/': {

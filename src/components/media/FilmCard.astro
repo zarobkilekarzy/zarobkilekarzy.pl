@@ -1,0 +1,67 @@
+---
+/**
+ * Karta filmu w indeksie filmów (/media/ i „Inne filmy” na stronie filmu): okładka z długością,
+ * tytuł, temat i pobieranie wprost z karty. Okładka i tytuł prowadzą do strony filmu
+ * (/media/filmy/<slug>/), gdzie jest odtwarzacz i napisy ze źródłami.
+ */
+import { filmDuration, filmHref, type FilmData } from '@/data/film';
+import { typo } from '@/lib/format';
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  film: FilmData;
+  /** nagłówek tytułu: h3 na /media/ (pod h2 sekcji), h2 w „Innych filmach” */
+  level?: 'h2' | 'h3';
+}
+
+const { film, level = 'h3' } = Astro.props;
+const href = filmHref(film);
+const Title = level;
+---
+<article class="fc">
+  <a class="fc__poster" href={href} tabindex="-1" aria-hidden="true">
+    <img src={film.poster} width={film.width} height={film.height} alt="" loading="lazy" decoding="async" />
+    <span class="fc__play"><Icon name="play" size={20} /></span>
+    <span class="fc__time">{filmDuration(film)}</span>
+  </a>
+  <Title class="fc__title"><a href={href}>{typo(film.title)}</a></Title>
+  <p class="fc__topic">{typo(film.topic)}</p>
+  <p class="fc__dl">
+    <a href={film.src} download={film.download} aria-label={`Pobierz film „${film.title}”, poziomo 16:9, MP4, ${film.size}`}>
+      <Icon name="format-poziom" size={18} />
+      <span>16:9 · {film.size}</span>
+    </a>
+    {film.vertical && (
+      <a href={film.vertical.src} download={film.vertical.download} aria-label={`Pobierz film „${film.title}”, pionowo 9:16, MP4, ${film.vertical.size}`}>
+        <Icon name="format-pion" size={18} />
+        <span>pion · {film.vertical.size}</span>
+      </a>
+    )}
+  </p>
+</article>
+
+<style>
+  .fc { display: flex; flex-direction: column; min-width: 0; }
+  .fc__poster { position: relative; display: block; line-height: 0; border: 1px solid var(--line); background: var(--inverse); transition: border-color .2s; }
+  .fc__poster img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .fc__poster:hover { border-color: var(--blue); }
+  /* przycisk odtwarzania i długość: na kadrze filmu, więc stałe kolory niezależnie od motywu */
+  /* kolor-stały: początek */
+  .fc__play {
+    position: absolute; left: 12px; bottom: 12px; display: grid; place-items: center; width: 40px; height: 40px;
+    background: #fff; color: #040B1B; transition: background-color .2s, color .2s;
+  }
+  .fc__poster:hover .fc__play { background: #2664EC; color: #fff; }
+  .fc__time { position: absolute; right: 10px; bottom: 10px; padding: 2px 6px; background: rgba(4, 11, 27, .82); color: #fff; font: 500 0.75rem/1.4 var(--f-mono); }
+  /* kolor-stały: koniec */
+  .fc__title { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--ink); font: 600 1.125rem/1.3 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
+  .fc__title a { color: inherit; text-decoration: none; }
+  .fc__title a:hover { color: var(--blue); }
+  .fc__title a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .fc__topic { margin-top: 4px; font: 400 0.875rem/1.5 var(--f-body); color: var(--text); }
+  .fc__dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; font: 400 0.75rem/1.55 var(--f-mono); }
+  .fc__dl a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
+  .fc__dl a :global(.icon) { color: var(--blue); }
+  .fc__dl a:hover { color: var(--blue); border-color: var(--blue); }
+  .fc__dl a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>

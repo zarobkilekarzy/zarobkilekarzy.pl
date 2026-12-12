@@ -1,7 +1,8 @@
 /**
- * /media/ — materiały medialne: filmy (src/data/film.ts), infografiki do pobrania ze wszystkich zestawów
- * (lib/infografiki/zestawy.ts), pliki CSV z danymi (lib/media/dane.ts) i pakiet logo
- * (lib/media/logo.ts). Kolejność infografik na stronie = kolejność kluczy w `sets`.
+ * /media/ — materiały medialne: indeks filmów (src/data/film.ts; każdy film ma stronę /media/filmy/<slug>/),
+ * infografiki do pobrania ze wszystkich zestawów (lib/infografiki/zestawy.ts) z filtrem tematów (`topics`)
+ * i pakiet logo (lib/media/logo.ts). Pliki CSV (lib/media/dane.ts) mają własną stronę w dziale Dane (`data.href`),
+ * na /media/ jest tylko zapowiedź. Kolejność infografik na stronie = kolejność kluczy w `sets`.
  */
 export const mediaPage = {
   href: '/media/',
@@ -11,7 +12,7 @@ export const mediaPage = {
   seoTitle: 'Materiały medialne: filmy i infografiki',
   lead: 'Filmy, infografiki, dane i logo do artykułu, posta albo prezentacji. Liczby pochodzą z tych samych danych co teksty w serwisie, a źródła, adres strony i kod QR do niej są na każdej grafice.',
   description: 'Filmy zarobkilekarzy.pl, infografiki w formatach pionowym i poziomym, dane w plikach CSV i logo do pobrania, ze źródłami. Licencja CC BY 4.0.',
-  updated: '27.10.2026',
+  updated: '12.12.2026',
   /**
    * „Historia zmian” pod przeglądarką infografik: poprawki w grafikach, które już były do pobrania
    * (nie nowe grafiki). Zapis wpisu: lib/inline.
@@ -38,13 +39,27 @@ export const mediaPage = {
       text: 'Tabela [„Ilu lekarzom odebrano prawo do zawodu”](/analizy/odpowiedzialnosc-zawodowa-lekarzy/) rok po roku: wiersz „Na 100 tys.” ma pełny podpis „Na 100 tys. lekarzy” — wskaźnik jest liczony na 100 tys. lekarzy w danym kraju, nie mieszkańców. Liczby bez zmian.',
     },
   ],
+  /**
+   * Tematy filtra infografik na /media/ (blocks/InfographicBrowser). Zestaw należy do jednego tematu;
+   * nowy zestaw dopisz w `sets` i w jednym z tematów.
+   */
+  topics: [
+    { key: 'zarobki', label: 'Zarobki', sets: ['rozklad-wynagrodzen', 'film-doba'] },
+    { key: 'kadry', label: 'Kadry i studia', sets: ['ciecie-limitow-na-medycyne', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'reglamentacja-dostepu', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'english-division', 'symulator-podazy-lekarzy', 'egzamin'] },
+    { key: 'nfz', label: 'NFZ i szpitale', sets: ['budzet-nfz', 'zadluzenie-szpitali', 'zadowolenie-z-ochrony-zdrowia'] },
+    { key: 'nadzor', label: 'Samorząd i nadzór', sets: ['odpowiedzialnosc-zawodowa-lekarzy', 'nil-a-kontrakty-lekarskie', 'konstelacja'] },
+  ],
   /** klucze zestawów infografik, od najnowszego */
   sets: ['ciecie-limitow-na-medycyne', 'rozklad-wynagrodzen', 'konstelacja', 'zadowolenie-z-ochrony-zdrowia', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'film-doba', 'reglamentacja-dostepu', 'nil-a-kontrakty-lekarskie', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'zadluzenie-szpitali', 'budzet-nfz', 'english-division', 'symulator-podazy-lekarzy', 'egzamin', 'odpowiedzialnosc-zawodowa-lekarzy'],
   film: {
-    lead: 'Filmy w formacie 16:9, z lektorem. Pasują do posta na X albo Facebooku i do prezentacji. Źródło każdej liczby jest w stopce kadru i w napisach pod filmem. Licencja CC BY 4.0, jak cały serwis.',
+    /** opis obok nagłówka „Filmy” na /media/ */
+    lead: 'Filmy z lektorem, w formacie 16:9, część także w pionie. Źródło każdej liczby jest w stopce kadru i w napisach na stronie filmu.',
   },
   data: {
+    href: '/dane/do-pobrania/',
     title: 'Dane do pobrania',
+    /** zapowiedź na /media/ — same pliki są na osobnej stronie w dziale Dane */
+    teaser: 'Pliki CSV z tych samych danych co teksty i infografiki — na osobnej stronie w dziale Dane.',
     lead: 'Pliki CSV z tych samych modułów danych co teksty i infografiki. Separator to średnik, liczby mają przecinek dziesiętny, kodowanie UTF-8 — plik otwiera się od razu w polskim Excelu. Źródło pierwotne jest w każdym wierszu albo w opisie pliku.',
   },
   logo: {

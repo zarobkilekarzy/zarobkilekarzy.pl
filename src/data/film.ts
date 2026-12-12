@@ -1,7 +1,9 @@
 /**
  * Filmy serwisu. „Brak odczytu” (49 s) — strona główna (components/home/Film.astro) i /media/;
- * „Doba” (2 min 37 s) — /media/ i wpis w aktualnościach. Lista `films` = kolejność na /media/.
- * Pliki leżą w public/film/ („Doba” w public/film/doba/, także pion do pobrania): MP4 (Chrome, Firefox, pobieranie), ten sam film pocięty na HLS
+ * „Doba” (2 min 37 s) i „Licytacja” (4 min 46 s) — /media/ i wpisy w aktualnościach. Każdy film ma stronę
+ * /media/filmy/<slug>/ (pages/media/filmy/[slug].astro), a /media/ — indeks kart (components/media/FilmCard);
+ * lista `films` = kolejność w indeksie. Nowy film: wpis w `films`, `slug`, `topic`, a w `links` tekst i aktualność.
+ * Pliki leżą w public/film/ („Doba” w public/film/doba/, także pion do pobrania, „Licytacja” w public/film/licytacja/): MP4 (Chrome, Firefox, pobieranie), ten sam film pocięty na HLS
  * w hls/ (Safari, także na iOS) i okładka. HLS jest potrzebny, bo statyczne pliki Workera
  * ignorują nagłówek Range, a Safari bez odpowiedzi 206 nie odtwarza MP4 — kawałki HLS pobiera
  * w całości. Odtwarzacz podaje HLS jako pierwsze źródło; przeglądarki bez HLS biorą MP4.
@@ -23,7 +25,13 @@ export interface FilmSource {
 
 export interface FilmData {
   title: string;
-  /** opis nad filmem na /media/ */
+  /** adres strony filmu: /media/filmy/<slug>/ */
+  slug: string;
+  /** temat w kilku słowach — podpis karty w indeksie filmów na /media/ */
+  topic: string;
+  /** teksty i wpisy, które omawiają film albo jego temat — pod odtwarzaczem na stronie filmu */
+  links?: FilmSource[];
+  /** opis pod tytułem na stronie filmu (/media/filmy/<slug>/); przeszukiwany w wyszukiwarce serwisu */
   lead: string;
   src: string;
   /** lista odtwarzania HLS (kawałki po 4 s, fMP4) */
@@ -60,6 +68,9 @@ const REZYDENT: FilmSource[] = [
 
 export const film: FilmData = {
   title: 'Brak odczytu',
+  slug: 'brak-odczytu',
+  topic: 'Jeden rezydent, cztery szpitale',
+  links: [{ label: 'Wieloetatowość i równoległe kontrakty', href: '/mechanizmy/wieloetatowosc/' }],
   lead: '49 sekund, z lektorem i dźwiękiem monitora pracy serca. Jeden rezydent, cztery szpitale i suma, której żaden rejestr nie zsumował.',
   src: '/film/brak-odczytu.mp4',
   /** lista odtwarzania HLS (kawałki po 4 s, fMP4) */
@@ -141,6 +152,12 @@ export const DOBA_MODEL = { etat: 240_000, kontrakt: 399_999, ucp: 360_000, hour
  */
 export const filmDoba: FilmData = {
   title: 'Doba',
+  slug: 'doba',
+  topic: 'Jeden lekarz, trzy umowy',
+  links: [
+    { label: 'Nowy film: jeden lekarz, trzy umowy', href: '/aktualnosci/film-doba/' },
+    { label: 'Kontrakt czy etat', href: '/mechanizmy/kontrakt-vs-etat/' },
+  ],
   lead: '2 min 37 s, z lektorem. Jeden lekarz, trzy umowy: 999 999 zł w roku i 72 godziny w jednej dobie. Lekarz jest przykładem modelowym, a każdy mechanizm ilustruje prawdziwa sprawa.',
   src: '/film/doba/doba.mp4',
   hls: '/film/doba/hls/doba.m3u8',
@@ -223,5 +240,171 @@ export const filmDoba: FilmData = {
   ],
 };
 
+/** Źródła „Licytacji” — te same adresy co w stopkach kadrów filmu */
+const LICYTACJA = {
+  /** NIK P/22/046: umowa na dyżury z 30.07.2021 r., 150 zł/h */
+  nikStawka: 'https://www.nik.gov.pl/plik/id,28541,vp,31371.pdf',
+  ilza: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/500-zl-za-godzine-pracy-lekarza-w-Ilzy-Kwoty-nie-sa-wysokie-one-sa-zabojcze,281306,1.html',
+  /** wypowiedź dyrektora od ok. 19:38 */
+  polsat: 'https://www.youtube.com/watch?v=kEn5lP2wX2M&t=1178s',
+  ostrzeszow: 'https://tvn24.pl/poznan/ostrzeszow-lekarze-przechodza-do-innego-szpitala-oddzialy-zawieszone-st8797075',
+  choroszcz: 'https://www.money.pl/finanse/szpital-tonie-w-dlugach-lekarze-zarabiaja-do-43-tys-zl-oto-plan-nowego-dyrektora-7353755653425184a.html',
+  ministra106: 'https://www.rynekzdrowia.pl/Polityka-zdrowotna/Ministra-zdrowia-w-niektorych-szpitalach-pensje-pochlaniaja-106-proc-budzetu-Resort-chce-limitu,284133,14.html',
+  spzoz: 'https://www.gov.pl/web/zdrowie/zadluzenie-spzoz',
+  bilokacjaRp: 'https://www.rp.pl/ochrona-zdrowia/art44853151-rzad-chce-ukrocic-zjawisko-bilokacji-lekarzy-szpitale-beda-raportowac-grafiki-do-nfz',
+  mz1925: 'https://legislacja.gov.pl/projekt/12412553',
+  rezydenci: 'https://rezydenci.org.pl/2026/07/06/bilokacja-nie-istnieje-zgadzamy-sie-panie-ministrze/',
+  nikKadry: 'https://nik.gov.pl/kontrole/wyniki-kontroli-nik/pobierz,lka~p_22_047_202206131523571655126637~id3~01,typ,kj.pdf',
+  rmfNrl: 'https://www.rmf24.pl/fakty/news-czy-lekarze-popieraja-jawnosc-zarobkow-prezes-naczelnej-izby,nIdn,1007717',
+  limity2019: 'https://www.rynekzdrowia.pl/Nauka/Limity-przyjec-na-medycyne-wyraznie-rosna-Czy-odbudujemy-lekarskie-kadry,198210,9.html',
+  politykaZdrowotna: 'https://politykazdrowotna.com/artykul/na-studia-medyczne-brac-wszystkich-chetnych-i-kompetentnych/826147',
+  crl: 'https://nil.org.pl/uploaded_files/1768208069_31122025-zestawienie-nr-3.pdf',
+  limit2026: 'https://api.sejm.gov.pl/eli/acts/DU/2026/1167/text.pdf',
+};
+
+/**
+ * Film „Licytacja” (4 min 46 s): popyt i podaż lekarzy na planszy — gdy miejsc jest więcej niż lekarzy, szpitale
+ * licytują stawki. Plansza jest modelem, liczby obok niej pochodzą z prawdziwych spraw i danych. Kod filmu, lektor
+ * i scenariusz: ../zarobkilekarzy-filmoteka/filmy/licytacja/ (poza repo) — po zmianie lektora poprawić `transcript` ręcznie.
+ */
+export const filmLicytacja: FilmData = {
+  title: 'Licytacja',
+  slug: 'licytacja',
+  topic: 'Dlaczego stawki lekarzy rosną',
+  links: [
+    { label: 'Nowy film: licytacja o lekarzy', href: '/aktualnosci/film-licytacja/' },
+    { label: 'Dlaczego brakuje lekarzy', href: '/analizy/dlaczego-brakuje-lekarzy/' },
+  ],
+  lead: '4 min 46 s, z lektorem. Popyt i podaż lekarzy na planszy: gdy miejsc w szpitalach jest więcej niż lekarzy, szpitale zaczynają się licytować, a stawka rośnie, choć lekarzy nie przybywa. Plansza jest modelem, a liczby obok niej pochodzą z prawdziwych spraw i danych.',
+  src: '/film/licytacja/licytacja.mp4',
+  hls: '/film/licytacja/hls/licytacja.m3u8',
+  poster: '/film/licytacja/licytacja.webp',
+  download: 'zarobkilekarzy-licytacja.mp4',
+  width: 1920,
+  height: 1080,
+  seconds: 286,
+  size: '21,6 MB',
+  transcript: [
+    {
+      text: 'Na planszy jest 100 lekarzy. Jaśniejsze pionki mają więcej doświadczenia. Jest jeden szpital. Szuka 50 lekarzy. Chętnych jest dwa razy więcej niż miejsc. Lekarze starają się o pracę, a szpital wybiera najlepszych. Stawka zależy od tego, co lekarz umie. A gdy ktoś pracuje słabiej, szpital ma kim go zastąpić.',
+      note: 'Plansza to przykład modelowy: szpitale, lekarze i stawki są uproszczone. Stawki brutto za godzinę.',
+      sources: [],
+    },
+    {
+      text: 'Teraz ci sami lekarze, ale szpitale są trzy. Każdy szuka 50. 50 miejsc nie obsadzi nikt. Na rynku nie ma ani jednego wolnego lekarza. Teraz to szpitale zabiegają o lekarzy. A płaci 150 zł za godzinę. B daje 200 i lekarze przechodzą. C daje więcej. A przebija oba. I tak w kółko. Szpital nie pyta już, kto lepszy, tylko kto przyjdzie. Stawka wzrosła ponad trzy razy, a lekarzy jest tylu samo.',
+      note: 'Przykład modelowy. Skrajne stawki wzięte z dokumentów: 150 zł za godzinę to umowa na dyżury z 2021 r. w szpitalu skontrolowanym przez NIK, 500 zł — żądania kandydatów w Iłży w 2026 r.',
+      sources: [
+        { label: 'NIK, zlecanie usług medycznych przez szpitale publiczne (P/22/046)', href: LICYTACJA.nikStawka },
+        { label: 'Rynek Zdrowia, 20.02.2026', href: LICYTACJA.ilza },
+      ],
+    },
+    {
+      text: 'Licytacja nie kończy się, gdy kończą się pieniądze. Szpital bez lekarzy zamyka oddział. Żeby go utrzymać, płaci więcej, niż ma, a różnicę pożycza.',
+      note: 'Przykład modelowy.',
+      sources: [],
+    },
+    {
+      text: 'Jest też drugi sposób na brak lekarzy. Ten sam lekarz trafia do grafików kilku szpitali naraz. Na papierze każdy szpital ma komplet. Ale lekarz może być tylko w jednym miejscu. W pozostałych pacjenci mają opiekę tylko na papierze.',
+      note: 'Przykład modelowy. Dokumenty o tym zjawisku są niżej, w ujęciu o grafikach.',
+      sources: [],
+      more: { label: 'Wieloetatowość i równoległe kontrakty', href: '/mechanizmy/wieloetatowosc/' },
+    },
+    {
+      text: 'To model, ale liczby są prawdziwe. W Iłży kandydaci na oddział wewnętrzny żądali do 500 zł za godzinę.',
+      note: 'Nabór lekarzy na oddział wewnętrzny szpitala w Iłży: kandydaci żądali od 350 do 500 zł za godzinę.',
+      sources: [{ label: 'Rynek Zdrowia, 20.02.2026', href: LICYTACJA.ilza }],
+    },
+    {
+      text: 'Dyrektor jednego ze szpitali mówił Polsat News o młodych lekarzach: albo 400 zł za godzinę, albo nie przyjdą. 200 to za mało, minimum to 300, 350. Nawet — jak mówi — chłopak, który nie umie trzymać długopisu. Stawka mówi, ilu brakuje.',
+      note: 'Wypowiedź dyrektora szpitala w materiale Polsat News z 25.10.2026 r., cytaty według napisów materiału. To relacja jednej strony.',
+      sources: [{ label: 'Polsat News, „Lekarze milionerzy, ujawniamy szokujące zarobki”', href: LICYTACJA.polsat }],
+    },
+    {
+      text: 'W Ostrzeszowie 5 ginekologów przeszło do sąsiedniego Kępna, a oddział zawieszono. Ostrzeszów mówi o wyższych stawkach, Kępno zaprzecza.',
+      note: 'Według doniesień; szpitale różnie opisują powody odejścia lekarzy.',
+      sources: [{ label: 'TVN24, 11.12.2025', href: LICYTACJA.ostrzeszow }],
+    },
+    {
+      text: 'W szpitalu w Choroszczy koszty zatrudnienia przekroczyły przychody. Ministra zdrowia mówiła o szpitalach, w których na pensje idzie nawet 106% budżetu. Dług publicznych szpitali na koniec roku to według naszego szacunku blisko 46 mld zł. Ile z tego to licytacja, a ile ustawowe podwyżki dla wszystkich, tego dane nie rozdzielają.',
+      note: 'Choroszcz: koszty zatrudnienia całego personelu 130,1 mln zł przy przychodach 127,2 mln zł w okresie styczeń–sierpień 2026 r. Dług na koniec 2026 r. to szacunek, nie pomiar: 45,8 mld zł według danych MZ o SPZOZ do II kwartału 2026 r. plus spółki i instytuty, w tempie z ostatnich 12 miesięcy (przy średnim tempie z lat 2020–2025: 43,1 mld zł).',
+      sources: [
+        { label: 'money.pl za „Gazetą Wyborczą”, 22.11.2026', href: LICYTACJA.choroszcz },
+        { label: 'Rynek Zdrowia, 05.2026', href: LICYTACJA.ministra106 },
+        { label: 'Ministerstwo Zdrowia, zobowiązania SPZOZ', href: LICYTACJA.spzoz },
+      ],
+      more: { label: 'Zadłużenie szpitali — licznik i metoda szacunku', href: '/dane/zadluzenie-szpitali/' },
+    },
+    {
+      text: 'Lekarz w kilku grafikach naraz to też nie tylko model. Ministerstwo Zdrowia pisało w lipcu o tej samej osobie wykazywanej w różnych miejscach w tym samym czasie. W ankiecie młodych psychiatrów tylko 3% opiekuje się na dyżurze jednym oddziałem. Co piąty ma pod opieką ponad 300 pacjentów naraz.',
+      note: 'Uzasadnienie projektu rozporządzenia Ministerstwa Zdrowia (MZ1925), lipiec 2026 r. Ankieta Porozumienia Rezydentów OZZL wśród lekarzy w trakcie specjalizacji z psychiatrii i do 5 lat po niej.',
+      sources: [
+        { label: 'Rzeczpospolita/PAP, 20.07.2026', href: LICYTACJA.bilokacjaRp },
+        { label: 'Rządowe Centrum Legislacji, projekt MZ1925', href: LICYTACJA.mz1925 },
+        { label: 'Porozumienie Rezydentów OZZL, 6.07.2026', href: LICYTACJA.rezydenci },
+      ],
+      more: { label: 'Wieloetatowość i równoległe kontrakty', href: '/mechanizmy/wieloetatowosc/' },
+    },
+    {
+      text: 'Najwyższa Izba Kontroli pisała po kontroli jednego ze szpitali: niedobór kadr „wzmocnił pozycję negocjacyjną lekarzy”.',
+      sources: [{ label: 'NIK, wystąpienie pokontrolne LKA.410.018.04.2022', href: LICYTACJA.nikKadry }],
+    },
+    {
+      text: 'To nie kwestia charakteru. Każdy na tym miejscu grałby tak samo. Reguły ustala plansza: ilu jest lekarzy, a ile miejsc. I jeszcze jedno. Słabszego lekarza nie ma już kim zastąpić. Ławka rezerwowych jest pusta.',
+      note: 'Przykład modelowy.',
+      sources: [],
+    },
+    {
+      text: 'W Polsce sądy lekarskie prawomocnie odbierają prawo wykonywania zawodu mniej więcej jednemu lekarzowi na 100 tys. rocznie. W Norwegii i Szwecji około 110. Czy to przez braki, tego dane nie rozstrzygną.',
+      note: 'Średnio rocznie w latach 2020–2025, na 100 tys. lekarzy: Norwegia 110,4, Szwecja 110,3, Wielka Brytania 19,1, Polska 1,2. Systemy nie są wprost porównywalne. W kadrze cytat prezesa Naczelnej Rady Lekarskiej: odebranie uprawnień to „opcja atomowa”, „śmierć zawodowa całkowita”.',
+      sources: [{ label: 'RMF FM, 26.06.2026', href: LICYTACJA.rmfNrl }],
+      more: { label: 'Najwyższa kara, której prawie się nie orzeka', href: '/analizy/odpowiedzialnosc-zawodowa-lekarzy/' },
+    },
+    {
+      text: 'Skąd ten brak? Pod koniec lat osiemdziesiątych na medycynę przyjmowano ponad 6 000 osób rocznie. Jak wyjaśniano po latach, politycy uznali, że absolwentów jest za dużo. Od połowy lat dziewięćdziesiątych przyjmowano niewiele ponad 2 000.',
+      note: 'Ponad 6 000 przyjęć w 1987 r., ok. 3 300 w 1990 r., od połowy lat 90. „niewiele ponad 2 000” rocznie, 2 090 w 2003 r. Liczby z lat 1987–2003 znane są tylko z prasy, a z lat 1994–2000 — bez danych dla poszczególnych lat.',
+      sources: [
+        { label: 'Rynek Zdrowia, 16.09.2019', href: LICYTACJA.limity2019 },
+        { label: 'Polityka Zdrowotna', href: LICYTACJA.politykaZdrowotna },
+      ],
+      more: { label: 'Cięcie limitów na medycynę', href: '/analizy/ciecie-limitow-na-medycyne/' },
+    },
+    {
+      text: 'Ślad widać do dziś. Lekarzy w wieku od 46 do 50 lat jest o 27% mniej niż o dekadę starszych. Część to emigracja, ale te roczniki zaczynały studia przy najniższym naborze.',
+      note: 'Lekarze w wieku 46–50 lat: 11 607, w wieku 56–60 lat: 15 963 (stan na 31.12.2025).',
+      sources: [{ label: 'NIL, Centralny Rejestr Lekarzy, zestawienie nr 3', href: LICYTACJA.crl }],
+    },
+    {
+      text: 'Dziś limity znów są wysokie. Ale od przyjęcia na studia do tytułu specjalisty mija 12, 13 lat.',
+      note: 'Limit przyjęć na kierunek lekarski na rok akademicki 2026/27: 7 158 miejsc.',
+      sources: [{ label: 'Dz.U. 2026 poz. 1167', href: LICYTACJA.limit2026 }],
+      more: { label: 'Dlaczego brakuje lekarzy', href: '/analizy/dlaczego-brakuje-lekarzy/' },
+    },
+    {
+      text: 'Plansza zepnie się tylko na dwa sposoby: więcej lekarzy albo mniej miejsc do obsadzenia. Mniej miejsc to mniej oddziałów i dalsza droga do szpitala. Trzeciego sposobu nie ma: wyższa stawka nie dodaje ani jednego lekarza.',
+      note: 'Przykład modelowy.',
+      sources: [],
+    },
+    {
+      text: 'Gdy lekarzy jest więcej niż miejsc, wraca pierwsza plansza. Szpital znów wybiera, a stawka znów mówi, co lekarz umie. Spada dopłata za brak, nie płaca za pracę. A lekarze mają zmienników.',
+      note: 'Przykład modelowy.',
+      sources: [],
+    },
+    {
+      text: 'Żeby kształcić tylu lekarzy, ilu potrzebują pacjenci, trzeba widzieć, ile kosztuje licytacja. Dziś stawek kontraktowych nie publikuje żaden urząd.',
+      sources: [],
+      more: { label: 'Dyżur w szpitalu powiatowym — kto płaci i ile', href: '/analizy/dyzur-w-szpitalu-powiatowym/' },
+    },
+    {
+      text: 'Więcej lekarzy. Mniej licytacji. Jawne kwoty. zarobkilekarzy.pl',
+      sources: [],
+      more: { label: 'Postulat', href: '/postulat/' },
+    },
+  ],
+};
+
 /** kolejność na /media/: od najnowszego */
-export const films: FilmData[] = [filmDoba, film];
+export const films: FilmData[] = [filmLicytacja, filmDoba, film];
+
+/** długość filmu jak na odtwarzaczu: 4:46 */
+export const filmDuration = (f: FilmData) => `${Math.floor(f.seconds / 60)}:${String(f.seconds % 60).padStart(2, '0')}`;
+export const filmHref = (f: FilmData) => `/media/filmy/${f.slug}/`;

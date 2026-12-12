@@ -1,0 +1,109 @@
+---
+/**
+ * /dane/do-pobrania/ — pliki CSV z modułów danych serwisu (lib/media/dane.ts) w jednej tabeli: co jest w pliku, ile wierszy,
+ * źródło pierwotne, pobranie i strona, z której dane pochodzą. Pliki leżą pod /media/dane/<slug>.csv
+ * (endpoint src/pages/media/dane/[plik].csv.ts). Na /media/ jest tylko link tutaj.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Section from '@/components/layout/Section.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import PageMeta from '@/components/layout/PageMeta.astro';
+import Prose from '@/components/article/Prose.astro';
+import ProseLink from '@/components/article/ProseLink.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { mediaPage } from '@/data/media';
+import { identity } from '@/data/seo/identity';
+import { DATASETS, datasetSize, datasetUrl } from '@/lib/media/dane';
+import { formatPL, plural, typo } from '@/lib/format';
+import type { Crumb, SeoInput } from '@/lib/seo';
+
+const page = mediaPage.data;
+const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: 'Dane', href: '/dane/' }, { label: page.title }];
+const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV z tych samych danych co teksty i infografiki zarobkilekarzy.pl, ze źródłem pierwotnym przy każdym pliku. Licencja CC BY 4.0.', breadcrumbs: crumbs };
+---
+<BaseLayout seo={seo}>
+  <Section space="bottom" class="csv-top">
+    <PageHeader title={page.title} lead={page.lead} eyebrow="Dane" crumbs={crumbs}>
+      <PageMeta
+        items={[
+          { label: 'Pliki', value: DATASETS.length },
+          { label: 'Format', value: 'CSV, UTF-8' },
+          { label: 'Licencja', value: 'CC BY 4.0' },
+        ]}
+      />
+    </PageHeader>
+  </Section>
+
+  <Section space="bottom" aria-label="Pliki CSV">
+    <table class="csv">
+      <thead>
+        <tr>
+          <th scope="col">Plik</th>
+          <th scope="col">Zakres</th>
+          <th scope="col">Źródło</th>
+          <th scope="col"><span class="sr-only">Pobierz</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {DATASETS.map((d) => (
+          <tr>
+            <th scope="row">
+              <span class="csv__title">{typo(d.title)}</span>
+              <span class="csv__desc">{typo(d.desc)}</span>
+              <a class="csv__page" href={d.route}>{typo(d.page)}</a>
+            </th>
+            <td class="csv__meta">
+              <span>{formatPL(d.rows.length)} {plural(d.rows.length, ['wiersz', 'wiersze', 'wierszy'])}</span>
+              <span>{d.columns.length} {plural(d.columns.length, ['kolumna', 'kolumny', 'kolumn'])}</span>
+            </td>
+            <td class="csv__source">{typo(d.source)}</td>
+            <td class="csv__dl">
+              <a href={datasetUrl(d)} download={`zarobkilekarzy-${d.slug}.csv`} aria-label={`Pobierz CSV: ${d.title}, ${datasetSize(d)}`}>
+                <Icon name="db" size={18} />
+                <span>CSV · {datasetSize(d)}</span>
+              </a>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Section>
+
+  <Section space="bottom" aria-label="Zasady wykorzystania">
+    <Prose>
+      <p>Pliki są na licencji <a href={identity.license}>CC BY 4.0</a>: podaj źródło — zarobkilekarzy.pl z linkiem do strony, z której pochodzą dane. Infografiki, filmy i logo są w <ProseLink href="/media/">materiałach medialnych</ProseLink>.</p>
+    </Prose>
+  </Section>
+</BaseLayout>
+
+<style>
+  .csv-top { padding-top: clamp(32px, 4vw, 56px); }
+  .csv { width: 100%; border-collapse: collapse; border-top: 1px solid var(--ink); }
+  .csv thead th { padding: 10px 16px 10px 0; text-align: left; font: 500 0.71875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .csv tbody th, .csv tbody td { padding: 18px 16px 18px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .csv tbody th { width: 46%; font-weight: 400; }
+  .csv__title { display: block; font: 500 1rem/1.35 var(--f-display); letter-spacing: -0.015em; color: var(--ink); }
+  .csv__desc { display: block; margin-top: 6px; font: 400 0.875rem/1.5 var(--f-body); color: var(--text); }
+  .csv__page { display: inline-block; margin-top: 8px; font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .csv__page:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .csv__meta { width: 9rem; font: 400 0.75rem/1.7 var(--f-mono); color: var(--muted); white-space: nowrap; }
+  .csv__meta span { display: block; }
+  .csv__source { font: 400 0.8125rem/1.5 var(--f-body); color: var(--text); }
+  .csv__dl { width: 1%; padding-right: 0 !important; text-align: right !important; white-space: nowrap; font: 400 0.75rem/1.55 var(--f-mono); }
+  .csv__dl a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
+  .csv__dl a :global(.icon) { color: var(--blue); }
+  .csv__dl a:hover { color: var(--blue); border-color: var(--blue); }
+  .csv__dl a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* wąsko: wiersz tabeli jako karta — plik, potem zakres, źródło i przycisk jeden pod drugim */
+  @media (max-width: 760px) {
+    .csv thead { display: none; }
+    .csv, .csv tbody, .csv tr, .csv tbody th, .csv tbody td { display: block; width: auto; }
+    .csv tr { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .csv tbody th, .csv tbody td { padding: 0; border: 0; }
+    .csv tbody td { margin-top: 10px; }
+    .csv tbody td.csv__dl { text-align: left !important; }
+    .csv__meta span { display: inline; }
+    .csv__meta span + span::before { content: " · "; }
+  }
+</style>

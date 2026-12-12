@@ -1,10 +1,10 @@
 ---
 /**
- * /media/ — materiały medialne: wszystkie infografiki do pobrania w przeglądarce (blocks/InfographicBrowser:
- * spis po lewej, podgląd z pobieraniem po prawej, każda z linkiem do strony, z której pochodzi; pod nią historia
- * poprawek w grafikach — mediaPage.infographicsChangelog), pliki CSV z danymi, pakiet logo
- * i zasady wykorzystania. Treść: src/data/media.ts; zestawy grafik: src/lib/infografiki/zestawy.ts;
- * pliki: src/lib/media/ (dane.ts, logo.ts).
+ * /media/ — materiały medialne, od góry: indeks filmów (components/media/FilmCard; każdy film ma stronę
+ * /media/filmy/<slug>/), infografiki w siatce z filtrem tematów (blocks/InfographicBrowser; pod nią historia poprawek
+ * w grafikach — mediaPage.infographicsChangelog), pakiet logo, zasady wykorzystania i link do plików CSV,
+ * które mają własną stronę w dziale Dane (/dane/do-pobrania/). Treść: src/data/media.ts; filmy: src/data/film.ts;
+ * zestawy grafik: src/lib/infografiki/zestawy.ts; pliki: src/lib/media/ (dane.ts, logo.ts).
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
@@ -12,9 +12,11 @@ import PageHeader from '@/components/layout/PageHeader.astro';
 import PageMeta from '@/components/layout/PageMeta.astro';
 import SectionHead from '@/components/layout/SectionHead.astro';
 import Prose from '@/components/article/Prose.astro';
+import ProseLink from '@/components/article/ProseLink.astro';
 import Changelog from '@/components/article/Changelog.astro';
 import InfographicBrowser from '@/components/blocks/InfographicBrowser.astro';
-import Film from '@/components/blocks/Film.astro';
+import JumpList from '@/components/blocks/JumpList.astro';
+import FilmCard from '@/components/media/FilmCard.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { mediaPage } from '@/data/media';
 import { films } from '@/data/film';
@@ -22,9 +24,9 @@ import { contact } from '@/data/o-serwisie';
 import { identity } from '@/data/seo/identity';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicsLead } from '@/lib/infografiki/render';
-import { DATASETS, datasetSize, datasetUrl } from '@/lib/media/dane';
+import { DATASETS } from '@/lib/media/dane';
 import { LOGOS, LOGO_FORMATS, logoUrl } from '@/lib/media/logo';
-import { formatPL, plural, typo } from '@/lib/format';
+import { plural, typo } from '@/lib/format';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
 const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: mediaPage.title }];
@@ -37,42 +39,37 @@ const mail = `mailto:${contact.email}`;
     <PageHeader title={mediaPage.title} lead={mediaPage.lead} eyebrow="O serwisie" crumbs={crumbs}>
       <PageMeta
         items={[
-          { label: 'Infografiki', value: count },
-          { label: 'Pliki danych', value: DATASETS.length },
           { label: 'Licencja', value: 'CC BY 4.0' },
           { label: 'Aktualizacja', value: mediaPage.updated },
+        ]}
+      />
+      <p class="media-license">Możesz publikować i przerabiać, także w mediach komercyjnych. Podaj źródło: zarobkilekarzy.pl. <a href="#zasady">Zasady</a></p>
+      <JumpList
+        slot="aside"
+        title="Na tej stronie"
+        items={[
+          { label: 'Filmy', href: '#film', count: films.length },
+          { label: 'Infografiki', href: '#infografiki', count },
+          { label: 'Logo', href: '#logo' },
+          { label: 'Dane CSV', href: '#dane', count: DATASETS.length },
         ]}
       />
     </PageHeader>
   </Section>
 
-  <Section space="bottom" aria-labelledby="dane">
-    <SectionHead eyebrow="CSV" title={mediaPage.data.title} id="dane" aside={mediaPage.data.lead} />
-    <ul class="files">
-      {DATASETS.map((d) => (
-        <li class="file">
-          <p class="file__title">{typo(d.title)}</p>
-          <p class="file__desc">{typo(d.desc)}</p>
-          <p class="file__meta">
-            {formatPL(d.rows.length)} {plural(d.rows.length, ['wiersz', 'wiersze', 'wierszy'])} · {d.columns.length} {plural(d.columns.length, ['kolumna', 'kolumny', 'kolumn'])}
-            <span class="file__source">Źródło: {typo(d.source)}</span>
-          </p>
-          <p class="file__links">
-            <a class="file__dl" href={datasetUrl(d)} download={`zarobkilekarzy-${d.slug}.csv`} aria-label={`Pobierz CSV: ${d.title}, ${datasetSize(d)}`}>
-              <Icon name="db" size={18} />
-              <span>CSV · {datasetSize(d)}</span>
-            </a>
-          </p>
-          {/* strona źródłowa zawsze w osobnej linii pod przyciskiem, niezależnie od szerokości karty */}
-          <p class="file__page-row"><a class="file__page" href={d.route}>{typo(d.page)}</a></p>
-        </li>
-      ))}
+  <Section space="bottom" aria-labelledby="film">
+    <SectionHead eyebrow="Do pobrania" title="Filmy" id="film" aside={mediaPage.film.lead} />
+    <ul class="film-grid">
+      {films.map((f) => <li><FilmCard film={f} /></li>)}
     </ul>
+    <Prose class="media-more">
+      <p>Rozmowy o pieniądzach publicznych w ochronie zdrowia są w <ProseLink href="/podcasty/">podcastach</ProseLink>.</p>
+    </Prose>
   </Section>
 
   <Section space="bottom" aria-labelledby="infografiki">
     <SectionHead eyebrow="Do pobrania" title="Infografiki" id="infografiki" aside={infographicsLead(count)} />
-    <InfographicBrowser sets={mediaPage.sets} />
+    <InfographicBrowser sets={mediaPage.sets} topics={mediaPage.topics} />
     <Changelog class="media-log" entries={mediaPage.infographicsChangelog} />
   </Section>
 
@@ -105,33 +102,25 @@ const mail = `mailto:${contact.email}`;
     </div>
   </Section>
 
-  <Section space="bottom" aria-labelledby="film">
-    <SectionHead eyebrow="Do pobrania" title="Filmy" id="film" aside={mediaPage.film.lead} />
-    {films.map((f, i) => (
-      <div class="film-item">
-        <h3 class="film-item__title">{f.title}</h3>
-        <p class="film-item__lead">{typo(f.lead)}</p>
-        <Film id={`film-media-${i + 1}`} film={f} />
-        <p class="file__links film-dl">
-          <a class="file__dl" href={f.src} download={f.download} aria-label={`Pobierz film: ${f.title}, MP4, ${f.size}`}>
-            <Icon name="play" size={18} />
-            <span>MP4 · {f.width}×{f.height} · {f.size}</span>
-          </a>
-          {f.vertical && (
-            <a class="file__dl" href={f.vertical.src} download={f.vertical.download} aria-label={`Pobierz film: ${f.title}, wersja pionowa, MP4, ${f.vertical.size}`}>
-              <Icon name="play" size={18} />
-              <span>MP4 pion · {f.vertical.width}×{f.vertical.height} · {f.vertical.size}</span>
-            </a>
-          )}
-        </p>
+  <Section space="bottom" aria-labelledby="dane">
+    <div class="media-data">
+      <div>
+        <p class="mono-label">CSV</p>
+        <h2 class="media-data__title" id="dane">{mediaPage.data.title}</h2>
+        <p class="media-data__lead">{typo(mediaPage.data.teaser)}</p>
       </div>
-    ))}
+      <a class="media-data__link" href={mediaPage.data.href}>
+        <Icon name="db" size={18} />
+        <span>{DATASETS.length} {plural(DATASETS.length, ['plik CSV', 'pliki CSV', 'plików CSV'])}</span>
+        <Icon name="arrow" size={18} />
+      </a>
+    </div>
   </Section>
 
   <Section space="bottom" aria-labelledby="zasady">
     <Prose>
       <h2 id="zasady">Zasady wykorzystania</h2>
-      <p>Grafiki, dane i teksty serwisu są na licencji <a href={identity.license}>CC BY 4.0</a>. Możesz je publikować, także w mediach komercyjnych, jeśli podasz źródło: zarobkilekarzy.pl z linkiem do strony, z której pochodzi grafika. Jeśli coś zmieniasz, zaznacz to.</p>
+      <p>Grafiki, filmy, dane i teksty serwisu są na licencji <a href={identity.license}>CC BY 4.0</a>. Możesz je publikować, także w mediach komercyjnych, jeśli podasz źródło: zarobkilekarzy.pl z linkiem do strony, z której pochodzi materiał. Jeśli coś zmieniasz, zaznacz to.</p>
       <p>Pytania, prośby o inne zestawienie albo zgłoszenie błędu: <a href={mail}>{contact.email}</a>.</p>
     </Prose>
   </Section>
@@ -141,22 +130,36 @@ const mail = `mailto:${contact.email}`;
   .media-top { padding-top: clamp(32px, 4vw, 56px); }
   .media-log { margin-top: 48px; max-width: 46rem; }
 
-  /* Pliki CSV i logo: ten sam język co lista infografik (blocks/Infographics) — linia z góry, mono w metadanych */
-  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 32px 24px; margin-top: 24px; padding: 0; list-style: none; }
-  .file, .logo { display: flex; flex-direction: column; padding-top: 12px; border-top: 1px solid var(--ink); }
+  .media-license { max-width: 46rem; margin-top: 12px; font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
+  .media-license a { color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .media-license a:hover { color: var(--blue); text-decoration-color: currentColor; }
+
+  /* Filmy: indeks kart, od najnowszego */
+  .film-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 32px 24px; margin-top: 24px; padding: 0; list-style: none; }
+  .film-grid > li { display: flex; }
+  .media-more { margin-top: 28px; }
+  /* jedno zdanie pod kartami: krojem opisu, nie długiego tekstu */
+  /* Prose powiększa pierwszy akapit (lead) — tu to jedyne zdanie, więc mocniejszy selektor */
+  .media-more :global(p), .media-more.media-more :global(p:first-child) { font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
+
+  /* Logo: ten sam język co siatka infografik — linia z góry, mono w metadanych */
+  .logo { display: flex; flex-direction: column; }
   .file__title { font: 500 1rem/1.35 var(--f-display); letter-spacing: -0.015em; color: var(--ink); }
-  .file__desc { margin-top: 6px; font: 400 0.875rem/1.5 var(--f-body); color: var(--text); }
   .file__meta { margin-top: 8px; font: 400 0.75rem/1.55 var(--f-mono); color: var(--muted); }
-  /* źródło zawsze od nowej linii, nie doklejone za kropką do liczby wierszy */
-  .file__source { display: block; margin-top: 4px; }
   .file__links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding-top: 12px; font: 400 0.75rem/1.55 var(--f-mono); }
   .file__links a.file__dl { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
   .file__links a.file__dl :global(.icon) { color: var(--blue); }
   .file__links a.file__dl:hover { color: var(--blue); border-color: var(--blue); }
   .file__links a.file__dl:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  .file__page-row { margin-top: 10px; }
-  .file__page { font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
-  .file__page:hover { color: var(--blue); text-decoration-color: currentColor; }
+
+  /* Dane: sama zapowiedź z linkiem do strony z plikami */
+  .media-data { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; padding-top: 16px; border-top: 1px solid var(--ink); }
+  .media-data__title { margin-top: 6px; font: 600 1.375rem/1.25 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
+  .media-data__lead { max-width: 40rem; margin-top: 6px; font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
+  .media-data__link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-2); font: 400 0.8125rem/1.4 var(--f-mono); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
+  .media-data__link :global(.icon) { color: var(--blue); }
+  .media-data__link:hover { color: var(--blue); border-color: var(--blue); }
+  .media-data__link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
   .logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 32px 24px; margin-top: 24px; padding: 0; list-style: none; }
   .logo { border-top: 0; padding-top: 0; }
@@ -169,10 +172,6 @@ const mail = `mailto:${contact.email}`;
   /* kolor-stały: koniec */
   .logo__tile img { display: block; max-width: 100%; max-height: 56px; height: auto; }
   .logo-rules { margin-top: 32px; max-width: 46rem; }
-  /* Filmy: tytuł i opis nad odtwarzaczem, kolejne filmy oddzielone odstępem */
-  .film-item + .film-item { margin-top: 64px; }
-  .film-item__title { margin: 0; font: 600 1.375rem/1.25 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
-  .film-item__lead { max-width: 46rem; margin: 8px 0 20px; font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
   .logo-rules ul { margin-top: 8px; padding-left: 1.2em; list-style: disc; font: 400 0.9375rem/1.6 var(--f-body); color: var(--text); }
   .logo-rules li::marker { color: var(--muted); }
   .logo-rules li + li { margin-top: 4px; }

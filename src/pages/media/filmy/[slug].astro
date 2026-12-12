@@ -1,0 +1,106 @@
+---
+/**
+ * /media/filmy/<slug>/ — strona jednego filmu: odtwarzacz z napisami i źródłami (blocks/Film), pobieranie
+ * obu wersji, teksty o tym samym temacie i pozostałe filmy. Dane: src/data/film.ts (lista `films`).
+ * Indeks filmów jest na /media/#film (components/media/FilmCard).
+ */
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Section from '@/components/layout/Section.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import PageMeta from '@/components/layout/PageMeta.astro';
+import SectionHead from '@/components/layout/SectionHead.astro';
+import Film from '@/components/blocks/Film.astro';
+import FilmCard from '@/components/media/FilmCard.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { filmDuration, films } from '@/data/film';
+import { mediaPage } from '@/data/media';
+import { identity } from '@/data/seo/identity';
+import { typo } from '@/lib/format';
+import type { Crumb, SeoInput } from '@/lib/seo';
+
+export const getStaticPaths = (() => films.map((film) => ({ params: { slug: film.slug }, props: { film } }))) satisfies GetStaticPaths;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { film } = Astro.props;
+const others = films.filter((f) => f !== film);
+const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: mediaPage.title, href: `${mediaPage.href}#film` }, { label: film.title }];
+const description = `Film „${film.title}” (${filmDuration(film)}, z lektorem): ${film.topic.toLowerCase()}. Do obejrzenia i pobrania w MP4, z napisami i źródłami. Licencja CC BY 4.0.`;
+const seo: SeoInput = { title: `Film „${film.title}”`, description, breadcrumbs: crumbs };
+---
+<BaseLayout seo={seo}>
+  <Section space="bottom" class="film-top">
+    <PageHeader title={film.title} lead={film.lead} eyebrow="Film" crumbs={crumbs}>
+      <PageMeta
+        items={[
+          { label: 'Długość', value: filmDuration(film) },
+          { label: 'Wersje', value: film.vertical ? '16:9 i pion' : '16:9' },
+          { label: 'Licencja', value: 'CC BY 4.0' },
+        ]}
+      />
+    </PageHeader>
+  </Section>
+
+  <Section space="bottom" aria-label="Film">
+    <div class="film-page">
+      <Film id={`film-${film.slug}`} film={film} />
+      <aside class="film-side">
+        <p class="film-side__label">Pobierz</p>
+        <p class="film-side__dl">
+          <a href={film.src} download={film.download} aria-label={`Pobierz film „${film.title}”, poziomo 16:9, MP4, ${film.size}`}>
+            <Icon name="format-poziom" size={18} />
+            <span>MP4 · {film.width}×{film.height} · {film.size}</span>
+          </a>
+          {film.vertical && (
+            <a href={film.vertical.src} download={film.vertical.download} aria-label={`Pobierz film „${film.title}”, pionowo 9:16, MP4, ${film.vertical.size}`}>
+              <Icon name="format-pion" size={18} />
+              <span>MP4 pion · {film.vertical.width}×{film.vertical.height} · {film.vertical.size}</span>
+            </a>
+          )}
+        </p>
+        <p class="film-side__note">
+          Licencja <a href={identity.license}>CC BY 4.0</a>: możesz publikować i przerabiać, także w mediach komercyjnych. Podaj źródło: zarobkilekarzy.pl.
+        </p>
+        {film.links && film.links.length > 0 && (
+          <Fragment>
+            <p class="film-side__label">Więcej o temacie</p>
+            <ul class="film-side__links">
+              {film.links.map((l) => <li><a href={l.href}>{typo(l.label)}</a></li>)}
+            </ul>
+          </Fragment>
+        )}
+      </aside>
+    </div>
+  </Section>
+
+  {others.length > 0 && (
+    <Section tone="soft" aria-labelledby="inne-filmy">
+      <SectionHead eyebrow="Filmy" title="Inne filmy" id="inne-filmy" layout="row" />
+      <ul class="film-grid">
+        {others.map((f) => <li><FilmCard film={f} level="h3" /></li>)}
+      </ul>
+    </Section>
+  )}
+</BaseLayout>
+
+<style>
+  .film-top { padding-top: clamp(32px, 4vw, 56px); }
+  .film-page { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; align-items: start; }
+  .film-side { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ink); }
+  .film-side__label { font: 500 0.71875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .film-side__label:not(:first-child) { margin-top: 18px; }
+  .film-side__dl { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font: 400 0.75rem/1.55 var(--f-mono); }
+  .film-side__dl a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
+  .film-side__dl a :global(.icon) { color: var(--blue); }
+  .film-side__dl a:hover { color: var(--blue); border-color: var(--blue); }
+  .film-side__dl a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .film-side__note { font: 400 0.8125rem/1.5 var(--f-body); color: var(--text); }
+  .film-side__links { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 400 0.875rem/1.45 var(--f-body); }
+  .film-side__note a, .film-side__links a { color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .film-side__note a:hover, .film-side__links a:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .film-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 32px 24px; margin-top: 24px; padding: 0; list-style: none; }
+  .film-grid > li { display: flex; }
+  @media (max-width: 960px) {
+    .film-page { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  }
+</style>

@@ -4,6 +4,7 @@ import { rightsGroups } from '@/data/prawa-pacjenta';
 import { programGroups, programPage } from '@/data/program';
 import { dzialajPage, writeToolOn } from '@/data/dzialaj';
 import { episodeHref, episodes, podcastPage } from '@/data/podcasty';
+import { filmHref, films } from '@/data/film';
 import { barometrOthers, barometrPage, barometrParties } from '@/data/barometr-polityczny';
 import { monitoring } from '@/lib/monitoring';
 import { formatPL, plural } from '@/lib/format';
@@ -186,7 +187,21 @@ export const searchExtras: SearchDoc[] = [
     ],
   },
   { id: 'o-projekcie', title: 'O projekcie: cel, zasady, sprostowania', category: 'O serwisie', href: '/o-projekcie/', keywords: ['kontakt', 'sprostowanie', 'metodologia', 'zasady', 'kto prowadzi'] },
-  { id: 'media', title: 'Materiały medialne: infografiki do pobrania', category: 'O serwisie', href: '/media/', keywords: ['infografika', 'grafiki', 'do pobrania', 'dla mediów', 'press kit', 'dziennikarze', 'licencja'] },
+  {
+    id: 'media',
+    title: 'Materiały medialne: filmy, infografiki i logo',
+    category: 'O serwisie',
+    href: '/media/',
+    keywords: ['infografika', 'grafiki', 'film', 'filmy', 'wideo', 'logo', 'do pobrania', 'dla mediów', 'press kit', 'dziennikarze', 'licencja'],
+    sections: [
+      { title: 'Filmy', anchor: 'film' },
+      { title: 'Infografiki', anchor: 'infografiki' },
+      { title: 'Logo', anchor: 'logo' },
+      { title: 'Zasady wykorzystania', anchor: 'zasady' },
+    ],
+  },
+  ...films.map((f) => ({ id: `film-${f.slug}`, title: `Film „${f.title}”: ${f.topic.toLowerCase()}`, category: 'O serwisie', href: filmHref(f), keywords: ['film', 'wideo', 'MP4', 'do pobrania'], summary: f.lead })),
+  { id: 'dane-do-pobrania', title: 'Dane do pobrania: pliki CSV', category: 'Dane', href: '/dane/do-pobrania/', keywords: ['CSV', 'Excel', 'dane', 'pliki', 'do pobrania', 'arkusz', 'otwarte dane'] },
   { id: 'podcasty', title: 'Podcasty: rozmowy o pieniądzach w ochronie zdrowia', category: 'O serwisie', href: podcastPage.href, keywords: ['podcast', 'odcinki', 'rozmowa', 'YouTube'] },
   ...episodes.map((ep) => ({ id: `podcast-${ep.slug}`, title: `Podcast: ${ep.title}`, category: 'O serwisie', href: episodeHref(ep), keywords: ['podcast', 'odcinek'], summary: ep.summary })),
   { id: 'sklep', title: 'Sklep i grafiki do druku: koszulki, kubki, torba', category: 'O serwisie', href: '/sklep/', keywords: ['sklep', 'koszulka', 'kubek', 'torba', 'body', 'podkładka pod mysz', 'gadżety', 'CupSell', 'do druku', 'grafiki', 'marża'] },

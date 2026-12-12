@@ -4,6 +4,7 @@
  * Odsyłacz „Ustawy na stronie” (`more` działu „rejestr”) prowadzi do strony tylko po polsku — w EN go nie ma.
  */
 import type { ANALYSIS_TOPICS, TopicInfo } from '@/types';
+import { KRAJE_PUBLISHED } from '@/data/kraje';
 
 export const analizyPage = {
   title: 'Analysis',
@@ -36,6 +37,11 @@ export const analysisTopics: Record<(typeof ANALYSIS_TOPICS)[number], TopicInfo>
   },
   porownania: {
     label: 'Poland compared with other countries',
-    lead: 'How other systems pay doctors and what they publish — and what follows for Poland. We describe every country to the same template.',
+    ...(KRAJE_PUBLISHED
+      ? {
+          lead: 'Comparisons of many countries on one measure — doctors’ pay, satisfaction with healthcare — and what follows for Poland. Country-by-country profiles are on the “Countries” page.',
+          more: { label: 'Healthcare in other countries', href: '/en/countries/' },
+        }
+      : { lead: 'How other systems pay doctors and what they publish — and what follows for Poland. We describe every country to the same template.' }),
   },
 };

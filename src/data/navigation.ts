@@ -6,6 +6,8 @@ import { dzialajPage, writeToolOn } from '@/data/dzialaj';
 import { episodeHref, episodes, podcastPage } from '@/data/podcasty';
 import { filmHref, films } from '@/data/film';
 import { barometrOthers, barometrPage, barometrParties } from '@/data/barometr-polityczny';
+import { konstelacjaPage } from '@/data/konstelacja';
+import { KRAJE_PUBLISHED } from '@/data/kraje';
 import { monitoring } from '@/lib/monitoring';
 import { formatPL, plural } from '@/lib/format';
 
@@ -186,6 +188,33 @@ export const searchExtras: SearchDoc[] = [
       { title: 'Zaproszenie dla partii', anchor: 'zaproszenie' },
     ],
   },
+  {
+    id: 'konstelacja',
+    title: konstelacjaPage.seoTitle,
+    category: 'Narzędzie',
+    href: '/konstelacja/',
+    summary: konstelacjaPage.lead,
+    keywords: ['graf', 'powiązania', 'graf powiązań', 'kto decyduje', 'kto jest kim', 'osoby publiczne', 'instytucje', 'ustawy', 'Ministerstwo Zdrowia', 'NFZ', 'NIL'],
+    sections: [
+      { title: 'Jak czytać graf', anchor: 'kst-read' },
+      { title: 'Metoda: każdy fakt ma źródło', anchor: 'kst-method' },
+      { title: 'Czego graf nie mówi', anchor: 'kst-limits' },
+    ],
+  },
+  ...(KRAJE_PUBLISHED ? [{
+    id: 'kraje',
+    title: 'Ochrona zdrowia w innych krajach',
+    category: 'Analiza',
+    href: '/kraje/',
+    summary: 'Jak inne kraje płacą za leczenie, ile to kosztuje, ile zarabiają lekarze i co o tych pieniądzach wiadomo publicznie. Każdy kraj tymi samymi miarami, obok Polski.',
+    keywords: ['kraje', 'inne kraje', 'zagranica', 'porównanie międzynarodowe', 'systemy ochrony zdrowia', 'OECD', 'Unia Europejska'],
+    sections: [
+      { title: 'Wybierz kraj', anchor: 'kraje' },
+      { title: 'Polska na tle innych krajów', anchor: 'porownanie' },
+      { title: 'Liczby w tabeli', anchor: 'tabela' },
+      { title: 'Co wiadomo o pieniądzach', anchor: 'jawnosc' },
+    ],
+  }] : []),
   { id: 'o-projekcie', title: 'O projekcie: cel, zasady, sprostowania', category: 'O serwisie', href: '/o-projekcie/', keywords: ['kontakt', 'sprostowanie', 'metodologia', 'zasady', 'kto prowadzi'] },
   {
     id: 'media',

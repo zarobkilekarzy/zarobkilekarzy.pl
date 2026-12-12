@@ -24,7 +24,7 @@ const MAX_REPEATS = 3;
 
 /** Słowa serii, do których należy tekst (np. „ustawa” i „Ustawa kominowa” dla tekstu o kominie płacowym). */
 const seriesKeywords = (id: string) =>
-  series.flatMap((s) => s.items.filter((item) => item.ref === id).flatMap((item) => [s.title, item.title, ...(s.keywords ?? [])]));
+  series.flatMap((s) => s.items.filter((item) => item.ref === id || item.guide?.ref === id).flatMap((item) => [s.title, item.title, ...(s.keywords ?? [])]));
 
 /** Strony serii (np. /ustawy/) jako cele wyszukiwania; działy według stanu = sekcje z kotwicami. */
 const seriesDocs: SearchDoc[] = series.flatMap((s) =>

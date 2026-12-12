@@ -38,7 +38,8 @@ const rows = await Promise.all(
         : [...(article.data.changelog ?? [])].map((c) => ({ date: c.date, text: c.text }));
       changes.sort((a, b) => b.date.getTime() - a.date.getTime());
       const current = item.stages?.findIndex((s) => s.state === 'current') ?? -1;
-      return { item, article, href: own ? projekt.href : href, changes, current };
+      const guide = item.guide && { label: item.guide.label, href: articleHref(await getArticle(item.guide.ref)) };
+      return { item, article, href: own ? projekt.href : href, changes, current, guide };
     }),
 );
 
@@ -89,12 +90,13 @@ const date = (d: Date) => formatDateIn(d, 'pl');
         <span>Akt</span><span>Etap</span><span>Co z jawnością</span><span>Ostatnia zmiana opisu</span>
       </div>
       <ul class="board__rows">
-        {rows.map(({ item, href, changes, current }) => (
+        {rows.map(({ item, href, changes, current, guide }) => (
           <li class:list={['law', `law--${item.state}`]}>
             <div class="law__cell law__cell--act">
               <p class="law__kind">{KIND[item.state]}</p>
               <h3 class="law__title"><a href={href}>{typo(item.title)}</a></h3>
               <p class="law__note">{typo(item.note)}</p>
+              {guide && <p class="law__guide"><LinkArrow href={guide.href}>{typo(guide.label)}</LinkArrow></p>}
               {item.act && <p class="law__source"><a href={item.act.href} target="_blank" rel="noopener">{typo(item.act.label)}</a></p>}
             </div>
 
@@ -164,6 +166,7 @@ const date = (d: Date) => formatDateIn(d, 'pl');
   .law__title a { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; transition: color .2s, text-decoration-color .2s; }
   .law__title a:hover { color: var(--blue); text-decoration-color: currentColor; }
   .law__note { margin-top: 6px; font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+  .law__guide { margin-top: 8px; font-size: 0.875rem; }
   .law__source { margin-top: 10px; font: 400 0.75rem/1.4 var(--f-mono); }
   .law__source a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .law__source a:hover { color: var(--blue); }

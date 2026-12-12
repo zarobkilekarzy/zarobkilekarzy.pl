@@ -35,7 +35,7 @@ const countryIds = new Set([
 
 const seriesHubs = series
   .filter((s) => s.href)
-  .map((s) => ({ hub: { label: s.href === '/ustawy/' ? 'Ustawy' : s.title, href: s.href!, published: true }, ids: new Set(s.items.map((i) => i.ref)) }));
+  .map((s) => ({ hub: { label: s.href === '/ustawy/' ? 'Ustawy' : s.title, href: s.href!, published: true }, ids: new Set(s.items.flatMap((i) => [i.ref, ...(i.guide ? [i.guide.ref] : [])])) }));
 
 /** Hub artykułu o danym id (id polskiego oryginału); `draft` = artykuł jest szkicem (noindex), `en` = strona tłumaczenia. */
 export function hubOf(id: string, draft: boolean, en = false): Hub | undefined {
@@ -43,6 +43,12 @@ export function hubOf(id: string, draft: boolean, en = false): Hub | undefined {
   const hub = countryIds.has(id) ? KRAJE : seriesHubs.find((s) => s.ids.has(id))?.hub;
   return hub && (hub.published || draft) ? hub : undefined;
 }
+
+/**
+ * Spis działu bez tekstów hubu, do którego dział odsyła (`more`): „Polska na tle innych krajów” na /analizy/ i /en/analysis/
+ * pokazuje tylko porównania wielu krajów, a opisy krajów zastępuje odsyłacz do /kraje/. Trzeci argument getTopicGroups.
+ */
+export const outsideHub = (article: Article, topic: TopicId) => !(topic === 'porownania' && KRAJE_PUBLISHED && countryIds.has(article.id));
 
 /** Dom tekstu na linii „Więcej” pod „Czytaj dalej”: hub albo dział tematyczny strony sekcji (z liczbą tekstów z jej spisu). */
 export interface Home {
@@ -57,7 +63,7 @@ function topicPage<T extends TopicId>(topics: readonly T[], info: Record<T, { la
   const has = (topic: TopicId): topic is T => (topics as readonly TopicId[]).includes(topic);
   return async (topic: TopicId, en: boolean): Promise<Home | undefined> => {
     if (!has(topic)) return undefined;
-    const groups = await getTopicGroups(topics, info);
+    const groups = await getTopicGroups(topics, info, outsideHub);
     const group = en
       ? englishGroups(groups, infoEn, await englishEntries()).find((g) => g.topic === topic)
       : groups.find((g) => g.topic === topic);

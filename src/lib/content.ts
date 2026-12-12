@@ -187,12 +187,12 @@ const byOrder = (a: Article, b: Article) =>
  * Spis strony-indeksu: działy w kolejności `topics`, każdy z opisem z `info`,
  * a w dziale materiały według `order`, potem alfabetycznie.
  */
-export async function getTopicGroups<T extends TopicId, I>(topics: readonly T[], info: Record<T, I>) {
+export async function getTopicGroups<T extends TopicId, I>(topics: readonly T[], info: Record<T, I>, keep: (article: Article, topic: T) => boolean = () => true) {
   const entries = await getCollection('articles', (a) => a.data.topic !== undefined && isListed(a));
   return topics.map((topic) => ({
     topic,
     info: info[topic],
-    articles: entries.filter((a) => topicsOf(a).includes(topic)).sort(byOrder),
+    articles: entries.filter((a) => topicsOf(a).includes(topic) && keep(a, topic)).sort(byOrder),
   }));
 }
 

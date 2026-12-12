@@ -3,6 +3,7 @@
  * linki do stron tylko po polsku mają dopisek „(in Polish)”.
  */
 import type { Link, NavGroup, SearchDoc } from '@/types';
+import { KRAJE_PUBLISHED } from '@/data/kraje';
 
 const x: Link = { label: 'X @ZarobkiLekarzy', href: 'https://x.com/ZarobkiLekarzy' };
 const youtube: Link = { label: 'YouTube @ZarobkiLekarzy', href: 'https://www.youtube.com/@ZarobkiLekarzy' };
@@ -124,6 +125,20 @@ export const searchExtras: SearchDoc[] = [
   },
   { id: 'kolejki-sor', title: 'Emergency department queues, live', category: 'For patients', href: '/en/patient-rights/emergency-department/', keywords: ['emergency department', 'ED', 'A&E', 'SOR', 'queue', 'waiting time', 'hospital'] },
   { id: 'faq', title: 'Common objections to pay transparency', category: 'About', href: '/en/faq/', keywords: ['FAQ', 'objections', 'questions', 'populism', 'GDPR', 'OECD'] },
+  ...(KRAJE_PUBLISHED ? [{
+    id: 'kraje',
+    title: 'Healthcare in other countries',
+    category: 'Analysis',
+    href: '/en/countries/',
+    summary: 'How other countries pay for treatment, what it costs, how much doctors earn and what is publicly known about that money. Every country with the same measures, next to Poland.',
+    keywords: ['countries', 'other countries', 'abroad', 'international comparison', 'health systems', 'OECD', 'European Union'],
+    sections: [
+      { title: 'Choose a country', anchor: 'kraje' },
+      { title: 'Poland compared with other countries', anchor: 'porownanie' },
+      { title: 'The figures in a table', anchor: 'tabela' },
+      { title: 'What is known about the money', anchor: 'jawnosc' },
+    ],
+  }] : []),
   { id: 'o-projekcie', title: 'About the project: aims, principles, corrections', category: 'About', href: '/en/about/', keywords: ['contact', 'correction', 'methodology', 'principles', 'who runs'] },
   { id: 'slownik', title: 'Glossary: contract, capitation, lump sum, standby', category: 'Glossary', href: '/en/glossary/', keywords: ['glossary', 'terms', 'definitions', 'abbreviations'] },
 ];

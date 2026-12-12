@@ -106,6 +106,7 @@ export const stops: Stop[] = [
     main: { ref: 'wizyty-prywatne-kolejka-cena' },
     more: [
       { ref: 'budzet-nfz', anchor: '#pieniadze-a-kolejka', label: 'Budżet NFZ a kolejki rok po roku' },
+      { ref: 'programy-lekowe-kolejki' },
       { ref: 'dlaczego-brakuje-lekarzy' },
       { ref: 'publiczna-prywatna-ochrona-zdrowia' },
       { ref: 'poz-pieniadz-za-pacjenta' },
@@ -140,6 +141,7 @@ export const stops: Stop[] = [
     more: [
       { ref: 'jak-dzialaja-sady-lekarskie' },
       { ref: 'odpowiedzialnosc-zawodowa-lekarzy' },
+      { ref: 'no-fault' },
       { label: 'Gra: czy orzekasz jak sąd lekarski?', href: '/sad-lekarski/' },
     ],
   },

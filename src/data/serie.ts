@@ -23,6 +23,8 @@ export interface SeriesItem {
   act?: { label: string; href: string };
   /** tablica /ustawy/: etapy prac nad projektem; ustawa obowiązująca ich nie ma */
   stages?: Stage[];
+  /** drugi tekst o tym samym akcie (np. przewodnik): link w wierszu tablicy /ustawy/; należy do serii jak `ref` */
+  guide?: { ref: string; label: string };
 }
 
 export interface Series {
@@ -69,6 +71,15 @@ export const series: Series[] = [
         act: { label: 'Dz.U. 2019 poz. 2136', href: 'https://api.sejm.gov.pl/eli/acts/DU/2019/2136/text.pdf' },
       },
       {
+        ref: 'ustawa-podwyzkowa',
+        title: 'Ustawa podwyżkowa',
+        note: 'Najniższe płace zasadnicze na etacie i koszt, który rośnie sam',
+        state: 'law',
+        status: 'Obowiązuje · ustawa z 8.06.2017',
+        openness: 'Jawne są ustawowe minima płacy zasadniczej na etacie. Dane o płacach wszystkich osób, także z kontraktów, placówki przekazują AOTMiT, nie do publicznego rejestru.',
+        act: { label: 'Dz.U. 2022 poz. 2139', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' },
+      },
+      {
         ref: 'ustawa-o-danych-a-jawny-rejestr',
         title: 'Ustawa o danych płacowych',
         note: 'Co minister może zebrać i czego nie pokaże',
@@ -85,6 +96,7 @@ export const series: Series[] = [
         status: 'Podpisana przez prezydenta 11.12.2026, czeka na ogłoszenie',
         openness: 'Nie ujawnia kwot. Jawny miał być tylko rejestr zakazów pracy na NFZ, ale nie wszedł do ustawy.',
         act: { label: 'Druk senacki nr 893', href: 'https://www.senat.gov.pl/download/gfx/senat/pl/senatdruki/14799/druk/893.pdf' },
+        guide: { ref: 'limity-plac-medykow', label: 'Przewodnik: jak działa ta ustawa' },
         stages: [
           { label: 'Projekt rządu', state: 'done' },
           { label: 'Sejm', state: 'done' },

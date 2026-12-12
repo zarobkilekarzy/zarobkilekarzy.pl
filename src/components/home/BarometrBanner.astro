@@ -1,0 +1,104 @@
+---
+/**
+ * Baner barometru politycznego pod kartami „Sprawdź sam” na stronie głównej (decyzja usera 12.12.2026).
+ * Wskaźnik z siatki: łuk z jednym polem na partię z listy barometru (bez NIL, jak w nagłówku /barometr-polityczny/),
+ * pełne kółko = partia przysłała opis, plus = bez opisu; pośrodku odczyt „N z M”. Liczby z data/barometr-polityczny.ts,
+ * liczba opisów tak samo jak „Opisy” w nagłówku /barometr-polityczny/.
+ * Neutralna karta (nie niebieski baner z artykułów); niebieskie są tylko kropki i nadpis.
+ * Najechanie zmienia tylko kolor napisu i ramki przycisku — bez odwracania tła: w szkicu odwracanie dało
+ * jasny napis na jasnym tle (zgłoszenie usera 12.12.2026).
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { barometrAreas, barometrOthers, barometrPage, barometrParties, barometrProfiles } from '@/data/barometr-polityczny';
+import { CELL, SHAPES, type Cell } from '@/lib/siatka';
+import { plural, typo } from '@/lib/format';
+
+const parties = [...barometrParties, ...barometrOthers.filter((p) => !p.notParty)];
+const answered = barometrProfiles.filter((p) => !p.example).length;
+const total = parties.length;
+
+// Łuk: pola na półokręgu o promieniu R (w polach), od lewej; najpierw partie z opisem
+const R = 4;
+const cells = parties.map((_, i) => {
+  const angle = total > 1 ? Math.PI - (i * Math.PI) / (total - 1) : Math.PI / 2;
+  const x = (R + R * Math.cos(angle)) * CELL;
+  const y = (R - R * Math.sin(angle)) * CELL;
+  const cell: Cell = i < answered ? 'on' : 'off';
+  return { cell, x: +(x - CELL / 2).toFixed(2), y: +(y - CELL / 2).toFixed(2) };
+});
+const pad = CELL * 0.6;
+const viewBox = [-pad, -pad, 2 * R * CELL + 2 * pad, R * CELL + pad + CELL * 0.5].map((v) => +v.toFixed(2)).join(' ');
+const areas = `${barometrAreas.length} ${barometrAreas.length === 1 ? 'obszarze' : 'obszarach'}`;
+const reading = `${answered} z ${total} partii ${plural(answered, ['przysłała', 'przysłały', 'przysłało'])} opis`;
+---
+<a class="baro" href={`${barometrPage.href}#partie`}>
+  <div class="baro__gauge" role="img" aria-label={reading}>
+    <svg class="baro__arc" viewBox={viewBox} aria-hidden="true">
+      {cells.map((c) => <g class={`baro__${c.cell}`} transform={`translate(${c.x} ${c.y})`} set:html={SHAPES[c.cell]} />)}
+    </svg>
+    <p class="baro__read" aria-hidden="true"><span class="baro__num">{answered}</span><span class="baro__of">z&nbsp;{total}</span></p>
+  </div>
+  <div class="baro__text">
+    <p class="mono-label baro__label">{barometrPage.title}</p>
+    <h3 class="baro__title">{typo('Co partie proponują w ochronie zdrowia')}</h3>
+    <p class="baro__desc">{typo(`Te same pytania dla każdej partii w ${areas}. Odpowiedzi w nadesłanym brzmieniu, obok siebie, ze źródłem przy każdej tezie.`)}</p>
+    <p class="baro__legend" aria-hidden="true"><span><i class="baro__dot"></i>partia przysłała opis</span><span><i class="baro__plus"></i>bez opisu</span></p>
+  </div>
+  <span class="baro__go">Porównaj partie<Icon name="arrow" size={16} class="baro__go-icon" /></span>
+</a>
+
+<style>
+  .baro {
+    position: relative; display: grid; grid-template-columns: 184px minmax(0, 1fr) auto; align-items: center; gap: 0 44px;
+    margin-top: 24px; padding: 28px 36px 28px 32px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text);
+    transition: border-color .3s;
+  }
+  .baro:hover { border-color: var(--ink); }
+  .baro:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+  .baro__gauge { position: relative; }
+  .baro__arc { display: block; width: 100%; height: auto; overflow: visible; }
+  .baro__on { color: var(--blue); }
+  .baro__off { color: color-mix(in srgb, var(--blue) 42%, transparent); }
+  .baro__read { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: center; align-items: baseline; gap: 6px; }
+  .baro__num { font: 400 2.75rem/1 var(--f-display); letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .baro__of { font: 500 0.8125rem/1 var(--f-mono); color: var(--muted); }
+
+  .baro__label { display: flex; align-items: center; gap: 8px; color: var(--blue); }
+  .baro__label::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--blue); }
+  .baro__title { margin: 8px 0 6px; font: 400 1.625rem/1.15 var(--f-display); letter-spacing: -0.025em; color: var(--ink); }
+  .baro__desc { max-width: 60ch; font-size: 0.9375rem; line-height: 1.55; }
+  .baro__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font: 400 0.75rem/1.3 var(--f-mono); color: var(--muted); }
+  .baro__legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .baro__dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+  .baro__plus { position: relative; width: 9px; height: 9px; }
+  .baro__plus::before, .baro__plus::after { content: ""; position: absolute; background: color-mix(in srgb, var(--blue) 42%, transparent); }
+  .baro__plus::before { left: 0; right: 0; top: 4px; height: 1.5px; }
+  .baro__plus::after { top: 0; bottom: 0; left: 4px; width: 1.5px; }
+
+  .baro__go {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border: 1px solid var(--ink);
+    color: var(--ink); font-weight: 500; font-size: 0.9375rem; white-space: nowrap; transition: color .2s, border-color .2s;
+  }
+  .baro :global(.baro__go-icon) { transition: transform .3s var(--ease); }
+  .baro:hover .baro__go { color: var(--blue); border-color: var(--blue); }
+  .baro:hover :global(.baro__go-icon) { transform: translateX(3px); }
+
+  @media (max-width: 900px) {
+    .baro { grid-template-columns: 150px minmax(0, 1fr); gap: 20px 28px; padding: 24px; }
+    .baro__go { grid-column: 1 / -1; justify-self: start; }
+  }
+
+  /* Wąsko: wskaźnik obok nadpisu i tytułu, opis i przycisk na całą szerokość */
+  @media (max-width: 560px) {
+    .baro { grid-template-columns: 112px minmax(0, 1fr); gap: 16px 18px; padding: 20px; align-items: start; }
+    .baro__text { display: contents; }
+    .baro__gauge { grid-row: 1 / span 2; align-self: center; }
+    .baro__label, .baro__title { grid-column: 2; }
+    .baro__title { margin: 0; font-size: 1.25rem; }
+    .baro__num { font-size: 2rem; }
+    .baro__desc, .baro__legend { grid-column: 1 / -1; }
+    .baro__legend { margin-top: 0; }
+    .baro__go { justify-content: center; justify-self: stretch; }
+  }
+</style>

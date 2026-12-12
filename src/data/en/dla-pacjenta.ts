@@ -56,6 +56,7 @@ const TEXT: Record<string, StopText> = {
     main: { ref: 'wizyty-prywatne-kolejka-cena' },
     more: [
       { ref: 'budzet-nfz', anchor: '#money-and-the-waiting-list', label: 'NFZ budget and queues, year by year' },
+      { ref: 'programy-lekowe-kolejki' },
       { ref: 'dlaczego-brakuje-lekarzy' },
       { ref: 'publiczna-prywatna-ochrona-zdrowia' },
       { ref: 'poz-pieniadz-za-pacjenta' },
@@ -84,6 +85,7 @@ const TEXT: Record<string, StopText> = {
     more: [
       { ref: 'jak-dzialaja-sady-lekarskie' },
       { ref: 'odpowiedzialnosc-zawodowa-lekarzy' },
+      { ref: 'no-fault' },
       { href: '/sad-lekarski/', label: 'Game: do you rule like a medical court?', polish: true },
     ],
   },

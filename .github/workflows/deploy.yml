@@ -15,9 +15,23 @@ on:
     - cron: '0 1 * * *'
   workflow_dispatch:
 
+# Kolejność deployów. Build po pushu bierze migawki z produkcji, więc gdy ruszy w trakcie przebiegu nocnego
+# albo ręcznego, wdrożyłby je po nim w starszej wersji. Dlatego:
+#  - nowszy push przerywa starszy (jego treść i tak jest w nowszym commicie); przebieg nocny i ręczny ma
+#    własną grupę, więc push go nie przerwie — tylko on czyta D1;
+#  - job `deploy` idzie po kolei we wspólnej grupie: push czeka, aż przebieg z D1 wdroży migawki, i buduje
+#    już na nich. Z czekających zostaje najnowszy (zasada GitHuba), więc przebieg nocny czekający za pushem
+#    przepada, gdy w tym czasie przyjdzie kolejny push — następna noc nadrabia.
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'push' || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
     permissions:
       contents: read
       deployments: write

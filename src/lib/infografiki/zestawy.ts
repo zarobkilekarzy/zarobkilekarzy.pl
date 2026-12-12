@@ -7,8 +7,8 @@
  */
 import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
-import { LATEST } from '@/data/english-division';
-import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
+import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
+import { BEFORE, BOTTOM, dayRows } from '@/data/ciecie-limitow-na-medycyne';
 import { formatMld } from '@/data/budzet-nfz';
 import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
@@ -178,6 +178,66 @@ const englishDivision: InfographicSet = {
       },
       sources: `Źródła: Dz.U. ${LATEST.act.label}; ELA, dyplomy z 2021 r. · osobna rekrutacja, pełne czesne`,
       alt: `Infografika „Kształcimy lekarzy na eksport”: dwie plansze po 100 pól. Na pierwszej ${Math.round(foreignShare)} pól w kobalcie — studia w języku obcym (English Division) to ${formatPL(foreignShare, 1)}% miejsc w limicie przyjęć na kierunek lekarski w roku ${LATEST.year} (${formatPL(LATEST.foreign)} z ${formatPL(LATEST.total)}). Na drugiej jedno mniejsze pole: rok po dyplomie w Polsce pracuje mniej niż 1% absolwentów-cudzoziemców nauk medycznych (ELA, dyplomy z 2021 r.). To osobna rekrutacja i płatne studia. Źródła: rozporządzenie Ministra Zdrowia, Dz.U. ${LATEST.act.label}; Ekonomiczne Losy Absolwentów.`,
+    },
+  ],
+};
+
+/* ---------- Cięcie limitów: miejsca na medycynie od 1987 r. ---------- */
+
+// Dwie linie z tych samych danych co wykres i tabela w tekstach: stacjonarne po polsku (dayRows, z pulą dla cudzoziemców
+// na tych studiach) i limit łączny rok po roku (LIMITS, od 2012/13). Rok akademicki stoi na osi w roku swojego początku.
+// Wiersz „1994–2000” to przedział bez danych rocznych — na wykresie go nie ma, a odcinek 1990→2003 jest kropkowany.
+const academicX = (label: string) => Number(label.slice(0, 4));
+const dayPoints = dayRows.filter((r) => !r.label.includes('–'));
+const dayLast = dayPoints.at(-1)!;
+if (dayLast.label !== LATEST.year) throw new Error(`[infografiki] miejsca stacjonarne kończą się na ${dayLast.label}, limit łączny na ${LATEST.year}`);
+// pierwszy rok po 1987 r. z naborem powyżej poziomu sprzed cięcia (2023/24)
+const recovered = dayPoints.find((r, k) => k > 0 && r.value > BEFORE)!;
+const cutRatio = formatPL(dayLast.value / BOTTOM, 1);
+// limit łączny od 2009/10: wcześniejsze akty nie mają kolumny w języku obcym (english-division.ts → EARLY_LIMITS)
+const totalRows = [...EARLY_LIMITS, ...LIMITS];
+const totalFirst = totalRows[0];
+
+const ciecieLimitow: InfographicSet = {
+  route: '/analizy/ciecie-limitow-na-medycyne/',
+  page: 'Analiza: Cięcie limitów na medycynę — Polska już raz to zrobiła',
+  filePrefix: 'zarobkilekarzy',
+  items: [
+    {
+      id: 'miejsca-od-1987',
+      title: `Miejsca na medycynie: ${cutRatio} raza więcej niż na dnie w 2003 r.`,
+      measure: `limit przyjęć na kierunek lekarski, tys. miejsc · 1987 – ${LATEST.year}`,
+      chart: {
+        xMin: 1986,
+        xMax: 2028.5,
+        yMin: 0,
+        yMax: 12,
+        yTicks: [0, 3, 6, 9, 12],
+        xTicks: [1987, 1995, 2003, 2011, 2019, academicX(LATEST.year)].map((y) => ({ x: y, label: String(y) })),
+        markers: 'all',
+        // poziom sprzed cięcia bez podpisu: podpis stoi przy prawej krawędzi, gdzie linia go przecina; objaśnia go opis pod liczbą
+        baseline: { v: BEFORE / 1000, label: '' },
+        series: [
+          {
+            label: 'Stacjonarne po polsku',
+            tone: 'blue',
+            points: dayPoints.map((r) => ({ x: academicX(r.label), v: r.value / 1000, ...(r.label === '2003' ? { gapBefore: true } : {}) })),
+            value: formatPL(dayLast.value),
+            detail: `stacjonarne po polsku, ${dayLast.label}; w 1987 r. ponad ${formatPL(BEFORE)} (linia przerywana)`,
+          },
+          {
+            label: 'Limit łączny',
+            tone: 'slate',
+            points: totalRows.map((r) => ({ x: academicX(r.year), v: r.total / 1000 })),
+            value: formatPL(LATEST.total),
+            detail: `wszystkie miejsca, ${LATEST.year}; z płatnymi i po angielsku`,
+          },
+        ],
+        // dopisek pod dnem, w pustym polu nad osią (x i v to położenie podpisu, nie punkt danych)
+        note: { x: 2004.5, v: 0.2, lines: [`dno: ${formatPL(BOTTOM)} miejsc w 2003 r.`] },
+      },
+      sources: 'Źródła: prasa (do 2010 r.), rozporządzenia MZ · liczby do 2003 r. bez źródła pierwotnego',
+      alt: `Infografika, wykres: miejsca na kierunku lekarskim od 1987 r. Studia stacjonarne po polsku: ${dayPoints.map((r) => `${r.label} — ${r.display}`).join(', ')}; w latach 1994–2000 niewiele ponad 2 000, bez danych rocznych. Dziś to ${cutRatio} raza więcej niż w 2003 r. Poziom z 1987 r. (linia przerywana) studia stacjonarne przekroczyły dopiero w roku ${recovered.label}. Limit łączny, ze studiami niestacjonarnymi i w języku obcym: ${formatPL(totalFirst.total)} miejsc w roku ${totalFirst.year}, ${formatPL(LATEST.total)} w ${LATEST.year}. Liczby do 2003 r. pochodzą z prasy, bez źródła pierwotnego. Źródła: Rynek Zdrowia, Polityka Zdrowotna, Forum Akademickie, rozporządzenia Ministra Zdrowia.`,
     },
   ],
 };
@@ -877,6 +937,7 @@ export const infographicSets: Record<string, InfographicSet> = {
   egzamin,
   'odpowiedzialnosc-zawodowa-lekarzy': odpowiedzialnosc,
   'english-division': englishDivision,
+  'ciecie-limitow-na-medycyne': ciecieLimitow,
   'symulator-podazy-lekarzy': symulator,
   'budzet-nfz': kolejki,
   'zadluzenie-szpitali': zadluzenie,

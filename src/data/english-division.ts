@@ -100,6 +100,23 @@ export const limitOf = (year: string): LimitYear => {
 export const FIRST = LIMITS[0];
 export const LATEST = LIMITS.at(-1)!;
 
+/**
+ * Limity 2009/10–2011/12 z rozporządzeń „w sprawie limitów przyjęć na studia medyczne” (załącznik nr 7, kierunek
+ * lekarski) — te same cztery kolumny co od 2012/13. Osobno od LIMITS, żeby nie zmieniać tabeli w English Division,
+ * sum (SUM) ani modelu symulatora; dziś czyta je tylko infografika analizy ciecie-limitow-na-medycyne.
+ * Akty to skany: liczby odczytane z obrazu stron, dwukrotnie (27.10 i 12.12.2026), sumy po uczelniach własne.
+ *   2009/10: Dz.U. 2009 Nr 109 poz. 914, s. 8577 → Nr 215 poz. 1673 (niestac.: Katowice 80 → 100, Łódź 100 → 160,
+ *            Wrocław 44 → 45) = 4 716 → 4 797
+ *   2010/11: Dz.U. 2010 Nr 128 poz. 864, s. 10772 (nowela Dz.U. 2011 Nr 44 poz. 234 nie zmienia załącznika nr 7)
+ *   2011/12: Dz.U. 2011 Nr 165 poz. 993, s. 9647
+ * Akty z lat 2006/07–2008/09 nie mają kolumny studiów w języku obcym, więc ich sumy nie są porównywalne — tu ich nie ma.
+ */
+export const EARLY_LIMITS: LimitYear[] = [
+  { year: '2009/10', total: 4797, foreign: 1219, act: du(2009, 914), amendments: [du(2009, 1673)] },
+  { year: '2010/11', total: 4931, foreign: 1143, act: du(2010, 864) },
+  { year: '2011/12', total: 5059, foreign: 1237, act: du(2011, 993) },
+];
+
 /** Udział puli w języku obcym: 1 838 / 10 730 → „17,1%” */
 export const share = (foreign: number, total: number) => `${formatPL((100 * foreign) / total, 1)}%`;
 

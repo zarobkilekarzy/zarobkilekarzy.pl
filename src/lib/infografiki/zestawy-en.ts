@@ -7,9 +7,10 @@
  */
 import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { COUNTRY_EN } from '@/data/en/odpowiedzialnosc-zawodowa-lekarzy';
-import { LATEST } from '@/data/english-division';
+import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
 import { uwQueueRows as uwQueueRowsEn } from '@/data/en/studia-lekarskie';
-import { dayRows } from '@/data/ciecie-limitow-na-medycyne';
+import { BEFORE, BOTTOM, dayRows } from '@/data/ciecie-limitow-na-medycyne';
+import { dayRows as dayRowsEn } from '@/data/en/ciecie-limitow-na-medycyne';
 import { MEDIAN_WAGES, MIN_WAGE, OUT_OF_POCKET, SPECIALISTS_2025, WHC_EDITIONS, WHC_LATEST, contribution } from '@/data/kolejki';
 import { LAST_EXECUTED, LAST_PLANNED, PUBLIC_HEALTH, publicHealth } from '@/data/naklady-oz';
 import { SPECIALIST_ROWS } from '@/data/en/budzet-nfz';
@@ -159,6 +160,62 @@ const englishDivision: InfographicSet = {
       },
       sources: `Sources: ${act}; ELA, 2021 graduates · separate admission, full tuition fees`,
       alt: `Infographic “We train doctors for export”: two boards of 100 squares. On the first, ${Math.round(foreignShare)} squares in cobalt — programmes in a foreign language (English Division) make up ${f1(foreignShare)}% of places in the admission limit for medicine in ${LATEST.year} (${formatEN(LATEST.foreign)} of ${formatEN(LATEST.total)}). On the second, one smaller square: a year after graduation, fewer than 1% of foreign graduates in medical sciences work in Poland (ELA, 2021 graduates). This is a separate admission with tuition fees. Sources: regulation of the Minister of Health, ${act}; Economic Fates of Graduates (ELA).`,
+    },
+  ],
+};
+
+/* ---------- Cutting medical school places: places in medicine since 1987 ---------- */
+
+// jak w wersji polskiej (zestawy.ts → ciecieLimitow): stacjonarne po polsku i limit łączny, bez przedziału „1994–2000”;
+// liczby z modułu polskiego, słowne zapisy („over 6,000”) z angielskiego
+const academicX = (label: string) => Number(label.slice(0, 4));
+const dayPoints = dayRowsEn.filter((r) => !r.label.includes('–'));
+const dayLast = dayPoints.at(-1)!;
+if (dayLast.label !== LATEST.year) throw new Error(`[infografiki EN] miejsca stacjonarne kończą się na ${dayLast.label}, limit łączny na ${LATEST.year}`);
+const recovered = dayPoints.find((r, k) => k > 0 && r.value > BEFORE)!;
+const cutRatio = f1(dayLast.value / BOTTOM);
+const totalRows = [...EARLY_LIMITS, ...LIMITS];
+const totalFirst = totalRows[0];
+
+const cuttingPlaces: InfographicSet = {
+  route: '/en/analysis/cutting-medical-school-places/',
+  page: 'Analysis: Cutting medical school places — Poland has done it before',
+  filePrefix: 'zarobkilekarzy-en',
+  locale: 'en',
+  items: [
+    {
+      id: 'places-since-1987',
+      title: `Places in medicine: ${cutRatio} times as many as at the 2003 low`,
+      measure: `admission limit for medicine, thousands of places · 1987 – ${LATEST.year}`,
+      chart: {
+        xMin: 1986,
+        xMax: 2028.5,
+        yMin: 0,
+        yMax: 12,
+        yTicks: [0, 3, 6, 9, 12],
+        xTicks: [1987, 1995, 2003, 2011, 2019, academicX(LATEST.year)].map((y) => ({ x: y, label: String(y) })),
+        markers: 'all',
+        baseline: { v: BEFORE / 1000, label: '' },
+        series: [
+          {
+            label: 'Full-time in Polish',
+            tone: 'blue',
+            points: dayPoints.map((r) => ({ x: academicX(r.label), v: r.value / 1000, ...(r.label === '2003' ? { gapBefore: true } : {}) })),
+            value: formatEN(dayLast.value),
+            detail: `full-time in Polish, ${dayLast.label}; over ${formatEN(BEFORE)} in 1987 (dashed line)`,
+          },
+          {
+            label: 'Total limit',
+            tone: 'slate',
+            points: totalRows.map((r) => ({ x: academicX(r.year), v: r.total / 1000 })),
+            value: formatEN(LATEST.total),
+            detail: `all places, ${LATEST.year}; incl. fee-paying and in English`,
+          },
+        ],
+        note: { x: 2004.5, v: 0.2, lines: [`low: ${formatEN(BOTTOM)} places in 2003`] },
+      },
+      sources: 'Sources: press (until 2010), Ministry of Health regulations · figures until 2003 without a primary source',
+      alt: `Infographic, chart: places in medicine since 1987. Full-time programmes in Polish: ${dayPoints.map((r) => `${r.label} — ${r.display}`).join(', ')}; in 1994–2000 just over 2,000, with no annual data. Today that is ${cutRatio} times as many as in 2003. Full-time programmes exceeded the 1987 level (dashed line) only in ${recovered.label}. The total limit, including part-time programmes and programmes in a foreign language: ${formatEN(totalFirst.total)} places in ${totalFirst.year}, ${formatEN(LATEST.total)} in ${LATEST.year}. The figures until 2003 come from the press, without a primary source. Sources: Rynek Zdrowia, Polityka Zdrowotna, Forum Akademickie, regulations of the Minister of Health.`,
     },
   ],
 };
@@ -758,6 +815,7 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'nil-a-kontrakty-lekarskie': nil,
   'odpowiedzialnosc-zawodowa-lekarzy': odpowiedzialnosc,
   'english-division': englishDivision,
+  'ciecie-limitow-na-medycyne': cuttingPlaces,
   'budzet-nfz': kolejki,
   'zadluzenie-szpitali': zadluzenie,
   'pielegniarstwo-w-polsce': pielegniarstwo,

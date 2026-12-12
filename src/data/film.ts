@@ -284,6 +284,7 @@ export const filmLicytacja: FilmData = {
   height: 1080,
   seconds: 286,
   size: '21,6 MB',
+  vertical: { src: '/film/licytacja/licytacja-pion.mp4', download: 'zarobkilekarzy-licytacja-pion.mp4', width: 1080, height: 1920, size: '22,6 MB' },
   transcript: [
     {
       text: 'Na planszy jest 100 lekarzy. Jaśniejsze pionki mają więcej doświadczenia. Jest jeden szpital. Szuka 50 lekarzy. Chętnych jest dwa razy więcej niż miejsc. Lekarze starają się o pracę, a szpital wybiera najlepszych. Stawka zależy od tego, co lekarz umie. A gdy ktoś pracuje słabiej, szpital ma kim go zastąpić.',

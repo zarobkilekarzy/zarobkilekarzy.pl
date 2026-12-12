@@ -204,6 +204,7 @@ export const filmLicytacjaEn: FilmData = {
   ...filmLicytacja,
   lead: '4 min 46 s, with Polish narration. Supply and demand for doctors on a game board: when hospitals have more places than there are doctors, they start bidding against each other, and the rate rises although no doctors are added. The board is a model; the figures next to it come from real cases and data.',
   size: '21.6 MB',
+  vertical: filmLicytacja.vertical && { ...filmLicytacja.vertical, size: '22.6 MB' },
   transcript: filmLicytacja.transcript.map((beat, i) => {
     const en = BEATS_LICYTACJA[i];
     if ((en.sources?.length ?? 0) !== beat.sources.length) throw new Error(`[film] „Licytacja” EN, ujęcie ${i + 1}: inna liczba źródeł niż w polskim`);

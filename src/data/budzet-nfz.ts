@@ -19,7 +19,8 @@
  *   i CURRENT_PLAN (data, numer zarządzenia, adres);
  * - gdy w BIP pojawi się ostateczny plan roku w toku (zwykle wiosną następnego roku): status 'final',
  *   adres pliku, a nowy rok w toku dopisz z planem aktualnym;
- * - wykonanie: łączne sprawozdanie finansowe NFZ (BIP, zwykle połowa następnego roku).
+ * - wykonanie: łączne sprawozdanie finansowe NFZ (BIP, zwykle połowa następnego roku), pozycja „B. Koszty działalności
+ *   operacyjnej” łącznego rachunku zysków i strat; ten sam układ od 2015 r. (2015–2019 odczyt 12.12.2026).
  */
 
 import { formatPL } from '@/lib/format';
@@ -44,6 +45,12 @@ export const LINKS = {
   z107: 'https://baw.nfz.gov.pl/NFZ/document/44057/Zarzadzenie-107_2026_DEF',
   /** zarządzenie 73/2026/DEF — m.in. dotacja na 2026 r. podniesiona do 33,6 mld zł */
   z73: 'https://baw.nfz.gov.pl/NFZ/document/43941/Zarzadzenie-73_2026_DEF',
+  spr2015: `${BIP}/2016/b_2015.pdf`,
+  spr2016: `${BIP}/2017/b_2016_podpisy.pdf`,
+  /** skan bez warstwy tekstu — kwotę za 2017 r. potwierdza kolumna porównawcza sprawozdania za 2018 r. */
+  spr2017: `${BIP}/sprawozdania_finansowe/sprawozdanie_finansowe_nfz_2017r..pdf`,
+  spr2018: `${BIP}/sprawozdania_finansowe/laczne_sprawozdanie_finansowe_nfz_2018-sig-sig.pdf`,
+  spr2019: `${BIP}/2020/laczne_sprawozdanie_finansowe_nfz_2019-sig.pdf`,
   spr2020: `${BIP}/2021/laczne_sprawozdanie_finansowe_nfz_2020.pdf`,
   spr2021: `${BIP}/2022/laczne_sprawozdanie_finansowe_nfz_2021.pdf`,
   spr2022: 'https://www.nfz.gov.pl/gfx/nfz/userfiles/_public/bip/majatek_nfz/2022/laczne_sprawozdanie_finansowe_nfz_2022.pdf',
@@ -89,11 +96,11 @@ export interface BudgetYear {
 }
 
 export const BUDGET: BudgetYear[] = [
-  { year: 2015, status: 'final', costs: 71.479, revenue: 69.932, benefits: 68.481, executed: null, subsidy: null, href: LINKS.plan2015 },
-  { year: 2016, status: 'final', costs: 75.069, revenue: 72.713, benefits: 71.714, executed: null, subsidy: null, href: LINKS.plan2016 },
-  { year: 2017, status: 'final', costs: 81.357, revenue: 79.784, benefits: 77.659, executed: null, subsidy: null, href: LINKS.plan2017 },
-  { year: 2018, status: 'final', costs: 85.841, revenue: 84.141, benefits: 81.864, executed: null, subsidy: null, href: LINKS.plan2018 },
-  { year: 2019, status: 'final', costs: 95.391, revenue: 93.155, benefits: 91.136, executed: null, subsidy: null, href: LINKS.plan2019 },
+  { year: 2015, status: 'final', costs: 71.479, revenue: 69.932, benefits: 68.481, executed: 70.11, subsidy: null, href: LINKS.plan2015 },
+  { year: 2016, status: 'final', costs: 75.069, revenue: 72.713, benefits: 71.714, executed: 73.6, subsidy: null, href: LINKS.plan2016 },
+  { year: 2017, status: 'final', costs: 81.357, revenue: 79.784, benefits: 77.659, executed: 79.52, subsidy: null, href: LINKS.plan2017 },
+  { year: 2018, status: 'final', costs: 85.841, revenue: 84.141, benefits: 81.864, executed: 84.66, subsidy: null, href: LINKS.plan2018 },
+  { year: 2019, status: 'final', costs: 95.391, revenue: 93.155, benefits: 91.136, executed: 93.56, subsidy: null, href: LINKS.plan2019 },
   { year: 2020, status: 'final', costs: 109.109, revenue: 105.298, benefits: 102.132, executed: 104.21, subsidy: 0, href: LINKS.plan2020 },
   { year: 2021, status: 'final', costs: 135.124, revenue: 135.124, benefits: 120.151, executed: 125.52, subsidy: 2.557, href: LINKS.plan2021 },
   { year: 2022, status: 'final', costs: 138.657, revenue: 138.657, benefits: 131.234, executed: 133.49, subsidy: 0.688, href: LINKS.plan2022 },

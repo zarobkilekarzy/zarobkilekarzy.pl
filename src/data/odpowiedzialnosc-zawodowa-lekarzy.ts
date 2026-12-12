@@ -125,7 +125,7 @@ export const penalty = (name: string) => PENALTIES.rows.find((p) => p.name === n
 export const FIRST_INSTANCE_2000_2009 = 10;
 
 /** Orzeczenia pozbawienia w I instancji (OSL 7.11) rok po roku od 2010; od 2020 z PENALTY_YEARS. */
-const FIRST_INSTANCE_YEARS: Record<number, number> = {
+export const FIRST_INSTANCE_YEARS: Record<number, number> = {
   2010: 0, 2011: 1, 2012: 0, 2013: 1, 2014: 1,
   2015: 0, 2016: 4, 2017: 2, 2018: 0, 2019: 2,
   ...Object.fromEntries(Object.entries(PENALTY_YEARS).map(([y, row]) => [y, row[6]])),

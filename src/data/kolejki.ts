@@ -78,6 +78,25 @@ export const WHC_EDITIONS: WhcEdition[] = [
   { label: 'IX/X 2025', year: 2025, x: 2025 + 9 / 12, single: 4.2, specialist: 4.2 },
 ];
 
+/**
+ * Edycje 2012–2014 — tylko w pliku CSV na /dane/do-pobrania/ (lib/media/dane.ts), nie na wykresie z bazą 2015 = 100.
+ * Pojedyncze świadczenie: rys. 2 raportu 2025 (s. 10), zgodne z wierszem „Ogółem” w raportach edycji 1–5.
+ * Porada specjalisty: raporty edycji podają średnią dopiero od X/XI 2013 (tam słownie „średnio 2 miesiące”, s. 19);
+ * edycje 1–5 mają tylko wartości dla poszczególnych specjalności — bez średniej. Odczyt 12.12.2026.
+ */
+const WHC_PDF = 'https://www.korektorzdrowia.pl/wp-content/uploads';
+export const WHC_EARLY: (WhcEdition & { href: string })[] = [
+  { label: 'II/III 2012', year: 2012, x: 2012 + 2 / 12, single: 2.4, specialist: null, href: `${WHC_PDF}/barometr-whc_1_1_2012.pdf` },
+  { label: 'VI/VII 2012', year: 2012, x: 2012 + 6 / 12, single: 2.2, specialist: null, href: `${WHC_PDF}/barometr_2_2_2012.pdf` },
+  { label: 'X/XI 2012', year: 2012, x: 2012 + 10 / 12, single: 2.7, specialist: null, href: `${WHC_PDF}/barometr-whc_3_3_2012.pdf` },
+  { label: 'II/III 2013', year: 2013, x: 2013 + 2 / 12, single: 2.5, specialist: null, href: `${WHC_PDF}/barometr-whc_4_1_2013.pdf` },
+  { label: 'VI/VII 2013', year: 2013, x: 2013 + 6 / 12, single: 3.0, specialist: null, href: `${WHC_PDF}/barometr-whc_5_2_20131.pdf` },
+  { label: 'X/XI 2013', year: 2013, x: 2013 + 10 / 12, single: 2.7, specialist: 2, href: `${WHC_PDF}/barometr-whc_6_3_2013.pdf` },
+  { label: 'II/III 2014', year: 2014, x: 2014 + 2 / 12, single: 2.5, specialist: 2.3, href: `${WHC_PDF}/barometr-whc_7_1_2014.pdf` },
+  { label: 'VI/VII 2014', year: 2014, x: 2014 + 6 / 12, single: 2.7, specialist: 2.5, href: `${WHC_PDF}/barometr-whc_8_2_2014.pdf` },
+  { label: 'X/XI 2014', year: 2014, x: 2014 + 10 / 12, single: 2.9, specialist: 2.5, href: `${WHC_PDF}/barometr_x_xi-_9_3_2014-1.pdf` },
+];
+
 const edition = (label: string) => WHC_EDITIONS.find((e) => e.label === label)!;
 export const WHC_FIRST_2015 = WHC_EDITIONS.filter((e) => e.year === 2015);
 export const WHC_2021 = edition('IX 2021');

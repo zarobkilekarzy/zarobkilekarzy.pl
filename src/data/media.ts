@@ -60,7 +60,7 @@ export const mediaPage = {
     title: 'Dane do pobrania',
     /** zapowiedź na /media/ — same pliki są na osobnej stronie w dziale Dane */
     teaser: 'Pliki CSV z tych samych danych co teksty i infografiki — na osobnej stronie w dziale Dane.',
-    lead: 'Pliki CSV z tych samych modułów danych co teksty i infografiki. Separator to średnik, liczby mają przecinek dziesiętny, kodowanie UTF-8 — plik otwiera się od razu w polskim Excelu. Źródło pierwotne jest w każdym wierszu albo w opisie pliku.',
+    lead: 'Pliki CSV z tych samych modułów danych co teksty i infografiki, każdy w paczce ZIP z opisem kolumn i źródeł (README). Separator to średnik, liczby mają przecinek dziesiętny, kodowanie UTF-8 — po rozpakowaniu plik otwiera się od razu w polskim Excelu.',
   },
   logo: {
     title: 'Logo',

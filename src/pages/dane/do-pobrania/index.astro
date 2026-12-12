@@ -1,8 +1,10 @@
 ---
 /**
- * /dane/do-pobrania/ — pliki CSV z modułów danych serwisu (lib/media/dane.ts) w jednej tabeli: co jest w pliku, ile wierszy,
- * źródło pierwotne, pobranie i strona, z której dane pochodzą. Pliki leżą pod /media/dane/<slug>.csv
- * (endpoint src/pages/media/dane/[plik].csv.ts). Na /media/ jest tylko link tutaj.
+ * /dane/do-pobrania/ — pliki CSV z modułów danych serwisu (lib/media/dane.ts) w jednej tabeli, w działach (`group`):
+ * co jest w pliku, ile wierszy, stan danych, źródło pierwotne, pobranie, strona, z której dane pochodzą, i historia zmian pliku.
+ * Do pobrania jest jeden format: paczka /media/dane/<slug>.zip (CSV + README); sam CSV zostaje pod /media/dane/<slug>.csv
+ * dla starych linków i schema.org (endpointy w src/pages/media/dane/).
+ * Na /media/ jest tylko link tutaj.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
@@ -13,12 +15,15 @@ import ProseLink from '@/components/article/ProseLink.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { mediaPage } from '@/data/media';
 import { identity } from '@/data/seo/identity';
-import { DATASETS, datasetSize, datasetUrl } from '@/lib/media/dane';
-import { formatPL, plural, typo } from '@/lib/format';
+import { DATASET_GROUPS, DATASETS, datasetUpdated, datasetZipSize, datasetZipUrl, type DatasetGroup } from '@/lib/media/dane';
+import { formatDate, formatPL, isoDate, plural, typo } from '@/lib/format';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
 const page = mediaPage.data;
 const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: 'Dane', href: '/dane/' }, { label: page.title }];
+const groups = (Object.keys(DATASET_GROUPS) as DatasetGroup[])
+  .map((group) => ({ group, label: DATASET_GROUPS[group], files: DATASETS.filter((d) => d.group === group) }))
+  .filter((g) => g.files.length);
 const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV z tych samych danych co teksty i infografiki zarobkilekarzy.pl, ze źródłem pierwotnym przy każdym pliku. Licencja CC BY 4.0.', breadcrumbs: crumbs };
 ---
 <BaseLayout seo={seo}>
@@ -27,7 +32,7 @@ const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV
       <PageMeta
         items={[
           { label: 'Pliki', value: DATASETS.length },
-          { label: 'Format', value: 'CSV, UTF-8' },
+          { label: 'Format', value: 'CSV + README (ZIP)' },
           { label: 'Licencja', value: 'CC BY 4.0' },
         ]}
       />
@@ -44,33 +49,46 @@ const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV
           <th scope="col"><span class="sr-only">Pobierz</span></th>
         </tr>
       </thead>
+      {groups.map(({ label, files }) => (
       <tbody>
-        {DATASETS.map((d) => (
+        <tr class="csv__group"><th scope="rowgroup" colspan="4">{label}</th></tr>
+        {files.map((d) => (
           <tr>
             <th scope="row">
               <span class="csv__title">{typo(d.title)}</span>
               <span class="csv__desc">{typo(d.desc)}</span>
               <a class="csv__page" href={d.route}>{typo(d.page)}</a>
+              <details class="csv__log">
+                <summary>Historia zmian</summary>
+                <ul>
+                  {d.changelog.map((c) => (
+                    <li><time datetime={isoDate(c.date)}>{formatDate(c.date)}</time> {typo(c.text)}</li>
+                  ))}
+                </ul>
+              </details>
             </th>
             <td class="csv__meta">
               <span>{formatPL(d.rows.length)} {plural(d.rows.length, ['wiersz', 'wiersze', 'wierszy'])}</span>
               <span>{d.columns.length} {plural(d.columns.length, ['kolumna', 'kolumny', 'kolumn'])}</span>
+              <span>stan: <time datetime={isoDate(datasetUpdated(d))}>{formatDate(datasetUpdated(d))}</time></span>
             </td>
             <td class="csv__source">{typo(d.source)}</td>
             <td class="csv__dl">
-              <a href={datasetUrl(d)} download={`zarobkilekarzy-${d.slug}.csv`} aria-label={`Pobierz CSV: ${d.title}, ${datasetSize(d)}`}>
+              <a href={datasetZipUrl(d)} download={`zarobkilekarzy-${d.slug}.zip`} aria-label={`Pobierz: ${d.title} — plik CSV z opisem README w paczce ZIP, ${datasetZipSize(d, Astro.site!)}`}>
                 <Icon name="db" size={18} />
-                <span>CSV · {datasetSize(d)}</span>
+                <span>CSV + README · {datasetZipSize(d, Astro.site!)}</span>
               </a>
             </td>
           </tr>
         ))}
       </tbody>
+      ))}
     </table>
   </Section>
 
   <Section space="bottom" aria-label="Zasady wykorzystania">
     <Prose>
+      <p>Każdy plik CSV jest w paczce ZIP razem z plikiem README: objaśnienia kolumn, źródło, granice danych i historia zmian.</p>
       <p>Pliki są na licencji <a href={identity.license}>CC BY 4.0</a>: podaj źródło — zarobkilekarzy.pl z linkiem do strony, z której pochodzą dane. Infografiki, filmy i logo są w <ProseLink href="/media/">materiałach medialnych</ProseLink>.</p>
     </Prose>
   </Section>
@@ -86,11 +104,19 @@ const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV
   .csv__desc { display: block; margin-top: 6px; font: 400 0.875rem/1.5 var(--f-body); color: var(--text); }
   .csv__page { display: inline-block; margin-top: 8px; font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
   .csv__page:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .csv tbody tr.csv__group th { width: auto; padding: 28px 0 10px; font: 500 0.71875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+  .csv tbody:first-of-type tr.csv__group th { padding-top: 18px; }
+  .csv__log { margin-top: 8px; font: 400 0.8125rem/1.5 var(--f-body); color: var(--text); }
+  .csv__log summary { cursor: pointer; color: var(--muted); width: fit-content; }
+  .csv__log summary:hover { color: var(--blue); }
+  .csv__log ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  .csv__log li + li { margin-top: 4px; }
+  .csv__log time { font: 400 0.75rem/1.5 var(--f-mono); color: var(--muted); margin-right: 4px; }
   .csv__meta { width: 9rem; font: 400 0.75rem/1.7 var(--f-mono); color: var(--muted); white-space: nowrap; }
   .csv__meta span { display: block; }
   .csv__source { font: 400 0.8125rem/1.5 var(--f-body); color: var(--text); }
   .csv__dl { width: 1%; padding-right: 0 !important; text-align: right !important; white-space: nowrap; font: 400 0.75rem/1.55 var(--f-mono); }
-  .csv__dl a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
+  .csv__dl a { display: flex; width: fit-content; margin-left: auto; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
   .csv__dl a :global(.icon) { color: var(--blue); }
   .csv__dl a:hover { color: var(--blue); border-color: var(--blue); }
   .csv__dl a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -103,6 +129,9 @@ const seo: SeoInput = { title: 'Dane do pobrania (CSV)', description: 'Pliki CSV
     .csv tbody th, .csv tbody td { padding: 0; border: 0; }
     .csv tbody td { margin-top: 10px; }
     .csv tbody td.csv__dl { text-align: left !important; }
+    .csv__dl a { margin-left: 0; }
+    .csv tr.csv__group { padding: 24px 0 0; border-bottom: 0; }
+    .csv tbody tr.csv__group th { padding: 0; }
     .csv__meta span { display: inline; }
     .csv__meta span + span::before { content: " · "; }
   }

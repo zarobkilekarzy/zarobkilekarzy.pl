@@ -1,28 +1,36 @@
 ---
 /**
- * Zadowolenie z ochrony zdrowia a długość życia: po jednym wykresie rozrzutu na badanie (blocks/ScatterChart),
- * w siatce najwyżej dwóch kolumn. Kraj = kropka, Polska w kobalcie, przerywana linia = trend, nad wykresem
- * współczynnik korelacji. Podpisane są tylko: Polska oraz kraj z najwyższym i najniższym wynikiem badania.
- * Dane: src/data/zadowolenie-dlugosc-zycia.ts (EN: src/data/en/…). Artykuł /analizy/zadowolenie-z-ochrony-zdrowia/.
+ * Zadowolenie z ochrony zdrowia wobec jednej miary w tych samych krajach: po jednym wykresie rozrzutu na panel
+ * (blocks/ScatterChart), w siatce najwyżej dwóch kolumn. Kraj = kropka, Polska w kobalcie, przerywana linia = trend,
+ * nad wykresem współczynnik korelacji. Podpisane są tylko: Polska oraz kraj z najwyższym i najniższym wynikiem badania.
+ * Oś pozioma: domyślnie długość życia (70–86 lat, src/data/zadowolenie-dlugosc-zycia.ts), a panel z `axis` ma własną
+ * (zgony z przyczyn uleczalnych, rezygnacja z wizyty: src/data/zadowolenie-dostep-leczenie.ts). EN: src/data/en/….
+ * Artykuł /analizy/zadowolenie-z-ochrony-zdrowia/.
  */
 import ScatterChart from '@/components/blocks/ScatterChart.astro';
-import type { LifePanel } from '@/data/zadowolenie-dlugosc-zycia';
+import type { PanelAxis, ScatterPanel } from '@/data/zadowolenie-dlugosc-zycia';
 import { formatNumber } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
 
 interface Props {
-  panels: LifePanel[];
-  /** napisy zależne od języka */
-  text: { years: string; xTitle: string; yTitle: string; correlation: string; caption: string };
+  panels: ScatterPanel[];
+  /** napisy zależne od języka; `years`, `xTitle` i `caption` tylko dla osi długości życia (panel bez `axis`) */
+  text: { years?: string; xTitle?: string; yTitle: string; correlation: string; caption?: string };
 }
 
 const { panels, text } = Astro.props;
 const locale = localeOf(Astro.url.pathname);
-const MIN = 70;
-const MAX = 86;
 const num = (v: number, d: number) => formatNumber(v, d, locale).replace('-', '−');
 
-const chart = (panel: LifePanel) => {
+/** oś długości życia: skala od 70 lat, inaczej wszystkie kropki leżą przy prawej krawędzi */
+const LIFE_AXIS = (): PanelAxis => ({
+  min: 70, max: 86, ticks: [70, 74, 78, 82, 86], last: `86 ${text.years}`, unit: ` ${text.years}`, decimals: 1,
+  title: text.xTitle ?? '', caption: text.caption ?? '',
+});
+
+const chart = (panel: ScatterPanel) => {
+  const axis = panel.axis ?? LIFE_AXIS();
+  const share = (v: number) => (v - axis.min) / (axis.max - axis.min);
   const sorted = [...panel.points].sort((a, b) => b.satisfaction - a.satisfaction);
   const top = sorted[0].name;
   const bottom = sorted.at(-1)!.name;
@@ -30,19 +38,23 @@ const chart = (panel: LifePanel) => {
     points: panel.points.map((p) => {
       const isSubject = p.name === panel.subject;
       const named = isSubject || p.name === top || p.name === bottom;
+      // przy prawej krawędzi podpis z lewej strony kropki, żeby nie wychodził poza wykres
+      const side = isSubject
+        ? (panel.subjectSide ?? (share(p.x) > 0.8 ? 'left' : 'right'))
+        : share(p.x) > 0.92 ? 'left' : p.name === top ? 'above' : 'below';
       return {
-        x: p.life,
+        x: p.x,
         y: p.satisfaction,
         highlight: isSubject,
         label: named ? (isSubject ? `${p.name} ${p.satisfaction}%` : p.name) : undefined,
-        side: isSubject ? (p.life > 83 ? 'left' : 'right') : p.name === top ? 'above' : 'below',
-        tip: { heading: `${p.satisfaction}% · ${num(p.life, 1)} ${text.years}`, text: p.name },
+        side,
+        tip: { heading: `${p.satisfaction}% · ${num(p.x, axis.decimals)}${axis.unit}`, text: p.name },
       } as const;
     }),
-    x: { min: MIN, max: MAX, title: text.xTitle, ticks: [70, 74, 78, 82, 86].map((v) => ({ value: v, label: v === MAX ? `${v} ${text.years}` : String(v) })) },
+    x: { min: axis.min, max: axis.max, title: axis.title, ticks: axis.ticks.map((v) => ({ value: v, label: v === axis.max ? axis.last : num(v, 0) })) },
     y: { min: 0, max: 100, title: text.yTitle, ticks: [0, 25, 50, 75, 100].map((v) => ({ value: v, label: `${v}%` })) },
-    trend: { from: panel.fit(MIN), to: panel.fit(MAX) },
-    caption: `${panel.name}, ${panel.measure}; ${text.correlation} ${num(panel.r, 2)}. ${text.caption}: ${panel.points.map((p) => `${p.name} ${p.satisfaction}%, ${num(p.life, 1)}`).join('; ')}.`,
+    trend: { from: panel.fit(axis.min), to: panel.fit(axis.max) },
+    caption: `${panel.name}, ${panel.measure}; ${text.correlation} ${num(panel.r, 2)}. ${axis.caption}: ${panel.points.map((p) => `${p.name} ${p.satisfaction}%, ${num(p.x, axis.decimals)}`).join('; ')}.`,
   };
 };
 ---

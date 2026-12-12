@@ -9,14 +9,16 @@ keyPoints:
   - "Poland is 19th of 20 countries in the IRIS survey, 30th of 32 in the Ipsos index and 17th of 20 in the STADA survey."
   - "Access to specialists is rated worst (82% negative), doctors’ competence best (73% positive)."
 changelog:
+  - date: 2026-12-12
+    text: "Added the section “Satisfaction, access and effectiveness of treatment”: the OECD indicator in 22 EU countries set against two Eurostat measures — treatable mortality (2023) and forgoing a medical examination because of cost, distance or a waiting list (2025), with a trend line and a correlation coefficient."
   - date: 2026-11-25
     text: "Added the section “Satisfaction and life expectancy”: the results of four international surveys set against life expectancy in the same countries (World Bank, 2024), with a trend line and a correlation coefficient."
   - date: 2026-11-18
     text: "Added the OECD indicator from the Gallup poll (Poland 51%, 31st of 38 countries) as a separate section and a row in the comparison of surveys. Czechia (74%) and Austria (67%) were added to the STADA results from the company’s Czech brochure. A list above the spread chart lets you pick a country to compare with Poland."
 translation:
   of: zadowolenie-z-ochrony-zdrowia
-  files: [src/data/zadowolenie-z-ochrony-zdrowia.ts, src/data/zadowolenie-dlugosc-zycia.ts]
-  hash: "ef94f7f92276"
+  files: [src/data/zadowolenie-z-ochrony-zdrowia.ts, src/data/zadowolenie-dlugosc-zycia.ts, src/data/zadowolenie-dostep-leczenie.ts]
+  hash: "d5b8685767df"
   date: 2026-12-12
 ---
 import Aside from '@/components/blocks/Aside.astro';
@@ -30,12 +32,16 @@ import UnitChart from '@/components/blocks/UnitChart.astro';
 import IndexChart from '@/components/budzet/IndexChart.astro';
 import LifePanels from '@/components/zadowolenie/LifePanels.astro';
 import { LIFE_PANELS_EN, LIFE_SOURCE_EN, PL_LIFE, ordinal, polandGap, polandRanks } from '@/data/en/zadowolenie-dlugosc-zycia';
+import { ACCESS_PANELS_EN, EU_TREATABLE, EU_UNMET, EU_UNMET_WAIT, PL_UNMET_WAIT, TREATABLE, TREATABLE_SOURCE_EN, UNMET, UNMET_SOURCE_EN, accessPanel, worseThanPoland } from '@/data/en/zadowolenie-dostep-leczenie';
+import { subjectGap } from '@/data/zadowolenie-dlugosc-zycia';
 import { CBOS_OPINIONS_EN, CBOS_SERIES_EN, IPSOS_COUNTRIES_EN, IRIS_COUNTRIES_EN, LINKS, OECD_2014, OECD_COUNTRIES_EN, OECD_EN, STADA_COUNTRIES_EN, STUDIES_EN, study } from '@/data/en/zadowolenie-z-ochrony-zdrowia';
 
 {/* Tłumaczenie src/content/articles/zadowolenie-z-ochrony-zdrowia.mdx; liczby z modułu polskiego, napisy z src/data/en/zadowolenie-z-ochrony-zdrowia.ts */}
 
 export const countryRows = (rows) => rows.map(([label, value]) => ({ label, value, display: `${value}%`, highlight: label === 'Poland' }));
 export const countryCaption = (rows) => rows.map(([label, value]) => `${label} ${value}%`).join('; ');
+export const listEN = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
+export const corr = (key) => accessPanel(key).r.toFixed(2).replace('-', '−');
 
 export const COUNTRIES = { iris: IRIS_COUNTRIES_EN, ipsos: IPSOS_COUNTRIES_EN, stada: STADA_COUNTRIES_EN, oecd: OECD_COUNTRIES_EN };
 export const ALL_STUDIES = [...STUDIES_EN, OECD_EN];
@@ -184,6 +190,22 @@ The clearest relationship is in the OECD data: Poland is **{ordinal(polandRanks(
 
 The comparison does not show what causes what. Life expectancy also depends on wealth, lifestyle and prevention, not only on treatment, and the rating of the system depends on what respondents expect.
 
+## Satisfaction, access and effectiveness of treatment
+
+The rating of the system can also be set against what can be measured in healthcare itself. Eurostat calculates two such measures with the same method across the EU: the share of people aged 16 and over who went without a medical examination they needed because of cost, distance or a waiting list,[^rezygnacja] and the number of deaths before the age of 75 from causes that timely, effective treatment could have prevented.[^zgony] The charts show the {accessPanel('treatable').points.length} EU countries covered by the OECD poll, with the poll result on the vertical axis. Both measures also appear on the [Countries](/en/countries/) page.
+
+In Poland there were **{TREATABLE['Polska'].toFixed(1)} treatable deaths per 100,000 people** in 2023, against an EU average of {EU_TREATABLE.toFixed(1)}. Of the {accessPanel('treatable').points.length} countries in the charts, only {listEN(worseThanPoland('treatable').map((p) => p.name))} had more. In 2025, **{UNMET['Polska'].toFixed(1)}%** of respondents went without a medical examination, against an EU average of {EU_UNMET.toFixed(1)}%, including {PL_UNMET_WAIT.toFixed(1)}% because of a waiting list ({EU_UNMET_WAIT.toFixed(1)}% in the EU). The share was higher in {worseThanPoland('unmet').length} countries; {worseThanPoland('unmet')[0].name} has the highest ({worseThanPoland('unmet')[0].x.toFixed(1)}%).
+
+<Figure title="Fewer avoidable deaths and fewer forgone visits usually go with more satisfied people" note="A dot is one country; the cobalt one is Poland. The vertical axis shows the share satisfied with the availability of care where they live (OECD, 2024; Luxembourg 2023). The dashed line is the trend (linear regression, our calculation). Bulgaria, Croatia, Cyprus, Malta and Romania are missing because the OECD comparison does not cover them. Forgoing a visit: data for Lithuania are provisional, for Luxembourg with a break in series. Hovering over or tapping a dot shows the country and both values." source={[
+  TREATABLE_SOURCE_EN,
+  UNMET_SOURCE_EN,
+  { label: 'OECD, Health at a Glance 2025, Figure 5.2', href: LINKS.oecdData },
+]}>
+  <LifePanels panels={ACCESS_PANELS_EN} text={{ yTitle: '↑ satisfied (OECD, 2024)', correlation: 'correlation' }} />
+</Figure>
+
+In both comparisons the relationship is inverse: the more avoidable deaths or forgone visits, the fewer satisfied people (correlation {corr('treatable')} and {corr('unmet')}). For deaths, Poland lies close to the trend line, {subjectGap(accessPanel('treatable'))} percentage points below it: the low poll result goes with a high number of deaths that could have been avoided. For forgone visits Poland is mid-table, yet {subjectGap(accessPanel('unmet'))} percentage points fewer people are satisfied than the trend would suggest. As with life expectancy, the comparison does not show what causes what.
+
 <Aside title="The limits of these data" variant="note">
 - We take the IRIS result for Poland from the network’s report: **19%**. A summary in the daily Rzeczpospolita gives 22%, with components of 4% and 16%, which add up to 20%.[^rp] None of those numbers is in the report, so we do not use them.
 - The surveys measure opinions, not the quality of treatment. People who did not use healthcare in the past year also answer.
@@ -200,4 +222,6 @@ The comparison does not show what causes what. Life expectancy also depends on w
 [^stadacz]: STADA, [STADA Health Report 2026 — Czech brochure](https://08.cdn.stada.com/media/gvyfuah1/stada_health-report-26-cz_v06-1.pdf) (in Czech), 2026; the brochure refers to 19 European countries and 18,514 respondents.
 [^oecd]: OECD, [Health at a Glance 2025, chapter “Population coverage for healthcare”](https://www.oecd.org/en/publications/health-at-a-glance-2025_8f9e3f98-en/full-report/population-coverage-for-healthcare_5c968b73.html), November 2025; Figure 5.2, [figure data](https://stat.link/pv9eib).
 [^life]: World Bank, [Life expectancy at birth, total (years), SP.DYN.LE00.IN](https://data.worldbank.org/indicator/SP.DYN.LE00.IN), data for 2024 based on United Nations estimates (World Population Prospects), updated 11 November 2026. For Poland, Eurostat and the OECD give 78.5 years.
+[^zgony]: Eurostat, [Treatable and preventable mortality of residents by cause and sex, hlth_cd_apr](https://ec.europa.eu/eurostat/databrowser/view/hlth_cd_apr/default/table?lang=en), data for 2023, updated 17 March 2026; deaths before the age of 75, age-standardised rate per 100,000 people.
+[^rezygnacja]: Eurostat, [Self-reported unmet needs for medical examination by sex, age, main reason declared and income quintile, hlth_silc_08](https://ec.europa.eu/eurostat/databrowser/view/hlth_silc_08/default/table?lang=en), EU-SILC survey, data for 2025, updated 20 October 2026; people aged 16 and over, reason “too expensive, too far to travel or waiting list”.
 [^rp]: Rzeczpospolita, [article on the IRIS Network report](https://www.rp.pl/ochrona-zdrowia/art44131661-polska-w-ogonie-zaufania-mieszkancow-do-systemu-ochrony-zdrowia) (in Polish), 10 April 2026.

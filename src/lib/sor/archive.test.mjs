@@ -1,0 +1,191 @@
+// Testy archiwum miesięcy SOR (lib/sor/archive) i odczytów w lib/sor/history — bez sieci i bez D1, na sztucznych
+// uruchomieniach crona. Moduły TS ładuje Vite (zależność Astro), jak w buildzie.
+// Uruchomienie z katalogu głównego repo:  node --test src/lib/sor/archive.test.mjs
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+
+const root = process.cwd();
+let vite;
+/** świeże moduły: `load()` w history.ts trzyma wynik w pamięci modułu */
+async function modules() {
+  vite.moduleGraph.invalidateAll();
+  return {
+    h: await vite.ssrLoadModule('/src/lib/sor/history.ts'),
+    a: await vite.ssrLoadModule('/src/lib/sor/archive.ts'),
+    places: await vite.ssrLoadModule('/src/lib/sor/places.ts'),
+  };
+}
+
+before(async () => {
+  vite = await createServer({
+    root,
+    configFile: false,
+    logLevel: 'error',
+    server: { middlewareMode: true, hmr: false },
+    resolve: { alias: { '@': join(root, 'src') } },
+    define: { 'import.meta.env.SITE': JSON.stringify('https://zarobkilekarzy.test') },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  });
+});
+after(() => vite.close());
+
+const STEP = 10 * 60 * 1000;
+/** Uruchomienia co 10 minut od `from` do `to` (ISO z przesunięciem), dla podanych numerów TOPSOR. */
+function runs(keys, from, to) {
+  const out = [];
+  for (let at = Date.parse(from), i = 0; at < Date.parse(to); at += STEP, i++) {
+    const sor = {};
+    keys.forEach((key, k) => {
+      const t = new Date(at).toISOString();
+      if ((i + k) % 17 === 0) sor[key] = { t, blad: 'brak danych' };
+      else if ((i + k) % 23 === 0) sor[key] = { t, blad: 'HTTP 503' };
+      else {
+        const n = (i * 7 + k * 3) % 11;
+        sor[key] = {
+          t,
+          e: [[1, null], [0, null], [0, null], [1, null], [n, `${(n * 13) % 90} min`], [n % 3, n % 4 ? `${n * 20} min` : 'powyżej 4 godzin'], [1, n % 5 ? '30 min' : 'powyżej 6 godzin']],
+        };
+      }
+    });
+    out.push({ at, sor });
+  }
+  return out;
+}
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+test('dopisanie dni do archiwum = archiwum liczone od zera; dzień niepełny i dzień ostatniego pomiaru poza archiwum', async () => {
+  const { h, a, places } = await modules();
+  const keys = [...places.sorByKey.keys()].slice(0, 3);
+  // jeden ciągły zapis 25.10 (doba 25-godzinna) – 6.11
+  const all = runs(keys, '2026-10-24T15:00:00+02:00', '2026-11-06T09:00:00+01:00');
+  const cut = (from, to) => all.filter((r) => r.at >= Date.parse(from) && r.at < Date.parse(to));
+
+  // pierwszy odczyt od południa 24.10 (24.10 niepełny), urywa się 1.11 rano — zamknięte 25–31.10
+  const first = h.addRuns(h.newDays('2026-10-25'), cut('2026-10-24T12:00:00Z', '2026-11-01T08:00:00+01:00'));
+  const prev = a.mergeArchive(null, first, h.closedDays(first));
+  assert.deepEqual(prev.days, ['2026-10-25', '2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31']);
+  assert.ok(a.isArchive(clone(prev)));
+  assert.equal(prev.months['2026-10'][keys[0]][1], 6 * 24 * 6 + 150, 'pomiary: 6 zwykłych dób i doba 25-godzinna');
+
+  // drugi odczyt zachodzi na pierwszy (okno), zaczyna się 28.10 w środku dnia
+  const second = h.addRuns(h.newDays('2026-10-29'), cut('2026-10-28T10:00:00Z', '2026-11-06T09:00:00+01:00'));
+  const merged = a.mergeArchive(clone(prev), second, h.closedDays(second));
+  assert.equal(merged.days.at(-1), '2026-11-05', '6.11 = dzień ostatniego pomiaru, jeszcze otwarty');
+
+  const whole = h.addRuns(h.newDays('2026-10-25'), all);
+  assert.deepEqual(merged, a.mergeArchive(null, whole, h.closedDays(whole)), 'dopisanie = liczenie od zera');
+  assert.deepEqual(a.mergeArchive(clone(merged), second, h.closedDays(second)), merged, 'ponowne dopisanie niczego nie zmienia');
+
+  // „najwięcej” = maksimum z dni, nie suma
+  const row = a.archiveMonths(merged).find((m) => m.month === '2026-10' && m.key === keys[0]);
+  let max = 0;
+  for (const day of merged.days.filter((d) => d.startsWith('2026-10'))) max = Math.max(max, whole.perDay.get(day).get(keys[0]).waitMax);
+  assert.equal(row.waitingMax, max);
+  assert.equal(row.days, 7);
+});
+
+test('odczyt od dnia zaczyna się przed jego północą czasu polskiego (także przy zmianie czasu)', async () => {
+  const { h } = await modules();
+  for (const day of ['2026-10-25', '2027-03-28', '2027-01-01', '2027-07-15']) {
+    const d = h.addRuns(h.newDays(), [{ at: h.readFrom(day) * 1000, sor: {} }]);
+    const start = [...d.perDay.keys()][0];
+    assert.ok(start < day, `${day}: odczyt zaczyna się ${start}`);
+    assert.ok(Date.parse(day) - Date.parse(start) <= 86_400_000, `${day}: najwyżej dzień wcześniej`);
+  }
+});
+
+test('isArchive odrzuca plik, który wywróciłby build', async () => {
+  const { h, a, places } = await modules();
+  const keys = [...places.sorByKey.keys()].slice(0, 2);
+  const d = h.addRuns(h.newDays(), runs(keys, '2026-11-02T00:00:00+01:00', '2026-11-04T01:00:00+01:00'));
+  const good = clone(a.mergeArchive(null, d, h.closedDays(d)));
+  assert.ok(a.isArchive(good));
+  const bad = {
+    'places: null': { ...good, places: null },
+    'months: null': { ...good, months: null },
+    'dzień nie jest datą': { ...good, days: ['2026-11-02', 'jutro'] },
+    'dni nie rosną': { ...good, days: [...good.days].reverse() },
+    'powtórzony dzień': { ...good, days: [good.days[0], good.days[0]] },
+    'puste dni': { ...good, days: [] },
+    'inne liczniki': { ...good, counters: good.counters.slice(1) },
+    'krótka tablica liczników': { ...good, months: { '2026-11': { [keys[0]]: [1, 2, 3] } } },
+    'licznik nie jest liczbą': { ...good, months: { '2026-11': { [keys[0]]: good.months['2026-11'][keys[0]].map(() => 'x') } } },
+    'zły klucz miesiąca': { ...good, months: { listopad: good.months['2026-11'] } },
+    'miejsce bez nazwy': { ...good, places: { [keys[0]]: null } },
+    'inna wersja': { ...good, version: 2 },
+  };
+  for (const [name, v] of Object.entries(bad)) assert.equal(a.isArchive(v), false, name);
+  assert.equal(a.isArchive(null), false);
+  assert.equal(a.isArchive([]), false);
+});
+
+test('miesiące kalendarza: długość i luki', async () => {
+  const { a } = await modules();
+  assert.equal(a.daysInMonth('2027-02'), 28);
+  assert.equal(a.daysInMonth('2028-02'), 29);
+  assert.equal(a.daysInMonth('2026-10'), 31);
+  assert.deepEqual(a.monthsBetween('2026-11', '2026-12'), []);
+  assert.deepEqual(a.monthsBetween('2026-11', '2027-03'), ['2026-12', '2027-01', '2027-02']);
+});
+
+/* ---------- które buildy czytają D1 (load) ---------- */
+
+const HISTORY = { version: 1, asOf: '2026-12-12T00:00:00Z', rows: [], facts: { regions: [] }, window: { from: '2026-11-14', to: '2026-12-11', days: 28 } };
+
+/**
+ * `load()` z podmienionym fetch i katalogiem roboczym bez node_modules — wrangler się nie uruchomi, więc odczyt D1
+ * kończy się błędem i ostrzeżeniem „[sor] D1 niedostępne”, po którym poznajemy próbę odczytu.
+ */
+async function load(env, files) {
+  const saved = { fetch: globalThis.fetch, warn: console.warn, info: console.info, cwd: process.cwd(), env: { ...process.env } };
+  const dir = mkdtempSync(join(tmpdir(), 'sor-test-'));
+  const logs = [];
+  globalThis.fetch = async (url) => {
+    const body = files[new URL(url).pathname];
+    return body === undefined ? new Response('', { status: 404 }) : Response.json(body);
+  };
+  console.warn = console.info = (m) => logs.push(String(m));
+  Object.assign(process.env, env);
+  for (const [k, v] of Object.entries(env)) if (v === undefined) delete process.env[k];
+  try {
+    const { h } = await modules();
+    process.chdir(dir);
+    return { history: await h.sorHistory(), archive: await h.sorArchive(), d1: logs.some((m) => m.startsWith('[sor] D1')) };
+  } finally {
+    process.chdir(saved.cwd);
+    rmSync(dir, { recursive: true, force: true });
+    Object.assign(globalThis, { fetch: saved.fetch });
+    Object.assign(console, { warn: saved.warn, info: saved.info });
+    for (const k of Object.keys(process.env)) if (!(k in saved.env)) delete process.env[k];
+    Object.assign(process.env, saved.env);
+  }
+}
+
+test('build po pushu w CI nie zakłada archiwum z D1, gdy produkcja ma historię', async () => {
+  const r = await load({ CI: 'true', SOR_HISTORIA: undefined }, { '/prawa-pacjenta/sor/dane.json': HISTORY });
+  assert.equal(r.d1, false);
+  assert.equal(r.archive, null);
+  assert.deepEqual(r.history, HISTORY);
+});
+
+test('lokalny build nigdy nie czyta D1', async () => {
+  const r = await load({ CI: undefined, SOR_HISTORIA: undefined }, {});
+  assert.equal(r.d1, false);
+  assert.equal(r.history, null);
+});
+
+test('nieudany odczyt nocny zostawia historię i archiwum z produkcji', async () => {
+  const { h, a, places } = await modules();
+  const keys = [...places.sorByKey.keys()].slice(0, 2);
+  const d = h.addRuns(h.newDays(), runs(keys, '2026-11-02T00:00:00+01:00', '2026-11-04T01:00:00+01:00'));
+  const archive = clone(a.mergeArchive(null, d, h.closedDays(d)));
+  const r = await load({ CI: 'true', SOR_HISTORIA: 'd1' }, { '/prawa-pacjenta/sor/dane.json': HISTORY, '/prawa-pacjenta/sor/archiwum.json': archive });
+  assert.equal(r.d1, true, 'próba odczytu');
+  assert.deepEqual(r.history, HISTORY);
+  assert.deepEqual(r.archive, archive);
+});

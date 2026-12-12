@@ -7,13 +7,20 @@
  * D1 czyta jeden build na dobę (jak statystyki /egzamin/, lib/egzamin/site-stats.ts):
  *   - SOR_HISTORIA=d1 — `wrangler d1 execute --remote` (w CI z CLOUDFLARE_API_TOKEN i CLOUDFLARE_ACCOUNT_ID).
  *     Ustawia go deploy.yml dla nocnego i ręcznego przebiegu. Okno 28 dni = ok. 21 tys. wierszy na noc;
- *   - bez zmiennej — migawka z produkcji, /prawa-pacjenta/sor/dane.json (plik statyczny). Gdy produkcja jej
- *     nie ma, build w CI raz czyta D1; lokalny build pomija wtedy historię;
+ *   - bez zmiennej — migawki z produkcji, /prawa-pacjenta/sor/dane.json i archiwum.json (pliki statyczne).
+ *     Gdy produkcja nie ma historii, build w CI raz czyta okno D1; brakującego archiwum nie zakłada (robi to
+ *     przebieg nocny). Lokalny build nigdy nie czyta D1 i pomija to, czego produkcja nie ma;
  *   - SOR_HISTORIA=<katalog> — pliki z `wrangler d1 execute --json` (kolumny `uruchomienie` i `h` = hex(gz)),
  *     do pracy bez sieci; klucz może być w sekundach unix (`pomiary`) albo ISO (dawne `archiwum`);
- *   - SOR_HISTORIA=0 — bez historii.
+ *   - SOR_HISTORIA=0 — bez historii i archiwum.
  * Każdy build publikuje wynik z powrotem (pages/prawa-pacjenta/sor/dane.json.ts), więc migawka przechodzi
- * z deployu na deploy aż do następnego odczytu D1. Bez danych zwracamy null — sekcje znikają.
+ * z deployu na deploy aż do następnego odczytu D1; nieudany odczyt nocny zostawia migawki z produkcji.
+ * Bez danych zwracamy null — sekcje znikają.
+ *
+ * Z tego samego odczytu build dopisuje zamknięte dni do archiwum miesięcy (lib/sor/archive, CSV na
+ * /dane/do-pobrania/). Archiwum z produkcji urywa się zwykle na przedwczoraj, więc wystarcza okno 28 dni;
+ * dłuższą przerwę odczyt zaczyna od pierwszego brakującego dnia, a bez archiwum (pierwszy deploy, zły plik,
+ * zmiana liczników) przebieg nocny czyta raz od początku pomiarów: dziś ok. 40 tys. wierszy, po roku ok. 260 tys.
  *
  * Liczby (definicje dla czytelnika: legenda tabeli, components/sor/grid.ts):
  *   - odczyt = kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał
@@ -31,6 +38,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { lowerMinutes, STAGES, type Entry } from './measure';
+import { isArchive, mergeArchive, type SorArchive } from './archive';
 import { sorByKey, sorCity, sorTitle } from './places';
 
 export { usualCalm } from './usual';
@@ -104,7 +112,7 @@ export interface SorHistory {
 
 /* ---------- liczenie ---------- */
 
-interface Acc {
+export interface Acc {
   requests: number;
   missing: number;
   /** żółta, zielona, niebieska: [odczyty, ponad normą, „powyżej…”] */
@@ -156,19 +164,28 @@ export interface Run {
   sor: Record<string, Entry>;
 }
 
-/** Historia z uruchomień crona; okna kończą się na dniu przed ostatnim pomiarem. */
-export function aggregate(runs: Run[]): SorHistory | null {
-  if (!runs.length) return null;
-  runs.sort((a, b) => a.at - b.at);
-  const last = runs.at(-1)!.at;
-  const today = local(last).day;
-  const perDay = new Map<string, Map<string, Acc>>(); // dzień → numer → liczniki
-  const health: { at: number; day: string; ok: number; all: number }[] = [];
+/**
+ * Liczniki dzień po dniu (czasu polskiego) zbierane z kolejnych porcji uruchomień — odczyt D1 idzie
+ * tygodniami, więc porcji nie trzeba trzymać w pamięci (archiwum od początku pomiarów: lib/sor/archive).
+ * `fullFrom` = pierwszy dzień z kompletem pomiarów w odczycie (dzień, w którym odczyt się zaczyna, jest
+ * niepełny); null = wszystkie dni (pliki lokalne).
+ */
+export interface Days {
+  perDay: Map<string, Map<string, Acc>>;
+  health: { at: number; day: string; ok: number; all: number }[];
+  /** ostatnie uruchomienie (ms) */
+  last: number;
+  fullFrom: string | null;
+}
 
+export const newDays = (fullFrom: string | null = null): Days => ({ perDay: new Map(), health: [], last: 0, fullFrom });
+
+/** Dopisuje porcję uruchomień do liczników. */
+export function addRuns(to: Days, runs: Iterable<Run>) {
   for (const run of runs) {
     const { day, hour } = local(run.at);
-    if (day >= today) continue;
-    const bySor = perDay.get(day) ?? perDay.set(day, new Map()).get(day)!;
+    to.last = Math.max(to.last, run.at);
+    const bySor = to.perDay.get(day) ?? to.perDay.set(day, new Map()).get(day)!;
     let ok = 0;
     let all = 0;
     for (const [key, entry] of Object.entries(run.sor)) {
@@ -197,14 +214,31 @@ export function aggregate(runs: Run[]): SorHistory | null {
         if (/^powyżej/.test(wait!)) a.byColor[c][2]++;
       });
     }
-    health.push({ at: run.at, day, ok, all });
+    to.health.push({ at: run.at, day, ok, all });
   }
+  return to;
+}
 
-  const days = [...perDay.keys()].sort().slice(-WINDOW_DAYS);
+/** Dni zamknięte: z kompletem pomiarów w odczycie i sprzed dnia ostatniego pomiaru, rosnąco. */
+export function closedDays(d: Days): string[] {
+  if (!d.last) return [];
+  const today = local(d.last).day;
+  return [...d.perDay.keys()].filter((day) => day < today && (d.fullFrom == null || day >= d.fullFrom)).sort();
+}
+
+/** Historia z uruchomień crona; okna kończą się na dniu przed ostatnim pomiarem. */
+export const aggregate = (runs: Run[]) => summarize(addRuns(newDays(), runs));
+
+/** Okno 28 dni i ostatnie 7 z liczników dzień po dniu. */
+export function summarize(d: Days): SorHistory | null {
+  const { perDay } = d;
+  const health = [...d.health].sort((a, b) => a.at - b.at);
+  const last = d.last;
+  const days = closedDays(d).slice(-WINDOW_DAYS);
   if (!days.length) return null;
   const week = days.slice(-WEEK_DAYS);
   const inWindow = new Set(days);
-  const sum = (keys: string[], key: string) => keys.reduce((to, d) => { const a = perDay.get(d)!.get(key); return a ? add(to, a) : to; }, acc());
+  const sum = (keys: string[], key: string) => keys.reduce((to, day) => { const a = perDay.get(day)!.get(key); return a ? add(to, a) : to; }, acc());
 
   const rows: SorHistoryRow[] = [...sorByKey.entries()].map(([key, places]) => {
     const w = sum(days, key);
@@ -276,34 +310,50 @@ const toRun = (r: RawRow): Run => ({
 
 const parseWrangler = (out: string) => (JSON.parse(out.slice(out.indexOf('['))) as { results: RawRow[] }[]).flatMap((d) => d.results);
 
-function fromD1(): SorHistory | null {
+/** Pierwszy dzień pomiarów (najpierw tabela `archiwum`, od listopada 2026 `pomiary`). */
+export const FIRST_DAY = '2026-10-17';
+const DAY_S = 86_400;
+const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_S * 1000).toISOString().slice(0, 10);
+/** Początek odczytu, od którego `day` ma komplet pomiarów: północ UTC dzień wcześniej — zawsze jeszcze poprzedni dzień czasu polskiego. */
+export const readFrom = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000 - DAY_S;
+
+/**
+ * Uruchomienia z D1 od `from` (s unix) do teraz, prosto do liczników dzień po dniu (bez trzymania partii).
+ * Tydzień na zapytanie: ok. 5 tys. wierszy, kilkanaście MB tekstu — jedna odpowiedź dla całego okna byłaby zbyt duża.
+ */
+function fromD1(from: number): Days | null {
   const wrangler = resolve('node_modules/wrangler/bin/wrangler.js');
   const now = Math.floor(Date.now() / 1000);
-  const start = now - (WINDOW_DAYS + 2) * 86_400;
-  const runs: Run[] = [];
+  const days = newDays(nextDay(local(from * 1000).day));
+  let rows = 0;
   try {
-    // tydzień na zapytanie (ok. 5 tys. wierszy, kilkanaście MB tekstu) — jedna odpowiedź dla całego okna byłaby zbyt duża
-    for (let from = start; from <= now; from += 7 * 86_400) {
-      const sql = `SELECT uruchomienie, hex(gz) AS h FROM pomiary WHERE uruchomienie >= ${from} AND uruchomienie < ${from + 7 * 86_400}`;
+    for (let start = from; start <= now; start += 7 * DAY_S) {
+      const sql = `SELECT uruchomienie, hex(gz) AS h FROM pomiary WHERE uruchomienie >= ${start} AND uruchomienie < ${start + 7 * DAY_S}`;
       const out = execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'zarobki-sor', '--remote', '--json', '--command', sql], {
         encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000, maxBuffer: 256 * 1024 * 1024,
       });
-      runs.push(...parseWrangler(out).map(toRun));
+      const batch = parseWrangler(out);
+      rows += batch.length;
+      addRuns(days, batch.map(toRun));
     }
   } catch (e) {
-    console.warn(`[sor] historia z D1 niedostępna (${(e as Error).message.split('\n')[0]})`);
+    console.warn(`[sor] D1 niedostępne (${(e as Error).message.split('\n')[0]})`);
     return null;
   }
-  const history = aggregate(runs);
-  if (history) console.info(`[sor] historia z D1: ${runs.length} uruchomień, ${history.window.from}–${history.window.to}`);
-  return history;
+  console.info(`[sor] D1: ${rows} uruchomień od ${days.fullFrom}`);
+  return days;
 }
 
-function fromFiles(dir: string): SorHistory | null {
-  const runs = readdirSync(dir).filter((f) => f.endsWith('.json')).flatMap((f) => parseWrangler(readFileSync(join(dir, f), 'utf8')).map(toRun));
-  const history = aggregate(runs);
-  console.info(`[sor] historia z plików ${dir}: ${runs.length} uruchomień`);
-  return history;
+function fromFiles(dir: string): Days {
+  const days = newDays();
+  let rows = 0;
+  for (const f of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+    const batch = parseWrangler(readFileSync(join(dir, f), 'utf8'));
+    rows += batch.length;
+    addRuns(days, batch.map(toRun));
+  }
+  console.info(`[sor] pliki ${dir}: ${rows} uruchomień`);
+  return days;
 }
 
 const isHistory = (v: unknown): v is SorHistory => {
@@ -311,37 +361,95 @@ const isHistory = (v: unknown): v is SorHistory => {
   return h?.version === 1 && typeof h.asOf === 'string' && Array.isArray(h.rows) && Array.isArray(h.facts?.regions);
 };
 
-/** Migawka na produkcji — ten sam plik publikuje każdy build. */
+/** Migawki na produkcji — te same pliki publikuje każdy build (pages/prawa-pacjenta/sor/dane.json.ts, archiwum.json.ts). */
 const SNAPSHOT_URL = new URL('/prawa-pacjenta/sor/dane.json', import.meta.env.SITE).href;
+const ARCHIVE_URL = new URL('/prawa-pacjenta/sor/archiwum.json', import.meta.env.SITE).href;
 
-async function fromSnapshot(): Promise<SorHistory | null> {
-  try {
-    const res = await fetch(SNAPSHOT_URL, { signal: AbortSignal.timeout(15_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data: unknown = await res.json();
-    if (!isHistory(data)) throw new Error('brak historii w pliku');
-    console.info(`[sor] historia z migawki produkcji (${data.window.from}–${data.window.to})`);
-    return data;
-  } catch (e) {
-    console.warn(`[sor] brak migawki ${SNAPSHOT_URL} (${(e as Error).message})`);
-    return null;
+async function fromProduction<T>(url: string, valid: (v: unknown) => v is T): Promise<T | null> {
+  let error = '';
+  // Drugie podejście tylko po błędzie sieci albo 5xx: brak archiwum przez chwilowy błąd kosztowałby nocny odczyt D1
+  // od początku pomiarów. 404 i zła treść się nie zmienią.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    } catch (e) {
+      error = (e as Error).message;
+      continue;
+    }
+    error = `HTTP ${res.status}`;
+    if (res.status >= 500) continue;
+    if (!res.ok) break;
+    try {
+      const data: unknown = await res.json();
+      if (valid(data)) return data;
+      error = 'nieprawidłowy plik';
+    } catch (e) {
+      error = (e as Error).message;
+      if (!(e instanceof SyntaxError)) continue; // przerwane pobieranie treści
+    }
+    break;
   }
+  console.warn(`[sor] brak migawki ${url} (${error})`);
+  return null;
 }
 
-let cache: Promise<SorHistory | null> | undefined;
+async function fromSnapshot() {
+  const history = await fromProduction(SNAPSHOT_URL, isHistory);
+  if (history) console.info(`[sor] historia z migawki produkcji (${history.window.from}–${history.window.to})`);
+  return history;
+}
+
+/** Okno historii: 28 pełnych dni i zapas na niepełny dzień, w którym odczyt się zaczyna. */
+const windowStart = () => Math.floor(Date.now() / 1000) - (WINDOW_DAYS + 2) * DAY_S;
+
+/** Odczyt D1: okno historii; wcześniej tylko wtedy, gdy archiwum urywa się przed oknem, a bez archiwum — od początku pomiarów. */
+const readStart = (archive: SorArchive | null) => Math.min(windowStart(), readFrom(archive ? nextDay(archive.days.at(-1)!) : FIRST_DAY));
+
+function withDays(prev: SorArchive | null, days: Days): SorArchive | null {
+  const next = mergeArchive(prev, days, closedDays(days));
+  if (!next.days.length) return null;
+  console.info(`[sor] archiwum: ${next.days[0]}–${next.days.at(-1)}, dopisane dni: ${next.days.length - (prev?.days.length ?? 0)}`);
+  return next;
+}
+
+function withHistory(days: Days) {
+  const history = summarize(days);
+  if (history) console.info(`[sor] historia: ${history.window.from}–${history.window.to}`);
+  return history;
+}
+
+interface Loaded {
+  history: SorHistory | null;
+  archive: SorArchive | null;
+}
+
+let cache: Promise<Loaded> | undefined;
 
 /** Historia dla tego buildu; strona, mapa i plik migawki dzielą jeden odczyt. */
-export function sorHistory(): Promise<SorHistory | null> {
-  return (cache ??= load());
-}
+export const sorHistory = async () => (await (cache ??= load())).history;
+/** Archiwum miesięcy (lib/sor/archive) — z tego samego odczytu co historia. */
+export const sorArchive = async () => (await (cache ??= load())).archive;
 
-async function load(): Promise<SorHistory | null> {
+async function load(): Promise<Loaded> {
   const mode = process.env.SOR_HISTORIA;
-  if (mode === '0') return null;
-  if (mode === 'd1') return fromD1();
-  if (mode && existsSync(mode) && statSync(mode).isDirectory()) return fromFiles(mode);
-  const snapshot = await fromSnapshot();
-  if (snapshot || process.env.CI !== 'true') return snapshot;
-  // Produkcja bez migawki — build w CI zakłada ją jednym odczytem D1; lokalny build nigdy nie czyta bazy
-  return fromD1();
+  if (mode === '0') return { history: null, archive: null };
+  if (mode && mode !== 'd1' && existsSync(mode) && statSync(mode).isDirectory()) {
+    const days = fromFiles(mode);
+    return { history: withHistory(days), archive: withDays(null, days) };
+  }
+  if (mode === 'd1') {
+    // Nocny i ręczny przebieg — jedyny, który zakłada archiwum od początku pomiarów, gdy produkcja go nie ma
+    const prev = await fromProduction(ARCHIVE_URL, isArchive);
+    const days = fromD1(readStart(prev));
+    if (days) return { history: withHistory(days), archive: withDays(prev, days) };
+    // nieudany odczyt: obie migawki z produkcji przechodzą dalej bez zmian, następna noc nadrobi dni z okna
+    return { history: await fromSnapshot(), archive: prev };
+  }
+  const [prev, history] = await Promise.all([fromProduction(ARCHIVE_URL, isArchive), fromSnapshot()]);
+  // Lokalny build nigdy nie czyta bazy, a build po pushu w CI tylko wtedy, gdy produkcja nie ma migawki historii (okno 28 dni).
+  // Archiwum, którego produkcja nie ma, zakłada dopiero przebieg nocny — do tego czasu pliku nie ma w spisie.
+  if (process.env.CI !== 'true' || history) return { history, archive: prev };
+  const days = fromD1(prev ? readStart(prev) : windowStart());
+  return { history: days && withHistory(days), archive: days && prev ? withDays(prev, days) : prev };
 }

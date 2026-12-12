@@ -6,7 +6,7 @@
  *
  * Format jak w plikach GUS: separator średnik, przecinek dziesiętny, UTF-8 z BOM i wiersze CRLF —
  * polski Excel otwiera plik bez kreatora importu, a pandas czy R czytają go z `sep=';'`, `decimal=','`.
- * Liczby bez zaokrągleń i bez spacji tysięcy; pusta komórka = brak danej.
+ * Liczby bez zaokrągleń (wyjątek opisuje pole `rounding`) i bez spacji tysięcy; pusta komórka = brak danej.
  *
  * Nowy plik: wpis w DATASETS z historią zmian (`changelog`, ostatni wpis = publikacja). Zmiana danych w pliku
  * (nowe wiersze, poprawka, nowa kolumna) = nowy wpis na początku `changelog` — z niego bierze się data
@@ -21,6 +21,9 @@ import { LINKS as SPEC, PAY_ACT, RESIDENT_PAY, SPECIALTIES } from '@/data/wedlug
 import { FIRST_INSTANCE_2000_2009, FIRST_INSTANCE_YEARS, LINKS as COURTS, PENALTY_YEARS, REVOCATIONS } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { FIRST_YEAR, LEK, LINKS as DROPOUT, rate } from '@/data/odsiew-na-medycynie';
 import { grid, RESPONSE } from '@/components/monitoring/grid';
+import { grid as sorGrid } from '@/components/sor/grid';
+import { sorArchive } from '@/lib/sor/history';
+import { archiveCoverage, archiveMonths, monthsBetween, type SorArchive } from '@/lib/sor/archive';
 import { monitoring } from '@/lib/monitoring';
 import { contact } from '@/data/o-serwisie';
 import { identity } from '@/data/seo/identity';
@@ -65,6 +68,8 @@ export interface Dataset {
   glossary?: [string, string][];
   /** granice danych — czego z tymi liczbami nie robić (README) */
   caveats?: string[];
+  /** zaokrąglenia, gdy plik je ma — README podaje je zamiast „bez zaokrągleń” */
+  rounding?: string;
   /** historia zmian pliku, od najnowszego; ostatni wpis = publikacja */
   changelog: DatasetChange[];
 }
@@ -152,6 +157,94 @@ const hint = (label: string) => {
 };
 /** przedziały rozkładu — etykiety kolumn „Lekarzy: …” */
 const histogram = mon.data.labels;
+
+/* ---------- Kolejki na SOR: archiwum miesięcy (lib/sor/archive) — nowe dni dopisuje sam nocny build ---------- */
+
+/** null = build bez archiwum (SOR_HISTORIA=0, lokalnie bez pliku na produkcji) — pliku wtedy nie ma w spisie */
+const SOR = await sorArchive();
+/** dzień wypchnięcia pliku na produkcję (wpis „Plik opublikowany”) */
+const SOR_PUBLISHED = d('2026-12-12');
+const dayAfter = (iso: string) => new Date(d(iso).getTime() + 86_400_000);
+/** objaśnienia z legendy tabeli wszystkich SOR (jedno źródło tekstu) */
+const sorHint = (label: string) => {
+  const text = sorGrid.columns.find((c) => c.label === label)?.hint;
+  if (!text) throw new Error(`Brak objaśnienia „${label}” w components/sor/grid.ts`);
+  return text;
+};
+const SOR_COLORS = [
+  { label: 'żółta', of: 'żółtej', grid: 'Żółta', hours: 2 },
+  { label: 'zielona', of: 'zielonej', grid: 'Zielona', hours: 4 },
+  { label: 'niebieska', of: 'niebieskiej', grid: 'Niebieska', hours: 6 },
+];
+/**
+ * Historia zmian sama z archiwum: miesiąc zamknięty po publikacji (data = noc, w której doszedł pierwszy dzień
+ * z dalszego miesiąca) i dopisane dni bieżącego miesiąca (data = noc po ostatnim dniu w archiwum). Zamknięty
+ * nie znaczy kompletny — wpis podaje, ile dni miał pomiary, i miesiące bez żadnego pomiaru.
+ */
+function sorChanges(a: SorArchive): DatasetChange[] {
+  const months = archiveCoverage(a);
+  const closed = months.slice(1).map((next, i) => {
+    const m = months[i];
+    const days = m.days === m.of ? `wszystkie ${m.of} dni z pomiarami` : `pomiary w ${m.days} z ${m.of} dni`;
+    const gaps = monthsBetween(m.month, next.month).map((g) => ` Bez pomiarów: ${miesiac(g)}.`);
+    return { date: dayAfter(next.first), text: `Zamknięty miesiąc: ${miesiac(m.month)}, ${days}.${gaps.join('')}` };
+  });
+  const latest = { date: dayAfter(a.days.at(-1)!), text: `Dopisane dni do ${formatDate(d(a.days.at(-1)!))}.` };
+  // tej samej nocy, w której miesiąc się zamyka, zostaje sam wpis o miesiącu
+  return [...closed, latest]
+    .filter((c, i, all) => c.date > SOR_PUBLISHED && all.findIndex((x) => x.date.getTime() === c.date.getTime()) === i)
+    .sort((x, y) => y.date.getTime() - x.date.getTime());
+}
+
+function sorDataset(a: SorArchive): Dataset {
+  const first = a.days[0];
+  const last = a.days.at(-1)!;
+  return {
+    slug: 'kolejki-sor-miesiecznie',
+    title: 'Kolejki na SOR miesiąc po miesiącu',
+    desc: `Kolejki na szpitalnych oddziałach ratunkowych miesiąc po miesiącu od początku pomiarów (${formatDate(d(first))} – ${formatDate(d(last))}), osobno dla każdego numeru TOPSOR: liczba pomiarów, osoby czekające przed kontaktem z lekarzem (średnio i najwięcej), odsetek odczytów ponad normą i odsetek odczytów „powyżej 2/4/6 godzin” w kategoriach żółtej, zielonej i niebieskiej, braki danych ze źródła. Bieżący miesiąc dochodzi z każdym dniem.`,
+    route: '/prawa-pacjenta/sor/',
+    page: 'Prawa pacjenta: Kolejki na SOR',
+    source: 'pacjent.gov.pl, system TOPSOR — stan kolejki, który zgłaszają szpitale, zapisywany przez redakcję co 10 minut; obliczenia własne',
+    group: 'kolejki',
+    columns: [
+      'miesiąc', 'numer TOPSOR', 'SOR', 'miasto', 'województwo', 'wspólna kolejka z SOR w',
+      'dni z pomiarami', 'pomiary', 'pomiary bez danych ze źródła, %',
+      'osoby przed lekarzem, średnio', 'osoby przed lekarzem, najwięcej', 'ponad normą, %',
+      ...SOR_COLORS.flatMap((c) => [`odczyty: ${c.label}`, `ponad normą: ${c.label}, %`, `powyżej ${c.hours} godzin: ${c.label}, %`]),
+    ],
+    rows: archiveMonths(a).map((m) => [
+      m.month, m.key, m.title, m.city, m.region, m.twin,
+      m.days, m.requests, m.missing,
+      m.waitingAvg, m.waitingMax, m.over,
+      ...m.byColor.flatMap((c) => [c.n, c.over, c.capped]),
+    ]),
+    glossary: [
+      ['miesiąc', `Miesiąc czasu polskiego (RRRR-MM). Pierwszy zaczyna się ${formatDate(d(first))} (początek pomiarów), bieżący kończy na dniu z daty stanu danych.`],
+      ['numer TOPSOR', 'Numer oddziału w systemie TOPSOR na pacjent.gov.pl — wiersz to jedna kolejka.'],
+      ['SOR', sorHint('SOR')],
+      ['wspólna kolejka z SOR w', 'Miasto drugiego SOR z tym samym numerem TOPSOR; puste, gdy numer ma jeden SOR.'],
+      ['dni z pomiarami', 'Dni miesiąca, w których pytaliśmy portal o ten SOR.'],
+      ['pomiary', `Zapytania o ten SOR: co 10 minut, czyli 144 na pełną dobę, a w dni zmiany czasu 138 (marzec) albo 150 (październik). Mniej, niż wynika z liczby dni, oznacza przerwę w pomiarach; pierwszy dzień (${formatDate(d(first))}) jest niepełny.`],
+      ['pomiary bez danych ze źródła, %', `${sorHint('Braki danych')} Mianownik: wszystkie pomiary z kolumny „pomiary”.`],
+      ['osoby przed lekarzem, średnio', `${sorHint('Czeka średnio')} Tu: średnio ze wszystkich pomiarów miesiąca, w których portal podał kolejkę.`],
+      ['osoby przed lekarzem, najwięcej', 'Najwięcej osób przed kontaktem z lekarzem w jednym pomiarze w miesiącu.'],
+      ['ponad normą, %', sorHint('Ponad normą')],
+      ...SOR_COLORS.flatMap((c): [string, string][] => [
+        [`odczyty: ${c.label}`, `Pomiary, w których w kategorii ${c.of} ktoś czekał i portal podał czas — z nich liczone są dwa następne odsetki.`],
+        [`ponad normą: ${c.label}, %`, sorHint(c.grid)],
+        [`powyżej ${c.hours} godzin: ${c.label}, %`, `Odsetek odczytów, w których portal zamiast czasu podaje tylko „powyżej ${c.hours} godzin” (liczbę pokazuje do ${c.hours * 60 - 1} minut).`],
+      ]),
+    ],
+    rounding: 'odsetki i średnia (obliczenia własne z liczby pomiarów) zaokrąglone do 0,1, pozostałe liczby bez zaokrągleń',
+    caveats: [
+      'TOPSOR pokazuje to, co zgłaszają szpitale: liczbę osób na kolejnych etapach i przybliżony czas oczekiwania. To deklaracje szpitali, nie niezależny pomiar.',
+      '„Powyżej 2/4/6 godzin” to reguła portalu, ta sama dla wszystkich SOR: ponad próg portal nie podaje liczby, więc wiadomo tylko, że czas go przekroczył — o ile, nie wiadomo.',
+      'Luki w pomiarach widać w kolumnach „dni z pomiarami” i „pomiary”. Miesiące z różną liczbą dni (pierwszy i bieżący są niepełne) porównuj odsetkami i średnimi, nie sumami.',
+    ],
+    changelog: [...sorChanges(a), { date: SOR_PUBLISHED, text: PUBLISHED }],
+  };
+}
 
 /* ---------- Specjalizacje ---------- */
 
@@ -378,6 +471,7 @@ export const DATASETS: Dataset[] = [
     ],
     changelog: [...listyChanges, { date: LISTY_PUBLISHED, text: PUBLISHED }],
   },
+  ...(SOR ? [sorDataset(SOR)] : []),
   {
     slug: 'specjalizacje-29-dziedzin',
     title: 'Specjalizacje: pensje rezydentów, miejsca i egzaminy',
@@ -581,7 +675,7 @@ export function datasetReadme(ds: Dataset, site: URL): string {
     '',
     'PLIK',
     `${ds.slug}.csv — ${formatPL(ds.rows.length)} wierszy, ${ds.columns.length} kolumn.`,
-    'Separator: średnik. Liczby: przecinek dziesiętny, bez spacji tysięcy i bez zaokrągleń. Kodowanie: UTF-8 z BOM, wiersze CRLF.',
+    `Separator: średnik. Liczby: przecinek dziesiętny, bez spacji tysięcy, ${ds.rounding ?? 'bez zaokrągleń'}. Kodowanie: UTF-8 z BOM, wiersze CRLF.`,
     'Polski Excel otwiera plik bez kreatora importu. pandas: pd.read_csv(plik, sep=";", decimal=","); R: read.csv2(plik, fileEncoding="UTF-8-BOM").',
     'Pusta komórka oznacza brak danej, nie zero.',
     '',

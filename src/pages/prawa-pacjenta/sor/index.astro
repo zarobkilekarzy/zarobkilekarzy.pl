@@ -18,21 +18,27 @@ import Changelog from '@/components/article/Changelog.astro';
 import PolandMap from '@/components/mapa/PolandMap.astro';
 import SorDayChart from '@/components/sor/SorDayChart.astro';
 import SorGrid from '@/components/sor/SorGrid.astro';
-import { dayChartText, editorial, gaps, historyCharts, historyLabels, page, sources, steps } from '@/data/kolejki-sor';
+import { dayChartText, editorial, gaps, historyCharts, historyLabels, page, SOR_SOURCE_PAGE, sources, steps } from '@/data/kolejki-sor';
 import { sorHistory } from '@/lib/sor/history';
 import { normText, STAGES } from '@/lib/sor/measure';
 import { formatDate, isoDate, typo } from '@/lib/format';
 import { getArticle } from '@/lib/content';
+import { datasetFiles } from '@/lib/media/dane';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
 const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: 'Prawa pacjenta', href: '/prawa-pacjenta/' }, { label: page.title }];
 // daty: publikacja i aktualizacja (najnowszy wpis historii zmian) z wpisu kolekcji; sprawdzenie przepisów = lastReviewed
 const entry = await getArticle('kolejki-sor');
+// archiwum miesięcy z /dane/do-pobrania/ (lib/media/dane.ts) — schema.org/Dataset z plikiem, jak w ArticleLayout
+const files = datasetFiles('/prawa-pacjenta/sor/', Astro.site!);
 const seo: SeoInput = {
   title: page.seoTitle,
   description: page.description,
   breadcrumbs: crumbs,
   dates: { published: entry.data.date, modified: entry.data.updated, reviewed: page.checked },
+  ...(files.length && {
+    entities: [{ kind: 'dataset', name: files[0]!.name, description: files[0]!.description, isBasedOn: [SOR_SOURCE_PAGE], distribution: files }],
+  }),
 };
 const norms = STAGES.filter((s) => s.norm != null);
 const capitalize = (s: string) => s[0].toLocaleUpperCase('pl') + s.slice(1);

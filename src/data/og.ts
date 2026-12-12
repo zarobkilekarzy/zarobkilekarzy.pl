@@ -36,6 +36,7 @@ import { COUNTRIES, WINDOW, ratePer100k, type CountryKey } from '@/data/odpowied
 import { pseudonymDemo } from '@/data/postulat';
 import { createHmac } from 'node:crypto';
 import { gradeTwo } from '@/lib/og/ocena';
+import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { COUNTRIES as HUB_COUNTRIES } from '@/data/kraje';
 import { frameLines } from '@/lib/siatka';
@@ -237,6 +238,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   },
   // po uchwaleniu ustawy: półkole głosowania nr 149 zamiast pasków 4×–16× (paski zostają na wpisie z 20.10)
   '/analizy/limity-wynagrodzen-medykow/': { panels: [{ head: 'Sejm, 22.10.2026 — głosowanie nad całością', height: 300, svg: hemicyclePanel() }] },
+  // znak ograniczenia prędkości z najwyższą stawką godzinową za świadczenia z NFZ w 2027 r. (1/20 płacy minimalnej) — lib/og/znak.ts
+  '/przewodnik/limity-plac-medykow/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, speedSign(MEDIA_W, PANEL_H, '247,50')) }] },
   '/analizy/odpowiedzialnosc-zawodowa-lekarzy/': {
     bars: {
       head: `Odebrania prawa do zawodu na 100 tys. lekarzy rocznie, ${WINDOW.from}–${WINDOW.to}`,

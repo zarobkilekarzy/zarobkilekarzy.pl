@@ -15,6 +15,7 @@ import sorOgSnapshot from '@/data/sor/migawka-og.json';
 import { frozenLayer } from '@/lib/sor/map';
 import { columnChart, FAULT_CARD_H, faultCard, svg, visitList } from '@/lib/og/charts';
 import { gradeTwo } from '@/lib/og/ocena';
+import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { globeOgBody } from '@/lib/swiat/og';
 import { newsIllustration } from '@/lib/news';
@@ -146,6 +147,8 @@ export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | '
   },
   // the Polish grade 2 circled in red, without the Polish word underneath (lib/og/ocena.ts)
   '/analizy/zadowolenie-z-ochrony-zdrowia/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, gradeTwo(MEDIA_W, PANEL_H, false)) }] },
+  // znak ograniczenia prędkości z kwotą jak w PL, z kropką dziesiętną po angielsku — lib/og/znak.ts
+  '/przewodnik/limity-plac-medykow/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, speedSign(MEDIA_W, PANEL_H, '247.50')) }] },
 };
 
 /* ---------- Strony spoza kolekcji ---------- */

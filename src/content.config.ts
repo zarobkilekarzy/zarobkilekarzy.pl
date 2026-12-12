@@ -53,10 +53,10 @@ const articles = defineCollection({
        */
       changelog: z.array(changelogEntry).min(1).optional(),
       /**
-       * ręcznie wskazane powiązania na liście „Czytaj dalej”: dwa pierwsze stoją na niej zawsze, trzecie — gdy żaden tekst
-       * nie linkuje tutaj. Resztę miejsc dostają teksty, które linkują do tego artykułu (lib/content.ts → getRelated)
+       * ręcznie wskazane powiązania na liście „Czytaj dalej” (najwyżej trzy): dwa pierwsze stoją na niej zawsze, trzecie —
+       * gdy żaden tekst nie linkuje tutaj. Resztę miejsc dostają teksty, które linkują do tego artykułu (lib/content.ts → getRelated)
        */
-      related: z.array(reference('articles')).optional(),
+      related: z.array(reference('articles')).max(3).optional(),
       /** tymczasowy adres dla materiałów bez treści — zob. lib/content.ts → articleHref */
       href: z.string().optional(),
       featured: z.boolean().default(false),

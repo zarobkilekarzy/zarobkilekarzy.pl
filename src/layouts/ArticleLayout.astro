@@ -4,14 +4,15 @@
  * treść (slot, z przypisami na końcu), opcjonalna ramka „Dlaczego to nasz temat”, infografiki do pobrania
  * (gdy w lib/infografiki/zestawy.ts jest zestaw o kluczu = id artykułu),
  * sprostowania, udostępnianie, powiązane materiały i stanowisko redakcji.
+ * „Czytaj dalej” stoi w kolumnie tekstu zaraz po treści i stanowisku redakcji, przed infografikami, historią zmian
+ * i stopką: trzy teksty (lib/content → getRelated) i linia „Więcej” do domu tekstu (lib/hubs → homeOf).
  * SEO z frontmattera: Article (+ Dataset dla działu Dane), okruszki, daty — graf buduje lib/seo.
  * Tłumaczenia (/en/…, z `source`) dostają notę o tłumaczeniu, linijkę o kursie euro i hreflang do oryginału;
- * bez serii, infografik i powiązanych, które są polskie.
+ * w „Read next” te same powiązania co po polsku, tylko z tekstów przetłumaczonych.
  */
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
-import SectionHead from '@/components/layout/SectionHead.astro';
 import LinkArrow from '@/components/ui/LinkArrow.astro';
 import ArticleHeader from '@/components/article/ArticleHeader.astro';
 import Toc from '@/components/article/Toc.astro';
@@ -27,7 +28,7 @@ import PostulatCta from '@/components/site/PostulatCta.astro';
 import { articleHref, getFootnotes, getRelated, readingMinutes, sectionOf, type Article } from '@/lib/content';
 import { datasetFiles } from '@/lib/media/dane';
 import { mainNav } from '@/data/navigation';
-import { hubOf } from '@/lib/hubs';
+import { homeOf, hubOf } from '@/lib/hubs';
 import { formatDateIn, typo } from '@/lib/format';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
@@ -36,7 +37,7 @@ import type { Crumb, Entity, SeoInput } from '@/lib/seo';
 import { uiOf } from '@/i18n/ui';
 import { getRates } from '@/i18n/rates';
 import { ratesNote } from '@/i18n/money';
-import { SECTIONS_EN, enHref, freshnessOf, translationOf, usesEuro, type ArticleEn } from '@/i18n/translations';
+import { SECTIONS_EN, enHref, freshnessOf, getTranslations, translationOf, usesEuro, type ArticleEn } from '@/i18n/translations';
 
 type Props =
   | { article: Article; headings: MarkdownHeading[] }
@@ -60,8 +61,15 @@ const section = sectionEn ?? sectionOf(source);
 const sectionHref = sectionEn
   ? sectionEn.page === false ? undefined : `/en/${sectionEn.path}/`
   : mainNav.find((link) => link.match === `/${section.path}/`)?.href;
-// Powiązane materiały, seria i infografiki są polskie — tłumaczenie ich nie pokazuje
-const related = en ? [] : await getRelated(source);
+// „Czytaj dalej”: po angielsku te same teksty co pod oryginałem, jeśli mają tłumaczenie (na stronie w indeksie —
+// tylko tłumaczenia w indeksie), bez dobierania innych w miejsce brakujących
+const relatedPl = await getRelated(source);
+const translatedRelated = en
+  ? (await getTranslations()).filter((tr) => !(tr.article.data.noindex && !article.data.noindex))
+  : [];
+const relatedEn = relatedPl.flatMap((a) => translatedRelated.find((tr) => tr.source.id === a.id) ?? []);
+const relatedCount = en ? relatedEn.length : relatedPl.length;
+const home = relatedCount > 0 ? await homeOf(source, Boolean(article.data.noindex), en) : undefined;
 // infografiki artykułu: zestaw o kluczu = id artykułu (ostatni człon trasy)
 // infografiki: zestaw o kluczu = id polskiego oryginału (po angielsku z zestawy-en.ts), razem z grafikami z `also`
 const igSets = en ? infographicSetsEn : infographicSets;
@@ -151,6 +159,14 @@ const seo: SeoInput = {
           </Aside>
         )}
 
+        {relatedCount > 0 && (
+          <nav class="article__related" aria-labelledby="related-title">
+            <h2 class="article__related-title" id="related-title" data-no-anchor>{t.article.relatedTitle}</h2>
+            {en ? <ArticleList translations={relatedEn} /> : <ArticleList articles={relatedPl} />}
+            {home && <p class="article__more"><LinkArrow href={home.href} tone="dark">{typo(t.article.relatedMore(home))}</LinkArrow></p>}
+          </nav>
+        )}
+
         {graphics > 0 && <InfographicsSection set={source.id} class="article__ig" />}
 
         {changelog && <Changelog entries={changelog} class="article__log" />}
@@ -169,15 +185,6 @@ const seo: SeoInput = {
       </div>
     </div>
   </Section>
-
-  {related.length > 0 && (
-    <Section tone="soft" aria-labelledby="related-title">
-      <div class="article__related">
-        <SectionHead eyebrow={t.article.relatedEyebrow} title={t.article.relatedTitle} id="related-title" />
-        <ArticleList articles={related} />
-      </div>
-    </Section>
-  )}
 
   <Section>
     <PostulatCta />
@@ -213,11 +220,15 @@ const seo: SeoInput = {
   .article__made { max-width: 64ch; font-size: 0.9375rem; line-height: 1.6; color: var(--ink-2); }
   .article__made strong { color: var(--ink); }
 
-  .article__related { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 40px clamp(40px, 6vw, 96px); align-items: start; }
+  /* „Czytaj dalej”: nagłówek jak „Infografiki do pobrania” w tej samej kolumnie */
+  .article__related { margin-top: 56px; }
+  .article__related-title {
+    margin: 0 0 20px; font: 400 clamp(1.5rem, 2.2vw, 1.875rem)/1.15 var(--f-display); letter-spacing: -0.03em; color: var(--ink);
+  }
+  .article__more { margin-top: 20px; }
 
   @media (max-width: 1024px) {
     .article__body { grid-template-columns: minmax(0, 1fr); padding-top: 24px; gap: 32px; }
     .article__toc { position: static; }
-    .article__related { grid-template-columns: 1fr; }
   }
 </style>

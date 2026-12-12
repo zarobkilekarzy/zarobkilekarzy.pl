@@ -7,6 +7,7 @@
  *   <p>{t.article.keyPoints}</p>
  */
 import { localeOf, type Locale } from './locales';
+import { plural } from '@/lib/format';
 
 const pl = {
   skipLink: 'Przejdź do treści',
@@ -61,8 +62,12 @@ const pl = {
     fixLink: 'Zgłoś sprostowanie',
     fixHref: '/o-projekcie/#sprostowania',
     share: 'Pomóż nagłośnić',
-    relatedEyebrow: 'Czytaj dalej',
-    relatedTitle: 'Powiązane mechanizmy',
+    relatedTitle: 'Czytaj dalej',
+    /** linia pod „Czytaj dalej”: dział z liczbą tekstów albo hub (lib/hubs.ts → homeOf) */
+    relatedMore: ({ label, count }: { label: string; count?: number }) =>
+      count === undefined
+        ? `Więcej na stronie „${label}”`
+        : `Więcej w dziale „${label}”\u00a0·\u00a0${count}\u00a0${plural(count, ['tekst', 'teksty', 'tekstów'])}`,
     changelog: 'Historia zmian',
     /** id sekcji historii zmian (kotwica #historia-zmian w tekstach) */
     changelogId: 'historia-zmian',
@@ -196,8 +201,9 @@ const en: Ui = {
     fixLink: 'Report a correction',
     fixHref: '/en/about/#corrections',
     share: 'Help spread the word',
-    relatedEyebrow: 'Read next',
-    relatedTitle: 'Related mechanisms',
+    relatedTitle: 'Read next',
+    relatedMore: ({ label, count }: { label: string; count?: number }) =>
+      count === undefined ? `More on the “${label}” page` : `More in “${label}”\u00a0·\u00a0${count}\u00a0texts`,
     changelog: 'Change history',
     changelogId: 'change-history',
     changelogLatest: 'latest change',

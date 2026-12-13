@@ -39,6 +39,22 @@ export const newsThumbWhole = (entry: News, frame: number) => {
   return width / height > frame + .01;
 };
 
+/** Wpisów na jednej stronie listy (/aktualnosci/ i /en/news/). */
+export const NEWS_PER_PAGE = 10;
+
+/**
+ * Strony listy wpisów: pierwsza pod adresem listy, kolejne pod `${base}${segment}/2/` itd. (segment „strona” po polsku,
+ * „page” po angielsku). `param` to wartość parametru `[...page]` trasy — dla pierwszej strony brak.
+ */
+export function newsListPages(total: number, base: string, segment: 'strona' | 'page') {
+  const count = Math.max(1, Math.ceil(total / NEWS_PER_PAGE));
+  return Array.from({ length: count }, (_, i) => ({
+    n: i + 1,
+    param: i === 0 ? undefined : `${segment}/${i + 1}`,
+    href: i === 0 ? base : `${base}${segment}/${i + 1}/`,
+  }));
+}
+
 const byDate = (a: News, b: News) => b.data.date.valueOf() - a.data.date.valueOf();
 
 /** Wpisy, z których powstają strony: w dev także szkice. */

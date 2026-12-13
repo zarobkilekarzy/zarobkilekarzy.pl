@@ -90,7 +90,8 @@ const warned = new Set<string>();
  */
 export async function ogImageFor(pathname: string, fallback = true): Promise<{ url: string; alt: string } | undefined> {
   const entries = await getOgEntries();
-  const path = withSlash(pathname);
+  // kolejne strony listy (…/strona/2/, …/page/2/) dzielą obrazek z pierwszą
+  const path = withSlash(pathname).replace(/(?<=\/)(?:strona|page)\/\d+\/$/, '');
   let entry = entries.find((e) => e.route === path);
   if (!entry && !fallback) return undefined;
   if (!entry) {

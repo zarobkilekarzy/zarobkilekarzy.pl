@@ -47,7 +47,7 @@ export interface QaPage {
 /** Zakazane warianty terminów (glosariusz specu): wzorzec → co pisać zamiast. */
 const TERMS: [RegExp, string][] = [[/\bNHF\b/, 'NFZ (National Health Fund)']];
 
-/** Spisy i strony działów: inna zawartość z założenia (tylko przetłumaczone materiały). */
+/** Spisy i strony działów (z kolejnymi stronami listy, …/page/2/): inna zawartość z założenia (tylko przetłumaczone materiały). */
 const HUBS = new Set(['/en/', '/en/analysis/', '/en/data/', '/en/mechanisms/', '/en/news/', '/en/search/']);
 
 /**
@@ -242,7 +242,7 @@ export async function checkTranslations(outDir: string): Promise<QaPage[]> {
   const pages: QaPage[] = [];
   for await (const file of htmlFiles(path.join(outDir, 'en'))) {
     const enPath = `/${path.relative(outDir, path.dirname(file))}/`;
-    if (HUBS.has(enPath)) continue;
+    if (HUBS.has(enPath.replace(/(?<=\/)page\/\d+\/$/, ''))) continue;
     const html = await readFile(file, 'utf8');
     // adres oryginału z noty o tłumaczeniu; atrybuty w dowolnej kolejności
     const plPath = html.match(/<aside\b[^>]*\sdata-translation-of="([^"]+)"/)?.[1];

@@ -1,0 +1,54 @@
+---
+/**
+ * Paginacja listy renderowanej przy buildzie: każda strona ma własny adres, więc działa bez JS. Kroki „Nowsze” /
+ * „Starsze” (listy w serwisie idą od najnowszego), numery stron i zakres „11–18 z 18”. Przy jednej stronie nic.
+ * Wygląd jak paginacja katalogu orzeczeń (/sad-lekarski/orzeczenia/), tyle że z linkami zamiast przycisków.
+ */
+import { uiOf } from '@/i18n/ui';
+
+interface Props {
+  /** adresy stron od pierwszej */
+  hrefs: string[];
+  /** bieżąca strona, od 1 */
+  current: number;
+  /** pozycji na stronie i wszystkich — do zakresu „1–10 z 18” */
+  perPage: number;
+  total: number;
+}
+
+const { hrefs, current, perPage, total } = Astro.props;
+const t = uiOf(Astro.url).pagination;
+const prev = hrefs[current - 2];
+const next = hrefs[current];
+const from = (current - 1) * perPage + 1;
+const to = Math.min(current * perPage, total);
+---
+{hrefs.length > 1 && (
+  <nav class="pager" aria-label={t.label}>
+    {prev && <a class="pager__step" href={prev} rel="prev"><span aria-hidden="true">←</span> {t.prev}</a>}
+    <ol class="pager__nums">
+      {hrefs.map((href, i) => (
+        <li><a href={href} aria-label={`${t.page} ${i + 1}`} aria-current={i + 1 === current ? 'page' : undefined}>{i + 1}</a></li>
+      ))}
+    </ol>
+    {next && <a class="pager__step" href={next} rel="next">{t.next} <span aria-hidden="true">→</span></a>}
+    <p class="pager__info">{from}–{to} {t.of} {total}</p>
+  </nav>
+)}
+
+<style>
+  .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 32px; }
+  .pager__nums { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pager a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 12px;
+    border: 1px solid var(--line-2); background: var(--surface); font-size: 0.875rem; color: var(--ink); text-decoration: none;
+    transition: border-color .2s, color .2s;
+  }
+  .pager a:hover { border-color: var(--blue); color: var(--blue); }
+  .pager a[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+  .pager__info { margin: 0 0 0 auto; font: 400 0.8125rem/1.2 var(--f-mono); letter-spacing: .02em; color: var(--muted); }
+
+  @media (max-width: 720px) {
+    .pager__info { flex-basis: 100%; margin-left: 0; }
+  }
+</style>

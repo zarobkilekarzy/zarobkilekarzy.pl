@@ -1,30 +1,45 @@
 ---
 /**
- * /aktualnosci/ — komunikaty o projekcie, od najnowszego. Wpisy: src/content/aktualnosci/*.md,
- * pomocnicze funkcje i teksty strony: src/lib/news.ts. Szkice (`draft`) nie trafiają na listę.
+ * /aktualnosci/ — komunikaty o projekcie, od najnowszego, po NEWS_PER_PAGE na stronie: pierwsza pod /aktualnosci/,
+ * kolejne pod /aktualnosci/strona/2/ itd. (`[...page]`; wpisy obsługuje [id].astro, które ma pierwszeństwo).
+ * Wpisy: src/content/aktualnosci/*.mdx, pomocnicze funkcje i teksty strony: src/lib/news.ts. Szkice (`draft`) nie trafiają na listę.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
 import PageHeader from '@/components/layout/PageHeader.astro';
 import PageMeta from '@/components/layout/PageMeta.astro';
+import Pagination from '@/components/ui/Pagination.astro';
 import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
 import { formatDate, isoDate, typo } from '@/lib/format';
-import { getNews, newsHref, newsIllustration, newsImage, newsPage, newsThumbWhole } from '@/lib/news';
+import { NEWS_PER_PAGE, getNews, newsHref, newsIllustration, newsImage, newsListPages, newsPage, newsThumbWhole } from '@/lib/news';
 import { getPublishedNewsTranslations, newsPageEn } from '@/i18n/news';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
-const news = await getNews();
-// /en/news/ jako odpowiednik dopiero, gdy ma jakiś wpis — inaczej przełącznik prowadzi do /en/
+export async function getStaticPaths() {
+  const pages = newsListPages((await getNews()).length, newsPage.href, 'strona');
+  return pages.map(({ n, param }) => ({ params: { page: param }, props: { n } }));
+}
+
+const { n } = Astro.props;
+const all = await getNews();
+const pages = newsListPages(all.length, newsPage.href, 'strona');
+const news = all.slice((n - 1) * NEWS_PER_PAGE, n * NEWS_PER_PAGE);
+// /en/news/ jako odpowiednik dopiero, gdy ma jakiś wpis — inaczej przełącznik prowadzi do /en/;
+// strona n ma odpowiednik w stronie n listy angielskiej (tłumaczeń nie ma więcej niż wpisów), a gdy tej brak — w pierwszej
 const newsEn = await getPublishedNewsTranslations();
 const hasEn = newsEn.length > 0;
-const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: newsPage.title }];
+const pagesEn = newsListPages(newsEn.length, newsPageEn.href, 'page');
+const pageLabel = `strona ${n} z ${pages.length}`;
+const crumbs: Crumb[] = n === 1
+  ? [{ label: 'Start', href: '/' }, { label: newsPage.title }]
+  : [{ label: 'Start', href: '/' }, { label: newsPage.title, href: newsPage.href }, { label: `Strona ${n}` }];
 const seo: SeoInput = {
-  title: newsPage.title,
-  description: newsPage.description,
+  title: n === 1 ? newsPage.title : `${newsPage.title} — ${pageLabel}`,
+  description: n === 1 ? newsPage.description : `${newsPage.description} Starsze wpisy, ${pageLabel}.`,
   breadcrumbs: crumbs,
-  page: { type: 'CollectionPage', items: news.map((n) => ({ name: n.data.title, url: newsHref(n) })) },
-  translations: hasEn ? [{ locale: 'en', path: newsPageEn.href, indexable: newsEn.some((n) => !n.entry.data.noindex) }] : undefined,
+  page: { type: 'CollectionPage', items: news.map((e) => ({ name: e.data.title, url: newsHref(e) })) },
+  translations: hasEn ? [{ locale: 'en', path: (pagesEn[n - 1] ?? pagesEn[0]).href, indexable: newsEn.some((e) => !e.entry.data.noindex) }] : undefined,
 };
 ---
 <BaseLayout seo={seo}>
@@ -32,8 +47,9 @@ const seo: SeoInput = {
     <PageHeader title={newsPage.title} lead={newsPage.lead} eyebrow="O serwisie" crumbs={crumbs}>
       <PageMeta
         items={[
-          { label: 'Wpisy', value: news.length },
-          ...(news[0] ? [{ label: 'Ostatni wpis', value: news[0].data.date }] : []),
+          { label: 'Wpisy', value: all.length },
+          ...(all[0] ? [{ label: 'Ostatni wpis', value: all[0].data.date }] : []),
+          ...(pages.length > 1 ? [{ label: 'Strona', value: `${n} z ${pages.length}` }] : []),
         ]}
       />
       <Image slot="aside" src={newsIllustration.src} alt={newsIllustration.alt} widths={[480, 720, 960]} sizes="(min-width: 1025px) 480px, calc(100vw - 32px)" class="news-top__img" loading="eager" />
@@ -41,21 +57,22 @@ const seo: SeoInput = {
   </Section>
 
   <Section space="bottom">
-    <ol class="news">
-      {news.map((n) => (
+    <ol class="news" start={n > 1 ? (n - 1) * NEWS_PER_PAGE + 1 : undefined}>
+      {news.map((e) => (
         <li class="news__item">
-          <a href={newsHref(n)}>
-            <Image src={newsImage(n).src} alt="" widths={[240, 480]} sizes="(min-width: 721px) 240px, calc(100vw - 32px)" class:list={['news__img', { 'is-whole': newsThumbWhole(n, 16 / 10) }]} />
+          <a href={newsHref(e)}>
+            <Image src={newsImage(e).src} alt="" widths={[240, 480]} sizes="(min-width: 721px) 240px, calc(100vw - 32px)" class:list={['news__img', { 'is-whole': newsThumbWhole(e, 16 / 10) }]} />
             <span class="news__body">
-              <time class="news__date" datetime={isoDate(n.data.date)}>{formatDate(n.data.date)}</time>
-              <h2 class="news__title">{typo(n.data.title)}</h2>
-              <p class="news__desc">{typo(n.data.summary)}</p>
+              <time class="news__date" datetime={isoDate(e.data.date)}>{formatDate(e.data.date)}</time>
+              <h2 class="news__title">{typo(e.data.title)}</h2>
+              <p class="news__desc">{typo(e.data.summary)}</p>
             </span>
             <Icon name="arrow-ne" class="news__arrow" />
           </a>
         </li>
       ))}
     </ol>
+    <Pagination hrefs={pages.map((p) => p.href)} current={n} perPage={NEWS_PER_PAGE} total={all.length} />
     <p class="news__rss">Nowe wpisy trafiają też do <a href="/rss.xml">kanału RSS</a> razem z nowymi materiałami serwisu.</p>
   </Section>
 </BaseLayout>

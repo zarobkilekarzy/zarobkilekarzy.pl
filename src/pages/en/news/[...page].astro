@@ -1,29 +1,44 @@
 ---
 /**
- * /en/news/ — tłumaczenie /aktualnosci/ (src/pages/aktualnosci/index.astro): ten sam układ i style, wpisy z kolekcji
- * newsEn (src/i18n/news.ts). Na liście są tylko wpisy przetłumaczone — wpis EN powstaje razem z polskim.
+ * /en/news/ — tłumaczenie /aktualnosci/ (src/pages/aktualnosci/[...page].astro): ten sam układ, style i podział na strony
+ * (kolejne pod /en/news/page/2/ itd.), wpisy z kolekcji newsEn (src/i18n/news.ts). Na liście są tylko wpisy przetłumaczone —
+ * wpis EN powstaje razem z polskim.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
 import PageHeader from '@/components/layout/PageHeader.astro';
 import PageMeta from '@/components/layout/PageMeta.astro';
+import Pagination from '@/components/ui/Pagination.astro';
 import { Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
 import { formatDateIn, isoDate, typo } from '@/lib/format';
-import { newsIllustration, newsImage, newsPage, newsThumbWhole } from '@/lib/news';
+import { NEWS_PER_PAGE, getNews, newsIllustration, newsImage, newsListPages, newsPage, newsThumbWhole } from '@/lib/news';
 import { getPublishedNewsTranslations, newsEnHref, newsPageEn } from '@/i18n/news';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
-const news = await getPublishedNewsTranslations();
-const crumbs: Crumb[] = [{ label: 'Home', href: '/en/' }, { label: newsPageEn.title }];
+export async function getStaticPaths() {
+  const pages = newsListPages((await getPublishedNewsTranslations()).length, newsPageEn.href, 'page');
+  return pages.map(({ n, param }) => ({ params: { page: param }, props: { n } }));
+}
+
+const { n } = Astro.props;
+const all = await getPublishedNewsTranslations();
+const pages = newsListPages(all.length, newsPageEn.href, 'page');
+const news = all.slice((n - 1) * NEWS_PER_PAGE, n * NEWS_PER_PAGE);
+// odpowiednik: strona n listy polskiej (wpisów polskich nie ma mniej niż tłumaczeń)
+const pagesPl = newsListPages((await getNews()).length, newsPage.href, 'strona');
+const pageLabel = `page ${n} of ${pages.length}`;
+const crumbs: Crumb[] = n === 1
+  ? [{ label: 'Home', href: '/en/' }, { label: newsPageEn.title }]
+  : [{ label: 'Home', href: '/en/' }, { label: newsPageEn.title, href: newsPageEn.href }, { label: `Page ${n}` }];
 const seo: SeoInput = {
-  title: newsPageEn.title,
-  description: newsPageEn.description,
+  title: n === 1 ? newsPageEn.title : `${newsPageEn.title} — ${pageLabel}`,
+  description: n === 1 ? newsPageEn.description : `${newsPageEn.description} Older entries, ${pageLabel}.`,
   // lista w indeksie, gdy ma choć jeden wpis w indeksie
-  index: news.some((n) => !n.entry.data.noindex),
+  index: all.some((e) => !e.entry.data.noindex),
   breadcrumbs: crumbs,
-  page: { type: 'CollectionPage', items: news.map((n) => ({ name: n.entry.data.title, url: newsEnHref(n) })) },
-  translations: [{ locale: 'pl', path: newsPage.href, indexable: true }],
+  page: { type: 'CollectionPage', items: news.map((e) => ({ name: e.entry.data.title, url: newsEnHref(e) })) },
+  translations: [{ locale: 'pl', path: (pagesPl[n - 1] ?? pagesPl[0]).href, indexable: true }],
 };
 ---
 <BaseLayout seo={seo}>
@@ -31,8 +46,9 @@ const seo: SeoInput = {
     <PageHeader title={newsPageEn.title} lead={newsPageEn.lead} eyebrow="About the site" crumbs={crumbs}>
       <PageMeta
         items={[
-          { label: 'Entries', value: news.length },
-          ...(news[0] ? [{ label: 'Latest entry', value: news[0].source.data.date }] : []),
+          { label: 'Entries', value: all.length },
+          ...(all[0] ? [{ label: 'Latest entry', value: all[0].source.data.date }] : []),
+          ...(pages.length > 1 ? [{ label: 'Page', value: `${n} of ${pages.length}` }] : []),
         ]}
       />
       <Image slot="aside" src={newsIllustration.src} alt="Illustration: an ECG line on a navy grid with three beats; a square marker above each and the outline of a short entry below." widths={[480, 720, 960]} sizes="(min-width: 1025px) 480px, calc(100vw - 32px)" class="news-top__img" loading="eager" />
@@ -41,15 +57,15 @@ const seo: SeoInput = {
 
   <Section space="bottom">
     {news.length > 0 ? (
-      <ol class="news">
-        {news.map((n) => (
+      <ol class="news" start={n > 1 ? (n - 1) * NEWS_PER_PAGE + 1 : undefined}>
+        {news.map((e) => (
           <li class="news__item">
-            <a href={newsEnHref(n)}>
-              <Image src={newsImage(n.source).src} alt="" widths={[240, 480]} sizes="(min-width: 721px) 240px, calc(100vw - 32px)" class:list={['news__img', { 'is-whole': newsThumbWhole(n.source, 16 / 10) }]} />
+            <a href={newsEnHref(e)}>
+              <Image src={newsImage(e.source).src} alt="" widths={[240, 480]} sizes="(min-width: 721px) 240px, calc(100vw - 32px)" class:list={['news__img', { 'is-whole': newsThumbWhole(e.source, 16 / 10) }]} />
               <span class="news__body">
-                <time class="news__date" datetime={isoDate(n.source.data.date)}>{formatDateIn(n.source.data.date, 'en')}</time>
-                <h2 class="news__title">{typo(n.entry.data.title)}</h2>
-                <p class="news__desc">{typo(n.entry.data.summary)}</p>
+                <time class="news__date" datetime={isoDate(e.source.data.date)}>{formatDateIn(e.source.data.date, 'en')}</time>
+                <h2 class="news__title">{typo(e.entry.data.title)}</h2>
+                <p class="news__desc">{typo(e.entry.data.summary)}</p>
               </span>
               <Icon name="arrow-ne" class="news__arrow" />
             </a>
@@ -59,12 +75,13 @@ const seo: SeoInput = {
     ) : (
       <p class="news__empty">No news in English yet.</p>
     )}
+    <Pagination hrefs={pages.map((p) => p.href)} current={n} perPage={NEWS_PER_PAGE} total={all.length} />
     <p class="news__rss">The same entries in Polish are on the <a href={newsPage.href} hreflang="pl">news page (in Polish)</a>.</p>
   </Section>
 </BaseLayout>
 
 <style>
-  /* style jak w src/pages/aktualnosci/index.astro — przy zmianie układu poprawić obie strony */
+  /* style jak w src/pages/aktualnosci/[...page].astro — przy zmianie układu poprawić obie strony */
   .news-top { padding-top: clamp(32px, 4vw, 56px); }
 
   .news { border-top: 1px solid var(--ink); }

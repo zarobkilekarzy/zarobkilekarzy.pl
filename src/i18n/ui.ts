@@ -99,6 +99,8 @@ const pl = {
     card: (title: string, name: string, handle: string) => `${title} — ${name} (@${handle}) w serwisie X`,
   },
   share: { label: 'Udostępnij', copy: 'Kopiuj link', copied: 'Skopiowano ✓', failed: 'Nie udało się' },
+  /** paginacja listy (ui/Pagination); listy w serwisie idą od najnowszego */
+  pagination: { label: 'Strony listy', prev: 'Nowsze', next: 'Starsze', page: 'Strona', of: 'z' },
   /** lista źródeł strony (article/SourceList) */
   sources: { title: 'Źródła', note: 'Linkujemy wyłącznie do ogólnodostępnych dokumentów i publikacji.' },
   blocks: {
@@ -228,6 +230,7 @@ const en: Ui = {
     card: (title: string, name: string, handle: string) => `${title} — ${name} (@${handle}) on X`,
   },
   share: { label: 'Share', copy: 'Copy link', copied: 'Copied ✓', failed: 'Could not copy' },
+  pagination: { label: 'List pages', prev: 'Newer', next: 'Older', page: 'Page', of: 'of' },
   sources: { title: 'Sources', note: 'We link only to publicly available documents and publications.' },
   blocks: {
     source: 'Source:',

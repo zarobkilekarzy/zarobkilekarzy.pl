@@ -30,7 +30,9 @@ export const OECD_REMUN_HREF =
 /** Hub /kraje/ jest szkicem (noindex). Po publikacji: `true` — wtedy także opublikowane teksty (Tajwan, Kanada) dostaną okruszek do hubu. */
 export const KRAJE_PUBLISHED = true;
 
-export type CountryCode = 'PL' | 'BE' | 'FR' | 'CZ' | 'DE' | 'AT' | 'SE' | 'DK' | 'NL' | 'HU' | 'IT' | 'ES' | 'GB' | 'CA' | 'US' | 'TW' | 'EU';
+export type CountryCode = 'PL' | 'BE' | 'FR' | 'CZ' | 'DE' | 'AT' | 'SE' | 'DK' | 'NL' | 'HU' | 'IT' | 'ES'
+  | 'BG' | 'HR' | 'CY' | 'EE' | 'FI' | 'GR' | 'IE' | 'LT' | 'LU' | 'LV' | 'MT' | 'PT' | 'RO' | 'SK' | 'SI'
+  | 'GB' | 'CA' | 'US' | 'TW' | 'EU';
 
 export type MetricKey =
   | 'healthGdp' | 'perCapitaPps' | 'perCapitaEur' | 'publicShare' | 'oopShare'
@@ -226,6 +228,69 @@ export const COUNTRIES: Country[] = [
     text: { href: '/analizy/hiszpania-ochrona-zdrowia/', label: 'Jak działa hiszpańska ochrona zdrowia', kind: 'profil' },
     eurostat: { healthGdp: 9.25, perCapitaPps: 3318.68, perCapitaEur: 3015.98, publicShare: 72.25, oopShare: 21.47, doctors: 463.78, unmet: 1.6, unmetCost: 0.2, unmetWait: 1.5, lifeExp: 84.0, treatable: 60.18 },
   },
+  // Pozostałe kraje Unii: tylko liczby (wykres i tabela huba), bez opisu systemu. Eurostat, odczyt 14.12.2026, te same zbiory
+  // i lata co wyżej (research/kraje/eurostat-ue27-2026-12-14.md). Grecja: w Eurostacie „EL”. Słowacja nie podaje lekarzy
+  // „practising” (hlth_rs_prs2) — brak danych zamiast innej miary.
+  {
+    code: 'BG', iso: '100', name: 'Bułgaria', flag: 'bg', locative: 'w Bułgarii',
+    eurostat: { healthGdp: 8.54, perCapitaPps: 2408.34, perCapitaEur: 1388.65, publicShare: 64.46, oopShare: 34.11, doctors: 467.07, unmet: 1, unmetCost: 0.7, unmetWait: 0, lifeExp: 75.8, treatable: 185.28 },
+  },
+  {
+    code: 'HR', iso: '191', name: 'Chorwacja', flag: 'hr', locative: 'w Chorwacji',
+    eurostat: { healthGdp: 7.55, perCapitaPps: 2265.56, perCapitaEur: 1677.39, publicShare: 84.92, oopShare: 8.6, doctors: 410.14, unmet: 1.4, unmetCost: 0.2, unmetWait: 0.5, lifeExp: 78.9, treatable: 126.14 },
+  },
+  {
+    code: 'CY', iso: '196', name: 'Cypr', flag: 'cy', locative: 'na Cyprze',
+    eurostat: { healthGdp: 8, perCapitaPps: 3041.73, perCapitaEur: 2854.18, publicShare: 79.27, oopShare: 16.95, doctors: 549.62, unmet: 0.1, unmetCost: 0.1, unmetWait: 0, lifeExp: 83.5, treatable: 62.94 },
+  },
+  {
+    code: 'EE', iso: '233', name: 'Estonia', flag: 'ee', locative: 'w Estonii',
+    eurostat: { healthGdp: 7.96, perCapitaPps: 2374.73, perCapitaEur: 2310.22, publicShare: 76.63, oopShare: 21.1, doctors: 357.86, unmet: 7.7, unmetCost: 0.5, unmetWait: 6.9, lifeExp: 79.4, treatable: 115.79 },
+  },
+  {
+    code: 'FI', iso: '246', name: 'Finlandia', flag: 'fi', locative: 'w Finlandii',
+    eurostat: { healthGdp: 10.64, perCapitaPps: 4079.12, perCapitaEur: 5224.33, publicShare: 80.36, oopShare: 14.54, doctors: 362.12, unmet: 7.8, unmetCost: 0.4, unmetWait: 7.3, lifeExp: 82.2, treatable: 68.18 },
+  },
+  {
+    code: 'GR', iso: '300', name: 'Grecja', flag: 'gr', locative: 'w Grecji',
+    eurostat: { healthGdp: 8.39, perCapitaPps: 2290.62, perCapitaEur: 1915.3, publicShare: 60.62, oopShare: 34.24, doctors: 626.89, unmet: 11.5, unmetCost: 8.8, unmetWait: 2, lifeExp: 81.9, treatable: 84.11 },
+  },
+  {
+    code: 'IE', iso: '372', name: 'Irlandia', flag: 'ie', locative: 'w Irlandii',
+    eurostat: { healthGdp: 6.45, perCapitaPps: 4773.28, perCapitaEur: 6727.6, publicShare: 77.73, oopShare: 10.6, doctors: 388.46, unmet: 2.7, unmetCost: 0.6, unmetWait: 2.1, lifeExp: 83.1, treatable: 67.62 },
+  },
+  {
+    code: 'LT', iso: '440', name: 'Litwa', flag: 'lt', locative: 'na Litwie',
+    eurostat: { healthGdp: 7.62, perCapitaPps: 2655.33, perCapitaEur: 2083.99, publicShare: 68.66, oopShare: 29.67, doctors: 466.96, unmet: 3.3, unmetCost: 0.2, unmetWait: 2.9, lifeExp: 77.5, treatable: 163.31 },
+  },
+  {
+    code: 'LU', iso: '442', name: 'Luksemburg', flag: 'lu', locative: 'w Luksemburgu',
+    eurostat: { healthGdp: 5.74, perCapitaPps: 4944.38, perCapitaEur: 7305.47, publicShare: 85.78, oopShare: 8.75, doctors: 408.86, unmet: 1.1, unmetCost: 0.3, unmetWait: 0.9, lifeExp: 83.2, treatable: 51.71 },
+  },
+  {
+    code: 'LV', iso: '428', name: 'Łotwa', flag: 'lv', locative: 'na Łotwie',
+    eurostat: { healthGdp: 8.35, perCapitaPps: 2274.04, perCapitaEur: 1815.04, publicShare: 62.81, oopShare: 31.95, doctors: 340.19, unmet: 7.6, unmetCost: 2.5, unmetWait: 4.8, lifeExp: 76.4, treatable: 189.45 },
+  },
+  {
+    code: 'MT', iso: '470', name: 'Malta', flag: 'mt', locative: 'na Malcie',
+    eurostat: { healthGdp: 8.67, perCapitaPps: 3726.07, perCapitaEur: 3527.09, publicShare: 67.46, oopShare: 29.62, doctors: 458.12, unmet: 0.1, unmetCost: 0, unmetWait: 0.1, lifeExp: 83.0, treatable: 74.33 },
+  },
+  {
+    code: 'PT', iso: '620', name: 'Portugalia', flag: 'pt', locative: 'w Portugalii',
+    eurostat: { healthGdp: 10.2, perCapitaPps: 3247.42, perCapitaEur: 2764.83, publicShare: 61.88, oopShare: 28.67, doctors: 431.35, unmet: 2.5, unmetCost: 1, unmetWait: 1.5, lifeExp: 82.8, treatable: 74.24 },
+  },
+  {
+    code: 'RO', iso: '642', name: 'Rumunia', flag: 'ro', locative: 'w Rumunii',
+    eurostat: { healthGdp: 6.16, perCapitaPps: 1968.69, perCapitaEur: 1143.15, publicShare: 77.28, oopShare: 21.98, doctors: 381.24, unmet: 2.9, unmetCost: 2, unmetWait: 0.6, lifeExp: 76.5, treatable: 199.7 },
+  },
+  {
+    code: 'SK', iso: '703', name: 'Słowacja', flag: 'sk', locative: 'na Słowacji',
+    eurostat: { healthGdp: 7.98, perCapitaPps: 2370.3, perCapitaEur: 1916.05, publicShare: 78.98, oopShare: 20.22, doctors: null, unmet: 1.1, unmetCost: 0.1, unmetWait: 1, lifeExp: 78.4, treatable: 161.14 },
+  },
+  {
+    code: 'SI', iso: '705', name: 'Słowenia', flag: 'si', locative: 'w Słowenii',
+    eurostat: { healthGdp: 9.29, perCapitaPps: 3250.96, perCapitaEur: 2944.17, publicShare: 85.51, oopShare: 12.88, doctors: 356.91, unmet: 3.2, unmetCost: 0.2, unmetWait: 3, lifeExp: 82.1, treatable: 66.98 },
+  },
   {
     code: 'GB', iso: '826', name: 'Wielka Brytania', flag: 'gb', locative: 'w Wielkiej Brytanii',
     model: 'Leczenie opłacane z podatków i bezpłatne dla pacjenta; lekarze szpitalni na krajowych skalach płac.',
@@ -341,6 +406,7 @@ export function compareTable(caption: string, codes: CountryCode[], keys: Metric
 
 /** Uwagi do pojedynczych liczb z Eurostatu i OECD — to, co dotyczy jednego kraju, a nie całej miary. */
 const CELL_NOTES: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
+  'LU:satOecd': 'Luksemburg: wynik z 2023 r., pozostałe kraje — z 2024 r.',
   'BE:doctors': 'Lekarze pracujący z pacjentami. Uprawnionych do zawodu jest w Belgii 660 na 100 tys. mieszkańców, czyli prawie dwa razy więcej.',
   'AT:doctors': 'Austria wlicza do tej liczby lekarzy w trakcie szkolenia.',
   'PL:paySpecialistSalaried': 'Tylko specjaliści na etacie — bez kontraktów, na których pracuje większość polskich specjalistów.',

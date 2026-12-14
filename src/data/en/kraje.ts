@@ -118,6 +118,22 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
     model: 'A national health system financed from taxes and run by 17 autonomous communities.',
     openness: 'Permissions to combine public and private work are public by law, and waiting lists are published every six months for each region. Doctors’ earnings remain protected.',
   },
+  // pozostałe kraje Unii: tylko liczby, bez opisu systemu
+  BG: { name: 'Bulgaria' },
+  HR: { name: 'Croatia' },
+  CY: { name: 'Cyprus' },
+  EE: { name: 'Estonia' },
+  FI: { name: 'Finland' },
+  GR: { name: 'Greece' },
+  IE: { name: 'Ireland' },
+  LT: { name: 'Lithuania' },
+  LU: { name: 'Luxembourg' },
+  LV: { name: 'Latvia' },
+  MT: { name: 'Malta' },
+  PT: { name: 'Portugal' },
+  RO: { name: 'Romania' },
+  SK: { name: 'Slovakia' },
+  SI: { name: 'Slovenia' },
   GB: {
     name: 'United Kingdom',
     model: 'Treatment paid from taxes and free for the patient; hospital doctors are on national pay scales.',
@@ -194,6 +210,7 @@ export function formatMetricEn(code: CountryCode, key: MetricKey, withYear = tru
 
 /** Uwagi do pojedynczych liczb — angielskie odpowiedniki `CELL_NOTES` z modułu polskiego (te same klucze). */
 const CELL_NOTES_EN: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
+  'LU:satOecd': 'Luxembourg: 2023 result; other countries: 2024.',
   'BE:doctors': 'Doctors working with patients. Belgium has 660 licensed doctors per 100,000 inhabitants, almost twice as many.',
   'AT:doctors': 'Austria includes doctors in training in this figure.',
   'PL:paySpecialistSalaried': 'Salaried specialists only — without the civil-law contracts on which most Polish specialists work.',

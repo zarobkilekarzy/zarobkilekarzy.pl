@@ -25,11 +25,12 @@ export const TREATABLE: Record<string, number> = { Austria: 68.46, Belgia: 58.83
 /** Rezygnacja z badania lekarskiego z powodu kosztu, odległości lub kolejki, % osób 16+, 2025 (Eurostat, hlth_silc_08). */
 export const UNMET: Record<string, number> = { Austria: 0.9, Belgia: 0.9, Czechy: 0.3, Dania: 2.9, Estonia: 7.7, Finlandia: 7.8, Francja: 3.7, Grecja: 11.5, Hiszpania: 1.6, Holandia: 0.5, Irlandia: 2.7, Litwa: 3.3, Luksemburg: 1.1, 'Łotwa': 7.6, Niemcy: 1.0, Polska: 2.9, Portugalia: 2.5, 'Słowacja': 1.1, 'Słowenia': 3.2, Szwecja: 2.1, 'Węgry': 1.4, 'Włochy': 2.5 };
 
-// liczby krajów z hubu muszą być te same co w src/data/kraje.ts — inaczej dwie strony podałyby różne wartości
+// liczby krajów z hubu muszą być te same co w src/data/kraje.ts — inaczej dwie strony podałyby różne wartości;
+// kraje Unii spoza sondażu OECD (Bułgaria, Chorwacja, Cypr, Malta, Rumunia) są w hubie, ale nie tutaj
 for (const c of COUNTRIES) {
   for (const [key, values] of [['treatable', TREATABLE], ['unmet', UNMET]] as const) {
     const hub = c.code === 'EU' ? null : c.eurostat[key];
-    if (hub !== null && values[c.name] !== hub) throw new Error(`${c.name}, ${key}: ${values[c.name]} tu, ${hub} w src/data/kraje.ts`);
+    if (hub !== null && c.name in values && values[c.name] !== hub) throw new Error(`${c.name}, ${key}: ${values[c.name]} tu, ${hub} w src/data/kraje.ts`);
   }
 }
 

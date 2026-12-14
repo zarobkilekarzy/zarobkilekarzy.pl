@@ -25,7 +25,8 @@ import { typo } from '@/lib/format';
 const title = 'Ochrona zdrowia w innych krajach';
 const lead = 'Jak inne kraje płacą za leczenie, ile to kosztuje, ile zarabiają lekarze i co o tych pieniądzach wiadomo publicznie. Każdy kraj opisujemy według tego samego schematu i tych samych miar — obok Polski.';
 
-// kraje z tekstem (kafle) i kraje z liczbami (wykres, tabela); Polska jest punktem odniesienia, Unia — średnią
+// kraje z tekstem (kafle, tabela jawności) i kraje z liczbami (wykres, tabela: wszystkie kraje Unii i kraje spoza niej
+// opisane w serwisie); Polska jest punktem odniesienia, Unia — średnią
 const described = COUNTRIES.filter((c) => c.text);
 const measured = COUNTRIES.filter((c) => c.code !== 'EU' && metricValue(c.code, 'healthGdp'));
 const TABLE: CountryCode[] = [...measured.map((c) => c.code), 'EU'];
@@ -81,9 +82,9 @@ const STAR = `* ${altNames}: inne źródło niż Eurostat (OECD albo urzędy kra
 const altSources = [...new Map(altCountries.flatMap((c) => c.alt!.sources).map((x) => [x.href, x])).values()];
 
 const openness = {
-  caption: 'Model systemu i jawność pieniędzy w krajach z tej strony',
+  caption: 'Model systemu i jawność pieniędzy w krajach opisanych w serwisie',
   columns: ['', 'Jak działa system', 'Co jest jawne'],
-  rows: COUNTRIES.filter((c) => c.code !== 'EU').map((c) => ({ cells: [c.name, c.model ?? '—', opennessOf(c.code) ?? '—'], marked: c.code === 'PL' })),
+  rows: COUNTRIES.filter((c) => c.model).map((c) => ({ cells: [c.name, c.model!, opennessOf(c.code) ?? '—'], marked: c.code === 'PL' })),
 };
 
 const jump = [
@@ -119,7 +120,7 @@ const seo: SeoInput = { title, description: 'Systemy ochrony zdrowia innych kraj
   </Section>
 
   <Section id="porownanie" tone="soft" aria-labelledby="porownanie-title">
-    <SectionHead eyebrow="Porównanie" title="Polska na tle innych krajów" id="porownanie-title" aside="Każdy wiersz to jedna miara, każda kropka to jeden kraj. Z listy nad wykresem wybierz kraj, który chcesz zobaczyć obok Polski." />
+    <SectionHead eyebrow="Porównanie" title="Polska na tle innych krajów" id="porownanie-title" aside="Każdy wiersz to jedna miara, każda kropka to jeden kraj: wszystkie kraje Unii, także te, których systemu jeszcze nie opisaliśmy, i kraje spoza Unii z opisem w serwisie. Z listy nad wykresem wybierz kraj, który chcesz zobaczyć obok Polski." />
     <Figure note={`Każdy wiersz ma własną skalę od zera, tylko długość życia od 70 lat. Kreska to średnia Unii Europejskiej, jeśli źródło ją podaje. ${altNames}: dane z OECD albo urzędów krajowych, bo Eurostat tych krajów nie obejmuje.`} source={[...sourcesOf(spreadKeys), ...altSources]}>
       <SpreadRows rows={spreadRows} unit="" subject="Polska" dotLabel="inny kraj" averageLabel="średnia UE"
         pick={{ label: 'Porównaj z krajem:', none: 'wybierz kraj', absent: 'brak danych dla tego kraju' }} caption={spreadCaption} />

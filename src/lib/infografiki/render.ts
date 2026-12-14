@@ -1641,7 +1641,7 @@ export interface Spread {
   scale: [string, string];
   /** „miejsce na” — między miejscem a liczbą podmiotów */
   placeOf: string;
-  /** spójnik przy remisie na końcu skali („Belgia i Dania 86%”): „i”, „and” */
+  /** spójnik przy remisie na końcu skali („Belgia, Dania i Luksemburg 86%”): „i”, „and” */
   and: string;
 }
 
@@ -1679,8 +1679,18 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
     const sorted = [...r.dots].sort((p, q) => x(p.value) - x(q.value));
     const plX = x(r.value);
 
-    const tag = (cx: number, text: string, color: string, top: number) =>
-      h('div', { style: { position: 'absolute', left: cx - 100, top, width: 200, justifyContent: 'center', fontFamily: MONO, fontSize: sg.tag, letterSpacing: '0.06em', textTransform: 'uppercase', color } }, typo(text));
+    // szerokość podpisu w mono: ok. 0,6 em na znak plus odstęp liter 0,06 em
+    const tagW = (text: string) => text.length * sg.tag * 0.66;
+    // podpis nad osią: wyśrodkowany nad punktem albo — gdy podpis średniej wszedłby na „Polska” — od kreski w stronę z dala
+    // od Polski, dosunięty do krawędzi osi, jeśli by za nią wyszedł
+    const tag = (cx: number, text: string, color: string, top: number, align: 'center' | 'start' | 'end' = 'center') => {
+      const w = Math.ceil(tagW(text)) + 8;
+      const left = align === 'center' ? cx - 100 : align === 'start' ? Math.min(cx + 6, stripW - w) : Math.max(cx - 6 - w, 0);
+      return h('div', { style: { position: 'absolute', left, top, width: align === 'center' ? 200 : w, justifyContent: align === 'center' ? 'center' : align === 'start' ? 'flex-start' : 'flex-end', fontFamily: MONO, fontSize: sg.tag, letterSpacing: '0.06em', textTransform: 'uppercase', color } }, typo(text));
+    };
+    const avgText = r.average ? `${s.averageLabel} ${r.average.display}` : '';
+    const avgX = r.average ? x(r.average.value) : 0;
+    const avgAlign = r.average && Math.abs(avgX - plX) < (tagW(s.subject) + tagW(avgText)) / 2 + 8 ? (avgX >= plX ? 'start' : 'end') : 'center';
     const circle = (cx: number, d: number, color: string, ring: number) =>
       h('div', { style: { position: 'absolute', left: cx - d / 2, top: sg.axis - d / 2, width: d, height: d, borderRadius: d, background: color, border: `${ring}px solid ${C.bg}` } });
     // koniec skali: podpis (najwięcej, najdłużej…) przy krawędzi, kraj z wynikiem bliżej środka; przy remisie wszystkie
@@ -1689,7 +1699,7 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
       const label = h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: sg.end + 1, color: C.ink, ...(side === 'left' ? { marginRight: sg.end * 0.7 } : { marginLeft: sg.end * 0.7 }) } }, typo(word));
       const who = h('div', { style: { alignItems: 'center' } },
         ...ds.filter((d) => d.flag).map((d) => h('div', { style: { marginRight: Math.round(sg.end / 2) } }, flag(d.flag!, sg.flag, C))),
-        h('span', { style: { fontFamily: MONO, fontSize: sg.end, color: C.muted } }, typo(`${ds.map((d) => d.label).join(` ${s.and} `)} ${ds[0].display}`)));
+        h('span', { style: { fontFamily: MONO, fontSize: sg.end, color: C.muted } }, typo(`${ds.map((d) => d.label).join(', ').replace(/, ([^,]+)$/, ` ${s.and} $1`)} ${ds[0].display}`)));
       return h('div', { style: { position: 'absolute', top: sg.axis + sg.dotPl / 2 + (pion ? 8 : 4), ...(side === 'left' ? { left: 0 } : { right: 0 }), alignItems: 'center' } },
         ...(side === 'left' ? [label, who] : [who, label]));
     };
@@ -1698,7 +1708,7 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
     const strip = h('div', { style: { position: 'relative', width: stripW, height: sg.stripH, flexShrink: 0 } },
       h('div', { style: { position: 'absolute', left: 0, top: sg.axis - 1, width: stripW, height: 2, background: C.line } }),
       r.average && h('div', { style: { position: 'absolute', left: x(r.average.value) - 1, top: sg.axis - tickH / 2, width: 2, height: tickH, background: C.ink } }),
-      r.average && tag(x(r.average.value), `${s.averageLabel} ${r.average.display}`, C.muted, sg.axis - tickH / 2 - sg.tag - (pion ? 8 : 4)),
+      r.average && tag(avgX, avgText, C.muted, sg.axis - tickH / 2 - sg.tag - (pion ? 8 : 4), avgAlign),
       ...r.dots.map((d) => circle(x(d.value), sg.dot, C.bar, 2)),
       circle(plX, sg.dotPl, C.blue, 3),
       tag(plX, s.subject, C.blue, sg.axis - sg.dotPl / 2 - sg.tag - (pion ? 8 : 4)),

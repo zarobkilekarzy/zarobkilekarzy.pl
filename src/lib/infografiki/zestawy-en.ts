@@ -898,12 +898,12 @@ const countries: InfographicSet = {
     {
       id: 'poland-against-the-eu',
       title: `Poland against ${countriesOthers} EU countries`,
-      titleAccent: 'Near the bottom.',
+      titleAccent: 'In the lower part.',
       titleAccentTone: 'blue',
       measure: `health, access to doctors and satisfaction · Eurostat and OECD, ${Math.min(...countriesYears)}–${Math.max(...countriesYears)}`,
       spread: { rows: countriesRows, subject: 'Poland', averageLabel: 'EU average', scale: ['worse', 'better'], placeOf: 'of', and: 'and' },
-      sources: 'Sources: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · EU countries compared on the site, not the whole EU',
-      alt: `Infographic: Poland against ${countriesOthers} European Union countries described on the site, in four Eurostat measures and the OECD/Gallup survey. ${countriesAlt.join('. ')}. Deaths avoidable with treatment are deaths before the age of 75 that timely, good treatment could have prevented, per 100,000 inhabitants. Satisfied with access to care: share of respondents satisfied with the availability of quality healthcare where they live.`,
+      sources: 'Sources: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · all EU countries for which the source has data',
+      alt: `Infographic: Poland against ${countriesOthers} European Union countries, in four Eurostat measures and the OECD/Gallup survey. ${countriesAlt.join('. ')}. Deaths avoidable with treatment are deaths before the age of 75 that timely, good treatment could have prevented, per 100,000 inhabitants. Satisfied with access to care: share of respondents satisfied with the availability of quality healthcare where they live.`,
     },
   ],
 };

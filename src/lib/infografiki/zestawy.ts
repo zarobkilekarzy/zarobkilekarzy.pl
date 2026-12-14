@@ -1015,12 +1015,12 @@ const kraje: InfographicSet = {
     {
       id: 'polska-na-tle-unii',
       title: `Polska na tle ${krajeOthers} krajów Unii`,
-      titleAccent: 'W ogonie stawki.',
+      titleAccent: 'W dolnej części stawki.',
       titleAccentTone: 'blue',
       measure: `zdrowie, dostęp do lekarza i zadowolenie · Eurostat i OECD, ${Math.min(...krajeYears)}–${Math.max(...krajeYears)}`,
       spread: { rows: krajeRows, subject: 'Polska', averageLabel: 'średnia UE', scale: ['gorzej', 'lepiej'], placeOf: 'miejsce na', and: 'i' },
-      sources: 'Źródła: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · kraje UE z porównania w serwisie, nie cała Unia',
-      alt: `Infografika: Polska na tle ${krajeOthers} krajów Unii Europejskiej opisanych w serwisie, w czterech miarach Eurostatu i w ankiecie OECD/Gallup. ${krajeAlt.join('. ')}. Zgony do uniknięcia leczeniem to zgony przed 75. rokiem życia, których przy dobrym leczeniu w porę dałoby się uniknąć, na 100 tys. mieszkańców. Zadowoleni z dostępności opieki: odsetek ankietowanych zadowolonych z dostępności dobrej opieki w miejscu zamieszkania.`,
+      sources: 'Źródła: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · wszystkie kraje UE, dla których źródło ma dane',
+      alt: `Infografika: Polska na tle ${krajeOthers} krajów Unii Europejskiej, w czterech miarach Eurostatu i w ankiecie OECD/Gallup. ${krajeAlt.join('. ')}. Zgony do uniknięcia leczeniem to zgony przed 75. rokiem życia, których przy dobrym leczeniu w porę dałoby się uniknąć, na 100 tys. mieszkańców. Zadowoleni z dostępności opieki: odsetek ankietowanych zadowolonych z dostępności dobrej opieki w miejscu zamieszkania.`,
     },
   ],
 };

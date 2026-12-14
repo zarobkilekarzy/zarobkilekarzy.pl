@@ -35,6 +35,9 @@
  * Trzynasty, „reguły” (pole `rules`): dwie kolumny (np. dwa egzaminy) zestawione wiersz po wierszu — etykieta po lewej,
  * wartości w kolumnach, kolumna z tezą na jasnym tle w kobalcie; pod kreską wynik dużymi liczbami z rachunkiem i jedno
  * zdanie pod tabelą (zob. rulesLayout).
+ * Czternasty, „rozrzut” (pole `spread`): kilka miar jednego podmiotu na tle innych — wiersz = miara z własną skalą,
+ * kropka = podmiot (kraj), wyróżniony w kobalcie z dużą liczbą i miejscem w rankingu; oś zawsze od gorzej do lepiej
+ * (zob. spreadLayout; na stronie blocks/SpreadRows).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów.
  */
 import sharp from 'sharp';
@@ -395,6 +398,8 @@ export interface Infographic {
   title: string;
   /** dalszy ciąg tytułu w kolorze alarmu (wykres): „Kolejka nie maleje.” */
   titleAccent?: string;
+  /** kolor dopisku: domyślnie alarm (`--bad`); `blue` — kobalt (decyzja usera 14.12.2026: nowe grafiki bez czerwieni) */
+  titleAccentTone?: 'bad' | 'blue';
   /** zamiast wierszy: wykres liniowy */
   chart?: LineChart;
   /** zamiast wierszy: części całości */
@@ -419,6 +424,8 @@ export interface Infographic {
   roster?: Roster;
   /** zamiast wierszy: dwie kolumny reguł i wynik pod kreską */
   rules?: Rules;
+  /** zamiast wierszy: kilka miar z własnymi skalami, kropka = podmiot */
+  spread?: Spread;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -593,7 +600,7 @@ function frame(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKe
       : h('div', { style: { flexDirection: 'column' } },
       logo(C),
       i.titleAccent
-        ? h('div', { style: { ...titleStyle, flexWrap: 'wrap' } }, h('span', { style: { marginRight: '0.25em' } }, typo(i.title)), h('span', { style: { color: C.bad } }, typo(i.titleAccent)))
+        ? h('div', { style: { ...titleStyle, flexWrap: 'wrap' } }, h('span', { style: { marginRight: '0.25em' } }, typo(i.title)), h('span', { style: { color: i.titleAccentTone === 'blue' ? C.blue : C.bad } }, typo(i.titleAccent)))
         : h('div', { style: titleStyle }, typo(i.title)),
       h('div', { style: { marginTop: pion ? 18 : 10, fontFamily: MONO, fontSize: g.measure, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue } }, typo(i.measure))),
     body,
@@ -1596,6 +1603,138 @@ function rulesLayout(set: InfographicSet, i: Infographic, r: Rules, f: FormatKey
   return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column', width: inner } }, header, ...r.rows.map(row), result, note));
 }
 
+/* ---------- Styl „rozrzut”: kilka miar, każda z własną skalą, kropka = kraj, wyróżniony podmiot w kobalcie ---------- */
+
+/**
+ * Wiersz rozrzutu: jedna miara. Oś biegnie zawsze od gorszego (lewa) do lepszego (prawa) końca — przy mierze
+ * „mniej = lepiej” (`lowerBetter`, np. zgony) odwrócona — więc wyróżniony podmiot w ogonie stoi po lewej w każdym
+ * wierszu. Skala od najmniejszej do największej wartości wiersza (kropki, nie paski: długość nic nie koduje).
+ */
+export interface SpreadRow {
+  label: string;
+  /** jednostka i rok (wersaliki, mono) */
+  sub?: string;
+  /** wynik wyróżnionego podmiotu i tekst do druku */
+  value: number;
+  display: string;
+  /** jednostka za dużą liczbą, mniejszym stopniem (np. „%”) */
+  unit?: string;
+  /** pozostałe podmioty: nazwa, wynik, tekst do druku (z jednostką), flaga z ui/flags */
+  dots: { label: string; value: number; display: string; flag?: string }[];
+  /** średnia (np. UE): kreska z podpisem nad osią */
+  average?: { value: number; display: string };
+  lowerBetter?: boolean;
+  /** miejsce wyróżnionego podmiotu do druku („11.”, „11th”; 1 = najlepiej) i liczba podmiotów razem z nim */
+  place: string;
+  of: number;
+  /** podpisy końców skali: [gorszy, lepszy], np. ['najwięcej', 'najmniej'] */
+  ends: [string, string];
+}
+
+export interface Spread {
+  rows: SpreadRow[];
+  /** podpis nad kropką wyróżnionego podmiotu („Polska”) */
+  subject: string;
+  /** podpis przed wartością średniej („średnia UE”) */
+  averageLabel: string;
+  /** nagłówek skali nad wierszami: [lewy, prawy] („gorzej”, „lepiej”) */
+  scale: [string, string];
+  /** „miejsce na” — między miejscem a liczbą podmiotów */
+  placeOf: string;
+  /** spójnik przy remisie na końcu skali („Belgia i Dania 86%”): „i”, „and” */
+  and: string;
+}
+
+/**
+ * Geometria rozrzutu. Pion: nazwa i miejsce w jednej linii, pod nimi duża liczba i skala. Poziom (4 wiersze nie
+ * mieszczą się w dwóch liniach): po lewej kolumna z nazwą, pod nią liczba i miejsce; po prawej skala. Od 5 wierszy
+ * układ gęsty (SPREAD_GD): mniejsze liczby, niższa oś i ciaśniejsze odstępy, ten sam podział.
+ */
+const SPREAD_G = {
+  pion: { numW: 270, num: 92, figW: 270, label: 25, sub: 14, rank: 21, rankNum: 46, stripH: 104, axis: 50, dot: 18, dotPl: 30, tag: 13, end: 15, flag: 22, scale: 19, gap: 10, padTop: 18, padBottom: 10 },
+  poziom: { numW: 390, num: 42, figW: 125, label: 15, sub: 10, rank: 13, rankNum: 26, stripH: 66, axis: 30, dot: 11, dotPl: 18, tag: 10, end: 11, flag: 14, scale: 13, gap: 4, padTop: 10, padBottom: 6 },
+};
+const SPREAD_LOOSE_ROWS = 4;
+const SPREAD_GD = {
+  pion: { ...SPREAD_G.pion, num: 76, figW: 270, rankNum: 40, rank: 19, stripH: 90, axis: 44, dot: 16, dotPl: 26, gap: 6, padTop: 12, padBottom: 6 },
+  poziom: { ...SPREAD_G.poziom, num: 34, figW: 105, label: 13, sub: 9, rank: 12, rankNum: 22, stripH: 54, axis: 25, dot: 10, dotPl: 16, tag: 9, end: 10, flag: 12, gap: 3, padTop: 6, padBottom: 3 },
+};
+
+function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatKey, theme: ThemeKey): Node {
+  const { width } = FORMATS[f];
+  const C = THEMES[theme].colors;
+  const g = G[f];
+  const sg = (s.rows.length > SPREAD_LOOSE_ROWS ? SPREAD_GD : SPREAD_G)[f];
+  const pion = f === 'pion';
+  const stripW = width - 2 * g.padX - sg.numW;
+
+  const row = (r: SpreadRow) => {
+    const all = [r.value, ...r.dots.map((d) => d.value)];
+    const lo = Math.min(...all);
+    const hi = Math.max(...all);
+    const pad = (hi - lo) * 0.04;
+    const [a, b] = [lo - pad, hi + pad];
+    // położenie na osi: lepiej zawsze po prawej
+    const x = (v: number) => ((r.lowerBetter ? b - v : v - a) / (b - a)) * stripW;
+    const sorted = [...r.dots].sort((p, q) => x(p.value) - x(q.value));
+    const plX = x(r.value);
+
+    const tag = (cx: number, text: string, color: string, top: number) =>
+      h('div', { style: { position: 'absolute', left: cx - 100, top, width: 200, justifyContent: 'center', fontFamily: MONO, fontSize: sg.tag, letterSpacing: '0.06em', textTransform: 'uppercase', color } }, typo(text));
+    const circle = (cx: number, d: number, color: string, ring: number) =>
+      h('div', { style: { position: 'absolute', left: cx - d / 2, top: sg.axis - d / 2, width: d, height: d, borderRadius: d, background: color, border: `${ring}px solid ${C.bg}` } });
+    // koniec skali: podpis (najwięcej, najdłużej…) przy krawędzi, kraj z wynikiem bliżej środka; przy remisie wszystkie
+    // kraje z tym samym wynikiem („Belgia i Dania 86%”), flagi obok siebie
+    const end = (ds: SpreadRow['dots'], word: string, side: 'left' | 'right') => {
+      const label = h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: sg.end + 1, color: C.ink, ...(side === 'left' ? { marginRight: sg.end * 0.7 } : { marginLeft: sg.end * 0.7 }) } }, typo(word));
+      const who = h('div', { style: { alignItems: 'center' } },
+        ...ds.filter((d) => d.flag).map((d) => h('div', { style: { marginRight: Math.round(sg.end / 2) } }, flag(d.flag!, sg.flag, C))),
+        h('span', { style: { fontFamily: MONO, fontSize: sg.end, color: C.muted } }, typo(`${ds.map((d) => d.label).join(` ${s.and} `)} ${ds[0].display}`)));
+      return h('div', { style: { position: 'absolute', top: sg.axis + sg.dotPl / 2 + (pion ? 8 : 4), ...(side === 'left' ? { left: 0 } : { right: 0 }), alignItems: 'center' } },
+        ...(side === 'left' ? [label, who] : [who, label]));
+    };
+    const tickH = pion ? 32 : 22;
+
+    const strip = h('div', { style: { position: 'relative', width: stripW, height: sg.stripH, flexShrink: 0 } },
+      h('div', { style: { position: 'absolute', left: 0, top: sg.axis - 1, width: stripW, height: 2, background: C.line } }),
+      r.average && h('div', { style: { position: 'absolute', left: x(r.average.value) - 1, top: sg.axis - tickH / 2, width: 2, height: tickH, background: C.ink } }),
+      r.average && tag(x(r.average.value), `${s.averageLabel} ${r.average.display}`, C.muted, sg.axis - tickH / 2 - sg.tag - (pion ? 8 : 4)),
+      ...r.dots.map((d) => circle(x(d.value), sg.dot, C.bar, 2)),
+      circle(plX, sg.dotPl, C.blue, 3),
+      tag(plX, s.subject, C.blue, sg.axis - sg.dotPl / 2 - sg.tag - (pion ? 8 : 4)),
+      end(sorted.filter((d) => d.value === sorted[0].value), r.ends[0], 'left'),
+      end(sorted.filter((d) => d.value === sorted[sorted.length - 1].value), r.ends[1], 'right'));
+
+    const name = h('div', { style: { alignItems: 'baseline', flexWrap: 'wrap' } },
+      h('span', { style: { fontFamily: BODY, fontSize: sg.label, color: C.ink, marginRight: Math.round(sg.label / 2) } }, typo(r.label)),
+      r.sub && h('span', { style: { fontFamily: MONO, fontSize: sg.sub, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted } }, typo(r.sub)));
+    const place = h('div', { style: { alignItems: 'baseline', color: C.ink } },
+      h('span', { style: { fontFamily: DISPLAY, fontWeight: 500, fontSize: sg.rankNum, lineHeight: 1, letterSpacing: '-0.03em' } }, r.place),
+      h('span', { style: { marginLeft: Math.round(sg.rank * 0.4), fontFamily: BODY, fontWeight: 600, fontSize: sg.rank } }, typo(`${s.placeOf} ${r.of}`)));
+    const figure = h('div', { style: { alignItems: 'baseline', fontFamily: DISPLAY, fontWeight: 300, fontSize: sg.num, lineHeight: 1, letterSpacing: '-0.05em', color: C.blue } },
+      r.display,
+      r.unit && h('span', { style: { marginLeft: 6, fontSize: Math.round(sg.num * UNIT_SCALE), letterSpacing: '-0.02em' } }, r.unit));
+    const rowStyle = { paddingTop: sg.padTop, paddingBottom: sg.padBottom, borderTop: `1px solid ${C.line}` };
+
+    return pion
+      ? h('div', { style: { flexDirection: 'column', ...rowStyle } },
+          h('div', { style: { alignItems: 'baseline', justifyContent: 'space-between' } }, name, place),
+          h('div', { style: { alignItems: 'center', marginTop: sg.gap } }, h('div', { style: { width: sg.numW, flexShrink: 0 } }, figure), strip))
+      : h('div', { style: { alignItems: 'center', ...rowStyle } },
+          h('div', { style: { flexDirection: 'column', width: sg.numW, flexShrink: 0, paddingRight: 24 } },
+            name,
+            h('div', { style: { alignItems: 'baseline', marginTop: 6 } }, h('div', { style: { width: sg.figW, flexShrink: 0 } }, figure), place)),
+          strip);
+  };
+
+  // nagłówek skali nad wierszami: lewy podpis nad lewym końcem osi, prawy nad prawym
+  const word = (text: string) => h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: sg.scale, color: C.ink } }, typo(text));
+  const scale = h('div', { style: { marginLeft: sg.numW, width: stripW, justifyContent: 'space-between', alignItems: 'center', marginTop: sg.gap * 3, marginBottom: sg.gap + 4 } },
+    word(s.scale[0]), word(s.scale[1]));
+
+  return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, scale, ...s.rows.map(row)));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -1622,6 +1761,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? distributionLayout(set, i, i.distribution, f, theme)
               : i.rules
               ? rulesLayout(set, i, i.rules, f, theme)
+              : i.spread
+              ? spreadLayout(set, i, i.spread, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

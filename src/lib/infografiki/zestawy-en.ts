@@ -30,8 +30,10 @@ import { STUDIES_EN } from '@/data/en/zadowolenie-z-ochrony-zdrowia';
 import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY, doctorsModelDensity, polesDensity } from '@/data/rozklad-wynagrodzen';
 import { BASE } from '@/data/personel-medyczny';
 import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
+import { METRICS as KRAJE_METRICS, hubRanking, type MetricKey } from '@/data/kraje';
+import { countryNameEn } from '@/data/en/kraje';
 import { formatDateIn, formatEN } from '@/lib/format';
-import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, TableSeries, ViewPart } from './render';
+import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
 /** Tłumaczenie z polskiej etykiety z modułu danych; brak tłumaczenia wywraca build (nowy wiersz po polsku = tłumaczenie tutaj). */
 const translate = (map: Record<string, string>, pl: string, what: string) => {
@@ -853,7 +855,61 @@ const rozklad: InfographicSet = {
   ],
 };
 
+/* ---------- Countries: Poland against the EU countries of the /en/countries/ hub (four Eurostat measures and OECD/Gallup satisfaction) ---------- */
+
+// te same wiersze, liczby i flagi co zestaw `kraje` w zestawy.ts (src/data/kraje.ts, hubRanking); tu tylko napisy
+const COUNTRIES_RANKING: { key: MetricKey; label: string; sub: string; unit?: string; lowerBetter: boolean; ends: [string, string] }[] = [
+  { key: 'treatable', label: 'Deaths avoidable with treatment', sub: 'per 100,000', lowerBetter: true, ends: ['most', 'fewest'] },
+  { key: 'lifeExp', label: 'Life expectancy', sub: 'years', lowerBetter: false, ends: ['shortest', 'longest'] },
+  { key: 'unmetWait', label: 'Skipped a visit over the waiting list', sub: '', unit: '%', lowerBetter: true, ends: ['most often', 'least often'] },
+  { key: 'doctors', label: 'Doctors working with patients', sub: 'per 100,000', lowerBetter: false, ends: ['fewest', 'most'] },
+  { key: 'satOecd', label: 'Satisfied with access to care', sub: 'OECD/Gallup', unit: '%', lowerBetter: false, ends: ['fewest', 'most'] },
+];
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+const countriesYears = COUNTRIES_RANKING.map((r) => KRAJE_METRICS[r.key].year!);
+const countriesRows: SpreadRow[] = COUNTRIES_RANKING.map(({ key, label, sub, unit, lowerBetter, ends }) => {
+  const m = KRAJE_METRICS[key];
+  const fmt = (v: number) => `${formatEN(v, m.decimals)}${unit ?? ''}`;
+  const r = hubRanking(key, lowerBetter);
+  return {
+    label, unit, lowerBetter, ends,
+    sub: [sub, m.year].filter(Boolean).join(' · '),
+    value: r.value,
+    display: formatEN(r.value, m.decimals),
+    dots: r.others.map((o) => ({ label: countryNameEn(o.code), value: o.value, display: fmt(o.value), flag: o.flag })),
+    average: r.average === undefined ? undefined : { value: r.average, display: fmt(r.average) },
+    place: ordinal(r.place),
+    of: r.of,
+  };
+});
+const countriesOthers = countriesRows[0].dots.length;
+const countriesAlt = countriesRows.map((r, k) => {
+  const { lowerBetter } = COUNTRIES_RANKING[k];
+  const others = [...r.dots].sort((p, q) => (lowerBetter ? p.value - q.value : q.value - p.value));
+  return `${r.label} (${r.sub}): Poland ${r.display}${r.unit ?? ''}, ${r.place} of ${r.of}${r.average ? `, EU average ${r.average.display}` : ''}; other countries from best: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}`;
+});
+
+const countries: InfographicSet = {
+  route: '/en/countries/',
+  page: 'Healthcare in other countries',
+  filePrefix: 'zarobkilekarzy',
+  locale: 'en',
+  items: [
+    {
+      id: 'poland-against-the-eu',
+      title: `Poland against ${countriesOthers} EU countries`,
+      titleAccent: 'Near the bottom.',
+      titleAccentTone: 'blue',
+      measure: `health, access to doctors and satisfaction · Eurostat and OECD, ${Math.min(...countriesYears)}–${Math.max(...countriesYears)}`,
+      spread: { rows: countriesRows, subject: 'Poland', averageLabel: 'EU average', scale: ['worse', 'better'], placeOf: 'of', and: 'and' },
+      sources: 'Sources: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · EU countries compared on the site, not the whole EU',
+      alt: `Infographic: Poland against ${countriesOthers} European Union countries described on the site, in four Eurostat measures and the OECD/Gallup survey. ${countriesAlt.join('. ')}. Deaths avoidable with treatment are deaths before the age of 75 that timely, good treatment could have prevented, per 100,000 inhabitants. Satisfied with access to care: share of respondents satisfied with the availability of quality healthcare where they live.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
+  kraje: countries,
   'studia-lekarskie': studiaLekarskie,
   'specjalizacja-lekarska': specjalizacja,
   'film-doba': filmDoba,

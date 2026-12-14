@@ -28,10 +28,11 @@ import { STUDIES } from '@/data/zadowolenie-z-ochrony-zdrowia';
 import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY, doctorsModelDensity, polesDensity } from '@/data/rozklad-wynagrodzen';
 import { BASE } from '@/data/personel-medyczny';
 import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
+import { METRICS as KRAJE_METRICS, country as krajCountry, hubRanking, type MetricKey } from '@/data/kraje';
 import { formatPL } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
-import type { ComparisonRow, DataTable, InfographicSet, RosterMember, SplitBar, SplitSegment, TableSeries, ViewPart } from './render';
+import type { ComparisonRow, DataTable, InfographicSet, RosterMember, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
 const span = `${WINDOW.from}–${WINDOW.to}`;
 // na grafice liczby całkowite: to porównanie rzędu wielkości, nie co do przecinka
@@ -972,7 +973,60 @@ const rozklad: InfographicSet = {
   ],
 };
 
+/* ---------- Kraje: Polska na tle krajów Unii z huba /kraje/ (cztery miary Eurostatu i zadowolenie OECD/Gallup) ---------- */
+
+// kolejność i opis wierszy; liczby, lata i flagi z src/data/kraje.ts (te same kraje w każdym wierszu — zob. hubRanking)
+const KRAJE_RANKING: { key: MetricKey; label: string; sub: string; unit?: string; lowerBetter: boolean; ends: [string, string] }[] = [
+  { key: 'treatable', label: 'Zgony do uniknięcia leczeniem', sub: 'na 100 tys.', lowerBetter: true, ends: ['najwięcej', 'najmniej'] },
+  { key: 'lifeExp', label: 'Długość życia', sub: 'lata', lowerBetter: false, ends: ['najkrócej', 'najdłużej'] },
+  { key: 'unmetWait', label: 'Rezygnacja z wizyty przez kolejkę', sub: '', unit: '%', lowerBetter: true, ends: ['najczęściej', 'najrzadziej'] },
+  { key: 'doctors', label: 'Lekarze pracujący z pacjentami', sub: 'na 100 tys.', lowerBetter: false, ends: ['najmniej', 'najwięcej'] },
+  // ankieta, nie rejestr: „zadowoleni z dostępności dobrej opieki w miejscu zamieszkania”; średniej UE źródło nie podaje
+  { key: 'satOecd', label: 'Zadowoleni z dostępności opieki', sub: 'OECD/Gallup', unit: '%', lowerBetter: false, ends: ['najmniej', 'najwięcej'] },
+];
+const krajeYears = KRAJE_RANKING.map((r) => KRAJE_METRICS[r.key].year!);
+const krajeRows: SpreadRow[] = KRAJE_RANKING.map(({ key, label, sub, unit, lowerBetter, ends }) => {
+  const m = KRAJE_METRICS[key];
+  const fmt = (v: number) => `${formatPL(v, m.decimals)}${unit ?? ''}`;
+  const r = hubRanking(key, lowerBetter);
+  return {
+    label, unit, lowerBetter, ends,
+    sub: [sub, m.year].filter(Boolean).join(' · '),
+    value: r.value,
+    display: formatPL(r.value, m.decimals),
+    dots: r.others.map((o) => ({ label: krajCountry(o.code).name, value: o.value, display: fmt(o.value), flag: o.flag })),
+    average: r.average === undefined ? undefined : { value: r.average, display: fmt(r.average) },
+    place: `${r.place}.`,
+    of: r.of,
+  };
+});
+const krajeOthers = krajeRows[0].dots.length;
+const krajeAlt = krajeRows.map((r, k) => {
+  const { lowerBetter } = KRAJE_RANKING[k];
+  const others = [...r.dots].sort((p, q) => (lowerBetter ? p.value - q.value : q.value - p.value));
+  return `${r.label} (${r.sub}): Polska ${r.display}${r.unit ?? ''}, ${r.place} miejsce na ${r.of}${r.average ? `, średnia UE ${r.average.display}` : ''}; pozostałe kraje od najlepszego: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}`;
+});
+
+const kraje: InfographicSet = {
+  route: '/kraje/',
+  page: 'Ochrona zdrowia w innych krajach',
+  filePrefix: 'zarobkilekarzy',
+  items: [
+    {
+      id: 'polska-na-tle-unii',
+      title: `Polska na tle ${krajeOthers} krajów Unii`,
+      titleAccent: 'W ogonie stawki.',
+      titleAccentTone: 'blue',
+      measure: `zdrowie, dostęp do lekarza i zadowolenie · Eurostat i OECD, ${Math.min(...krajeYears)}–${Math.max(...krajeYears)}`,
+      spread: { rows: krajeRows, subject: 'Polska', averageLabel: 'średnia UE', scale: ['gorzej', 'lepiej'], placeOf: 'miejsce na', and: 'i' },
+      sources: 'Źródła: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · kraje UE z porównania w serwisie, nie cała Unia',
+      alt: `Infografika: Polska na tle ${krajeOthers} krajów Unii Europejskiej opisanych w serwisie, w czterech miarach Eurostatu i w ankiecie OECD/Gallup. ${krajeAlt.join('. ')}. Zgony do uniknięcia leczeniem to zgony przed 75. rokiem życia, których przy dobrym leczeniu w porę dałoby się uniknąć, na 100 tys. mieszkańców. Zadowoleni z dostępności opieki: odsetek ankietowanych zadowolonych z dostępności dobrej opieki w miejscu zamieszkania.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
+  kraje,
   konstelacja,
   'studia-lekarskie': studiaLekarskie,
   'specjalizacja-lekarska': specjalizacja,

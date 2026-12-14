@@ -406,3 +406,22 @@ export function spreadRow(key: MetricKey, max: number, subject: CountryCode = 'P
     decimals: m.decimals,
   };
 }
+
+/**
+ * Wyróżniony kraj na tle pozostałych w jednej mierze — do infografiki „rozrzut” na /kraje/. Tylko kraje z Eurostatu (bez `alt`),
+ * w każdej mierze ten sam zestaw: noty OECD dla krajów spoza Eurostatu liczą np. zgony z przyczyn uleczalnych na innej
+ * populacji wzorcowej (dla Polski wychodzi tam 114, nie 132,71). Miara spoza Eurostatu (np. zadowolenie OECD/Gallup) bierze
+ * wartości z `metricValue` dla tych samych krajów. `place`: 1 = najlepiej; `lowerBetter` — mniej znaczy lepiej (zgony,
+ * rezygnacja z wizyty); `average` — średnia UE, jeśli źródło ją podaje.
+ */
+export function hubRanking(key: MetricKey, lowerBetter: boolean, subject: CountryCode = 'PL') {
+  const value = metricValue(subject, key)?.value;
+  if (value === undefined) throw new Error(`[kraje] brak wartości ${key} dla ${subject}`);
+  const others = COUNTRIES.filter((c) => !c.alt && c.code !== subject && c.code !== 'EU')
+    .flatMap((c) => {
+      const v = metricValue(c.code, key);
+      return v ? [{ code: c.code, flag: c.flag, value: v.value }] : [];
+    });
+  const better = others.filter((o) => (lowerBetter ? o.value < value : o.value > value)).length;
+  return { value, others, average: metricValue('EU', key)?.value, place: better + 1, of: others.length + 1 };
+}

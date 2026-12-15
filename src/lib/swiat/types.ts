@@ -15,8 +15,18 @@ export type Obs = [number, number, string];
 export type OecdGroup = 'se' | 'sf' | 'ge' | 'gf' | 'n';
 /** szeregi OECD × przeciętna płaca od 2000 r.: grupa → [rok, wartość, flaga][] */
 export type OecdSeries = Partial<Record<OecdGroup, Obs[]>>;
-/** r — × przeciętna płaca, p — USD PPP, x — USD po kursie z roku danych */
-export type OecdValues = Partial<Record<OecdGroup, Partial<Record<'r' | 'p' | 'x', Obs>>>>;
+/** r — × przeciętna płaca, p — USD PPP, x — USD po kursie z roku danych, c — ta sama płaca w walucie kraju (rok jak x) */
+export type OecdValues = Partial<Record<OecdGroup, Partial<Record<'r' | 'p' | 'x' | 'c', Obs>>>>;
+
+/** kwota do przeliczenia na walutę widoku: dolary i (jeśli jest) ta sama kwota w walucie źródła */
+export interface Amount {
+  /** dolary po kursie z roku `year` */
+  usd: number;
+  /** rok kursu, po którym kwota jest w dolarach — tym samym rokiem (średnia NBP) przeliczamy dolary na złote i euro */
+  year: number;
+  /** kwota w walucie źródła i jej kod; w widoku tej waluty bez przeliczania */
+  source?: { value: number; currency: string };
+}
 
 export interface Link {
   label: string;

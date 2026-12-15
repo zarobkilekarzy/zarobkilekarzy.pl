@@ -8,7 +8,7 @@
 import { linkAttrs } from '@/lib/links';
 import { OECD_TAX_HREF } from '@/data/swiat/podatki';
 import TrendSpark from './TrendSpark.astro';
-import { CURRENCIES, DEFAULT_VIEW, LEVEL_TONES, MIN_RECENT_YEAR, obsMeta, VIEW_KEYS, withConversion, type CountryModel, type Obs, type OecdGroup, type View, type WorldModel } from '@/lib/swiat';
+import { convert, CURRENCIES, DEFAULT_VIEW, LEVEL_TONES, MIN_RECENT_YEAR, oecdAmount, obsMeta, VIEW_KEYS, withConversion, type CountryModel, type NationalPay, type Obs, type OecdGroup, type View, type WorldModel } from '@/lib/swiat';
 
 interface Props {
   country: CountryModel;
@@ -53,14 +53,14 @@ const who = byText(
 const whoSrc = (keys: string[]) => c.head[model.views[keys[0] as View['key']].form]!.src;
 const empty = byText(pay.filter((view) => !view.value(c)).map((view) => [emptyMessage(view), view]));
 
-const usd = rates.mid.USD!;
-/** komórka tabeli OECD: relacja i kwota po kursie w każdej walucie */
+/** komórka tabeli OECD: relacja i kwota w każdej walucie (jak w widoku „Kwota”: kurs z roku danych, waluta źródła bez przeliczania) */
 const cell = (g: OecdGroup) => {
   const x = c.oecd?.[g];
   if (!x) return undefined;
   const v = x.r ?? x.p!;
   const meta = `${v[1]}${t.flags[v[2]] ? `, ${t.flags[v[2]]}` : ''}`;
-  const amount = Object.fromEntries(CURRENCIES.map((cur) => [cur, x.x ? `≈ ${t.money((x.x[0] * usd) / rates.mid[cur]!, cur)}` : '']));
+  const a = oecdAmount(c, g);
+  const amount = Object.fromEntries(CURRENCIES.map((cur) => [cur, a ? `≈ ${t.money(convert(a, cur, rates), cur)}` : '']));
   return { main: x.r ? `${t.num(x.r[0], 2)}×` : `${t.money(x.p![0], 'USD')} PPP`, meta, amount };
 };
 const groups: { label: string; e: OecdGroup; f?: OecdGroup }[] = [
@@ -84,8 +84,8 @@ const trend = [
   ...(doctor && recent(s.n) ? [{ label: T.trend.nurse, points: s.n }] : []),
 ];
 const trendLabel = trend.map((l) => T.trend.line(l.label, t.num(l.points[0]![1], 2), l.points[0]![0], t.num(l.points.at(-1)![1], 2), l.points.at(-1)![0])).join('; ');
-/** czy w tekście są kwoty do przeliczenia (inaczej jedna wersja bez data-c) */
-const converts = (text: string) => CURRENCIES.some((cur) => withConversion(text, cur, rates, t) !== text);
+/** czy w tekście są kwoty do przeliczenia (inaczej jedna wersja bez data-c); `pay` — wiersze danych krajowych (kurs z roku danych) */
+const converts = (text: string, pay?: NationalPay) => CURRENCIES.some((cur) => withConversion(text, cur, rates, t, pay) !== text);
 
 /** podatek dochodowy: zdanie ze stawką (OECD) albo opis skali z przepisu krajowego */
 const tax = c.tax;
@@ -201,8 +201,8 @@ const openMore = !c.head.e && !c.head.f;
                 <>
                   <dt>{t.typo(k)}</dt>
                   <dd>
-                    {converts(v)
-                      ? CURRENCIES.map((cur) => <span data-c={cur} hidden={cur !== model.currency}>{t.typo(withConversion(v, cur, rates, t))}</span>)
+                    {converts(v, c.nat!.pay)
+                      ? CURRENCIES.map((cur) => <span data-c={cur} hidden={cur !== model.currency}>{t.typo(withConversion(v, cur, rates, t, c.nat!.pay))}</span>)
                       : t.typo(v)}
                   </dd>
                 </>

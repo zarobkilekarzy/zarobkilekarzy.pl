@@ -1,16 +1,20 @@
 /**
- * Kursy do globu płac: tabela A NBP z buildu (src/i18n/rates.ts, wspólna dla strony) uzupełniona tabelą B
- * (waluty spoza tabeli A: naira, szyling ugandyjski, rial omański…). Tabela B wychodzi raz w tygodniu;
+ * Kursy do globu płac. Kwoty („Kwota”): dolary z roku danych → złote i euro średnim kursem NBP z tego samego roku
+ * (src/data/kurs-nbp-roczne.json przez getRatesFor; rok bieżący — tabela z buildu), patrz `yearRates`.
+ * Kwoty w walutach krajów w tekstach szczegółów: tabela A NBP z buildu (src/i18n/rates.ts, wspólna dla strony) uzupełniona
+ * tabelą B (waluty spoza tabeli A: naira, szyling ugandyjski, rial omański…). Tabela B wychodzi raz w tygodniu;
  * gdy NBP nie odpowiada albo w `astro dev` — zapis z src/data/swiat/kurs-nbp-b.json (strona podaje jego numer i datę).
  */
 import fallbackB from '@/data/swiat/kurs-nbp-b.json';
-import { getRates, type Rates } from '@/i18n/rates';
+import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
 
 export interface WorldRates {
   a: Rates;
   b: { table: string; date: string; live: boolean };
   /** zł za jednostkę waluty: tabela A, a czego w niej nie ma — tabela B */
   mid: Record<string, number>;
+  /** rok → kursy USD i EUR do przeliczania kwot z tego roku (średnia roczna NBP albo tabela z buildu); wypełnia model */
+  year: Record<number, Rates>;
 }
 
 const API_B = 'https://api.nbp.pl/api/exchangerates/tables/B/?format=json';
@@ -36,4 +40,11 @@ export const getWorldRates = () =>
     a,
     b: { table: b.table, date: b.date, live: b.live },
     mid: { ...b.mid, ...a.mid, PLN: 1 },
+    year: {},
   })));
+
+/** kursy USD i EUR dla każdego roku z listy: zamknięty rok — średnia roczna NBP, bieżący — tabela z buildu (getRatesFor) */
+export async function yearRates(years: Iterable<number>): Promise<Record<number, Rates>> {
+  const list = [...new Set(years)];
+  return Object.fromEntries(await Promise.all(list.map(async (y) => [y, await getRatesFor(y, 'USD')] as const)));
+}

@@ -20,6 +20,12 @@ export interface MethodFacts {
   bTable: string;
   bDate: string;
   transparent: number;
+  /** lata średnich rocznych NBP użytych do kwot („2015–2025”); brak = żadnej średniej (wszystko kursem z buildu) */
+  annual?: string;
+  /** przykład: najnowszy rok ze średnią roczną i kursy USD i EUR w zł */
+  ex?: { year: number; usd: string; eur: string };
+  /** lata kwot bez średniej rocznej NBP (rok bieżący albo brak w pliku i w API) — przeliczone kursem z buildu */
+  daily: number[];
 }
 
 const UNIT: Record<Currency, string> = { PLN: 'zł', EUR: 'euro', USD: 'USD' };
@@ -86,7 +92,7 @@ export const plText = {
         : measure === 'n'
           ? 'Płaca lekarza podzielona przez płacę pielęgniarki szpitalnej na etacie w tym samym kraju i roku (tylko dane OECD).'
           : measure === 'x'
-            ? `Płaca brutto rocznie w ${currency === 'PLN' ? 'złotych' : UNIT[currency]}, po kursie z roku danych i kursie NBP.`
+            ? `Płaca brutto rocznie w ${currency === 'PLN' ? 'złotych' : UNIT[currency]}, po średnim kursie z roku danych.`
             : measure === 'p'
               ? `Płaca brutto rocznie w ${currency === 'PLN' ? 'złotych' : currency === 'EUR' ? 'euro' : 'dolarach'} ${PPP_WHERE[currency]}.`
               : 'Czy da się poznać płacę konkretnego lekarza opłacanego z pieniędzy publicznych. Przepis jest w szczegółach kraju.',
@@ -134,7 +140,7 @@ export const plText = {
       est: 'szacunek OECD albo relacja orientacyjna',
       def: '* definicja odbiega od standardu OECD',
       old: 'rok podkreślony = starszy niż 2022',
-      rates: (date: string, usd: string, eur: string) => `kursy NBP z ${date}: 1 USD = ${usd} zł, 1 EUR = ${eur} zł`,
+      rates: 'kwoty w zł i euro: średni kurs NBP z roku danych, Polska w zł i strefa euro w euro — ze źródła',
     },
   },
 
@@ -206,9 +212,9 @@ export const plText = {
       'Dla krajów OECD na etacie pokazujemy specjalistów: średni roczny dochód brutto z podatkiem i składkami płaconymi przez lekarza. Na własny rachunek — dochód po odjęciu kosztów praktyki. Lekarze rodzinni są w szczegółach kraju.',
       'Dane krajowe pochodzą z urzędów statystycznych i ministerstw. Zwykle dotyczą wszystkich lekarzy zatrudnionych na etacie, nie tylko specjalistów, a czasem tylko jednego sektora. Kogo obejmują, opisują szczegóły kraju; na mapie mają kółko.',
       '„× przeciętna płaca” dzieli płacę lekarza przez przeciętną płacę wszystkich pracowników w tym samym kraju. Dla danych krajowych obie liczby pochodzą z tego samego urzędu i roku.',
-      `„Kwota”: OECD przelicza płace na dolary po kursie z roku danych, dane krajowe przeliczamy tak samo, średnim kursem rocznym. Na złote i euro przeliczamy kursem NBP z ${f.date}, aktualizowanym przy każdej aktualizacji strony.`,
+      `„Kwota”: OECD podaje płace w walucie kraju i w dolarach po kursie z roku danych, dane krajowe przeliczamy na dolary tak samo, średnim kursem rocznym. Na złote i euro przeliczamy dolary średnim kursem NBP z roku danych${f.ex ? ` (dla ${f.ex.year} r.: 1 USD = ${f.ex.usd} zł, 1 EUR = ${f.ex.eur} zł)` : ''}.${f.daily.length ? ` Za ${f.daily.join(', ')} r. średniej rocznej NBP jeszcze nie ma — te kwoty przeliczamy kursem z ${f.date}.` : ''} Polska w złotych i kraje strefy euro w euro mają kwotę ze źródła, bez przeliczania (kurs roczny OECD, którym policzono ich dolary, różni się od średniej NBP o mniej niż 0,3%). Dlatego kolejność krajów w złotych, euro i dolarach może się nieco różnić.`,
       `„Siła nabywcza”: płaca w dolarach po parytecie siły nabywczej konsumpcji gospodarstw domowych (PPP). W złotych to tyle, ile trzeba by zarabiać w Polsce, żeby kupić to samo (${f.pplPpp} zł za dolar międzynarodowy, ${f.pppYear} r.). W euro — przy przeciętnych cenach w UE (standard siły nabywczej Eurostatu, ${f.usdPps} USD za PPS, ${f.ppsYear} r.). W dolarach — przy cenach w USA.`,
-      `Kwoty w walucie kraju w szczegółach krajów mają w nawiasie przeliczenie na wybraną walutę kursem NBP: tabela A z ${f.date}, a waluty spoza niej (np. naira, szyling ugandyjski) z tabeli B ${f.bTable} z ${f.bDate}. To kurs z dnia aktualizacji, nie z roku danych.`,
+      `Kwoty w walucie kraju w szczegółach krajów mają w nawiasie przeliczenie na wybraną walutę. W krajach z wartością z danych krajowych liczymy je tak jak „Kwotę”, kursem z roku danych. Pozostałe (np. stawki z tabel płac, progi podatkowe) — kursem NBP z dnia aktualizacji: tabela A z ${f.date}, a waluty spoza niej (np. naira, szyling ugandyjski) z tabeli B ${f.bTable} z ${f.bDate}.`,
       'Każdy kraj pokazuje najnowszy rok, jaki jest dostępny: od 2015 do 2026. Porównanie łączy różne lata i definicje, więc różnice o kilka dziesiątych nic nie znaczą.',
       'OECD zastrzega, że w części krajów płace etatowców są zaniżone: bez nadgodzin i premii, bez prywatnej praktyki, tylko sektor publiczny albo z lekarzami w trakcie specjalizacji.',
       'Tabela płac z aktu prawnego mówi, ile wynosi stawka, a nie ile lekarze faktycznie zarabiają, a płace szerszej grupy zawodów to nie płace lekarzy. Dlatego takie kraje są na mapie szare, a liczby są tylko w szczegółach kraju.',
@@ -224,7 +230,7 @@ export const plText = {
       'GUS, Struktura wynagrodzeń według zawodów za październik 2024 r. — wyjaśnienia metodologiczne',
       'Bank Światowy, PPP conversion factor, private consumption (PA.NUS.PRVT.PP) i Official exchange rate (PA.NUS.FCRF)',
       'Eurostat, Purchasing power parities (prc_ppp_ind), spożycie gospodarstw domowych (A01)',
-      `NBP, kursy średnie, tabela ${f.aTable} z ${f.date} i tabela ${f.bTable} z ${f.bDate}`,
+      `NBP, kursy średnie: ${f.annual ? `średnie roczne ${f.annual} (kwoty) oraz ` : ''}tabela ${f.aTable} z ${f.date} i tabela ${f.bTable} z ${f.bDate} (kwoty w walutach krajów)`,
       'OECD Tax Database, Personal income tax — top statutory and marginal tax rate (tabela I.7), pobrane przez API 28.10.2026',
     ],
   },

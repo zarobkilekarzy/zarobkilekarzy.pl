@@ -1,7 +1,8 @@
 ---
 /**
  * /dane/zarobki-lekarzy-na-swiecie/ — glob płac lekarzy: OECD (Health Statistics 2025) i statystyki krajowe.
- * Model: lib/swiat (dane: src/data/swiat/, napisy: lib/swiat/text.ts), komponenty: components/swiat/. Kursy NBP z buildu.
+ * Model: lib/swiat (dane: src/data/swiat/, napisy: lib/swiat/text.ts), komponenty: components/swiat/. Kwoty po średnich
+ * rocznych NBP z roku danych (lib/swiat/rates.ts), kwoty w tekstach krajów bez płacy krajowej — kursem NBP z buildu.
  * Wersja angielska: /en/data/doctors-pay-worldwide/ (para i stempel w src/i18n/pages.json). W katalogu /dane/ przez wpis
  * src/content/articles/zarobki-lekarzy-na-swiecie.md (bez treści, z `href`).
  */
@@ -10,15 +11,19 @@ import Section from '@/components/layout/Section.astro';
 import PageHeader from '@/components/layout/PageHeader.astro';
 import PageMeta from '@/components/layout/PageMeta.astro';
 import StatRow from '@/components/blocks/StatRow.astro';
+import Changelog from '@/components/article/Changelog.astro';
 import WorldGlobe from '@/components/swiat/WorldGlobe.astro';
 import WorldMethod from '@/components/swiat/WorldMethod.astro';
 import { mainNav } from '@/data/navigation';
 import { plural, typo } from '@/lib/format';
 import { worldModel } from '@/lib/swiat';
+import { getArticle } from '@/lib/content';
 import type { Crumb, SeoInput } from '@/lib/seo';
 import type { Stat } from '@/types';
 
 const model = await worldModel('pl');
+// historia zmian z wpisu katalogu (src/content/articles/zarobki-lekarzy-na-swiecie.md, pole `changelog`)
+const entry = await getArticle('zarobki-lekarzy-na-swiecie');
 const { counts, poland } = model;
 const withValue = counts.oecd + counts.national;
 const pl = model.byId['616']!.head.e!;
@@ -58,7 +63,7 @@ const stats: Stat[] = [
         items={[
           { label: 'Kraje z wartością', value: withValue },
           { label: 'Dane cząstkowe', value: `${counts.partial} ${plural(counts.partial, ['kraj', 'kraje', 'krajów'])}` },
-          { label: 'Kursy NBP', value: new Date(model.rates.a.date) },
+          { label: 'Kursy NBP', value: 'średnie z roku danych' },
         ]}
       />
       <StatRow slot="aside" items={stats} label="Polska na tle świata" />
@@ -75,11 +80,13 @@ const stats: Stat[] = [
 
   <Section tone="soft" aria-label="Metoda i źródła">
     <WorldMethod model={model} />
+    {entry?.data.changelog && <Changelog entries={entry.data.changelog} class="ws-log" />}
   </Section>
 </BaseLayout>
 
 <style>
   .ws-top { padding-top: clamp(32px, 4vw, 56px); }
   .ws-note { margin: 0; padding: 8px 10px; border-left: 2px solid var(--amber); background: var(--amber-bg); font-size: 0.8125rem; color: var(--text-strong); }
+  :global(.ws-log) { margin-top: 40px; }
   .ws-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 </style>

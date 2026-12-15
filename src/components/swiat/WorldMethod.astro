@@ -13,6 +13,10 @@ const { t } = model;
 const T = t.method;
 const national = model.countries.filter((c) => c.nat?.sources?.length);
 const open = model.countries.filter((c) => c.transparency);
+/** kursy kwot według roku: średnia roczna NBP (`period`) albo — rok bieżący, brak średniej — tabela z buildu */
+const byYear = Object.entries(model.rates.year).map(([y, r]) => ({ year: Number(y), r })).sort((a, b) => a.year - b.year);
+const annual = byYear.filter((y) => y.r.period);
+const [first, ex] = [annual[0], annual.at(-1)];
 const facts = {
   aTable: model.rates.a.table,
   date: t.date(model.rates.a.date),
@@ -23,6 +27,9 @@ const facts = {
   bTable: model.rates.b.table,
   bDate: t.date(model.rates.b.date),
   transparent: open.length,
+  annual: first && ex && (first.year === ex.year ? String(ex.year) : `${first.year}–${ex.year}`),
+  ex: ex && { year: ex.year, usd: t.num(ex.r.mid.USD!, 4), eur: t.num(ex.r.mid.EUR!, 4) },
+  daily: byYear.filter((y) => !y.r.period).map((y) => y.year),
 };
 const HREFS = [
   'https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_HEALTH_REAC_EMP%40DF_REMUN&df[ag]=OECD.ELS.HD',

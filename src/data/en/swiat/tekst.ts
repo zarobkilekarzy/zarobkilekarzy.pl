@@ -77,7 +77,7 @@ export const enText: WorldText = {
         : measure === 'n'
           ? 'A doctor’s pay divided by the pay of a salaried hospital nurse in the same country and year (OECD data only).'
           : measure === 'x'
-            ? `Gross annual pay in ${NAME[currency]}, at the exchange rate of the data year and the NBP rate.`
+            ? `Gross annual pay in ${NAME[currency]}, at the average exchange rate of the data year.`
             : measure === 'p'
               ? `Gross annual pay in ${PPP_WHERE[currency]}.`
               : 'Whether the pay of an individual doctor paid from public money can be known. The legal provision is in the country details.',
@@ -122,7 +122,7 @@ export const enText: WorldText = {
       est: 'OECD estimate or indicative ratio',
       def: '* definition differs from the OECD standard',
       old: 'underlined year = older than 2022',
-      rates: (date: string, usd: string, eur: string) => `NBP rates of ${date}: 1${NBSP}USD${NBSP}=${NBSP}PLN${NBSP}${usd}, 1${NBSP}EUR${NBSP}=${NBSP}PLN${NBSP}${eur}`,
+      rates: 'amounts in PLN and EUR: NBP annual average rate of the data year; Poland in PLN and the euro area in EUR — from the source',
     },
   },
 
@@ -191,9 +191,9 @@ export const enText: WorldText = {
       'For OECD countries, the employed view shows salaried specialists: average gross annual income, including tax and the social contributions paid by the doctor. The self-employed view shows income after practice costs. General practitioners are in the country details.',
       'National data come from statistical offices and ministries. They usually cover all salaried doctors, not only specialists, and sometimes only one sector. The country details say whom they cover; on the map they are marked with a ring.',
       '“× average wage” divides a doctor’s pay by the average wage of all employees in the same country. For national data both numbers come from the same office and year.',
-      `“Amount”: the OECD converts pay into US dollars at the exchange rate of the data year, and we convert national data the same way, at the annual average rate. Into zloty and euro we convert at the National Bank of Poland (NBP) rate of ${f.date}, refreshed every time the site is updated.`,
+      `“Amount”: the OECD reports pay in the national currency and in US dollars at the exchange rate of the data year, and we convert national data into dollars the same way, at the annual average rate. Into zloty and euro we convert the dollars at the National Bank of Poland (NBP) annual average rate of the data year${f.ex ? ` (for ${f.ex.year}: 1${NBSP}USD${NBSP}=${NBSP}PLN${NBSP}${f.ex.usd}, 1${NBSP}EUR${NBSP}=${NBSP}PLN${NBSP}${f.ex.eur})` : ''}.${f.daily.length ? ` For ${f.daily.join(', ')} there is no NBP annual average yet, so those amounts are converted at the rate of ${f.date}.` : ''} Poland in zloty and euro-area countries in euro show the amount from the source, without conversion (the OECD annual rate used for their dollar figures differs from the NBP average by less than 0.3%). That is why the order of countries in zloty, euro and US dollars may differ slightly.`,
       `“Purchasing power”: pay in US dollars at purchasing power parities for household consumption (PPP). In zloty it is what one would have to earn in Poland to buy the same (PLN${NBSP}${f.pplPpp} per international dollar, ${f.pppYear}). In euro, at average EU prices (Eurostat purchasing power standard, US$${f.usdPps} per PPS, ${f.ppsYear}). In US dollars, at US prices.`,
-      `Amounts in a country’s own currency in the country details are followed by a conversion into the chosen currency in brackets, at the NBP rate: table A of ${f.date}, and for currencies outside it (e.g. the naira or the Ugandan shilling) table B ${f.bTable} of ${f.bDate}. This is the rate on the day of the update, not in the data year.`,
+      `Amounts in a country’s own currency in the country details are followed by a conversion into the chosen currency in brackets. For countries with a value from national data we convert them like the “Amount”, at the rate of the data year. Other amounts (e.g. pay-scale rates, tax thresholds) are converted at the NBP rate on the day of the update: table A of ${f.date}, and for currencies outside it (e.g. the naira or the Ugandan shilling) table B ${f.bTable} of ${f.bDate}.`,
       'Each country shows the latest year available, from 2015 to 2026. The comparison mixes different years and definitions, so differences of a few tenths mean nothing.',
       'The OECD warns that in some countries salaried pay is understated: without overtime and bonuses, without private practice, for the public sector only, or including doctors in specialist training.',
       'A pay scale in a legal act says what the rate is, not what doctors actually earn, and the pay of a broader occupational group is not doctors’ pay. That is why such countries are grey on the map and their numbers appear only in the country details.',
@@ -208,7 +208,7 @@ export const enText: WorldText = {
       'Statistics Poland (GUS), Structure of wages and salaries by occupation in October 2024 — methodological notes (in Polish)',
       'World Bank, PPP conversion factor, private consumption (PA.NUS.PRVT.PP) and Official exchange rate (PA.NUS.FCRF)',
       'Eurostat, Purchasing power parities (prc_ppp_ind), household final consumption (A01)',
-      `National Bank of Poland (NBP), mid rates, table ${f.aTable} of ${f.date} and table ${f.bTable} of ${f.bDate}`,
+      `National Bank of Poland (NBP), mid rates: ${f.annual ? `annual averages ${f.annual} (amounts), and ` : ''}table ${f.aTable} of ${f.date} and table ${f.bTable} of ${f.bDate} (amounts in countries’ own currencies)`,
       'OECD Tax Database, Personal income tax — top statutory and marginal tax rate (Table I.7), downloaded via the API on 28 October 2026',
     ],
   },
@@ -231,7 +231,7 @@ export const enPage = {
   description: (n: number) =>
     `Doctors’ pay in ${countries(n)} on an interactive globe: the ratio to the average wage, the amount in US dollars and purchasing power. OECD and national data.`,
   crumbs: { home: 'Home', data: 'Data', here: 'Doctors worldwide' },
-  meta: { withValue: 'Countries with a value', partial: 'Partial data', rates: 'NBP rates' },
+  meta: { withValue: 'Countries with a value', partial: 'Partial data', rates: 'NBP rates', ratesValue: 'annual averages of the data year' },
   aria: { globe: 'Globe of doctors’ pay', method: 'Method and sources' },
   note: { strong: 'A very approximate comparison:', text: 'countries measure pay differently, and the data come from 2015–2026.', link: 'How to read these data' },
   statsLabel: 'Poland against the world',
@@ -243,3 +243,14 @@ export const enPage = {
     contractsSource: 'AOTMiT working document, via Rzeczpospolita (in Polish)',
   },
 };
+
+/**
+ * „Change history” strony — tłumaczenie `changelog` z src/content/articles/zarobki-lekarzy-na-swiecie.md (te same daty i sprostowania).
+ */
+export const changelog: { date: Date; text: string; correction?: boolean }[] = [
+  {
+    date: new Date('2026-12-15'),
+    text: 'Corrected amounts in zloty and euro: dollar figures are now converted at the NBP annual average rate of the data year, and Poland in zloty and euro-area countries in euro show the amount from the source. Previously all amounts were converted at the rate on the day of the site update, so they changed with every update and differed from the source: in the version of 14 December 2026, for example, Poland showed **PLN 273k** instead of the PLN 262k in the OECD data, and Austria (self-employed doctors) **€238k** instead of €217k.',
+    correction: true,
+  },
+];

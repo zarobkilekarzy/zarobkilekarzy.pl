@@ -2,8 +2,10 @@
  * Model globu płac lekarzy: dane OECD (src/data/swiat/oecd.json, eksport: research/swiat/eksport.py) + dane krajowe
  * (src/data/swiat/kraje.ts) → wartości dla każdego widoku (forma pracy × miara × waluta), klasy kolorów, ranking.
  *
- * Kwota: OECD podaje płace w dolarach po kursie z roku danych (USD_EXC), dane krajowe przeliczamy średnim kursem
- * z roku danych (kraje.ts); na złote i euro — kursem NBP z buildu (./rates.ts), więc odświeżają się przy każdym buildzie.
+ * Kwota: OECD podaje płace w walucie kraju i w dolarach po kursie z roku danych (USD_EXC), dane krajowe przeliczamy
+ * średnim kursem z roku danych (kraje.ts). Na złote i euro przeliczamy dolary średnim kursem NBP z tego samego roku
+ * (./rates.ts, `yearRates`); kwota w walucie źródła równej walucie widoku idzie bez przeliczania (strefa euro w euro,
+ * Polska w złotych) — `convert`. Dlatego kolejność krajów w złotych, euro i dolarach może się nieco różnić.
  * Siła nabywcza: dolary PPP (OECD, Bank Światowy) w złotych o sile nabywczej w Polsce, w euro o przeciętnej sile
  * nabywczej w UE (PPS Eurostatu) albo w dolarach międzynarodowych.
  */
@@ -19,15 +21,16 @@ import { taxNational, taxNotes, taxes } from '@/data/swiat/podatki';
 import { taxNationalEn, taxNotesEn } from '@/data/en/swiat/podatki';
 import { enText } from '@/data/en/swiat/tekst';
 import type { Locale } from '@/i18n/locales';
-import { getWorldRates, type WorldRates } from './rates';
+import { getWorldRates, yearRates, type WorldRates } from './rates';
 import { plText, type WorldText } from './text';
-import type { Currency, Form, Measure, NationalEntry, NationalText, Obs, OecdSeries, OecdValues, Tax, Transparency, TransparencyText, ViewKey } from './types';
+import type { Amount, Currency, Form, Measure, NationalEntry, NationalPay, NationalText, Obs, OecdGroup, OecdSeries, OecdValues, Tax, Transparency, TransparencyText, ViewKey } from './types';
 
 export * from './types';
 export type { WorldRates } from './rates';
 export type { WorldText } from './text';
 
-const oecd = oecdData as unknown as Record<string, { iso3: string; v: OecdValues }>;
+/** cur — waluta kwot `c` (waluta kraju w zbiorze OECD; strefa euro w euro) */
+const oecd = oecdData as unknown as Record<string, { iso3: string; cur: string; v: OecdValues }>;
 const SERIES = seriesData as unknown as Record<string, OecdSeries>;
 
 /** napisy, nazwy krajów i teksty wpisów w każdym języku; angielskie teksty wpisów dokłada localize() */
@@ -73,6 +76,8 @@ export interface Head {
   n?: Obs;
   p?: Obs;
   x?: Obs;
+  /** kwota `x` do przeliczenia na złote i euro (`convert`) */
+  amount?: Amount;
 }
 
 export interface CountryModel {
@@ -80,6 +85,8 @@ export interface CountryModel {
   name: string;
   head: Partial<Record<Form, Head>>;
   oecd?: OecdValues;
+  /** waluta kwot `c` w danych OECD */
+  cur?: string;
   nat?: NationalEntry;
   note?: string;
   /** zastrzeżenie wyróżnione pod wartością */
@@ -105,18 +112,40 @@ function nationalHead(n: NationalEntry): Head | undefined {
   const pay = n.pay;
   if (n.kind !== 'avg' || !pay) return undefined;
   const flag = pay.approx ? 'O' : '';
+  const usd = pay.fx && Math.round(pay.annual / pay.fx.value);
   return {
     src: 'nat',
     group: n.group ?? '',
     r: [Math.round((pay.annual / pay.average) * 100) / 100, pay.year, flag],
-    x: pay.fx ? [Math.round(pay.annual / pay.fx.value), pay.year, ''] : undefined,
+    x: usd ? [usd, pay.year, ''] : undefined,
+    // na złote i euro tym samym rokiem, którego kursem przeliczyliśmy na dolary (np. płaca z 2026 r. po kursie z 2025 r.)
+    amount: usd ? { usd, year: pay.fx!.year, source: { value: pay.annual, currency: pay.currency } } : undefined,
     p: pay.ppp ? [Math.round(pay.annual / pay.ppp.value), pay.year, ''] : undefined,
   };
 }
 
-function oecdHead(id: string, v: OecdValues | undefined, form: Form, t: WorldText, groups: Record<string, string>): Head | undefined {
+/** kwota grupy OECD: dolary z roku danych i ta sama płaca w walucie kraju (gdy OECD ją podaje za ten sam rok) */
+const amountOf = (v: NonNullable<OecdValues['se']> | undefined, cur: string | undefined): Amount | undefined =>
+  v?.x && { usd: v.x[0], year: v.x[1], source: v.c && cur ? { value: v.c[0], currency: cur } : undefined };
+
+/** kwota grupy OECD kraju (tabela OECD w szczegółach kraju) */
+export const oecdAmount = (c: CountryModel, g: OecdGroup) => amountOf(c.oecd?.[g], c.cur);
+
+/**
+ * Kwota w walucie widoku: w walucie źródła — bez przeliczania (Niemcy w euro, Polska w złotych); w dolarach — dolary
+ * z roku danych; inaczej dolary × średni kurs NBP z roku, po którego kursie są w dolarach (rok bieżący: kurs z buildu).
+ */
+export function convert(a: Amount, currency: Currency, rates: WorldRates): number {
+  if (a.source?.currency === currency) return a.source.value;
+  if (currency === 'USD') return a.usd;
+  const r = rates.year[a.year];
+  if (!r) throw new Error(`[swiat] brak kursów NBP za ${a.year} (model nie pobrał tego roku)`);
+  return currency === 'PLN' ? a.usd * r.mid.USD! : (a.usd * r.mid.USD!) / r.mid.EUR!;
+}
+
+function oecdHead(id: string, v: OecdValues | undefined, form: Form, t: WorldText, groups: Record<string, string>, cur: string | undefined): Head | undefined {
   const nurses = SERIES[id]?.n;
-  const make = (group: string, g: NonNullable<OecdValues['se']>): Head => ({ src: 'oecd', group, ...g, n: nurseRatio(g.r, nurses) });
+  const make = (group: string, g: NonNullable<OecdValues['se']>): Head => ({ src: 'oecd', group, ...g, n: nurseRatio(g.r, nurses), amount: amountOf(g, cur) });
   if (form === 'e' && v?.se) return make(groups[id] ?? t.oecdGroup.se, v.se);
   if (form === 'f' && v?.sf) return make(t.oecdGroup.sf, v.sf);
   if (form === 'f' && v?.gf) return make(t.oecdGroup.gf, v.gf);
@@ -168,15 +197,16 @@ function buildCountries(locale: Locale): CountryModel[] {
   return [...ids]
     .map((id) => {
       const o = oecd[id]?.v;
+      const cur = oecd[id]?.cur;
       const n = national[id] && (en ? localize(id, national[id], nationalEn[id]) : national[id]);
       const tr = transparency[id] && (open ? localizeTransparency(transparency[id], open[id]!) : transparency[id]);
       const head: Partial<Record<Form, Head>> = {};
-      const e = oecdHead(id, o, 'e', t, groups) ?? (n && nationalHead(n));
-      const f = oecdHead(id, o, 'f', t, groups);
+      const e = oecdHead(id, o, 'e', t, groups, cur) ?? (n && nationalHead(n));
+      const f = oecdHead(id, o, 'f', t, groups, cur);
       if (e) head.e = e;
       if (f) head.f = f;
       const tax = taxes[id] && (en ? localizeTax(id, taxes[id], taxNat!, taxNote!) : taxes[id]);
-      return { id, name: names[id] ?? id, head, oecd: o, nat: n, note: notes[id], alert: warn[id], series: SERIES[id], transparency: tr, tax };
+      return { id, name: names[id] ?? id, head, oecd: o, cur, nat: n, note: notes[id], alert: warn[id], series: SERIES[id], transparency: tr, tax };
     })
     .sort((a, b) => a.name.localeCompare(b.name, t.collator));
 }
@@ -232,9 +262,6 @@ function transparencyView(t: WorldText): View {
 export function makeView(key: ViewKey, rates: WorldRates, t: WorldText = plText): View {
   if (key === 'j') return transparencyView(t);
   const { form, measure, currency } = parseView(key);
-  const usd = rates.mid.USD!;
-  const eur = rates.mid.EUR!;
-  const fromUsd = (v: number) => (currency === 'PLN' ? v * usd : currency === 'EUR' ? (v * usd) / eur : v);
   const fromPpp = (v: number) => (currency === 'PLN' ? v * PLN_PPP.value : currency === 'EUR' ? v / USD_PER_PPS.value : v);
   const ratio = measure === 'r' || measure === 'n';
   const breaks = ratio ? BREAKS[measure] : BREAKS[currency];
@@ -243,7 +270,7 @@ export function makeView(key: ViewKey, rates: WorldRates, t: WorldText = plText)
     const head = c.head[form];
     const obs = head?.[measure as 'r' | 'n' | 'x' | 'p'];
     if (!head || !obs) return undefined;
-    const v = ratio ? obs[0] : measure === 'p' ? fromPpp(obs[0]) : fromUsd(obs[0]);
+    const v = ratio ? obs[0] : measure === 'p' ? fromPpp(obs[0]) : convert(head.amount!, currency, rates);
     return { value: v, obs, head };
   };
   return {
@@ -276,13 +303,20 @@ export function makeView(key: ViewKey, rates: WorldRates, t: WorldText = plText)
  * Kwoty w walucie kraju w tekście szczegółów („2 564 501 NGN rocznie”) z przeliczeniem w nawiasie na wybraną walutę:
  * „2 564 501 NGN (≈ 7,5 tys. zł) rocznie”. Kursem NBP z buildu (zł za jednostkę waluty, tabela A albo B);
  * kwoty w tej samej walucie zostają bez nawiasu. Zapis liczb i skali („tys.”, „thousand”) — według języka (`t.amount`).
+ * `pay` — płaca z danych krajowych: kwoty w jej walucie idą jak „Kwota” (`convert`: na dolary kursem z `pay.fx`, dalej
+ * średnią NBP z tego roku), żeby wiersz „Rocznie” w karcie kraju równał się wartości w tabeli.
  */
-export function withConversion(text: string, currency: Currency, rates: WorldRates, t: WorldText = plText): string {
+export function withConversion(text: string, currency: Currency, rates: WorldRates, t: WorldText = plText, pay?: NationalPay): string {
   const target = rates.mid[currency]!;
+  const fx = pay?.fx;
   return text.replace(t.amount, (all, a: string, b: string | undefined, k: string | undefined, code: string) => {
     const pln = rates.mid[code];
-    if (code === currency || !pln) return all;
-    const conv = (s: string) => (t.parseNumber(s) * (k ? 1000 : 1) * pln) / target;
+    const yearly = fx && code === pay!.currency;
+    if (code === currency || (!pln && !yearly)) return all;
+    const conv = (s: string) => {
+      const value = t.parseNumber(s) * (k ? 1000 : 1);
+      return yearly ? convert({ usd: value / fx.value, year: fx.year, source: { value, currency: code } }, currency, rates) : (value * pln!) / target;
+    };
     return `${all} (≈ ${b ? range(conv(a), conv(b), currency, t) : t.money(conv(a), currency)})`;
   });
 }
@@ -309,7 +343,7 @@ export interface RankRow {
 }
 
 export interface RankList {
-  /** widoki, w których lista jest widoczna */
+  /** widoki, w których lista jest widoczna (kwoty: osobna lista na walutę, bo kursy z różnych lat zmieniają kolejność) */
   keys: ViewKey[];
   form: Form;
   measure: Measure;
@@ -368,14 +402,20 @@ export function worldModel(locale: Locale = 'pl'): Promise<WorldModel> {
 
 async function build(locale: Locale): Promise<WorldModel> {
   const { t } = LOCALES[locale];
-  const rates = await getWorldRates();
   const countries = buildCountries(locale);
+  // kursy z każdego roku, z którego są kwoty: głównych wartości, wszystkich grup OECD i płac krajowych w szczegółach kraju
+  const years = countries.flatMap((c) => [
+    ...FORMS.map((f) => c.head[f]?.amount?.year),
+    ...(Object.keys(c.oecd ?? {}) as OecdGroup[]).map((g) => oecdAmount(c, g)?.year),
+    c.nat?.pay?.fx?.year,
+  ]);
+  const rates = { ...(await getWorldRates()), year: await yearRates(years.filter((y) => y !== undefined)) };
   const byId = Object.fromEntries(countries.map((c) => [c.id, c]));
   const views = Object.fromEntries(VIEW_KEYS.map((k) => [k, makeView(k, rates, t)])) as Record<ViewKey, View>;
   const lists = FORMS.flatMap((f) => [
     rankList(countries, [`${f}-r`], rates, t),
     rankList(countries, [`${f}-n`], rates, t),
-    rankList(countries, CURRENCIES.map((c) => `${f}-x-${c}` as ViewKey), rates, t),
+    ...CURRENCIES.map((c) => rankList(countries, [`${f}-x-${c}` as ViewKey], rates, t)),
     rankList(countries, CURRENCIES.map((c) => `${f}-p-${c}` as ViewKey), rates, t),
   ]).concat(rankList(countries, ['j'], rates, t));
   const tones = Object.fromEntries(countries.map((c) => [c.id, VIEW_KEYS.map((k) => views[k].tone(c)).join('')]));
@@ -406,7 +446,7 @@ async function build(locale: Locale): Promise<WorldModel> {
  * Dla obrazka OG (lib/swiat/og.ts), który powstaje synchronicznie; relacja nie zależy od kursu, więc kursy są puste.
  */
 export function defaultTones(): Record<string, string> {
-  const view = makeView(DEFAULT_VIEW, { a: undefined, b: undefined, mid: {} } as unknown as WorldRates);
+  const view = makeView(DEFAULT_VIEW, { a: undefined, b: undefined, mid: {}, year: {} } as unknown as WorldRates);
   return Object.fromEntries(buildCountries('pl').map((c) => [c.id, view.tone(c)]));
 }
 

@@ -1,0 +1,217 @@
+---
+title: "Zarobki pielęgniarek na tle Unii: pierwsze, siódme i dwunaste miejsce"
+seoTitle: "Zarobki pielęgniarek na tle Europy"
+category: Analiza
+topic: [kadry, porownania]
+order: 6
+stat: { value: "1,66×", unit: "przeciętnej płacy w kraju zarabia pielęgniarka szpitalna; najwięcej w Unii" }
+date: 2026-12-15
+summary: "Według OECD pielęgniarka szpitalna w Polsce zarabia 1,66 przeciętnej płacy w kraju, najwięcej w Unii. W sile nabywczej Polska jest siódma na 23 kraje, a po kursie walut dwunasta."
+description: "Płace pielęgniarek według OECD: relacja do średniej krajowej, siła nabywcza i kurs walut, historia ustawy, porównanie z lekarzami i koszt dla NFZ."
+keyPoints:
+  - "W relacji do przeciętnej płacy w kraju pielęgniarka szpitalna w Polsce jest pierwsza w Unii: 1,66 wobec średnio 1,19."
+  - "W sile nabywczej Polska jest siódma na 23 kraje, a po kursie walutowym dwunasta, poniżej średniej."
+  - "Relację zapisała ustawa: od lipca 2022 r. minimum pensji zasadniczej pielęgniarki to 0,94–1,29 przeciętnego wynagrodzenia."
+  - "Pielęgniarka zarabia 58% płacy lekarza specjalisty na etacie, czwarty najwyższy odsetek w Unii."
+editorial:
+  - >-
+    Spór o jedną liczbę z raportu OECD pokazuje, czego brakuje w rozmowie o płacach w ochronie zdrowia:
+    jawnych danych. Minimum pensji zasadniczej pielęgniarki jest jawne, bo wynika z ustawy. Ile pielęgniarki
+    naprawdę zarabiają, w ilu godzinach i w ilu miejscach, wiedzą placówki, a z ankiet — AOTMiT. Publicznie
+    dostępne są tylko zestawienia zbiorcze.
+  - >-
+    Dlatego postulujemy jawność: łączne wynagrodzenie każdej osoby ze wszystkich placówek z umową z NFZ,
+    co kwartał, pod stałym identyfikatorem zamiast nazwiska. Z takich danych widać by było cały rozkład płac,
+    a nie jedną średnią, o którą trzeba się spierać.
+related:
+  - ustawa-podwyzkowa
+  - pielegniarstwo-w-polsce
+  - personel-medyczny
+---
+import Figure from '@/components/blocks/Figure.astro';
+import SpreadRows from '@/components/blocks/SpreadRows.astro';
+import StatRow from '@/components/blocks/StatRow.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Chronology from '@/components/kanada/Chronology.astro';
+import { BASE, minimum } from '@/data/personel-medyczny';
+import { AOTMIT_GROUPS, BASE_2024, CIVIL_CONTRACTS_DOCTORS, COEFS, COUNTRIES, DOCTORS_SERIES, EU23, HISTORY, LINKS, NURSE_VS_SPECIALIST, PAY_STRUCTURE, POLAND, YEAR, nurseShare, rank } from '@/data/zarobki-pielegniarek';
+import { OFFICIAL, RAISES } from '@/data/ustawa-podwyzkowa';
+import { formatPL } from '@/lib/format';
+
+{/* Trzy miary z jednej bazy OECD: relacja do przeciętnej płacy i euro PPP z rysunku 7.19, kurs walut z OECD Data Explorer */}
+export const others = (key) => COUNTRIES.filter((c) => c.name !== 'Polska').map((c) => ({ label: c.year ? `${c.name} (${c.year})` : c.name, value: c[key] }));
+export const SPREAD = [
+  { label: 'Względem przeciętnej płacy w kraju', note: 'wielokrotność', value: POLAND.ratio, average: EU23.ratio, dots: others('ratio'), min: 0.8, max: 1.8, unit: '×', decimals: 2 },
+  { label: 'W sile nabywczej', note: 'tys. euro PPP rocznie', value: POLAND.eurPpp, average: EU23.eurPpp, dots: others('eurPpp'), min: 0, max: 90, unit: '', decimals: 1 },
+  { label: 'Po kursie walutowym', note: 'tys. USD rocznie', value: POLAND.usd, average: EU23.usd, dots: others('usd'), min: 0, max: 130, unit: '', decimals: 1 },
+];
+export const spreadCaption = `Wynagrodzenie pielęgniarki szpitalnej w ${YEAR} r. w 23 krajach Unii, trzy miary. ${SPREAD.map((r) => `${r.label} (${r.note}): Polska ${formatPL(r.value, r.decimals)}, ${rank(r === SPREAD[0] ? 'ratio' : r === SPREAD[1] ? 'eurPpp' : 'usd')}. miejsce, średnia ${formatPL(r.average, r.decimals)}; ${r.dots.map((d) => `${d.label} ${formatPL(d.value, r.decimals)}`).join(', ')}`).join('. ')}.`;
+
+{/* Minimum pensji zasadniczej: współczynnik × przeciętne wynagrodzenie z poprzedniego roku (2024: z 2023 r., 2026: z 2025 r.) */}
+export const zl = (v) => `${formatPL(Math.round(v))} zł`;
+export const [c6, c5, c2] = COEFS[2022];
+export const MINIMA = {
+  caption: 'Ustawowe minimum pensji zasadniczej pielęgniarki na pełnym etacie',
+  columns: ['', 'Kwalifikacje wymagane na stanowisku', 'Współczynnik', 'Od 1 lipca 2024 r.', `Od ${BASE.from}`],
+  rows: [
+    { cells: ['Grupa 6', 'licencjat albo średnie wykształcenie, bez specjalizacji', formatPL(c6, 2), zl(c6 * BASE_2024), zl(minimum(c6))] },
+    { cells: ['Grupa 5', 'magister bez specjalizacji albo licencjat lub średnie wykształcenie ze specjalizacją', formatPL(c5, 2), zl(c5 * BASE_2024), zl(minimum(c5))] },
+    { cells: ['Grupa 2', 'magister ze specjalizacją', formatPL(c2, 2), zl(c2 * BASE_2024), zl(minimum(c2))] },
+  ],
+};
+
+{/* Pielęgniarka a lekarz na etacie: OECD DF_REMUN, relacja do przeciętnej płacy; % = pielęgniarka ÷ specjalista */}
+export const D24 = DOCTORS_SERIES.at(-1);
+export const D18 = DOCTORS_SERIES.find((d) => d.year === 2018);
+export const pct0 = (v) => formatPL(Math.round(v));
+export const VS = [...NURSE_VS_SPECIALIST].sort((a, b) => nurseShare(b) - nurseShare(a));
+export const VS_AVG = VS.reduce((t, c) => t + nurseShare(c), 0) / VS.length;
+export const vsPlace = VS.findIndex((c) => c.name === 'Polska') + 1;
+export const VS_ROWS = VS.map((c) => ({ label: c.year === YEAR ? c.name : `${c.name} (${c.year})`, value: nurseShare(c), display: `${pct0(nurseShare(c))}%`, highlight: c.name === 'Polska' }));
+export const vsCaption = `Płaca pielęgniarki szpitalnej jako odsetek płacy lekarza specjalisty na etacie w ${VS.length} krajach Unii: ${VS_ROWS.map((r) => `${r.label} ${r.display}`).join(', ')}. Średnia ${pct0(VS_AVG)}%.`;
+
+{/* Koszt: ustawa podwyżkowa (dane z /mechanizmy/ustawa-podwyzkowa/), grupy płac z ankiety AOTMiT */}
+export const R25 = RAISES.find((r) => r.year === 2025);
+export const nurseGroups = AOTMIT_GROUPS.g2 + AOTMIT_GROUPS.g5 + AOTMIT_GROUPS.g6;
+
+Pod koniec listopada 2026 r. OECD i Komisja Europejska opublikowały raport Health at a Glance: Europe 2026. Jedno zdanie z rozdziału o kadrach szybko trafiło do mediów: w Polsce pielęgniarki szpitalne zarabiają ok. 65% więcej, niż wynosi przeciętna płaca w kraju, najwięcej spośród 23 krajów Unii, dla których są dane.[^hag] W nagłówkach zrobiło się z tego „Polska liderem w UE”.[^bankier] Ten wynik jest prawdziwy w jednej mierze. W dwóch pozostałych miarach z tej samej bazy OECD Polska jest siódma i dwunasta. Wyjaśniamy, skąd biorą się te różnice i czego średnia nie pokazuje.
+
+<StatRow label={`Pielęgniarka szpitalna w Polsce, ${YEAR} r.`} items={[
+  { value: POLAND.ratio, decimals: 2, unit: '×', desc: `przeciętnej płacy w kraju: ${rank('ratio')}. miejsce w Unii, średnia 23 krajów to ${formatPL(EU23.ratio, 2)}`, accuracy: 'exact', source: 'OECD/KE, 2026, rys. 7.19', href: LINKS.fig719 },
+  { value: POLAND.eurPpp, decimals: 1, unit: 'tys. € PPP', desc: `rocznie w sile nabywczej: ${rank('eurPpp')}. miejsce, średnia ${formatPL(EU23.eurPpp, 1)} tys.`, accuracy: 'exact', source: 'OECD/KE, 2026, rys. 7.19', href: LINKS.fig719 },
+  { value: POLAND.usd, decimals: 1, unit: 'tys. USD', desc: `rocznie po kursie walut: ${rank('usd')}. miejsce, średnia ${formatPL(EU23.usd, 1)} tys.`, accuracy: 'exact', source: 'OECD Data Explorer', href: LINKS.oecdData },
+]} />
+
+## Trzy miary, trzy miejsca
+
+Płace pielęgniarek w różnych krajach da się porównać na trzy sposoby i każdy odpowiada na inne pytanie.
+
+**Względem przeciętnej płacy w kraju.** Wynagrodzenie pielęgniarki szpitalnej dzieli się przez przeciętną płacę pracownika na pełnym etacie w tym samym kraju. Ta miara mówi, jak zawód jest opłacany na tle innych zawodów. Polska ma tu wynik **1,66** (na wykresie w raporcie zaokrąglony do 1,7) i jest pierwsza w Unii, przed Czechami (1,48) i Węgrami (1,40). Średnia 23 krajów to 1,19. We Włoszech, w Portugalii, Finlandii, Francji i Szwecji pielęgniarki zarabiają tyle co przeciętny pracownik albo mniej.[^hag]
+
+**W sile nabywczej.** Kwoty przelicza się na euro po parytecie siły nabywczej (PPP), czyli z uwzględnieniem tego, ile za te pieniądze można kupić w danym kraju. Według OECD daje ona pojęcie o poziomie życia pielęgniarek i o tym, na ile finansowo opłaca się wyjazd do innego kraju Unii. Polska ma **48,7 tys. euro PPP rocznie** i jest **siódma**, po Luksemburgu, Holandii, Belgii, Danii, Niemczech i Bułgarii. Średnia 23 krajów to 42,3 tys.[^hag] Dane Niemiec i Bułgarii pochodzą z 2022 r.
+
+**Po kursie walutowym.** Tej miary raport nie pokazuje, ale jest w bazie OECD: wynagrodzenie przeliczone na dolary po rynkowym kursie z danego roku, bez poprawki na ceny. Polska ma **38,1 tys. USD** i jest **dwunasta**, poniżej średniej 23 krajów, która wynosi 46,6 tys. (wyliczenie redakcji z tych samych krajów i lat).[^oecd-dane]
+
+<Figure title="Polska jest pierwsza tylko w relacji do przeciętnej płacy w kraju" note="Pielęgniarki szpitalne, 2024 r.; Francja 2023 r., Bułgaria, Chorwacja, Litwa, Łotwa i Niemcy 2022 r. Euro PPP to umowna jednostka o tej samej sile nabywczej, nie kwota po kursie. Średnie nieważone 23 krajów; średnią po kursie walut policzyliśmy z tych samych krajów i lat co na wykresie OECD." source={[
+  { label: 'OECD/KE, Health at a Glance: Europe 2026, rys. 7.19', href: LINKS.fig719 },
+  { label: 'OECD Data Explorer, wynagrodzenia pielęgniarek szpitalnych (kurs walut)', href: LINKS.oecdData },
+]}>
+  <SpreadRows rows={SPREAD} pick={{ label: 'Porównaj z krajem:', none: 'wybierz kraj', absent: 'brak danych dla tego kraju' }} subject="Polska" dotLabel="inny kraj Unii" averageLabel="średnia 23 krajów" caption={spreadCaption} />
+</Figure>
+
+Kobaltowa kropka to Polska, szare kropki to pozostałe kraje, a pionowa kreska to średnia. Z listy nad wykresem można wybrać kraj, który zostanie podpisany w każdym wierszu.
+
+Zdanie, że polskie pielęgniarki zarabiają najlepiej na świecie, nie wynika z żadnej z tych miar. W całej bazie OECD, w której relację do przeciętnej płacy podaje 38 krajów, Polska jest trzecia, po Meksyku (1,76) i Kostaryce (1,69, dane z 2023 r.).[^oecd-dane] Dla większości krajów świata porównywalnych danych nie ma.
+
+## Jak do tego doszło
+
+Wysoki wynik w pierwszej mierze nie jest przypadkiem. Najniższą pensję zasadniczą pielęgniarki zatrudnionej na umowę o pracę w podmiocie leczniczym wyznacza ustawa z 8 czerwca 2017 r. To iloczyn współczynnika z załącznika do ustawy i przeciętnego wynagrodzenia w gospodarce z poprzedniego roku.[^ustawa] Minimum pielęgniarki jest więc z mocy prawa ułamkiem albo wielokrotnością średniej krajowej. Współczynnik zależy od kwalifikacji wymaganych na zajmowanym stanowisku, a nie od tych, które pielęgniarka ma.
+
+Zaczęło się w 2015 r. od dodatkowych pieniędzy dla placówek. Związek zawodowy i samorząd pielęgniarek zawarły wtedy z ministrem zdrowia i prezesem NFZ porozumienie o podwyżkach po 400 zł rocznie przez cztery lata.[^int21141] Rozporządzenie z października 2015 r. zobowiązało NFZ do dopłat do umów z placówkami. Średnia płaca pielęgniarek i położnych, z dodatkami za noce i święta oraz składkami, miała rosnąć co rok, aż do **1600 zł miesięcznie na etat** od września 2018 r.[^owu2015] W 2018 r. kolejne rozporządzenie nakazało, żeby co najmniej 1100 zł z tej kwoty, a od lipca 2019 r. 1200 zł, trafiło do pensji zasadniczej pielęgniarek na etacie.[^owu2018] Dopłaty obejmowały tylko placówki z umową z NFZ.[^int21141]
+
+Ustawa w pierwszej wersji z 2017 r. dawała pielęgniarce bez specjalizacji współczynnik **0,64**, ze specjalizacją 0,73, a magistrowi ze specjalizacją 1,05. Do końca 2019 r. mnożono je przez stałą kwotę 3900 zł, a placówki miały dochodzić do minimum etapami, do 2021 r. Podwyżki z rozporządzeń z 2015 r. liczyły się do tych z ustawy.[^ustawa2017] W 2020 r. Sejm dopisał do ustawy podwyżkę co roku na 1 lipca, od 2022 r.: minimum rośnie razem z przeciętnym wynagrodzeniem z poprzedniego roku.[^du2020] Nowelizacja z 2021 r. liczyła minima już od przeciętnego wynagrodzenia i podniosła współczynniki pielęgniarek do 0,73, 0,81 i 1,06.[^du2021] Od lipca 2022 r. wynoszą one **0,94, 1,02 i 1,29**.[^nowelizacja] Najniższe minimum pielęgniarki wzrosło więc w ciągu roku z 73% do 94% przeciętnego wynagrodzenia.
+
+<Figure title="Od dopłat 4×400 do płacy liczonej od średniej krajowej" note="Współczynniki dla pielęgniarek i położnych według wymaganych kwalifikacji. Daty to dni zawarcia porozumienia, wydania rozporządzeń i uchwalenia ustaw; nowe współczynniki obowiązywały od 1 lipca." source={{ label: 'Dziennik Ustaw (ELI) i odpowiedź MZ na interpelację nr 21141; źródło przy każdym zdarzeniu', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' }}>
+  <Chronology events={HISTORY} label="Płace pielęgniarek: porozumienia, rozporządzenia i ustawy od 2015 do 2022 r." />
+</Figure>
+
+W danych OECD widać to jako skok: relacja płacy pielęgniarki szpitalnej do przeciętnej płacy wynosiła 1,13 w 2016 r., 1,35 w 2020 r. i 1,65 w 2022 r.[^oecd-dane] Od tego czasu współczynniki się nie zmieniły. Minimum rośnie co lipiec razem z przeciętnym wynagrodzeniem, a relacja w danych OECD stoi w miejscu: 1,66 w 2024 r.
+
+<Figure title="Ustawa liczy minimum pielęgniarki jako ułamek albo wielokrotność przeciętnej płacy" note={`Minimum = współczynnik × przeciętne wynagrodzenie w gospodarce z poprzedniego roku (${formatPL(BASE_2024, 2)} zł za 2023 r. i ${formatPL(BASE.amount, 2)} zł za 2025 r.), zaokrąglone do złotego. Tylko pensja zasadnicza na umowie o pracę, bez dodatków, dyżurów i nadgodzin.`} source={[
+  { label: 'Ustawa z 8 czerwca 2017 r., tekst jednolity Dz.U. 2022 poz. 2139, załącznik', href: LINKS.act },
+  { label: 'Komunikat Prezesa GUS, M.P. 2024 poz. 110', href: LINKS.gus2023 },
+  { label: 'Komunikat Prezesa GUS, M.P. 2026 poz. 192', href: LINKS.gus2025 },
+]}>
+  <Comparison table={MINIMA} />
+</Figure>
+
+Siatkę płac wszystkich zawodów medycznych zestawiamy na stronie [Inne zawody medyczne: siatka płac i liczebność](/dane/personel-medyczny/). Pełną historię ustawy, z projektami, głosowaniami w Sejmie i Senacie oraz kosztami, opisujemy w tekście [Ustawa podwyżkowa](/mechanizmy/ustawa-podwyzkowa/).
+
+## Co jest w średniej, a czego w niej nie ma
+
+OECD porównuje cały roczny dochód brutto, a nie samą pensję zasadniczą.[^hag] W opisie metody raport wymienia kraje, w których dane są niepełne: we Włoszech nie obejmują nadgodzin, a w Wielkiej Brytanii dodatków za noce i weekendy. Dla Polski takiego zastrzeżenia nie ma.[^hag] W 2024 r. przeciętna pielęgniarka szpitalna zarobiła w Polsce **151 743 zł** brutto, czyli średnio **ok. 12,6 tys. zł miesięcznie**.[^oecd-dane] Ustawowe minimum pensji zasadniczej wynosiło od lipca 2024 r. od {zl(c6 * BASE_2024)} do {zl(c2 * BASE_2024)}.
+
+Różnicę wypełniają składniki ponad pensję zasadniczą. Według ankiety AOTMiT z lutego 2025 r. w grupach, do których należą pielęgniarki, pensja zasadnicza stanowiła **od 69% do 74% całego wynagrodzenia brutto** na umowie o pracę. Dodatek za staż pracy to od 13% do 17%, a dodatki za pracę w nocy i w święta od 9% do 11%. Nadgodziny, dyżury, premie i dodatek za gotowość razem to od {formatPL(Math.min(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}% do {formatPL(Math.max(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}%. U lekarzy same nadgodziny i dyżury to od 18% do 29% wynagrodzenia.[^aotmit] W grupach pielęgniarek są też inne zawody, m.in. fizjoterapeuci, diagności laboratoryjni i ratownicy medyczni.
+
+Średnia OECD to jedna liczba dla wszystkich pielęgniarek szpitalnych i nie mówi, ile zarabia typowa pielęgniarka. Bliżej tego są dane AOTMiT, która zbiera od placówek z umową z NFZ informacje o wynagrodzeniach pracowników; w ankiecie z 2025 r. o ponad 700 tys. osób.[^aotmit] W 2026 r. agencja przedstawiła na posiedzeniu Trójstronnego Zespołu ds. Ochrony Zdrowia mediany całego miesięcznego wynagrodzenia brutto pielęgniarek na etat: **15 305 zł** w grupie 2, **12 322 zł** w grupie 5 i **ok. 10,9 tys. zł** w grupie 6.[^aotmit-2026] Mediana dzieli grupę na pół: połowa pielęgniarek zarabia mniej, połowa więcej.
+
+Z ankiety AOTMiT wynika więc, że u jednego pracodawcy, na umowie o pracę, pielęgniarka niewiele zarabia na nadgodzinach i dyżurach, a dużo na dodatkach za staż, noce i święta. Ankieta pokazuje jednak każde zatrudnienie osobno. Jeśli pielęgniarka pracuje w drugiej placówce, ta praca jest w innym rekordzie, a łącznej liczby godzin i łącznej płacy jednej osoby nie zbiera nikt. Poza ustawą są też umowy cywilnoprawne, bo ustawa dotyczy wyłącznie osób zatrudnionych w ramach stosunku pracy.[^ustawa] Według danych AOTMiT na umowach zlecenia, o dzieło albo kontraktach pracuje ok. 28% pielęgniarek w placówkach z umową z NFZ.[^aotmit-rp]
+
+## Pielęgniarka a lekarz
+
+Ta sama baza OECD podaje płace lekarzy zatrudnionych na etacie. W {D24.year} r. lekarz specjalista na etacie zarabiał w Polsce **{formatPL(D24.specialist, 2)} przeciętnej płacy**, a lekarz rodzinny {formatPL(D24.gp, 2)}.[^oecd-dane] Pielęgniarka szpitalna zarabiała więc **{pct0(nurseShare(D24))}% tego, co specjalista**. W {D18.year} r. było to {pct0(nurseShare(D18))}%. Podobnie zmieniła się ustawa: w 2017 r. najniższy współczynnik pielęgniarki był połową współczynnika lekarza specjalisty (0,64 wobec 1,27), a od lipca 2022 r. to 65% (0,94 wobec 1,45).[^ustawa2017][^nowelizacja]
+
+Na tle Unii to dużo. W {VS.length} krajach, dla których OECD ma obie liczby, pielęgniarka zarabia średnio {pct0(VS_AVG)}% płacy specjalisty na etacie. Polska jest na {vsPlace}. miejscu: więcej mają tylko Bułgaria, Belgia i Słowenia. Najmniej mają Irlandia ({pct0(nurseShare(VS.at(-1)))}%) i Węgry ({pct0(nurseShare(VS.at(-2)))}%).[^oecd-dane]
+
+<Figure title="W Polsce pielęgniarka zarabia większą część płacy lekarza niż w większości krajów Unii" note="Przeciętne wynagrodzenie pielęgniarki szpitalnej jako odsetek przeciętnego wynagrodzenia lekarza specjalisty zatrudnionego na etacie; ostatni rok, dla którego OECD ma obie liczby (zwykle 2024 r.). Luksemburg pominięty: obie liczby są tylko za 2015 r. Średnia nieważona." source={{ label: 'OECD Data Explorer, Remuneration of health professionals', href: LINKS.oecdData }}>
+  <BarChart rows={VS_ROWS} max={70} unit="%" average={VS_AVG} averageLabel={`średnia ${VS.length} krajów ${pct0(VS_AVG)}%`} size="sm" caption={vsCaption} />
+</Figure>
+
+Ta miara ma ważną granicę: obejmuje tylko lekarzy na etacie. W Polsce wielu specjalistów pracuje na kontraktach, a ich zarobków OECD tu nie liczy. W placówkach z umową z NFZ lekarze to {formatPL(CIVIL_CONTRACTS_DOCTORS, 0)}% wartości wszystkich umów cywilnoprawnych.[^aotmit] Różnica między płacą pielęgniarki i lekarza jest więc w Polsce większa, niż pokazuje wykres. O ile, z publicznych danych nie da się policzyć. Formy zatrudnienia lekarzy opisujemy w tekście [Kontrakt czy etat](/mechanizmy/kontrakt-vs-etat/), a płace lekarzy na tle sąsiednich krajów w analizie [Zarobki lekarzy: Polska i sąsiedzi](/analizy/zarobki-lekarzy-polska-sasiedzi/).
+
+## Spór o dane
+
+Środowisko pielęgniarek przyjęło raport krytycznie. Przewodnicząca Ogólnopolskiego Związku Zawodowego Pielęgniarek i Położnych zwracała uwagę, że średnia nie pokazuje, ile zarabia typowa pielęgniarka ani ile godzin musi na to przepracować, a na kwotę składają się dyżury, praca w nocy i w święta, nadgodziny i praca w kilku miejscach. Związek zażądał od Ministerstwa Zdrowia ujawnienia danych przekazanych do OECD i sposobu ich liczenia. Prezes Naczelnej Rady Pielęgniarek i Położnych oczekuje danych w podziale na kwalifikacje, wymiar etatu, miejsce i formę zatrudnienia, z oddzieleniem pensji zasadniczej od całego wynagrodzenia.[^bankier-reakcja] Bankier.pl zapytał o to ministerstwo; do publikacji tekstu 2 grudnia odpowiedzi nie dostał.[^bankier-reakcja]
+
+Raport mierzy przeciętny cały dochód brutto. Zastrzeżenia środowiska dotyczą tego, czego średnia nie pokazuje: rozkładu płac, godzin pracy i formy zatrudnienia. Z danych dostępnych publicznie nie da się tego rozstrzygnąć.
+
+## Płace rosną, pielęgniarek wciąż mało
+
+W latach 2019–2024 płace pielęgniarek w Polsce rosły realnie, czyli po odliczeniu inflacji, średnio o **6,6% rocznie**. Szybciej tylko na Węgrzech (7,1%); średnia 19 krajów Unii z danymi to ok. 1,5%.[^hag] Według OECD w obu krajach to efekt rozłożonych na etapy podwyżek i regularnej waloryzacji, które miały pomóc w przyciąganiu i zatrzymaniu kadry.[^hag] Nominalnie przeciętne wynagrodzenie pielęgniarki szpitalnej wzrosło z ok. 4,6 tys. zł miesięcznie w 2016 r. do ok. 12,6 tys. zł w 2024 r.[^oecd-dane]
+
+Liczba pielęgniarek rośnie wolniej. W 2024 r. na 1000 mieszkańców przypadało w Polsce 6,0 praktykującej pielęgniarki, wobec 5,2 w 2014 r. Średnia Unii wzrosła w tym czasie z 7,7 do 8,6. Na jednego lekarza przypada w Polsce 1,6 pielęgniarki, przy średniej 2,1.[^hag] OECD zwraca uwagę, że Słowacja ma niedobór pielęgniarek mimo dużych podwyżek, a konkurencyjna płaca to tylko jeden z elementów zatrzymania kadry.[^hag] O wieku pielęgniarek i dopływie do zawodu piszemy w analizie [Pielęgniarstwo w Polsce: drabina wieku](/analizy/pielegniarstwo-w-polsce/).
+
+## Ile to kosztuje
+
+Podwyżki z ustawy finansuje NFZ. Co roku przed 1 lipca AOTMiT liczy, o ile muszą wzrosnąć płace w placówkach z umową z funduszem, minister zdrowia wybiera jeden z wariantów, a NFZ podnosi ceny świadczeń i wartość umów.[^aotmit] Waloryzacja z lipca 2025 r. kosztowała **{formatPL(R25.cost, 1)} mld zł** w ciągu 12 miesięcy, czyli 11,17% wartości umów NFZ.[^aotmit][^mz10388] Prezes NFZ podał, że w 2025 r. podwyżki z ustawy kosztowały fundusz łącznie **{OFFICIAL.nfz2025.value} mld zł**, ćwierć jego budżetu.[^nfz-prezes] Te kwoty dotyczą wszystkich zawodów objętych ustawą, nie tylko pielęgniarek. Dla porównania: dopłaty „4×400” dla samych pielęgniarek i położnych miały kosztować NFZ w 2016 r. ok. 1,4 mld zł.[^int290]
+
+Ile z tego przypada na pielęgniarki, z publicznych danych nie da się policzyć. AOTMiT liczy koszt dla grup płac, a w grupach 2, 5 i 6, do których należą pielęgniarki, są też inne zawody. Te trzy grupy to {formatPL(Math.round(nurseGroups / 1000))} tys. z {formatPL(Math.round(AOTMIT_GROUPS.all / 1000))} tys. pracowników w ankiecie agencji, czyli ok. {pct0(nurseGroups / AOTMIT_GROUPS.all * 100)}%.[^aotmit] Skąd bierze się koszt ustawy i dlaczego rośnie co roku, opisujemy w tekście [Ustawa podwyżkowa: ile kosztuje i dlaczego koszt rośnie sam](/mechanizmy/ustawa-podwyzkowa/).
+
+## Czego nie wiadomo
+
+Z publicznie dostępnych danych nie da się ustalić:
+
+- z jakiego badania i dla jakich placówek OECD liczy wynik Polski — raport tego nie podaje;
+- jak rozkładają się płace w każdej grupie, w podziale na wymiar etatu i liczbę godzin dyżurów;
+- ile pielęgniarek pracuje w więcej niż jednym miejscu i ile łącznie zarabia;
+- ile zarabiają pielęgniarki na umowach cywilnoprawnych;
+- ile z kosztu ustawy podwyżkowej przypada na pielęgniarki.
+
+Dane, które by na to odpowiedziały, w dużej części istnieją: mają je placówki, a AOTMiT zbiera je w ankietach.[^aotmit] Publicznie dostępne są tylko zestawienia zbiorcze.
+
+[^hag]: OECD i Komisja Europejska, [Health at a Glance: Europe 2026](https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/11/health-at-a-glance-europe-2026_9f30332f/64707ff8-en.pdf), rozdz. 7: „Availability of nurses” i „Remuneration of nurses”, s. 192–195, rys. 7.17–7.20, 25.11.2026.
+
+[^bankier]: Bankier.pl, [Pielęgniarki zarabiają 65 proc. powyżej średniej krajowej. Polska liderem w UE](https://www.bankier.pl/wiadomosc/Pielegniarki-zarabiaja-65-proc-powyzej-sredniej-krajowej-Polska-liderem-w-UE-9234630.html), 25.11.2026.
+
+[^oecd-dane]: OECD Data Explorer, [Remuneration of health professionals](https://data-explorer.oecd.org/s/5kr): pielęgniarki szpitalne, lekarze specjaliści i lekarze ogólni na etacie; relacja do przeciętnej płacy, wynagrodzenie w walucie krajowej i w dolarach po kursie walutowym; dostęp 15.12.2026.
+
+[^ustawa]: [Ustawa z 8 czerwca 2017 r. o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf), tekst jednolity Dz.U. 2022 poz. 2139: art. 2, art. 3 i załącznik.
+
+[^int21141]: MZ, [odpowiedź na interpelację nr 21141 w sprawie podwyżek wynagrodzeń dla pielęgniarek i położnych](https://api.sejm.gov.pl/sejm/term8/interpellations/21141/reply/493F7144/body), 17.04.2018.
+
+[^owu2015]: [Rozporządzenie Ministra Zdrowia z 14 października 2015 r. zmieniające rozporządzenie w sprawie ogólnych warunków umów o udzielanie świadczeń opieki zdrowotnej](https://api.sejm.gov.pl/eli/acts/DU/2015/1628/text.pdf), Dz.U. 2015 poz. 1628, § 2 i § 4.
+
+[^owu2018]: [Rozporządzenie Ministra Zdrowia z 29 sierpnia 2018 r. w sprawie zmiany rozporządzenia zmieniającego rozporządzenie w sprawie ogólnych warunków umów o udzielanie świadczeń opieki zdrowotnej](https://api.sejm.gov.pl/eli/acts/DU/2018/1681/text.pdf), Dz.U. 2018 poz. 1681, § 1 (dodany § 4a).
+
+[^int290]: MZ, [odpowiedź na interpelację nr 290](https://api.sejm.gov.pl/sejm/term8/interpellations/290/reply/763544CA/body), 27.01.2016: według oceny skutków regulacji do rozporządzeń, ok. 1,4 mld zł w 2016 r.
+
+[^ustawa2017]: [Ustawa z 8 czerwca 2017 r. o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych](https://api.sejm.gov.pl/eli/acts/DU/2017/1473/text.pdf), Dz.U. 2017 poz. 1473, tekst pierwotny: art. 3 (ust. 3: wliczanie podwyżek z rozporządzeń z 2015 r.), art. 7 i załącznik.
+
+[^nowelizacja]: [Ustawa z 26 maja 2022 r. o zmianie ustawy o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych oraz niektórych innych ustaw](https://api.sejm.gov.pl/eli/acts/DU/2022/1352/text.pdf), Dz.U. 2022 poz. 1352, załącznik.
+
+[^du2021]: [Ustawa z 28 maja 2021 r. o zmianie ustawy o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych oraz niektórych innych ustaw](https://api.sejm.gov.pl/eli/acts/DU/2021/1104/text.pdf), Dz.U. 2021 poz. 1104; współczynniki w [tekście jednolitym](https://api.sejm.gov.pl/eli/acts/DU/2021/1801/text.pdf), Dz.U. 2021 poz. 1801, art. 3 i załącznik, lp. 7–9.
+
+[^du2020]: [Ustawa z 27 listopada 2020 r. o zmianie niektórych ustaw w celu zapewnienia w okresie ogłoszenia stanu zagrożenia epidemicznego lub stanu epidemii kadr medycznych](https://api.sejm.gov.pl/eli/acts/DU/2020/2401/text.pdf), Dz.U. 2020 poz. 2401, art. 13 pkt 1 (dodany art. 3a) i art. 31.
+
+[^aotmit]: AOTMiT, [Raport w sprawie zmiany sposobu lub poziomu finansowania świadczeń opieki zdrowotnej w związku ze wzrostem najniższego wynagrodzenia, WT.543.4.2025](https://bip.aotm.gov.pl/assets/files/zlecenia_mz/2025/091/REK/Raport%20WT.543.4.2025.pdf), 24.06.2025: tabela 6, rys. 5 i 7, tabela 18; dane z ankiet za luty 2025 r.
+
+[^aotmit-2026]: Polityka Zdrowotna, [Ile zarabiają pielęgniarki w Polsce? Nowe dane AOTMiT pokazują duże różnice między grupami zawodowymi](https://politykazdrowotna.com/artykul/ile-zarabiaja-pielegniarki-n2323918), 1.06.2026. Medianę grupy 6 relacje prasowe podają jako 10 902 zł albo 10 920 zł; samego opracowania AOTMiT nie znaleźliśmy w serwisach agencji.
+
+[^aotmit-rp]: Rzeczpospolita, [Dane AOTMiT o zarobkach pielęgniarek](https://www.rp.pl/ochrona-zdrowia/art44858771-pokazali-ile-na-pasku-maja-pielegniarki-srednia-to-15-305-zl-brutto-miesiecznie), 23.07.2026: 72,42% pielęgniarek na umowie o pracę, 16,64% na umowie zlecenia lub o dzieło, 10,94% na kontrakcie.
+
+[^mz10388]: MZ, [odpowiedź na interpelację nr 10388](https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDJMH6K/i10388-o1.pdf), 2025: rekomendacja AOTMiT 72/2025, wariant 3, 16,9 mld zł w ciągu 12 miesięcy.
+
+[^nfz-prezes]: NFZ, [Prezes NFZ: czy tempo wzrostu wynagrodzeń w ochronie zdrowia jest adekwatne do tempa wzrostu dostępności do leczenia?](https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/prezes-nfz-czy-tempo-wzrostu-wynagrodzen-w-ochronie-zdrowia-jest-adekwatne-do-tempa-wzrostu-dostepnosci-do-leczenia,8849.html), 6.11.2025.
+
+[^bankier-reakcja]: Bankier.pl, [Jedna liczba, wielkie oburzenie. Pielęgniarki ostro o danych OECD](https://www.bankier.pl/wiadomosc/Jedna-liczba-wielkie-oburzenie-Pielegniarki-ostro-o-danych-OECD-9238395.html), 2.12.2026.

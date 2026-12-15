@@ -29,6 +29,7 @@ import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY
 import { BASE } from '@/data/personel-medyczny';
 import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
 import { METRICS as KRAJE_METRICS, country as krajCountry, hubRanking, type MetricKey } from '@/data/kraje';
+import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
 import { formatPL } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -1055,7 +1056,46 @@ const kraje: InfographicSet = {
   ],
 };
 
+// zarobki pielęgniarek (OECD, rys. 7.19 + kurs walut z OECD Data Explorer): ta sama Polska w trzech miarach,
+// końce osi „najmniej / najwięcej”, nie „najgorzej / najlepiej” — wyższa płaca nie jest tu oceną
+const NURSE_ROWS: { key: NurseMeasure; label: string; sub: string; decimals: number; unit?: string }[] = [
+  { key: 'ratio', label: 'Względem przeciętnej płacy w kraju', sub: 'wielokrotność', decimals: 2, unit: '×' },
+  { key: 'eurPpp', label: 'W sile nabywczej', sub: 'tys. euro PPP rocznie', decimals: 1 },
+  { key: 'usd', label: 'Po kursie walutowym', sub: 'tys. USD rocznie', decimals: 1 },
+];
+const nurseRows = NURSE_ROWS.map(({ key, label, sub, decimals, unit }) => ({
+  label,
+  sub,
+  value: NURSE_PL[key],
+  display: formatPL(NURSE_PL[key], decimals),
+  unit,
+  dots: NURSE_COUNTRIES.filter((c) => c !== NURSE_PL).map((c) => ({ label: c.year ? `${c.name} (${c.year})` : c.name, value: c[key], display: `${formatPL(c[key], decimals)}${unit ?? ''}`, flag: c.flag })),
+  average: { value: NURSE_EU[key], display: `${formatPL(NURSE_EU[key], decimals)}${unit ?? ''}` },
+  place: `${nurseRank(key)}.`,
+  of: NURSE_COUNTRIES.length,
+  ends: ['najmniej', 'najwięcej'] as [string, string],
+}));
+
+const zarobkiPielegniarek: InfographicSet = {
+  route: '/analizy/zarobki-pielegniarek/',
+  page: 'Analiza: Zarobki pielęgniarek na tle Unii',
+  filePrefix: 'zarobkilekarzy-pielegniarki',
+  items: [
+    {
+      id: 'trzy-miary',
+      title: 'Ile zarabia pielęgniarka szpitalna',
+      titleAccent: 'Pierwsze, siódme i dwunaste miejsce.',
+      titleAccentTone: 'blue',
+      measure: `Polska na tle ${NURSE_COUNTRIES.length - 1} krajów Unii · OECD, ${NURSE_YEAR}`,
+      spread: { rows: nurseRows, subject: 'Polska', averageLabel: 'średnia 23 krajów', placeOf: 'miejsce na', and: 'i' },
+      sources: 'Źródło: OECD/KE, Health at a Glance: Europe 2026 (rys. 7.19), OECD Data Explorer · Francja 2023, Bułgaria, Chorwacja, Litwa, Łotwa i Niemcy 2022 · średnia po kursie: wyliczenie redakcji',
+      alt: `Infografika: wynagrodzenie pielęgniarki szpitalnej w Polsce na tle ${NURSE_COUNTRIES.length - 1} krajów Unii w ${NURSE_YEAR} r., trzy miary. ${nurseRows.map((r) => `${r.label} (${r.sub}): Polska ${r.display}${r.unit ?? ''}, ${r.place} miejsce na ${r.of}, średnia ${r.average.display}`).join('. ')}. Źródło: OECD i Komisja Europejska, Health at a Glance: Europe 2026, oraz OECD Data Explorer.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
+  'zarobki-pielegniarek': zarobkiPielegniarek,
   kraje,
   konstelacja,
   'studia-lekarskie': studiaLekarskie,

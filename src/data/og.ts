@@ -37,6 +37,7 @@ import { COUNTRIES, WINDOW, ratePer100k, type CountryKey } from '@/data/odpowied
 import { pseudonymDemo } from '@/data/postulat';
 import { createHmac } from 'node:crypto';
 import { gradeTwo } from '@/lib/og/ocena';
+import { nurseCap } from '@/lib/og/czepek';
 import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { COUNTRIES as HUB_COUNTRIES } from '@/data/kraje';
@@ -249,6 +250,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   },
   // ocena szkolna: dwójka (dopuszczający) w czerwonym kółku — lib/og/ocena.ts
   '/analizy/zadowolenie-z-ochrony-zdrowia/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, gradeTwo(MEDIA_W, PANEL_H)) }] },
+  // czepek pielęgniarski z czarnym paskiem (lib/og/czepek.ts) — wzór wybrany przez usera 15.12.2026
+  '/analizy/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
 };
 
 export const ogPages: Record<string, OgPage> = {

@@ -909,7 +909,7 @@ const countriesSolo = COUNTRIES_RANKING.map(({ key, lowerBetter }, k) => {
     titleAccent: `${row.place} of ${row.of}.`,
     titleAccentTone: 'blue' as const,
     measure: `Poland against ${row.dots.length} EU countries · ${s.source.split(',')[0]}, ${year}`,
-    solo: { row, caption: s.caption, note: s.note, subject: 'Poland', averageLabel: 'EU average', scale: ['worse', 'better'] as [string, string], and: 'and' },
+    solo: { row, caption: s.caption, note: s.note, subject: 'Poland', averageLabel: 'EU average', and: 'and' },
     sources: [`Source: ${s.source}`, missing.length ? `no\u00a0data:\u00a0${missing.map((c) => countryNameEn(c)).join(',\u00a0')}` : 'all EU countries', s.extra].filter(Boolean).join('\u00a0· '),
     alt: `Infographic: ${row.label}, ${year}. Poland: ${row.display}${row.unit ?? ''} ${s.caption}, ${row.place} of ${row.of} EU countries with data${row.average ? `, EU average ${row.average.display}` : ''}. Other countries from best: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}. ${s.note} Source: ${s.source}${missing.length ? `; no data: ${missing.map((c) => countryNameEn(c)).join(', ')}` : ''}.`,
   };
@@ -927,7 +927,7 @@ const countries: InfographicSet = {
       titleAccent: 'In the lower part.',
       titleAccentTone: 'blue',
       measure: `health, access to doctors and satisfaction · Eurostat and OECD, ${Math.min(...countriesYears)}–${Math.max(...countriesYears)}`,
-      spread: { rows: countriesRows, subject: 'Poland', averageLabel: 'EU average', scale: ['worse', 'better'], placeOf: 'of', and: 'and' },
+      spread: { rows: countriesRows, subject: 'Poland', averageLabel: 'EU average', placeOf: 'of', and: 'and' },
       sources: 'Sources: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · all EU countries for which the source has data',
       alt: `Infographic: Poland against ${countriesOthers} European Union countries, in four Eurostat measures and the OECD/Gallup survey. ${countriesAlt.join('. ')}. Deaths avoidable with treatment are deaths before the age of 75 that timely, good treatment could have prevented, per 100,000 inhabitants. Satisfied with access to care: share of respondents satisfied with the availability of quality healthcare where they live.`,
     },

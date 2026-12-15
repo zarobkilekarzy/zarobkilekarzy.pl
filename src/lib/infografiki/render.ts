@@ -1639,8 +1639,6 @@ export interface Spread {
   subject: string;
   /** podpis przed wartością średniej („średnia UE”) */
   averageLabel: string;
-  /** nagłówek skali nad wierszami: [lewy, prawy] („gorzej”, „lepiej”) */
-  scale: [string, string];
   /** „miejsce na” — między miejscem a liczbą podmiotów */
   placeOf: string;
   /** spójnik przy remisie na końcu skali („Belgia, Dania i Luksemburg 86%”): „i”, „and” */
@@ -1653,8 +1651,8 @@ export interface Spread {
  * układ gęsty (SPREAD_GD): mniejsze liczby, niższa oś i ciaśniejsze odstępy, ten sam podział.
  */
 const SPREAD_G = {
-  pion: { numW: 270, num: 92, figW: 270, label: 25, sub: 14, rank: 21, rankNum: 46, stripH: 104, axis: 50, dot: 18, dotPl: 30, tag: 13, end: 15, flag: 22, scale: 19, gap: 10, padTop: 18, padBottom: 10 },
-  poziom: { numW: 390, num: 42, figW: 125, label: 15, sub: 10, rank: 13, rankNum: 26, stripH: 66, axis: 30, dot: 11, dotPl: 18, tag: 10, end: 11, flag: 14, scale: 13, gap: 4, padTop: 10, padBottom: 6 },
+  pion: { numW: 270, num: 92, figW: 270, label: 25, sub: 14, rank: 21, rankNum: 46, stripH: 104, axis: 50, dot: 18, dotPl: 30, tag: 13, end: 15, flag: 22, gap: 10, padTop: 18, padBottom: 10 },
+  poziom: { numW: 390, num: 42, figW: 125, label: 15, sub: 10, rank: 13, rankNum: 26, stripH: 66, axis: 30, dot: 11, dotPl: 18, tag: 10, end: 11, flag: 14, gap: 4, padTop: 10, padBottom: 6 },
 };
 const SPREAD_LOOSE_ROWS = 4;
 const SPREAD_GD = {
@@ -1670,7 +1668,7 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
   const pion = f === 'pion';
   const stripW = width - 2 * g.padX - sg.numW;
 
-  const row = (r: SpreadRow) => {
+  const row = (r: SpreadRow, k: number) => {
     const all = [r.value, ...r.dots.map((d) => d.value)];
     const lo = Math.min(...all);
     const hi = Math.max(...all);
@@ -1726,7 +1724,8 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
     const figure = h('div', { style: { alignItems: 'baseline', fontFamily: DISPLAY, fontWeight: 300, fontSize: sg.num, lineHeight: 1, letterSpacing: '-0.05em', color: C.blue } },
       r.display,
       r.unit && h('span', { style: { marginLeft: 6, fontSize: Math.round(sg.num * UNIT_SCALE), letterSpacing: '-0.02em' } }, r.unit));
-    const rowStyle = { paddingTop: sg.padTop, paddingBottom: sg.padBottom, borderTop: `1px solid ${C.line}` };
+    // kreska tylko między wierszami: nad pierwszym oddzielała nagłówek skali, którego już nie ma
+    const rowStyle = { paddingTop: sg.padTop, paddingBottom: sg.padBottom, ...(k > 0 && { borderTop: `1px solid ${C.line}` }) };
 
     return pion
       ? h('div', { style: { flexDirection: 'column', ...rowStyle } },
@@ -1739,12 +1738,8 @@ function spreadLayout(set: InfographicSet, i: Infographic, s: Spread, f: FormatK
           strip);
   };
 
-  // nagłówek skali nad wierszami: lewy podpis nad lewym końcem osi, prawy nad prawym
-  const word = (text: string) => h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: sg.scale, color: C.ink } }, typo(text));
-  const scale = h('div', { style: { marginLeft: sg.numW, width: stripW, justifyContent: 'space-between', alignItems: 'center', marginTop: sg.gap * 3, marginBottom: sg.gap + 4 } },
-    word(s.scale[0]), word(s.scale[1]));
-
-  return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, scale, ...s.rows.map(row)));
+  // bez nagłówka skali nad wierszami (decyzja usera 15.12.2026): kierunek osi mówią końce skali pod nią
+  return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, ...s.rows.map(row)));
 }
 
 /* ---------- „solo” — jedna miara z rozrzutu: duża liczba, opis miary i oś ze wszystkimi krajami (seria do zestawu `kraje`) ---------- */
@@ -1757,13 +1752,12 @@ export interface Solo {
   note: string;
   subject: string;
   averageLabel: string;
-  scale: [string, string];
   and: string;
 }
 
 const SOLO_G = {
-  pion: { num: 230, cap: 20, note: 25, noteW: 936, stripH: 150, axis: 64, dot: 24, dotPl: 40, tag: 17, end: 19, flag: 28, scale: 22, gap: 44, tick: 44 },
-  poziom: { num: 128, cap: 13, note: 17, noteW: 560, stripH: 100, axis: 42, dot: 15, dotPl: 26, tag: 12, end: 13, flag: 18, scale: 15, gap: 18, tick: 28 },
+  pion: { num: 230, cap: 20, note: 25, noteW: 936, stripH: 150, axis: 64, dot: 24, dotPl: 40, tag: 17, end: 19, flag: 28, gap: 44, tick: 44 },
+  poziom: { num: 128, cap: 13, note: 17, noteW: 560, stripH: 100, axis: 42, dot: 15, dotPl: 26, tag: 12, end: 13, flag: 18, gap: 18, tick: 28 },
 };
 
 function soloLayout(set: InfographicSet, i: Infographic, s: Solo, f: FormatKey, theme: ThemeKey): Node {
@@ -1825,13 +1819,10 @@ function soloLayout(set: InfographicSet, i: Infographic, s: Solo, f: FormatKey, 
     h('span', { style: { marginTop: pion ? 28 : 16, fontFamily: MONO, fontSize: sg.cap, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted } }, typo(s.caption)));
   const note = h('div', { style: { maxWidth: sg.noteW, fontFamily: BODY, fontSize: sg.note, lineHeight: 1.45, color: C.ink, marginTop: pion ? 36 : 0 } }, typo(s.note));
 
-  const word = (text: string) => h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: sg.scale, color: C.ink } }, typo(text));
-  const scale = h('div', { style: { width: W, justifyContent: 'space-between', paddingBottom: pion ? 10 : 6, marginTop: sg.gap, borderBottom: `1px solid ${C.line}`, marginBottom: pion ? 8 : 2 } }, word(s.scale[0]), word(s.scale[1]));
-
+  // bez podpisu skali („gorzej/lepiej”) nad osią (decyzja usera 15.12.2026): kierunek mówią końce osi
   return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } },
     h('div', { style: pion ? { flexDirection: 'column' } : { alignItems: 'flex-end' } }, figure, note),
-    scale,
-    strip));
+    h('div', { style: { marginTop: sg.gap } }, strip)));
 }
 
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {

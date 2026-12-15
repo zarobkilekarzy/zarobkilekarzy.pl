@@ -20,8 +20,14 @@ import {
 import { CURRENT } from '@/data/budzet-nfz';
 import { bn, f1 } from '@/data/en/budzet-nfz';
 import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
-import { eur, facilities } from '@/data/en/zarobki-ujawnione-listy';
+import { facilities } from '@/data/en/zarobki-ujawnione-listy';
+import { getRates } from '@/i18n/rates';
+import { eurApprox } from '@/i18n/money';
 import { formatEN } from '@/lib/format';
+
+/** „≈ €41,000” — kwoty na stronie głównej po kursie z buildu (spis, bez noty o kursach przy każdej kwocie) */
+const dayRates = await getRates();
+const eur = (amount: number) => eurApprox(amount, 'PLN', dayRates);
 
 /** Dzień tłumaczenia stron /en/, /en/data/, /en/mechanisms/, /en/analysis/ (nota o tłumaczeniu). */
 export const translatedOn = new Date('2026-10-27');

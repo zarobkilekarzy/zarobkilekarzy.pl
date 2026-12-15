@@ -10,15 +10,17 @@
 import type { Stage, Stat } from '@/types';
 import * as pl from '@/data/postulat';
 import { projekt as projektPl, stages as stagesPl } from '@/data/projekt-ustawy';
-import { getRates } from '@/i18n/rates';
-import { eurApprox, ratesNote, withEur, type MoneyOptions } from '@/i18n/money';
+import { getRates, getRatesFor } from '@/i18n/rates';
+import { eurApprox, ratesNoteFor, withEur, type MoneyOptions } from '@/i18n/money';
 import { formatDateIn } from '@/lib/format';
 
 const rates = await getRates();
+/** kwoty za 2025 r. (najwyższy kontrakt z zestawienia za 2025 r., dochody radnych za 2025 r.) — średnia roczna NBP */
+const r2025 = await getRatesFor(2025);
 const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
 
-/** Linijka o kursie euro pod treścią strony (jak w artykułach — layouts/ArticleLayout). */
-export const ratesLine = ratesNote(rates, formatDateIn(new Date(rates.date), 'en'));
+/** Linijka o kursach euro pod treścią strony (jak w artykułach — layouts/ArticleLayout): średnia 2025 i kurs z buildu. */
+export const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rates.date), 'en'), periods: [r2025].filter((r) => r.period) });
 
 /** Ramka postulatu pod tekstami angielskimi (site/PostulatCta) — tłumaczenie `postulat`. */
 export const postulat = {
@@ -228,12 +230,12 @@ const EVIDENCE_EN: ((stat: Stat) => Partial<Stat>)[] = [
   }),
   (stat) => ({
     unit: 'PLN',
-    desc: `the highest disclosed contract per month (${eurApprox(stat.value, 'PLN', rates)}) — in a region whose hospitals have ${pln(1_400_000_000, { scale: 'billion' })} of debt`,
+    desc: `the highest disclosed contract per month (${eurApprox(stat.value, 'PLN', r2025)}) — in a region whose hospitals have ${pln(1_400_000_000, { scale: 'billion' })} of debt`,
     source: 'Menedżer Zdrowia (in Polish)',
   }),
   (stat) => ({
     unit: 'thousand PLN',
-    desc: `median annual income from work of doctor-councillors for 2025 (${eurApprox(stat.value * 1000, 'PLN', rates)}) — each amount checked against an asset declaration (113 declarations)`,
+    desc: `median annual income from work of doctor-councillors for 2025 (${eurApprox(stat.value * 1000, 'PLN', r2025)}) — each amount checked against an asset declaration (113 declarations)`,
     source: 'zarobkilekarzy.pl, analysis of declarations',
     href: '/en/analysis/doctor-councillors-public-income/',
   }),

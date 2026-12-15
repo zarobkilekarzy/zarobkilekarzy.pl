@@ -1,6 +1,7 @@
 /**
  * Wersja angielska modułu src/data/droga-do-zawodu.ts (strona /en/road-to-the-profession/): czas szkolenia i rachunki z modułów polskich,
- * nazwy dziedzin z src/data/en/wedlug-specjalizacji.ts, tu teksty. Kwoty w tekście z przybliżeniem w euro po kursie NBP z buildu.
+ * nazwy dziedzin z src/data/en/wedlug-specjalizacji.ts, tu teksty. Kwoty w tekście z przybliżeniem w euro po kursie NBP z buildu
+ * (pensje i opłaty z 2026 r.), stawki z ogłoszeń z 2023 r. — po średniej rocznej NBP z 2023 r.; oba kursy w `usedRates`.
  */
 import { lengthLabel, roadOf } from '@/components/droga-do-zawodu/road';
 import { FIELD_MONTHS, MATURA_RANGE, startRoad, stops as stopsPl, type RoadStop } from '@/data/droga-do-zawodu';
@@ -9,14 +10,19 @@ import { specName } from '@/data/en/wedlug-specjalizacji';
 import { FIRST_YEAR, GRADUATES_PL, PES_2025_ALL, pesYear } from '@/data/odsiew-na-medycynie';
 import { AT_LEAST_80, CREDIT, ELA_ROWS, OLD_NEW_N, PLAN_TOTAL, TUITION_2026, UJ_LEKARSKI, UW_LEKARSKI } from '@/data/studia-lekarskie';
 import { AUTUMN_2025, PRIORITY_FIELDS, RESIDENT_PAY, SPECIALTIES } from '@/data/wedlug-specjalizacji';
-import { withEur } from '@/i18n/money';
-import { getRates } from '@/i18n/rates';
+import { eurApprox, withEur } from '@/i18n/money';
+import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
 import { formatEN } from '@/lib/format';
 
 export { MATURA_RANGE, startRoad };
 
 const rates = await getRates();
+/** stawki z raportu ogłoszeń o pracę za 2023 r. */
+const r2023 = await getRatesFor(2023);
 const pln = (amount: number) => withEur(amount, 'PLN', rates);
+
+/** kursy kwot na stronie — do linijki o kursach (ratesNoteFor) na dole /en/road-to-the-profession/ */
+export const usedRates: Rates[] = [rates, r2023];
 const f2 = (n: number) => formatEN(n, 2);
 
 export const pathPage = {
@@ -41,7 +47,7 @@ export const fields = [...SPECIALTIES]
       length: lengthLabel(months, 'en'),
       priority: s.priority ? 'Priority field: higher resident pay' : 'Not on the list of priority fields',
       payFirst: `PLN ${f2(pay.first)}`,
-      payLater: `after two years PLN ${f2(pay.later)}`,
+      payLater: `${eurApprox(pay.first, 'PLN', rates)}; after two years ${withEur(pay.later, 'PLN', rates, { decimals: 2 })}`,
       candidates: typeof s.candidates === 'number' ? f2(s.candidates) : s.candidates === 'below-1' ? 'below 1' : 'not given',
       candidatesNote: typeof s.candidates === 'number' ? 'applicants per place' : s.candidates === 'below-1' ? 'fewer applicants than places' : 'CMKP did not give this figure',
       places: formatEN(s.rez + s.nonRez),
@@ -49,7 +55,7 @@ export const fields = [...SPECIALTIES]
       pes: s.pes ? `${formatEN((s.pes.passed / s.pes.n) * 100, 1)}%` : 'not given',
       pesNote: s.pes ? `of ${formatEN(s.pes.n)} attempts` : 'CEM does not publish test results',
       rate: s.rate ? `PLN ${f2(s.rate)}` : 'not given',
-      rateNote: s.rate ? 'average per hour, gross' : 'the field is not in the report',
+      rateNote: s.rate ? `${eurApprox(s.rate, 'PLN', r2023)}, average per hour, gross` : 'the field is not in the report',
     };
   });
 

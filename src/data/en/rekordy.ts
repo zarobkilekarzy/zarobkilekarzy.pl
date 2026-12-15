@@ -1,21 +1,40 @@
 /**
  * Wersja angielska modułu src/data/rekordy.ts: te same wiersze, w tej samej kolejności i z tymi samymi źródłami,
  * tylko teksty po angielsku. Kwoty w wierszach są w module polskim napisami („316 079 zł”, „ponad 2 mln zł”) —
- * `amountEN()` czyta je stamtąd i zapisuje po angielsku, a przybliżenie w euro (kurs z buildu, src/i18n/rates.ts)
- * stawia na początku linijki okresu.
- * Tabele z wieloma kolumnami kwot (Mazowsze, województwa) — same złote; przybliżenie kursu daje PLN_HINT w podpisie.
+ * `amountEN()` czyta je stamtąd i zapisuje po angielsku, a przybliżenie w euro stawia na początku linijki okresu —
+ * po średniej rocznej NBP z roku wiersza (rok z okresu w module polskim albo z YEAR niżej), a dla 2026 r.
+ * i wierszy bez roku po kursie z buildu (src/i18n/rates.ts).
+ * Tabele z wieloma kolumnami kwot (Mazowsze, województwa; dane za 2025 r.) — same złote; przybliżenie kursu
+ * daje PLN_HINT, a kurs — TABLE_RATES w podpisie.
  * Nowy wiersz albo zmieniony opis w module polskim → dopisz tekst tutaj (build przerwie się na brakującym id
  * albo na niezgodnej uwadze). Treść artykułu: src/content/en/articles/record-doctor-payments.mdx.
  */
 import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
-import { eurApprox, money, type Scale } from '@/i18n/money';
+import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
+import { chartRates, eurApprox, money, type Scale } from '@/i18n/money';
 import { DAILY, MAZOWSZE, MONTHLY, REGIONS, YEARLY, type CaseStatus, type RecordRow } from '@/data/rekordy';
 
 export { LINKS } from '@/data/rekordy';
 
 const rates = await getRates();
+
+/** Średnie roczne NBP dla lat, których dotyczą kwoty w wierszach (rok jako literał — zbiera go nota o kursach). */
+const BY_YEAR: Record<number, Rates> = { 2024: await getRatesFor(2024), 2025: await getRatesFor(2025) };
+
+/** Rok wiersza, którego nie ma w okresie modułu polskiego: Kalisz — kontrakty z I połowy 2025 r., kwota roczna z listopada 2025 r. */
+const YEAR: Record<string, number> = { kalisz: 2025 };
+
+/** Kursy do euro wiersza: rok z okresu („za 2025 r.”, „maj 2026 r.”) albo z YEAR; bez roku albo 2026 r. — kurs z buildu. */
+function ratesOf(r: RecordRow): Rates {
+  const year = YEAR[r.id] ?? Number(/(\d{4}) r\./.exec(r.period)?.[1] ?? 0);
+  if (!year) return rates;
+  const yearly = BY_YEAR[year];
+  if (!yearly && year < new Date().getFullYear()) {
+    throw new Error(`[en] rekordy: wiersz „${r.id}” dotyczy ${year} r. — dopisz getRatesFor(${year}) do BY_YEAR`);
+  }
+  return yearly ?? rates;
+}
 
 /* ── Kwoty z napisów modułu polskiego ─────────────────────────────────────────── */
 
@@ -39,9 +58,9 @@ function parseAmount(pl: string) {
  * Kwota wiersza tabeli: „ponad 2 mln zł” → { amount: „over PLN 2 million”, eur: „(≈ €470,000)” }.
  * Euro idzie do linijki okresu, a nie obok kwoty: kolumna kwoty jest wąska, a kwota się nie łamie.
  */
-const amountEN = (pl: string) => {
+const amountEN = (pl: string, r: Rates) => {
   const a = parseAmount(pl);
-  return { amount: `${a.prefix}${money(a.value, 'PLN', a.options)}`, eur: `(${eurApprox(a.value, 'PLN', rates)})` };
+  return { amount: `${a.prefix}${money(a.value, 'PLN', a.options)}`, eur: `(${eurApprox(a.value, 'PLN', r)})` };
 };
 
 /** „ponad 55 800 zł” → „over PLN 55,800” (bez euro — do tabel z wieloma kolumnami kwot) */
@@ -50,8 +69,10 @@ const plnEN = (pl: string) => {
   return `${a.prefix}${money(a.value, 'PLN', a.options)}`;
 };
 
-/** Przybliżenie kursu do podpisów tabel w samych złotych: „PLN 100,000 ≈ €23,500”. */
-export const PLN_HINT = `${money(100000, 'PLN')} ${eurApprox(100000, 'PLN', rates)}`;
+/** Przybliżenie kursu do podpisów tabel w samych złotych (dane za 2025 r.): „PLN 100,000 ≈ €23,500”. */
+export const PLN_HINT = `${money(100000, 'PLN')} ${eurApprox(100000, 'PLN', BY_YEAR[2025])}`;
+/** „Euro: NBP average rate 2025, 1 EUR = … PLN.” — do podpisów tych tabel */
+export const TABLE_RATES = chartRates([BY_YEAR[2025]]);
 
 /* ── Daty stanu sprawy ────────────────────────────────────────────────────────── */
 
@@ -260,7 +281,7 @@ const rowsEN = (rows: RecordRow[]): RecordRow[] =>
     const t = TEXT[r.id];
     if (!t) throw new Error(`[en] brak angielskiego tekstu dla wiersza „${r.id}” z src/data/rekordy.ts`);
     if (Boolean(t.note) !== Boolean(r.note)) throw new Error(`[en] uwaga wiersza „${r.id}” nie zgadza się z wersją polską`);
-    const { amount, eur } = amountEN(r.amount);
+    const { amount, eur } = amountEN(r.amount, ratesOf(r));
     return {
       id: r.id,
       place: t.place,

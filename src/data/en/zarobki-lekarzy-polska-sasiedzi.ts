@@ -1,18 +1,20 @@
 /**
  * Wersja angielska modułu src/data/zarobki-lekarzy-polska-sasiedzi.ts: te same liczby (importowane),
  * tylko teksty po angielsku. Kwoty z tabel płac: euro bez przeliczenia, korony — z euro w nawiasie
- * po kursie z buildu (src/i18n/rates.ts), a nie po kursie z 15.10.2026 z wersji polskiej.
+ * po kursie roku, w którym stawki obowiązują (2026; src/i18n/rates.ts, getRatesFor — w roku bieżącym kurs z buildu),
+ * a nie po kursie z 15.10.2026 z wersji polskiej.
  * Treść artykułu: src/content/en/articles/doctor-salaries-poland-vs-neighbours.mdx.
  */
 import type { BarRow, CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { withEur } from '@/i18n/money';
 import { DENSITY, DENSITY_EU, DENSITY_OECD, RATIO, RATIO_OECD, TARIFFS, type Tariff } from '@/data/zarobki-lekarzy-polska-sasiedzi';
 
 export { LINKS, RATIO_MAX, DENSITY_MAX, DENSITY_OECD } from '@/data/zarobki-lekarzy-polska-sasiedzi';
 
-const rates = await getRates();
+/** stawki z tabel obowiązują od 2026 r. — kurs dla waluty każdej tabeli */
+const rates = Object.fromEntries(await Promise.all(TARIFFS.map(async (t) => [t.currency, await getRatesFor(2026, t.currency)] as const)));
 
 /** nazwy krajów z modułu polskiego → angielskie */
 const COUNTRY: Record<string, string> = {
@@ -135,8 +137,8 @@ export const TARIFF_TABLE: CompareTable = {
       cells: [
         country(t.country),
         text.table,
-        withEur(t.first, t.currency, rates),
-        `${withEur(t.top, t.currency, rates)} — ${text.topLabel}`,
+        withEur(t.first, t.currency, rates[t.currency]),
+        `${withEur(t.top, t.currency, rates[t.currency])} — ${text.topLabel}`,
         text.payments,
       ],
     };

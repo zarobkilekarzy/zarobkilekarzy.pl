@@ -150,6 +150,11 @@ export const TUITION = {
   privateMin: formatEN(Math.min(...privateFees)),
   privateMax: formatEN(Math.max(...privateFees)),
 };
+/** te same granice czesnego uczelni niepublicznych jako liczby — do ui/Money w treści (euro) */
+export const TUITION_PLN = {
+  privateMin: Math.min(...privateFees),
+  privateMax: Math.max(...privateFees),
+};
 
 /* ---------- University of Warsaw: queue and threshold ---------- */
 

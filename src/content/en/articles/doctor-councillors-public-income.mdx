@@ -5,7 +5,7 @@ summary: "The asset declarations of local councillors are a rare place where a d
 description: "Asset declarations of doctor-councillors checked against the originals: median income from work for 2025 about PLN 633,000. What is visible, what is not."
 keyPoints:
   - "Every year a councillor files an asset declaration giving income from each source separately, and its public part is published in the Public Information Bulletin (BIP). That is why, for a doctor who is a councillor, the practice, employment and contracts can be seen at once. For a doctor who holds no office in local government, such a total is not visible anywhere."
-  - "For 2025 the median income from work in 113 confirmed declarations was about PLN 633,000, and 14 people declared at least a million. The practice alone gives a median of about PLN 500,000 — for many councillors a large part of income comes from employment and contracts."
+  - "For 2025 the median income from work in 113 confirmed declarations was about {{PLN 633,000|2025}}, and 14 people declared at least a million. The practice alone gives a median of about {{PLN 500,000|2025}} — for many councillors a large part of income comes from employment and contracts."
   - "The dataset, compiled by a member of the public, had an error in one row in four, most often revenue entered as income or the wrong year. We corrected 46 rows on the basis of the declarations, and 9 amounts could not be confirmed — these are not included in the statistics."
   - "This is not a picture of a typical doctor. Councillors are people who stood for election and won, most of them with their own practice. The dataset shows how wide the spread of incomes is, not how much the average doctor earns."
 editorial:
@@ -36,10 +36,15 @@ import TwoLists from '@/components/blocks/TwoLists.astro';
 import RadniTable from '@/components/radni/RadniTable.astro';
 import XProfile from '@/components/blocks/XProfile.astro';
 import Money from '@/components/ui/Money.astro';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 import tomoAvatar from '@/assets/people/tomo9000p.jpg';
 import { formatEN } from '@/lib/format';
 import { RADNI, STATS, STATUS, BLEDY, RODZAJ, WIERSZY, Z_BLEDEM, POZA_LATAMI, PRAKTYKA, STARE, ZBIOR, LATA, MAX_PRZYCHOD, statsTable, rozklad, statusTable, bledyTable } from '@/data/en/lekarze-radni';
 
+export const r2024 = await getRatesFor(2024);
+export const r2025 = await getRatesFor(2025);
+// euro: rok = rok dochodu w oświadczeniu; rekord przychodu (MAX_PRZYCHOD) to wiersz za 2025 r. — przy zmianie zbioru sprawdź `year` przy jego kwotach
 export const L25 = STATS.laczny[2025];
 export const L24 = STATS.laczny[2024];
 export const D25 = STATS.dzialalnosc[2025];
@@ -71,23 +76,23 @@ The same provisions cover, among others, heads of local government units, includ
 
 ## What the declarations show
 
-For 2025 the dataset has {L25.wierszy} rows, and we confirmed the amount of income from work in {L25.n} of them. The median is <Money value={L25.mediana} />. The number of people with income of PLN 500,000 or more: {L25.od500}; of a million or more: {L25.od1mln}. The highest income is <Money value={L25.max} />.[^zbior] Rzeczpospolita gave the same highest amount for 2025 in its own analysis of councillors’ declarations.[^rp]
+For 2025 the dataset has {L25.wierszy} rows, and we confirmed the amount of income from work in {L25.n} of them. The median is <Money value={L25.mediana} year={2025} />. The number of people with income of <Money value={500000} year={2025} /> or more: {L25.od500}; of a million or more: {L25.od1mln}. The highest income is <Money value={L25.max} year={2025} />.[^zbior] Rzeczpospolita gave the same highest amount for 2025 in its own analysis of councillors’ declarations.[^rp]
 
-For 2024 the dataset is smaller: of {L24.wierszy} rows we confirmed the amount in {L24.n}. The median is <Money value={L24.mediana} />, and the number of people with income of a million or more: {L24.od1mln}.[^zbior] We do not combine the years, because these are incomes from different periods, and some people are in the dataset for only one of them.
+For 2024 the dataset is smaller: of {L24.wierszy} rows we confirmed the amount in {L24.n}. The median is <Money value={L24.mediana} year={2024} />, and the number of people with income of a million or more: {L24.od1mln}.[^zbior] We do not combine the years, because these are incomes from different periods, and some people are in the dataset for only one of them.
 
 <Figure
   title={`Income from work: median PLN ${tys(L25.mediana)} thousand for 2025 and PLN ${tys(L24.mediana)} thousand for 2024`}
-  note="Income from work is the sum of the recorded sources: practice, employment, contracts, management board and dividend from a company. Excluding the councillor’s allowance, pensions, rental and the spouse’s income — it is a lower bound. Only rows whose amount and year are confirmed by the declaration are included in the statistics. “Single amount” means that for the practice the declaration gives one figure in the “revenue and income” box, and it is not known whether it is revenue or income."
+  note={`Income from work is the sum of the recorded sources: practice, employment, contracts, management board and dividend from a company. Excluding the councillor’s allowance, pensions, rental and the spouse’s income — it is a lower bound. Only rows whose amount and year are confirmed by the declaration are included in the statistics. “Single amount” means that for the practice the declaration gives one figure in the “revenue and income” box, and it is not known whether it is revenue or income. ${chartRates([r2024, r2025])}`}
   source={ZBIOR_SRC}
 >
   <Comparison table={statsTable('laczny')} />
 </Figure>
 
-Most confirmed incomes for 2025 are between PLN 250,000 and a million. Above a million the distribution thins out quickly: the highest amount, <Money value={L25.max} scale="million" decimals={2} />, is the only one above one and a half million.[^zbior]
+Most confirmed incomes for 2025 are between <Money value={250000} year={2025} /> and a million. Above a million the distribution thins out quickly: the highest amount, <Money value={L25.max} scale="million" decimals={2} year={2025} />, is the only one above one and a half million.[^zbior]
 
 <Figure
   title={`For 2025, ${L25.od1mln} of ${L25.n} doctor-councillors declared at least a million zloty of income from work`}
-  note="Number of people in each bracket of annual income from work for 2025; only rows with a confirmed amount."
+  note={`Number of people in each bracket of annual income from work for 2025; only rows with a confirmed amount. ${chartRates([r2025])}`}
   source={ZBIOR_SRC}
 >
   <BarChart
@@ -104,7 +109,7 @@ The original dataset had a single “income” column, described as income from 
 
 <Figure
   title={`The practice alone: median PLN ${tys(D25.mediana)} thousand for 2025`}
-  note="Income from the doctor’s own practice or medical business (sole proprietorship, medical office, civil-law, general or professional partnership). Excluding rows in which the declaration gives only revenue for the practice, and councillors who do not run a practice."
+  note={`Income from the doctor’s own practice or medical business (sole proprietorship, medical office, civil-law, general or professional partnership). Excluding rows in which the declaration gives only revenue for the practice, and councillors who do not run a practice. ${chartRates([r2024, r2025])}`}
   source={ZBIOR_SRC}
 >
   <Comparison table={statsTable('dzialalnosc')} />
@@ -114,7 +119,7 @@ In {PRAKTYKA.ponizejPolowy} of the {PRAKTYKA.zObiema} confirmed rows in which we
 
 ### Revenue is not income
 
-Revenue is what the practice takes in before costs are deducted: staff pay, rent, equipment. It can be many times higher than income. In the dataset the highest revenue from a practice, <Money value={MAX_PRZYCHOD.przychod} scale="million" decimals={2} />, yielded <Money value={MAX_PRZYCHOD.dzialalnosc} /> of income.[^zbior] That is why we calculate the statistics on income only.
+Revenue is what the practice takes in before costs are deducted: staff pay, rent, equipment. It can be many times higher than income. In the dataset the highest revenue from a practice, <Money value={MAX_PRZYCHOD.przychod} scale="million" decimals={2} year={2025} />, yielded <Money value={MAX_PRZYCHOD.dzialalnosc} year={2025} /> of income.[^zbior] That is why we calculate the statistics on income only.
 
 In {RODZAJ.tylkoPrzychod} declarations only revenue is given for the practice — usually for doctors taxed at a flat rate on revenue (*ryczałt*), who do not calculate income. The original dataset then entered revenue as income. We leave income blank, and these rows are not included in the statistics. In another {RODZAJ.jednaKwota} declarations the practice has a single amount in the “revenue and income” box. We count it as income, but in the tables we state how many rows this applies to.[^zbior]
 
@@ -181,7 +186,7 @@ The errors were not random. A few types recurred, and one row could have several
 
 We excluded two rows from the compilation. One concerned the wife of a councillor rather than a councillor herself — the dataset’s author had already excluded it. The other concerned a person against whom criminal proceedings are pending: we exclude rows of people with pending proceedings. We do not publish names, and we give the specialty after the dataset’s author, because the declarations do not contain it. Each row in the table below links to the declaration in BIP, where the amount can be checked.
 
-An earlier version of this page treated {STARE.wierszy} declarations as one group and gave a median of about PLN 633,000 and {people(STARE.od1mln)} with income of a million or more. These figures mixed 2024 and 2025, revenue with income, and sums of different sources with income from the practice. After the corrections, the number of people with income from work of a million or more is {L25.od1mln} for 2025 and {L24.od1mln} for 2024. The median income from work for 2025 came out the same as the former median of the whole dataset, but that is a coincidence: it is calculated from different rows and with a different definition, and the median of the practice alone for 2025 is PLN {tys(D25.mediana)} thousand.[^zbior]
+An earlier version of this page treated {STARE.wierszy} declarations as one group and gave a median of about <Money value={633000} year="2024-2025" /> and {people(STARE.od1mln)} with income of a million or more. These figures mixed 2024 and 2025, revenue with income, and sums of different sources with income from the practice. After the corrections, the number of people with income from work of a million or more is {L25.od1mln} for 2025 and {L24.od1mln} for 2024. The median income from work for 2025 came out the same as the former median of the whole dataset, but that is a coincidence: it is calculated from different rows and with a different definition, and the median of the practice alone for 2025 is <Money value={D25.mediana} scale="thousand" year={2025} />.[^zbior]
 
 See an error in a row? Write to [sprostowania@zarobkilekarzy.pl](mailto:sprostowania@zarobkilekarzy.pl) — we will correct it after checking the declaration.
 

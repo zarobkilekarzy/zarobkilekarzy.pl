@@ -6,6 +6,9 @@ import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import type { Category } from '@/types';
 import type { Article } from '@/lib/content';
 import { readFileSync } from 'node:fs';
+import { ratesNoteFor, tokenPeriods } from '@/i18n/money';
+import { getRates, getRatesFor } from '@/i18n/rates';
+import { formatDateIn } from '@/lib/format';
 import { lastChange, sourceHash } from '../../integrations/i18n/source.mjs';
 
 export type ArticleEn = CollectionEntry<'articlesEn'>;
@@ -79,14 +82,70 @@ export function freshnessOf(t: Translated): Freshness {
   return { stale, changed: stale ? lastChange(files) : undefined };
 }
 
+/** Treść, z której nota o kursach zbiera lata: tekst MDX, keyPoints i stanowisko redakcji. */
+type EuroSource = { body?: string; data: { keyPoints?: string[]; editorial?: string[]; [key: string]: unknown } };
+
 /**
- * Czy tłumaczenie pokazuje kwoty przeliczone na euro — w treści (`<Money>`, `withEur()` w propsach) albo w module danych z src/data/en/
- * (`withEur`, `eurApprox`). Tylko wtedy pod treścią stoi linijka o kursie NBP.
+ * Z jakich kursów liczy euro tłumaczenie albo wpis aktualności (linijka o kursach pod treścią): `periods` — lata
+ * i okresy z `year` w `<Money>`, z `getRatesFor('…')` w treści i w modułach src/data/en/, które czyta, oraz ze znaczników
+ * `{{…|rok}}` w keyPoints i `editorial`; `day` — coś liczy po kursie z buildu (Money albo znacznik bez roku, `getRates()`).
+ * `currencies` — waluty inne niż złoty i euro, z których liczono euro, po kluczu okresu (`''` = kurs z buildu); bierze
+ * je z `currency="…"` w Money, z drugiego argumentu `getRatesFor(…, 'CAD')` i z walut znaczników. Rok i waluta muszą
+ * być literałami — tylko takie trafią do noty. Komentarze MDX (`{/* … *\/}`) pomija. Okres niezamknięty i tak trafi
+ * na kurs z buildu (rates.ts, getRatesFor).
  */
-export function usesEuro(article: ArticleEn): boolean {
-  const body = article.body ?? '';
-  if (/<Money|\b(?:withEur|eurApprox)\(/.test(body)) return true;
-  return [...body.matchAll(/from '@\/data\/en\/([^']+)'/g)].some(([, name]) =>
-    /\b(withEur|eurApprox)\(/.test(readFileSync(`src/data/en/${name}.ts`, 'utf8')),
-  );
+export function euroPeriods(article: EuroSource): { day: boolean; periods: string[]; currencies: Record<string, string[]> } {
+  const body = (article.body ?? '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+  const periods = new Set<string>();
+  const currencies = new Map<string, Set<string>>();
+  let day = false;
+  const add = (period: string | undefined, currency?: string) => {
+    if (period) periods.add(period);
+    else day = true;
+    if (currency && currency !== 'PLN' && currency !== 'EUR') {
+      const key = period ?? '';
+      currencies.set(key, (currencies.get(key) ?? new Set()).add(currency));
+    }
+  };
+  const calls = (code: string) => {
+    for (const [, year, currency] of code.matchAll(YEAR_CALL)) add(year, currency);
+  };
+  for (const [tag] of body.matchAll(/<Money\b[\s\S]*?\/>/g)) {
+    add(tag.match(/\byear=\{?\s*["'`]?(\d{4}(?:\s*[–-]\s*\d{4})?)/)?.[1], tag.match(/\bcurrency=\{?\s*["'`]([A-Z]{3})/)?.[1]);
+  }
+  calls(body);
+  for (const text of [...(article.data.keyPoints ?? []), ...(article.data.editorial ?? [])]) {
+    for (const { period, currency } of tokenPeriods(text)) add(period, currency);
+  }
+  if (/\bgetRates\(\)/.test(body)) day = true;
+  // moduły danych z src/data/en/, które same liczą euro: lata z `getRatesFor(<rok>)`, kurs z buildu z `getRates()`
+  for (const [, name] of body.matchAll(/from '@\/data\/en\/([^']+)'/g)) {
+    const code = readFileSync(`src/data/en/${name}.ts`, 'utf8');
+    if (!/\b(withEur|eurApprox|chartRates)\(/.test(code)) continue;
+    calls(code);
+    if (/\bgetRates\(\)/.test(code)) day = true;
+  }
+  return { day, periods: [...periods], currencies: Object.fromEntries([...currencies].map(([k, v]) => [k, [...v]])) };
+}
+
+/** `getRatesFor('2020-2022')`, `getRatesFor(2024, 'CAD')` — rok (i waluta) literałem */
+const YEAR_CALL = /getRatesFor\(\s*["'`]?(\d{4}(?:\s*[–-]\s*\d{4})?)["'`]?\s*(?:,\s*["'`]([A-Z]{3})["'`])?/g;
+
+/**
+ * Linijka o kursach pod treścią strony angielskiej (artykuł, wpis aktualności): lata z `euroPeriods()`, ich średnie
+ * roczne z kursami walut, z których liczono euro, i kurs z buildu, gdy coś liczy po nim. Pusta, gdy strona nie ma euro.
+ */
+export async function euroNote(entry: EuroSource): Promise<string> {
+  const { day, periods, currencies } = euroPeriods(entry);
+  const yearRates = await Promise.all(periods.map((p) => getRatesFor(p, currencies[p] ?? [])));
+  // okres niezamknięty (2026, 2024-2026) dostaje kurs z buildu — jego waluty też idą do kursu dnia
+  const open = periods.filter((_, i) => !yearRates[i].period);
+  const dayCurrencies = [...new Set([...(currencies[''] ?? []), ...open.flatMap((p) => currencies[p] ?? [])])];
+  const dayRates = day || open.length ? await getRates() : undefined;
+  return ratesNoteFor({
+    day: dayRates,
+    dayDate: dayRates && formatDateIn(new Date(dayRates.date), 'en'),
+    periods: yearRates.filter((r) => r.period),
+    dayCurrencies,
+  });
 }

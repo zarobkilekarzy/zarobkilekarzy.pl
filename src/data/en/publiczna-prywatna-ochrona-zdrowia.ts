@@ -2,21 +2,25 @@
  * Dane wersji angielskiej artykułu src/content/articles/publiczna-prywatna-ochrona-zdrowia.mdx.
  * Polski artykuł trzyma liczby w samym MDX (nie w module src/data/), więc są tu przepisane co do cyfry;
  * wspólny moduł src/data/kolejki.ts (wzrost kosztów NFZ i kolejki) importuje bezpośrednio treść EN (GROWTH).
- * Pojedyncze kwoty w tekstach list — z euro w nawiasie po kursie z buildu (src/i18n/rates.ts);
- * na wykresach i w tabelach — same PLN i USD, jak w przewodniku tłumaczenia.
+ * Pojedyncze kwoty w tekstach list — z euro w nawiasie po średnim kursie NBP z roku (okresu), którego dotyczą
+ * (src/i18n/rates.ts, getRatesFor; rok 2026 → kurs z buildu); na wykresach i w tabelach — same PLN i USD.
  * Treść artykułu: src/content/en/articles/public-and-private-healthcare.mdx.
  */
 import type { BarRow, CompareTable, TextItem } from '@/types';
 import { formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor, type Rates } from '@/i18n/rates';
 import { withEur } from '@/i18n/money';
 
-const rates = await getRates();
+// kursy roku, którego dotyczy kwota (USD — z kursem dolara z tej samej średniej)
+const usd2020 = await getRatesFor(2020, 'USD');
+const usd2023 = await getRatesFor(2023, 'USD');
+const usd2026 = await getRatesFor(2026, 'USD');
+const r2021 = await getRatesFor(2021);
+const r2025 = await getRatesFor(2025);
+const r2015to2025 = await getRatesFor('2015-2025');
 /** kwota w miliardach z euro w nawiasie; `decimals` jak w oryginale („4,1 mld zł” → 1, „10 mld zł” → 0) */
-const bnMoney = (currency: 'PLN' | 'USD') => (amount: number, decimals: number) =>
+const bnMoney = (currency: 'PLN' | 'USD', rates: Rates) => (amount: number, decimals: number) =>
   withEur(amount * 1e9, currency, rates, { scale: 'billion', decimals });
-const pln = bnMoney('PLN');
-const usd = bnMoney('USD');
 
 export const LINKS = {
   oecdPerCapita: 'https://www.oecd.org/en/publications/health-at-a-glance-2025_8f9e3f98-en/full-report/health-expenditure-per-capita_affe6b0a.html',
@@ -139,17 +143,17 @@ export const queuesCaption = `Waiting time in months: ${QUEUES.map((q) => `${q.l
 /* ── The American model: lists ─────────────────────────────────────────────────────────────── */
 export const US_MECHANISMS: TextItem[] = [
   { title: 'The state takes the most expensive risk.', text: 'People over 65 are about 17% of Americans but about 37% of spending on health services. They are insured by Medicare, that is by the taxpayer, while private insurers serve mainly people in work.' },
-  { title: 'A private intermediary earns by choosing healthier people.', text: `In private Medicare Advantage plans the state pays about 14% more for the same senior than in traditional Medicare, about ${usd(76, 0)} in 2026. The main reason is selection: the plans enrol people who are healthier than the rate assumes.` },
-  { title: 'The emergency department treats everyone.', text: `Since 1986 a hospital with an emergency department must examine and stabilise every patient regardless of insurance. Hospitals put the cost of unpaid treatment in 2020 at ${usd(42.7, 1)}.` },
-  { title: 'Medicare pays for training doctors.', text: `Medicare spent about ${usd(21.2, 1)} on residencies in fiscal year 2023. The number of funded places was frozen by a 1997 act at the 1996 level.` },
-  { title: 'A tax break instead of charity.', text: `Tax exemptions for non-profit hospitals were worth about ${usd(28, 0)} in 2020. These hospitals spent about ${usd(16, 0)} on free treatment for the poorest.` },
+  { title: 'A private intermediary earns by choosing healthier people.', text: `In private Medicare Advantage plans the state pays about 14% more for the same senior than in traditional Medicare, about ${bnMoney('USD', usd2026)(76, 0)} in 2026. The main reason is selection: the plans enrol people who are healthier than the rate assumes.` },
+  { title: 'The emergency department treats everyone.', text: `Since 1986 a hospital with an emergency department must examine and stabilise every patient regardless of insurance. Hospitals put the cost of unpaid treatment in 2020 at ${bnMoney('USD', usd2020)(42.7, 1)}.` },
+  { title: 'Medicare pays for training doctors.', text: `Medicare spent about ${bnMoney('USD', usd2023)(21.2, 1)} on residencies in fiscal year 2023. The number of funded places was frozen by a 1997 act at the 1996 level.` },
+  { title: 'A tax break instead of charity.', text: `Tax exemptions for non-profit hospitals were worth about ${bnMoney('USD', usd2020)(28, 0)} in 2020. These hospitals spent about ${bnMoney('USD', usd2020)(16, 0)} on free treatment for the poorest.` },
 ];
 
 /* ── Socialising costs, privatising profits ────────────────────────────────────────────────── */
 export const COST_SHIFTS: TextItem[] = [
-  { title: 'The state pays for training, the doctor sells the skills.', text: `Six years of medical studies cost PLN 200,000–250,000 according to the Ministry of Health (a 2021 estimate). Internships and specialist training cost the state budget ${pln(4.1, 1)} in 2025. Only those who took out a loan for paid studies have an obligation to work in public healthcare. A graduate of free studies may work exclusively in the private sector from day one.` },
+  { title: 'The state pays for training, the doctor sells the skills.', text: `Six years of medical studies cost ${withEur(200_000, 'PLN', r2021, { to: 250_000 })} according to the Ministry of Health (a 2021 estimate). Internships and specialist training cost the state budget ${bnMoney('PLN', r2025)(4.1, 1)} in 2025. Only those who took out a loan for paid studies have an obligation to work in public healthcare. A graduate of free studies may work exclusively in the private sector from day one.` },
   { title: 'The NFZ treats the oldest and the most seriously ill.', text: 'People over 60 are 25.9% of the population but account for 55.4% of NFZ spending on hospital treatment. Additional insurance or a medical subscription is held by 49% of people aged 25–34 and 16% of people over 65. Subscriptions serve mainly people in work; the costly risk stays in the public system.' },
   { title: 'Profitable services go separately, the rest to the hospital.', text: 'In a 2016 audit, NIK found that in non-public cardiology centres invasive procedures accounted for 81–99% of all services, in public ones for 31–81%. The NFZ priced them 5–6 times higher than conservative treatment. The private wards usually operated in premises rented from public hospitals, and the hospital took over the remaining patients. In one case NIK found “deliberate selection of patients” (our translation).' },
   { title: 'The same rooms and the same hours.', text: 'In its audit of the Southern Hospital in Warsaw (Szpital Południowy), NIK found in 2026 that the orthopaedic ward did not separate NFZ services from paid ones, and for two of the four doctors the hours billed to the NFZ overlapped with hours of commercial work.' },
-  { title: 'Local government covers the losses.', text: `Counties and cities with county rights added more than ${pln(10, 0)} to hospitals in 2015–2025. The liabilities of public hospitals reached ${pln(34, 0)} at the end of 2025. A listed medical group that earns more than half of its revenue in Poland, and 79% from private payers, reported an EBITDA margin of 15.6% in 2025.` },
+  { title: 'Local government covers the losses.', text: `Counties and cities with county rights added more than ${bnMoney('PLN', r2015to2025)(10, 0)} to hospitals in 2015–2025. The liabilities of public hospitals reached ${bnMoney('PLN', r2025)(34, 0)} at the end of 2025. A listed medical group that earns more than half of its revenue in Poland, and 79% from private payers, reported an EBITDA margin of 15.6% in 2025.` },
 ];

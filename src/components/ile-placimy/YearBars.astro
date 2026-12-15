@@ -3,9 +3,12 @@
  * „Rok po roku”: słupek = koszty w planie NFZ. Nad słupkiem kwota w mld zł, pod rokiem średni czas oczekiwania z Barometru WHC,
  * więc obie serie widać bez klikania. Najechanie albo klik pokazuje dokładną kwotę i krotność wobec 2015 r.
  * Rok w toku ma słupek jak szacunek (blady z krawędzią). Bez JS zostają słupki i dane ostatniego pełnego roku.
+ * To wykres w złotych: po angielsku bez euro przy liczbach (`data-no-eur`), w podpisie kursy NBP każdego roku (chartRates).
  */
 import { years } from '@/data/ile-placimy';
 import { localeOf } from '@/i18n/locales';
+import { chartRates } from '@/i18n/money';
+import { getRatesFor } from '@/i18n/rates';
 import { linkAttrs } from '@/lib/links';
 import { formatNumber, typo } from '@/lib/format';
 
@@ -34,8 +37,10 @@ const start = years.findLast((y) => !y.inProgress)!;
 const money = (n: number) => T.script.costs.replace('{v}', fmt(n, 2));
 const times = (n: number) => T.script.times.replace('{v}', fmt(n / BASE, 1)).replace('{y}', String(years[0].year));
 const queueText = (q: number) => T.script.queue.replace('{v}', fmt(q, 1));
+/** po angielsku: średni kurs NBP każdego roku serii (rok w toku — kurs z buildu) */
+const eurNote = en ? ` ${chartRates(await Promise.all(years.map((y) => getRatesFor(y.year))))}` : '';
 ---
-<zl-years class="yb" data-base={BASE} data-base-year={years[0].year} data-locale={locale} data-text={JSON.stringify(T.script)}>
+<zl-years class="yb" data-no-eur data-base={BASE} data-base-year={years[0].year} data-locale={locale} data-text={JSON.stringify(T.script)}>
   <p class="mono-label tool-head">{T.head}</p>
   <p class="yb__key">{typo(T.key)}</p>
   <div class="yb__bars" role="group" aria-label={T.pick}>
@@ -66,7 +71,7 @@ const queueText = (q: number) => T.script.queue.replace('{v}', fmt(q, 1));
       <p class="yb__sub">{T.waitSub}</p>
     </div>
   </div>
-  <p class="yb__src">{T.note} <a {...linkAttrs(start.href)} data-out="href">{T.planLink}</a>, <a {...linkAttrs(sources.whc.href)}>{sources.whc.label}</a>.</p>
+  <p class="yb__src">{T.note} <a {...linkAttrs(start.href)} data-out="href">{T.planLink}</a>, <a {...linkAttrs(sources.whc.href)}>{sources.whc.label}</a>.{eurNote}</p>
 </zl-years>
 
 <script>

@@ -24,13 +24,16 @@
  * - struktura: tyle samo nagłówków h2, wykresów (figure) i tabel,
  * - wyciek polskiego: słowa z polskimi literami pisane małą literą w zwykłym zdaniu — poza lang="pl", przypisami
  *   i listami źródeł oraz poza objaśnieniami (kursywa, cudzysłów, nawias); nazwy własne są w porządku,
- * - terminy: zakazane warianty (TERMS).
+ * - terminy: zakazane warianty (TERMS),
+ * - euro: kwota „PLN …” w zwykłym tekście bez „(≈ €…)” — na każdej stronie EN, także bez pary; poza nagłówkami,
+ *   wykresami i tabelami (figure, table, svg — tam linijka z kursem), przypisami, polskimi wstawkami i elementami
+ *   z `data-no-eur` (złote przeliczone z innej waluty, kwota celowo bez euro). Spisy (HUBS) pokazują same leady — bez euro.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ELEMENT_NODE, TEXT_NODE, parse, type Node } from 'ultrahtml';
 
-export type QaRule = 'pair' | 'numbers' | 'footnotes' | 'links' | 'structure' | 'polish' | 'terms';
+export type QaRule = 'pair' | 'numbers' | 'footnotes' | 'links' | 'structure' | 'polish' | 'terms' | 'euro';
 
 export interface QaIssue {
   rule: QaRule;
@@ -89,17 +92,19 @@ function extract(html: string) {
 
   const text: string[] = [];
   const checked: string[] = [];
+  const euro: string[] = [];
   const links = new Set<string>();
   const footnotes = new Set<string>();
   const counts = { h2: 0, figure: 0, table: 0 };
-  const walk = (n: Node, skipLeak: boolean) => {
+  const walk = (n: Node, skipLeak: boolean, skipEuro = false) => {
     if (n.type === TEXT_NODE) {
       text.push(n.value);
       if (!skipLeak) checked.push(n.value);
+      if (!skipEuro) euro.push(n.value);
       return;
     }
     if (n.type !== ELEMENT_NODE) {
-      n.children?.forEach((c: Node) => walk(c, skipLeak));
+      n.children?.forEach((c: Node) => walk(c, skipLeak, skipEuro));
       return;
     }
     if (SKIP_TAGS.has(n.name) || 'data-i18n-skip' in (n.attributes ?? {})) return;
@@ -111,13 +116,29 @@ function extract(html: string) {
     if (footnote) footnotes.add(a.id);
     // polskie wstawki (lang="pl"), przypisy cytujące polskie tytuły i objaśnienia kursywą — poza kontrolą wycieku
     const leakFree = skipLeak || /^pl\b/.test(a.lang ?? '') || footnote || classes(n).some((c) => /^(?:footnotes|sources)/.test(c)) || GLOSS_TAGS.has(n.name);
-    n.children?.forEach((c: Node) => walk(c, leakFree));
+    // euro: bez nagłówków, wykresów i tabel (linijka z kursem), przypisów, polskich wstawek i `data-no-eur`
+    const euroFree = skipEuro || EURO_SKIP.test(n.name) || 'data-no-eur' in a || /^pl\b/.test(a.lang ?? '') || footnote || classes(n).some((c) => /^(?:footnotes|sources)/.test(c));
+    n.children?.forEach((c: Node) => walk(c, leakFree, euroFree));
   };
   const content = prose ?? main;
   if (content) walk(content, false);
   // twarda spacja zostaje (dzieli grupy tysięcy); węzły łączy „ | ”, żeby sąsiednie komórki się nie zlewały
   const decode = (s: string) => s.replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'");
-  return { text: decode(text.join(' | ')), checked: decode(checked.join(' | ')), links, footnotes, counts };
+  return { text: decode(text.join(' | ')), checked: decode(checked.join(' | ')), euro: decode(euro.join('')), links, footnotes, counts };
+}
+
+/** Elementy, w których kwota w złotych stoi bez euro z założenia. */
+const EURO_SKIP = /^(?:h[1-6]|figure|table|svg|sup)$/;
+// `(?<![A-Z])` zamiast `\b`: tekst bloków bywa sklejony bez spacji („placementPLN 500”), a kwota nadal jest kwotą
+const PLN_AMOUNT = /(?<![A-Z])PLN[\s\u00a0]\d[\d,.]*(?:[–-]\d[\d,.]*)?(?:[\s\u00a0](?:thousand|million|billion|trillion|bn|m|k)\b)?/g;
+
+/** Kwoty „PLN …” w zwykłym tekście strony EN bez przybliżenia w euro zaraz po nich. */
+function euroMissing(en: ReturnType<typeof extract>): QaIssue[] {
+  const missing = [...en.euro.matchAll(PLN_AMOUNT)]
+    // euro w nawiasie albo zaraz za kwotą w osobnym elemencie („PLN 11,654.76” + „≈ €2,610; …” na karcie dziedziny)
+    .filter((m) => !/^[\s\u00a0]*\(?≈/.test(en.euro.slice(m.index! + m[0].length, m.index! + m[0].length + 8)))
+    .map((m) => m[0].replace(/[.,]$/, '').replace(/\u00a0/g, ' '));
+  return missing.length ? [{ rule: 'euro', detail: `${missing.length}: ${[...new Set(missing)].slice(0, 12).join('; ')}${new Set(missing).size > 12 ? '; …' : ''}` }] : [];
 }
 
 const SPACE = '[ \\u00a0\\u202f]';
@@ -244,19 +265,21 @@ export async function checkTranslations(outDir: string): Promise<QaPage[]> {
     const enPath = `/${path.relative(outDir, path.dirname(file))}/`;
     if (HUBS.has(enPath.replace(/(?<=\/)page\/\d+\/$/, ''))) continue;
     const html = await readFile(file, 'utf8');
+    const en = extract(html);
     // adres oryginału z noty o tłumaczeniu; atrybuty w dowolnej kolejności
     const plPath = html.match(/<aside\b[^>]*\sdata-translation-of="([^"]+)"/)?.[1];
     if (!plPath) {
-      pages.push({ en: enPath, pl: '', issues: [{ rule: 'pair', detail: 'brak noty o tłumaczeniu (data-translation-of) — strona nie jest porównywana' }] });
+      pages.push({ en: enPath, pl: '', issues: [{ rule: 'pair', detail: 'brak noty o tłumaczeniu (data-translation-of) — strona nie jest porównywana' }, ...euroMissing(en)] });
       continue;
     }
     const plHtml = await readFile(path.join(outDir, plPath, 'index.html'), 'utf8').catch(() => undefined);
     pages.push({
       en: enPath,
       pl: plPath,
-      issues: plHtml
-        ? compare(extract(plHtml), extract(html), KNOWN_MISSING[enPath])
-        : [{ rule: 'pair', detail: `brak polskiej strony ${plPath} w buildzie` }],
+      issues: [
+        ...(plHtml ? compare(extract(plHtml), en, KNOWN_MISSING[enPath]) : [{ rule: 'pair' as const, detail: `brak polskiej strony ${plPath} w buildzie` }]),
+        ...euroMissing(en),
+      ],
     });
   }
   return pages.sort((a, b) => a.en.localeCompare(b.en));

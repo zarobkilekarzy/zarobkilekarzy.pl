@@ -1,18 +1,20 @@
 /**
  * Wersja angielska modułu src/data/english-division.ts: te same liczby (importowane), tylko teksty
- * po angielsku. Kwoty w złotych — z euro w nawiasie po kursie z buildu (src/i18n/rates.ts); czesne UJ
+ * po angielsku. Kwoty w złotych — z euro w nawiasie po kursie roku akademickiego, którego dotyczą
+ * (src/i18n/rates.ts, getRatesFor; nabór 2026/27 → okres 2026–2027, czyli kurs z buildu); czesne UJ
  * zostaje w euro. Tabelę limitów rysuje components/english-division/LimitTable.astro (dwujęzyczny).
  * Treść artykułu: src/content/en/articles/english-division-medical-studies.mdx.
  */
 import type { BarRow, CompareTable } from '@/types';
 import { formatEN, formatPL } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { eurApprox, money, withEur } from '@/i18n/money';
 import { ESTIMATE, FEES, LINKS, LUBLIN, UNIVERSITIES, WUM_RATES } from '@/data/english-division';
 
 export { ESTIMATE, LATEST, LINKS } from '@/data/english-division';
 
-const rates = await getRates();
+// czesne naboru 2026/27: rok akademicki = okres 2026–2027 (niezamknięty → kurs z buildu)
+const rates = await getRatesFor('2026-2027');
 
 /* ── Places in a foreign language by university (latest year) ─────────────────── */
 

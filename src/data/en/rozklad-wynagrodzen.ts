@@ -1,12 +1,13 @@
 /**
  * Wersja angielska modułu src/data/rozklad-wynagrodzen.ts: te same liczby (importowane), tylko teksty
  * po angielsku — wykres median, tabela minimów na etacie, tabela „ponad 100 tys. zł”. Kwoty w tabelach
- * w złotych; przy minimum miesięcznym euro w nawiasie po kursie z buildu (src/i18n/rates.ts).
+ * w złotych; przy minimum miesięcznym euro w nawiasie. Kwoty dotyczą 2026 r. (AOTMiT — luty 2026, minimum od 1 lipca 2026,
+ * stawki rynkowe 2026), więc euro po kursie 2026 r. — do końca roku z buildu (src/i18n/rates.ts, getRatesFor).
  * Treść artykułu: src/content/en/articles/doctor-pay-distribution.mdx.
  */
 import type { BarRow, CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { withEur, type MoneyOptions } from '@/i18n/money';
 import { BASE } from '@/data/personel-medyczny';
 import { BRACKETS, FLOOR, OVER_100K, SUMMED, medianRows as medianRowsPl } from '@/data/rozklad-wynagrodzen';
@@ -32,7 +33,7 @@ export {
   INVOICE_EXAMPLE,
 } from '@/data/rozklad-wynagrodzen';
 
-const rates = await getRates();
+const rates = await getRatesFor(2026);
 
 /** „PLN 12,910.16 (≈ €3,040)” */
 export const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
@@ -73,14 +74,15 @@ export const medianCaption = `Median monthly gross pay of doctors under a single
 
 /* ── The most common pay ranges of specialists ────────────────────────────────── */
 
-const BRACKET_LABEL: Record<string, string> = {
-  '10–15 tys. zł': 'PLN 10,000–15,000',
-  '15–20 tys. zł': 'PLN 15,000–20,000',
+/** przedział z modułu polskiego → kwoty; podpis z euro: „PLN 10,000–15,000 (≈ €2,270–3,410)” */
+const BRACKET_RANGE: Record<string, [number, number]> = {
+  '10–15 tys. zł': [10_000, 15_000],
+  '15–20 tys. zł': [15_000, 20_000],
 };
 const bracketLabel = (pl: string) => {
-  const en = BRACKET_LABEL[pl];
-  if (!en) throw new Error(`[en] rozklad-wynagrodzen: brak angielskiego podpisu przedziału „${pl}”`);
-  return en;
+  const range = BRACKET_RANGE[pl];
+  if (!range) throw new Error(`[en] rozklad-wynagrodzen: brak angielskiego podpisu przedziału „${pl}”`);
+  return pln(range[0], { to: range[1] });
 };
 export const BRACKETS_EN = {
   kontrakt: { ...BRACKETS.kontrakt, label: bracketLabel(BRACKETS.kontrakt.label) },

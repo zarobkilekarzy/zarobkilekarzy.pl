@@ -20,6 +20,7 @@ import Screenshot from '@/components/blocks/Screenshot.astro';
 import { formatDateIn, isoDate, typo } from '@/lib/format';
 import { newsHref } from '@/lib/news';
 import { getNewsTranslations, newsEnHref, newsFreshnessOf, newsPageEn } from '@/i18n/news';
+import { euroNote } from '@/i18n/translations';
 import type { Crumb, SeoInput } from '@/lib/seo';
 import InfographicsSection from '@/components/blocks/InfographicsSection.astro';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
@@ -40,6 +41,8 @@ const freshness = newsFreshnessOf(pair);
 const original = newsHref(source);
 // infografiki do pobrania: zestaw o kluczu = id polskiego wpisu (lib/infografiki/zestawy-en.ts)
 const graphics = infographicSetsEn[source.id]?.items.length ?? 0;
+// linijka o kursach pod treścią, gdy wpis przelicza kwoty na euro — jak w ArticleLayout
+const ratesLine = await euroNote(entry);
 
 const url = new URL(newsEnHref(pair), Astro.site).href;
 const crumbs: Crumb[] = [{ label: 'Home', href: '/en/' }, { label: newsPageEn.title, href: newsPageEn.href }, { label: title }];
@@ -80,6 +83,7 @@ const seo: SeoInput = {
         <TranslationNote original={original} translated={entry.data.translation.date} stale={freshness.stale} changed={freshness.changed} />
       </div>
       <Prose><Content components={{ a: ProseLink }} /></Prose>
+      {ratesLine && <p class="entry__rates">{ratesLine}</p>}
 
       {graphics > 0 && <InfographicsSection set={source.id} class="entry__ig" />}
 
@@ -112,6 +116,7 @@ const seo: SeoInput = {
   .entry__body { margin-top: clamp(40px, 5vw, 64px); padding-top: 40px; border-top: 1px solid var(--line); }
   .entry__body :global(.entry__ig) { margin-top: 56px; }
   .entry__note { max-width: 780px; }
+  .entry__rates { margin-top: 32px; max-width: 780px; font-size: 0.8125rem; line-height: 1.55; color: var(--muted); }
   .entry__links { display: grid; gap: 12px; margin-top: 48px; max-width: 780px; }
   .entry__foot {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px;

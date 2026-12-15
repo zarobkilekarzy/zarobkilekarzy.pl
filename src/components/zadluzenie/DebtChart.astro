@@ -14,6 +14,8 @@ import { DEBT, LINKS } from '@/data/zadluzenie';
 import { mld as mldPL, pct as pctPL, projectQuarters } from '@/lib/zadluzenie/model';
 import { formatNumber, typo } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 
 const locale = localeOf(Astro.url.pathname);
 // moduł EN tylko na stronach /en/ — jego strażniki (brak tłumaczenia = błąd) nie mogą zatrzymać polskiego buildu
@@ -59,6 +61,8 @@ const starts = bars.flatMap((b, i) => (b.label.startsWith('I ') ? [i] : []));
 const years = starts.map((i, k) => ({ i, span: (starts[k + 1] ?? n) - i, year: bars[i].label.slice(2) }));
 
 const ratio = num(last.spzoz / quarters[0].spzoz, 1);
+// po angielsku pod wykresem kurs euro każdego roku na osi (stan długu na koniec kwartału → kurs roku tego kwartału)
+const euroLine = en ? ` ${chartRates(await Promise.all([...new Set(bars.map((b) => Number(b.label.slice(-4))))].map((y) => getRatesFor(y))))}` : '';
 
 const T = {
   pl: {
@@ -74,7 +78,7 @@ const T = {
   },
   en: {
     title: `Since the start of 2020 SPZOZ debt has grown ${ratio} times. In the last year it grew by ${pct(p.rate)}% — and that is the rate the counter uses.`,
-    note: `Bars up to ${quarterName(last.label)} are Ministry of Health data on SPZOZ liabilities; from the end of 2025 with the debt of hospitals run as companies and research institutes added (the ministry gave it once; after that it grows at the SPZOZ rate). Hatched — a projection for the next 12 months, not data.`,
+    note: `Bars up to ${quarterName(last.label)} are Ministry of Health data on SPZOZ liabilities; from the end of 2025 with the debt of hospitals run as companies and research institutes added (the ministry gave it once; after that it grows at the SPZOZ rate). Hatched — a projection for the next 12 months, not data.${euroLine}`,
     source: 'Ministry of Health, SPZOZ liabilities (quarterly data)',
     unit: ' PLN bn',
     now: 'now',

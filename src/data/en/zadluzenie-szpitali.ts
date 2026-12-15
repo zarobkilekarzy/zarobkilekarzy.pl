@@ -4,13 +4,15 @@
  * src/content/en/articles/hospital-debt.mdx. Komponenty components/zadluzenie/* biorą stąd napisy na /en/.
  */
 import { formatEN, formatDateIn } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { withEur } from '@/i18n/money';
 import { LINKS, LOSSES, REGIONS_DATE, type LossRow } from '@/data/zadluzenie';
 
 export { DEBT, KALISZ, LINKS, LOSSES, OTHER_HOSPITALS, POPULATION } from '@/data/zadluzenie';
 
-const rates = await getRates();
+// euro w dopowiedzeniach rankingu strat: kwoty za 2025 r. po średniej rocznej NBP, stawka z czerwca 2026 r. po kursie z buildu
+const r2025 = await getRatesFor(2025);
+const r2026 = await getRatesFor(2026);
 
 /** 40 816 700 000 zł → „40.8” (PLN billion) */
 export const bn = (zl: number, decimals = 1) => formatEN(zl / 1e9, decimals);
@@ -68,7 +70,7 @@ export const regionName = (pl: string) => {
 /** Dopowiedzenia pod wierszami rankingu strat (miasto z modułu polskiego → tekst angielski). Nazwy szpitali zostają polskie. */
 const LOSS_NOTES: Record<string, Pick<LossRow, 'note' | 'links'>> = {
   'Częstochowa': {
-    note: 'One of the few hospitals whose debt is public — it was disclosed by the body that runs it, the marshal of the Silesian voivodeship (the head of the regional government): PLN 172 million of overdue liabilities at the end of 2025 (PLN 175 million in March 2026) and about PLN 289 million in total. The loss for 2025 grew to about PLN 85 million, and debt servicing alone cost PLN 43 million.',
+    note: `One of the few hospitals whose debt is public — it was disclosed by the body that runs it, the marshal of the Silesian voivodeship (the head of the regional government): ${withEur(172e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} of overdue liabilities at the end of 2025, ${withEur(175e6, 'PLN', r2026, { scale: 'million', decimals: 0 })} in March 2026, and about ${withEur(289e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} in total. The loss for 2025 grew to about ${withEur(85e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}, and debt servicing alone cost ${withEur(43e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}.`,
     links: [
       { label: 'Dziennik.pl', href: 'https://zdrowie.dziennik.pl/aktualnosci/artykuly/599197,parkitka-szpital-czestochowa-lekarze-dyzury.html' },
       { label: 'Życie Częstochowy', href: LINKS.czestochowa },
@@ -76,7 +78,7 @@ const LOSS_NOTES: Record<string, Pick<LossRow, 'note' | 'links'>> = {
     ],
   },
   'Bełchatów': {
-    note: `In this hospital a urologist under a contract receives more than ${withEur(151000, 'PLN', rates)} a month.`,
+    note: `In this hospital a urologist under a contract receives more than ${withEur(151000, 'PLN', r2026)} a month.`,
     links: [{ label: 'Record rates', href: '/en/data/record-doctor-payments/' }],
   },
 };

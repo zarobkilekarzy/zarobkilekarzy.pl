@@ -2,14 +2,14 @@
  * Wersja angielska modułu src/data/zarobki-ujawnione-listy.ts: te same liczby (importowane z modułu polskiego,
  * który liczy je z pliku monitoringu), tylko teksty po angielsku — podpisy wyników wniosków, przedziałów
  * rozkładu i progów oraz krótkie pomocnicze formaty liczb. Kwoty w tekście: złote z euro w nawiasie
- * po kursie z buildu (src/i18n/rates.ts).
+ * po średniej rocznej NBP z roku list płac (2025; src/i18n/rates.ts, getRatesFor).
  * Treść artykułu: src/content/en/articles/disclosed-hospital-pay-lists.mdx; czyta go też
  * src/content/en/articles/doctor-pay-distribution.mdx.
  */
 import type { BarRow, CompareTable } from '@/types';
 import { formatDateIn, formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
-import { eurApprox, withEur, type MoneyOptions } from '@/i18n/money';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates, eurApprox, withEur, type MoneyOptions } from '@/i18n/money';
 import { monitoring } from '@/lib/monitoring';
 import { DATA, DISTRIBUTION, HIGH, OUTCOMES, POSITIONS, THRESHOLDS } from '@/data/zarobki-ujawnione-listy';
 
@@ -34,15 +34,21 @@ export {
   below,
 } from '@/data/zarobki-ujawnione-listy';
 
-const rates = await getRates();
+/** Listy płac dotyczą 2025 r.: euro po średniej NBP z tego roku (rok jako literał — zbiera go nota o kursach pod artykułem). */
+const rates = await getRatesFor(2025);
+if (DATA.year !== 2025) {
+  throw new Error(`[en] zarobki-ujawnione-listy: monitoring dotyczy ${DATA.year} r. — zmień rok kursów euro w tym module`);
+}
 const { buckets } = monitoring;
 
 /* ── Formats ──────────────────────────────────────────────────────────────────── */
 
-/** „PLN 180,000 (≈ €42,000)” */
+/** „PLN 180,000 (≈ €42,500)” — kwota z list płac, euro po kursie 2025 r. */
 export const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
-/** „≈ €42,000” — samo euro, gdy złote stoją już w liczbie bloku */
-export const eur = (amount: number) => eurApprox(amount, 'PLN', rates);
+/** „≈ €42,500” — samo euro po kursie 2025 r., gdy złote stoją już w liczbie bloku */
+export const listEur = (amount: number) => eurApprox(amount, 'PLN', rates);
+/** „Euro: NBP average rate 2025, 1 EUR = … PLN.” — do podpisów wykresów i tabel w złotych */
+export const CHART_RATES = chartRates([rates]);
 /** udział → procent w zapisie angielskim: 0.1312 → „13.1” */
 export const pct = (x: number, d = 1) => formatEN(x * 100, d);
 /** kwota zaokrąglona do tysiąca złotych, jak „tys. zł” w wersji polskiej: 183_412 → 183 000 */
@@ -125,11 +131,12 @@ export const distCaption = `Distribution of ${formatEN(POSITIONS)} payroll entri
   (b, i) => `${bucketLabel(i)} — ${pct(b.share)}%`,
 ).join(', ')}.`;
 
-/** Przedział, w którym mediana leży na pewno — po angielsku. */
+/** Przedział, w którym mediana leży na pewno — po angielsku, z euro: „PLN 100,000–200,000 (≈ €23,600–47,200)”. */
 export const medianBucketLabel = (from: number) => {
   const i = DISTRIBUTION.findIndex((b) => b.from === from);
   if (i === -1) throw new Error('[en] zarobki-ujawnione-listy: brak przedziału mediany');
-  return bucketLabel(i);
+  const [low, high]: (number | undefined)[] = [buckets[i - 1], buckets[i]];
+  return `${bucketLabel(i)} (${low !== undefined && high !== undefined ? eurApprox(low, 'PLN', rates, high) : eurApprox((low ?? high)!, 'PLN', rates)})`;
 };
 
 /* ── Thresholds ───────────────────────────────────────────────────────────────── */

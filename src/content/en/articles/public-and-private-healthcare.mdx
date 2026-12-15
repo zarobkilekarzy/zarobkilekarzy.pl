@@ -43,6 +43,8 @@ import Verdict from '@/components/blocks/Verdict.astro';
 import Money from '@/components/ui/Money.astro';
 import { GROWTH as Q } from '@/data/kolejki';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates, withEur } from '@/i18n/money';
 import {
   LINKS,
   USA_PUBLIC,
@@ -71,6 +73,11 @@ import {
   COST_SHIFTS,
 } from '@/data/en/publiczna-prywatna-ochrona-zdrowia';
 
+export const r2021 = await getRatesFor(2021);
+export const r2023 = await getRatesFor(2023);
+export const r2024 = await getRatesFor(2024);
+export const oopRates = await Promise.all(OOP.map((o) => getRatesFor(o.year)));
+
 {/* Tłumaczenie src/content/articles/publiczna-prywatna-ochrona-zdrowia.mdx; liczby i teksty wykresów: src/data/en/publiczna-prywatna-ochrona-zdrowia.ts */}
 
 In the morning, the same orthopaedic surgeon operates at a county hospital; in the afternoon, they see patients at a private practice two streets away. Under the National Health Fund (NFZ), the wait for a hip replacement is almost a year and a half on average.[^whc] For a paid visit to the practice, it is as long as the doctor’s schedule dictates. The patient sees two queues and two price lists. The doctor has one day and one schedule, which they divide between the public and the private purse. This text describes how the two systems share money, risk and doctors — in the United States, which is seen as the model of a market, and in Poland, where both sectors operate side by side, often under one roof.
@@ -79,7 +86,7 @@ In the morning, the same orthopaedic surgeon operates at a county hospital; in t
   label="Public money, private market"
   items={[
     { value: Q.budget, decimals: 1, unit: 'times', desc: `the increase in NFZ costs in 2015–2025; the average waiting time for a service grew by ${formatEN(Q.queue)}% over the same period`, accuracy: 'exact', source: 'NFZ, financial plans; WHC Barometer', href: 'https://www.nfz.gov.pl/bip/finanse-nfz/' },
-    { value: NRZ[2024].oop / 1000, decimals: 1, unit: 'PLN bn', desc: 'paid by patients out of pocket for treatment in 2024 — alongside PLN 221.2 billion of public money', accuracy: 'exact', source: 'Statistics Poland (GUS), National Health Accounts', href: LINKS.nrz2024 },
+    { value: NRZ[2024].oop / 1000, decimals: 1, unit: 'PLN bn', desc: `paid by patients out of pocket for treatment in 2024 — alongside ${withEur(NRZ[2024].pub * 1e6, 'PLN', r2024, { scale: 'billion' })} of public money`, accuracy: 'exact', source: 'Statistics Poland (GUS), National Health Accounts', href: LINKS.nrz2024 },
     { value: 539, unit: 'hospital wards', desc: 'were suspended or closed in 2024–2025; in 321 cases because of staff shortages', accuracy: 'est', source: 'compilation by Menedżer Zdrowia', href: LINKS.oddzialy },
   ]}
 />
@@ -90,7 +97,7 @@ In the morning, the same orthopaedic surgeon operates at a county hospital; in t
 
 <Comparison table={MATRIX} />
 
-So when we speak of “socialising costs and privatising profits”, we do not mean that companies make money and SPZOZs lose it. The point is which costs — training, on-call duty, difficult cases, losses — remain with the public payer, and which revenues can be moved to where the patient, the service and the price can be chosen. In 2024 current spending on healthcare in Poland amounted to <Money value={287565.5e6} scale="billion" />.[^nrz2024]
+So when we speak of “socialising costs and privatising profits”, we do not mean that companies make money and SPZOZs lose it. The point is which costs — training, on-call duty, difficult cases, losses — remain with the public payer, and which revenues can be moved to where the patient, the service and the price can be chosen. In 2024 current spending on healthcare in Poland amounted to <Money value={287565.5e6} scale="billion" year={2024} />.[^nrz2024]
 
 <UnitChart
   title="Of PLN 288 billion spent on health in 2024, PLN 66 billion was paid by patients and employers"
@@ -104,7 +111,7 @@ So when we speak of “socialising costs and privatising profits”, we do not m
 
 ## The American model: a market paid for by the state
 
-In 2024 the United States spent US$5.3 trillion on health, or 18.0% of GDP — <Money value={15474} currency="USD" /> per resident.[^cms] Most working-age Americans are insured through their employer. People over 65 are insured by the federal Medicare programme, the poorest by the state-run Medicaid. Doctors and hospitals are paid for each service, and each insurer negotiates prices separately. In 2024 private insurance covered 31% of spending, Medicare 21%, Medicaid 18% and patients out of pocket 11%.[^cms]
+In 2024 the United States spent <Money value={5.3e12} currency="USD" scale="trillion" year={2024} /> on health, or 18.0% of GDP — <Money value={15474} currency="USD" year={2024} /> per resident.[^cms] Most working-age Americans are insured through their employer. People over 65 are insured by the federal Medicare programme, the poorest by the state-run Medicaid. Doctors and hospitals are paid for each service, and each insurer negotiates prices separately. In 2024 private insurance covered 31% of spending, Medicare 21%, Medicaid 18% and patients out of pocket 11%.[^cms]
 
 This is not a purely private system. According to the OECD, public money financed 54% of American health spending in 2023.[^oecd-finanse] Per resident, public programmes alone — Medicare, Medicaid and other government programmes — cost {formatEN(USA_PUBLIC)} US dollars at purchasing power parity in 2024. That is more than all health spending, public and private combined, in 27 of the 37 other OECD countries, including the United Kingdom, France and Poland.[^oecd-sha]
 
@@ -121,9 +128,9 @@ This is not a purely private system. According to the OECD, public money finance
   />
 </Figure>
 
-For all this money Americans do not live longer. Life expectancy in 2023 was the same in the US and in Poland — 78.4 years — with spending per resident 3.5 times higher.[^oecd-profil] Roughly one in twelve US residents, 27.2 million people, had no insurance at all in 2024.[^nhis] Medical debts that appeared in credit reports reached <Money value={88e9} currency="USD" scale="billion" decimals={0} />.[^cfpb]
+For all this money Americans do not live longer. Life expectancy in 2023 was the same in the US and in Poland — 78.4 years — with spending per resident 3.5 times higher.[^oecd-profil] Roughly one in twelve US residents, 27.2 million people, had no insurance at all in 2024.[^nhis] Medical debts that appeared in credit reports reached <Money value={88e9} currency="USD" scale="billion" decimals={0} year={2021} />.[^cfpb]
 
-What makes the system expensive is above all prices. In 2022 private insurers paid hospitals on average 254% of the rates that Medicare pays for the same services, and for doctors’ services — 184%.[^rand] A doctor in the US earns on average <Money value={277260} currency="USD" /> a year, almost four times as much as the average worker.[^bls] And there are fewer practising doctors than in Poland: 2.7 per 1,000 residents compared with 3.9.[^oecd-sha]
+What makes the system expensive is above all prices. In 2022 private insurers paid hospitals on average 254% of the rates that Medicare pays for the same services, and for doctors’ services — 184%.[^rand] A doctor in the US earns on average <Money value={277260} currency="USD" year={2025} /> a year, almost four times as much as the average worker.[^bls] And there are fewer practising doctors than in Poland: 2.7 per 1,000 residents compared with 3.9.[^oecd-sha]
 
 This model shows clearly how costs go to the common purse and profits to those who are able to choose:
 
@@ -148,11 +155,11 @@ Part of the private market consists of fully commercial facilities with no NFZ c
   ]}
 />
 
-Voluntary prepayments — subscriptions and insurance policies — cost <Money value={11.6e9} scale="billion" /> in 2023, twice as much as in 2015.[^nrz-seria] More than 5.8 million people had health insurance policies in 2025, 8.6% more than a year earlier.[^piu] According to the household budget survey, the average person spent about <Money value={121} /> a month on health in 2025, including about <Money value={42} /> on visits and outpatient services — 2.5 times more than in 2019.[^bgd] How many visits take place in fully private practices is not officially known. Statistics Poland (GUS) counts clinics and practices providing services financed from public funds — in 2025 they provided 330.7 million doctor consultations.[^gus-amb]
+Voluntary prepayments — subscriptions and insurance policies — cost <Money value={11.6e9} scale="billion" year={2023} /> in 2023, twice as much as in 2015.[^nrz-seria] More than 5.8 million people had health insurance policies in 2025, 8.6% more than a year earlier.[^piu] According to the household budget survey, the average person spent about <Money value={121} year={2025} /> a month on health in 2025, including about <Money value={42} year={2025} /> on visits and outpatient services — 2.5 times more than in 2019.[^bgd] How many visits take place in fully private practices is not officially known. Statistics Poland (GUS) counts clinics and practices providing services financed from public funds — in 2025 they provided 330.7 million doctor consultations.[^gus-amb]
 
 <Figure
   title={`Patients pay ${formatEN(NRZ[2024].oop / OOP[0].value, 1)} times more out of pocket than in 2015`}
-  note="Direct household spending on healthcare (visits, medicines, dentistry, tests), PLN billion at current prices, according to the National Health Accounts for successive years."
+  note={`Direct household spending on healthcare (visits, medicines, dentistry, tests), PLN billion at current prices, according to the National Health Accounts for successive years. ${chartRates(oopRates)}`}
   source={[{ label: 'Statistics Poland (GUS), National Health Accounts for 2024', href: LINKS.nrz2024 }, { label: 'Statistics Poland (GUS), Health expenditure in 2022–2024', href: LINKS.nrzSeria }]}
 >
   <ColumnChart
@@ -243,7 +250,7 @@ A hospital does not buy a “doctor” but their hours, and specialists’ hours
 
 <Figure
   title="The hospital is in a tug of war with the private practice and with the neighbouring hospital"
-  note="Round one: average hourly rates in job offers for doctors in 2023 by type of facility — offers, not payments; according to the report’s authors, specialist outpatient clinics are mostly private facilities. Round two: Ostrzeszów and Kępno, December 2025. The doctor’s position on the rope reflects the ratio of the rates (round one) or where the doctors went (round two); the dot under the rope marks its centre."
+  note={`Round one: average hourly rates in job offers for doctors in 2023 by type of facility — offers, not payments; according to the report’s authors, specialist outpatient clinics are mostly private facilities. Round two: Ostrzeszów and Kępno, December 2025. The doctor’s position on the rope reflects the ratio of the rates (round one) or where the doctors went (round two); the dot under the rope marks its centre. ${chartRates([r2023])}`}
   source={[{ label: 'Report “Lekarze — oferty pracy” (“Doctors — job offers”) for 2023', href: LINKS.lop }, { label: 'TVN24, 11.12.2025', href: LINKS.ostrzeszow }]}
 >
   <TugOfWar
@@ -270,7 +277,7 @@ The Supreme Audit Office (NIK) put it most concisely in an audit of a hospital i
 
 <Figure
   title="How the bidding for a team of doctors unfolds"
-  note="Diagram. The height of the bars shows the direction of the bidding, not exact rates; the figures in the descriptions come from NIK audits, the report on job offers and press reports on specific hospitals."
+  note={`Diagram. The height of the bars shows the direction of the bidding, not exact rates; the figures in the descriptions come from NIK audits, the report on job offers and press reports on specific hospitals. ${chartRates([r2021, r2023])}`}
 >
   <BidSteps
     steps={[
@@ -285,11 +292,11 @@ The Supreme Audit Office (NIK) put it most concisely in an audit of a hospital i
   />
 </Figure>
 
-Each step has its source.[^nik-zlecenia][^lop][^nowogard][^pinczow][^elk][^opole][^oddzialy][^kotwica] In other hospitals it looks similar. When the county hospital in Iłża was looking for doctors for its internal medicine ward in February 2026, candidates demanded PLN 350–500 an hour, and the director called these amounts “lethal” for the hospital (our translation).[^ilza] The hospital in Bartoszyce, with <Money value={90.7e6} scale="million" /> of debt, paid an orthopaedic surgeon about <Money value={113000} /> a month in 2026, and yet since August it has been merging three wards because it lacks doctors.[^bartoszyce] Nationwide, “staff shortages” were the reason for 321 of the 539 decisions to suspend or close wards; most often they concerned obstetrics. This is an editorial compilation from the justifications that hospitals sent to the Ministry of Health, and “staff shortages” can mean both a lack of candidates and doctors who left because they received a better offer.[^oddzialy] Almost 91% of county hospitals ended 2025 with a loss on their core activity.[^zpp]
+Each step has its source.[^nik-zlecenia][^lop][^nowogard][^pinczow][^elk][^opole][^oddzialy][^kotwica] In other hospitals it looks similar. When the county hospital in Iłża was looking for doctors for its internal medicine ward in February 2026, candidates demanded <Money value={350} to={500} year={2026} /> an hour, and the director called these amounts “lethal” for the hospital (our translation).[^ilza] The hospital in Bartoszyce, with <Money value={90.7e6} scale="million" year={2026} /> of debt, paid an orthopaedic surgeon about <Money value={113000} year={2026} /> a month in 2026, and yet since August it has been merging three wards because it lacks doctors.[^bartoszyce] Nationwide, “staff shortages” were the reason for 321 of the 539 decisions to suspend or close wards; most often they concerned obstetrics. This is an editorial compilation from the justifications that hospitals sent to the Ministry of Health, and “staff shortages” can mean both a lack of candidates and doctors who left because they received a better offer.[^oddzialy] Almost 91% of county hospitals ended 2025 with a loss on their core activity.[^zpp]
 
 The arithmetic is simple. With a fixed budget, the number of hours bought is inversely proportional to the rate: if an hour becomes 50% more expensive, the hospital buys a third fewer hours for the same money. Higher rates do not bring in new doctors, because their number is set by decisions taken years ago. What they do is make the same doctors move their hours to where they are paid more. The hospital that lost the bidding suspends the ward; patients travel further or go private. The weaker hospital has less money for the next round. That is how the spiral closes — and how additional public money turns into a more expensive hour instead of a shorter queue.
 
-Other countries know this spiral too. In 2014/15 English hospitals spent <Money value={3.3e9} currency="GBP" scale="billion" /> on agency medical staff, half as much again as five years earlier, and the UK’s National Audit Office found a statistically significant link between this spending and hospital deficits.[^nao] In Sweden all regions limited the hiring of agency staff, and in 2024 spending on hired doctors fell by 23%, and on hired staff overall by 35.8%.[^skr] The bidding can be stopped when buyers stop outbidding one another — but for that, one needs to know who pays how much.
+Other countries know this spiral too. In 2014/15 English hospitals spent <Money value={3.3e9} currency="GBP" scale="billion" year="2014-2015" /> on agency medical staff, half as much again as five years earlier, and the UK’s National Audit Office found a statistically significant link between this spending and hospital deficits.[^nao] In Sweden all regions limited the hiring of agency staff, and in 2024 spending on hired doctors fell by 23%, and on hired staff overall by 35.8%.[^skr] The bidding can be stopped when buyers stop outbidding one another — but for that, one needs to know who pays how much.
 
 ## Socialising costs, privatising profits
 
@@ -302,7 +309,7 @@ Each point has its source and its limits.[^druk1569][^nik-budzet][^kredyt][^gus-
 There are also costs that nobody counts. Complications after procedures performed commercially, in Poland or abroad, are treated in emergencies at the NFZ’s expense, but there is no register that would make it possible to establish how much this costs.
 
 <Aside title="The doctor is not the culprit here" variant="warn" label="How to read this mechanism">
-A doctor who accepts a better offer behaves rationally — just like an IT specialist or an engineer. According to AOTMiT, the median monthly pay of doctors, salaried and under contract, is PLN 24,000–27,000; about 1.5% of them earn more than <Money value={100000} /> a month.[^aotmit] The problem does not lie in the pay of the average doctor, but in the fact that several hundred hospitals bid for the same hours blindly, and the public payer cannot see what it is buying.
+A doctor who accepts a better offer behaves rationally — just like an IT specialist or an engineer. According to AOTMiT, the median monthly pay of doctors, salaried and under contract, is <Money value={24000} to={27000} year={2026} />; about 1.5% of them earn more than <Money value={100000} year={2026} /> a month.[^aotmit] The problem does not lie in the pay of the average doctor, but in the fact that several hundred hospitals bid for the same hours blindly, and the public payer cannot see what it is buying.
 </Aside>
 
 ## Ban the combination?
@@ -315,7 +322,7 @@ A ban solves one problem — the conflict of interest — but may deepen another
 
 ## What the private sector contributes
 
-The private part of the system is not only a cost. In 2024 it contributed <Money value={66.4e9} scale="billion" />, which the public budget would not have put up.[^nrz2024] Private companies with NFZ contracts increase capacity where the payer buys volume: after the limits on cataract operations were lifted, the average waiting time fell from 398 days in 2019 to 55 days at the end of 2024.[^zacma] Working in two sectors may also increase doctors’ total hours. In Norway, where more than 12,000 hospital doctors were studied, such dual practice was not associated with waiting times, and better-paid extra hours in hospital reduced the inclination to work privately.[^norwegia]
+The private part of the system is not only a cost. In 2024 it contributed <Money value={66.4e9} scale="billion" year={2024} />, which the public budget would not have put up.[^nrz2024] Private companies with NFZ contracts increase capacity where the payer buys volume: after the limits on cataract operations were lifted, the average waiting time fell from 398 days in 2019 to 55 days at the end of 2024.[^zacma] Working in two sectors may also increase doctors’ total hours. In Norway, where more than 12,000 hospital doctors were studied, such dual practice was not associated with waiting times, and better-paid extra hours in hospital reduced the inclination to work privately.[^norwegia]
 
 This last finding shows well where the line lies. The private sector helps when the public payer knows what it is buying and can pay enough for an hour that the doctor does not need to look for it elsewhere. It does harm when the public system is too weak to pay competitively and too blind to see where its hours and patients are flowing out.
 

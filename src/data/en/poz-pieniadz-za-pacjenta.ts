@@ -5,6 +5,8 @@
  */
 import type { BarRow } from '@/types';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 import { AGE_WEIGHTS, LIST, RATE, RATE_HISTORY } from '@/data/poz';
 
 export { AGE_WEIGHTS, LIST, RATE, RATE_HISTORY } from '@/data/poz';
@@ -44,6 +46,16 @@ export const rateRows: BarRow[] = RATE_HISTORY.map((r, i) => ({
   display: formatEN(r.rate, 2),
   highlight: r.year === biggest.year,
 }));
+
+/**
+ * Linijka o kursach euro pod wykresem stawek: średnia roczna NBP dla każdego zamkniętego roku, osobno kurs z buildu
+ * dla roku w toku (stawka od 1 lipca 2026 r.).
+ */
+const historyRates = await Promise.all(RATE_HISTORY.map((r) => getRatesFor(r.year)));
+const historyDay = historyRates.find((r) => !r.period);
+export const RATE_HISTORY_RATES = [chartRates(historyRates.filter((r) => r.period)), historyDay ? chartRates([historyDay]) : '']
+  .filter(Boolean)
+  .join(' ');
 
 export const ageRows: BarRow[] = AGE_WEIGHTS.map((a) => ({
   label: ageGroup(a.group),

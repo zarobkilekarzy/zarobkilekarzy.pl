@@ -12,6 +12,8 @@ import { KALISZ, LINKS, LOSSES as LOSSES_PL } from '@/data/zadluzenie';
 import { formatNumber, typo } from '@/lib/format';
 import { linkAttrs } from '@/lib/links';
 import { localeOf } from '@/i18n/locales';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 
 interface Props {
   title?: string;
@@ -24,6 +26,8 @@ const { LOSSES_EN } = (localeOf(Astro.url.pathname) === 'en' ? await import('@/d
 const en = locale === 'en';
 const LOSSES = en ? LOSSES_EN : LOSSES_PL;
 const max = LOSSES[0].loss;
+// po angielsku pod rankingiem kurs euro z roku strat (2024 — jak w nocie)
+const euroLine = en ? ` ${chartRates([await getRatesFor(2024)])}` : '';
 const mln = (zl: number) => formatNumber(zl / 1e6, 1, locale);
 // polska typografia (twarde spacje po „a”, „i”, „w”…) nie dotyczy tekstów angielskich
 const ty = en ? (s: string) => s : typo;
@@ -40,7 +44,7 @@ const T = {
     anchor: '#kalisz-jeden-szpital-cala-mechanika',
   },
   en: {
-    note: 'Net loss for 2024 according to preliminary Ministry of Health data. The ministry does not publish the debt of individual hospitals — we know of exceptions only when the hospital itself, or the body that runs it, discloses it.',
+    note: `Net loss for 2024 according to preliminary Ministry of Health data. The ministry does not publish the debt of individual hospitals — we know of exceptions only when the hospital itself, or the body that runs it, discloses it.${euroLine}`,
     source: 'Menedżer Zdrowia, “Lista wstydu” (“List of shame”, Ministry of Health data)',
     flip: 'The opposite case',
     result: 'result for 2024',

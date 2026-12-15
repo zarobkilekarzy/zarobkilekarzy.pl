@@ -18,10 +18,11 @@ import Comparison from '@/components/blocks/Comparison.astro';
 import TwoLists from '@/components/blocks/TwoLists.astro';
 import CountryBars from '@/components/kraje/CountryBars.astro';
 import Money from '@/components/ui/Money.astro';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { eurApprox, withEur } from '@/i18n/money';
 
-export const kurs = await getRates();
+{/* Stawki tabeli płac obowiązują od 2023 r. i nadal (tekst opisuje stan obecny) — kurs 2026, czyli z buildu. */}
+export const r2026 = await getRatesFor(2026, 'HUF');
 
 {/* Tłumaczenie src/content/articles/wegry-ochrona-zdrowia.mdx. Liczby porównywane między krajami stoją w src/data/kraje.ts
     (napisy EN: src/data/en/kraje.ts); liczby w tekście, keyPoints i summary trzeba poprawić ręcznie. */}
@@ -30,13 +31,13 @@ Hungary has a single public payer and state-owned hospitals, and spends a smalle
 
 ## One payer, state hospitals
 
-Treatment is paid for by the National Health Insurance Fund Management (NEAK). About 96% of inhabitants are insured.[^profil] The fund is part of the state budget, adopted in the budget act: <Money value={5112604000000} currency="HUF" scale="billion" /> was planned for 2026, 8.6% more than in the plan for 2025.[^budzet]
+Treatment is paid for by the National Health Insurance Fund Management (NEAK). About 96% of inhabitants are insured.[^profil] The fund is part of the state budget, adopted in the budget act: <Money value={5112604000000} currency="HUF" scale="billion" year={2026} /> was planned for 2026, 8.6% more than in the plan for 2025.[^budzet]
 
 <StatRow
   label="The health insurance fund in Hungary, plan for 2026"
   items={[
-    { value: 5112.6, decimals: 1, unit: 'HUF billion', desc: `is the size of the health insurance fund (${eurApprox(5112604000000, 'HUF', kurs)})`, accuracy: 'exact', source: 'Budget act for 2026', href: 'https://net.jogtar.hu/jogszabaly?docid=a2500069.tv' },
-    { value: 1146.4, decimals: 1, unit: 'HUF billion', desc: `of that is the state budget’s top-up to expenditure (${eurApprox(1146385600000, 'HUF', kurs)}); separately the budget pays HUF 730.4 billion in contributions for entitled persons`, accuracy: 'exact', source: 'Budget act for 2026', href: 'https://net.jogtar.hu/jogszabaly?docid=a2500069.tv' },
+    { value: 5112.6, decimals: 1, unit: 'HUF billion', desc: `is the size of the health insurance fund (${eurApprox(5112604000000, 'HUF', r2026)})`, accuracy: 'exact', source: 'Budget act for 2026', href: 'https://net.jogtar.hu/jogszabaly?docid=a2500069.tv' },
+    { value: 1146.4, decimals: 1, unit: 'HUF billion', desc: `of that is the state budget’s top-up to expenditure (${eurApprox(1146385600000, 'HUF', r2026)}); separately the budget pays ${withEur(730.4e9, 'HUF', r2026, { scale: 'billion' })} in contributions for entitled persons`, accuracy: 'exact', source: 'Budget act for 2026', href: 'https://net.jogtar.hu/jogszabaly?docid=a2500069.tv' },
   ]}
 />
 
@@ -48,7 +49,7 @@ Hospitals belong to the state and are subordinate to a central hospital director
 
 <CountryBars title="Current health expenditure in 2024 (Eurostat)" codes={['HU', 'PL', 'EU']} keys={['healthGdp', 'perCapitaEur', 'perCapitaPps', 'publicShare', 'oopShare']} />
 
-Hungarian facilities have overdue liabilities. According to the State Treasury, on 30 September 2026 healthcare facilities had <Money value={48400000000} currency="HUF" scale="billion" /> of liabilities due, almost entirely to suppliers.[^mak]
+Hungarian facilities have overdue liabilities. According to the State Treasury, on 30 September 2026 healthcare facilities had <Money value={48400000000} currency="HUF" scale="billion" year={2026} /> of liabilities due, almost entirely to suppliers.[^mak]
 
 ## A cap instead of a price list
 
@@ -71,17 +72,17 @@ Since 2021 doctors in state and local-government hospitals have worked under a s
     caption: 'A doctor’s basic pay under the act, gross per month, from 1 January 2023',
     columns: ['Length of service', 'Basic pay'],
     rows: [
-      { cells: ['0–2 years', withEur(687837, 'HUF', kurs)] },
-      { cells: ['11–15 years', withEur(1399247, 'HUF', kurs)] },
-      { cells: ['21–25 years', withEur(1655653, 'HUF', kurs)], marked: true },
-      { cells: ['41 years and more', withEur(2380057, 'HUF', kurs)] },
+      { cells: ['0–2 years', withEur(687837, 'HUF', r2026)] },
+      { cells: ['11–15 years', withEur(1399247, 'HUF', r2026)] },
+      { cells: ['21–25 years', withEur(1655653, 'HUF', r2026)], marked: true },
+      { cells: ['41 years and more', withEur(2380057, 'HUF', r2026)] },
     ],
   }}
 />
 
-The table sets a reference level. After the annual performance appraisal the employer may raise pay by 40% or lower it by no more than 20%; apart from that, pay may not exceed 120% of the amount in the table unless a decree provides otherwise. On-call duty, overtime and supplements are paid separately, at rates set by the central hospital directorate.[^eszjtv] [^dekret-528] For comparison: average gross earnings in the economy in 2025 were <Money value={705000} currency="HUF" /> a month.[^ksh-place]
+The table sets a reference level. After the annual performance appraisal the employer may raise pay by 40% or lower it by no more than 20%; apart from that, pay may not exceed 120% of the amount in the table unless a decree provides otherwise. On-call duty, overtime and supplements are paid separately, at rates set by the central hospital directorate.[^eszjtv] [^dekret-528] For comparison: average gross earnings in the economy in 2025 were <Money value={705000} currency="HUF" year={2025} /> a month.[^ksh-place]
 
-The table does not cover family doctors or the private sector. Nor did it end the dispute over how much doctors really earn. The ministry stated that the average pay of 10,653 doctors employed full-time was <Money value={2135367} currency="HUF" /> gross in March 2025, with all supplements; the medical chamber calculated about <Money value={1500000} currency="HUF" scale="million" /> from the basic pay alone of the same group.[^lakmusz] Both figures concern about one third of doctors. The statistical office gave an average of about <Money value={1700000} currency="HUF" scale="million" /> gross in December 2024 for doctors employed full-time.[^lakmusz]
+The table does not cover family doctors or the private sector. Nor did it end the dispute over how much doctors really earn. The ministry stated that the average pay of 10,653 doctors employed full-time was <Money value={2135367} currency="HUF" year={2025} /> gross in March 2025, with all supplements; the medical chamber calculated about <Money value={1500000} currency="HUF" scale="million" year={2025} /> from the basic pay alone of the same group.[^lakmusz] Both figures concern about one third of doctors. The statistical office gave an average of about <Money value={1700000} currency="HUF" scale="million" year={2024} /> gross in December 2024 for doctors employed full-time.[^lakmusz]
 
 ## Public and private work at the same time
 
@@ -146,7 +147,7 @@ There were 42,117 working doctors in 2025; the register of doctors lists 76,641 
   }}
 />
 
-Hungary shows two things at once. First, a public pay table does not answer the question of how much doctors earn: supplements and on-call duty are outside the table, so the ministry and the medical chamber give, from the same data, figures that differ by about HUF 600,000. Second, a waiting list can be public without disclosing names — the patient checks their place by an identifier. The same principle, a permanent identifier instead of a name, is what we propose in Poland for total pay from public money in the demand [“Public amounts, protected names”](/en/demand/).
+Hungary shows two things at once. First, a public pay table does not answer the question of how much doctors earn: supplements and on-call duty are outside the table, so the ministry and the medical chamber give, from the same data, figures that differ by about <Money value={600000} currency="HUF" year={2025} />. Second, a waiting list can be public without disclosing names — the patient checks their place by an identifier. The same principle, a permanent identifier instead of a name, is what we propose in Poland for total pay from public money in the demand [“Public amounts, protected names”](/en/demand/).
 
 ## Method
 

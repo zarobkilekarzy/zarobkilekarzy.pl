@@ -5,7 +5,7 @@ summary: "In the Watchdog Polska monitoring, 126 facilities sent full annual pay
 description: "Median about PLN 180,000 a year, 12% of entries above PLN 500,000: the distribution of 14,737 amounts from full doctor payroll lists sent to Watchdog Polska."
 keyPoints:
   - "Full annual payroll lists of doctors for 2025 were sent by 126 of the 1,358 facilities asked by Watchdog Polska — 14,737 payroll entries in total. About 70% of requests ended in a refusal, silence or a mere acknowledgement of receipt."
-  - "The median of the entries on these lists is about PLN 180,000 a year, or about PLN 15,000 gross a month. 12% of the amounts exceed PLN 500,000, and 199 entries exceed PLN 1 million."
+  - "The median of the entries on these lists is about {{PLN 180,000|2025}} a year, or about {{PLN 15,000|2025}} gross a month. 12% of the amounts exceed {{PLN 500,000|2025}}, and 199 entries exceed {{PLN 1 million|2025}}."
   - "Each amount is a payment from one facility, and an entry on a list is not always one person. For an individual doctor it is a lower bound; for the profession as a whole it describes selected lists, not a measurement of the market."
   - "The highest amounts on lists that identify doctors by initials only cannot be compared as records of one person — a row may combine several contracts or different people."
 changelog:
@@ -51,7 +51,8 @@ import {
   statSource,
   figSource,
   pln,
-  eur,
+  listEur,
+  CHART_RATES,
   pct,
   toThousand,
   entries,
@@ -76,14 +77,14 @@ Here we combine those lists into a single distribution and describe what follows
   items={[
     { value: LISTS, unit: LISTS === 1 ? 'facility' : 'facilities', desc: `with a full annual payroll list of doctors — out of ${formatEN(DATA.requests)} asked`, accuracy: 'exact', source: statSource, href: DATA.source.url },
     { value: POSITIONS, unit: POSITIONS === 1 ? 'payroll entry' : 'payroll entries', desc: `annual gross amounts for ${DATA.year} on these lists; each is a payment from one facility`, accuracy: 'exact', source: statSource, href: DATA.source.url },
-    { prefix: '~', value: MEDIAN.rounded, unit: 'PLN', desc: `median entry for the year (${eur(MEDIAN.rounded)}), or about PLN ${formatEN(toThousand(MEDIAN.rounded / 12))} a month; an estimate from the distribution`, accuracy: 'est', source: statSource, href: DATA.source.url },
-    { value: (OVER_500K / POSITIONS) * 100, decimals: 1, unit: '%', desc: `of entries exceed PLN 500,000 a year; over one million — ${entries(OVER_1M)}`, accuracy: 'exact', source: statSource, href: DATA.source.url },
+    { prefix: '~', value: MEDIAN.rounded, unit: 'PLN', desc: `median entry for the year (${listEur(MEDIAN.rounded)}), or about ${pln(toThousand(MEDIAN.rounded / 12))} a month; an estimate from the distribution`, accuracy: 'est', source: statSource, href: DATA.source.url },
+    { value: (OVER_500K / POSITIONS) * 100, decimals: 1, unit: '%', desc: `of entries exceed ${pln(500000)} a year; over one million — ${entries(OVER_1M)}`, accuracy: 'exact', source: statSource, href: DATA.source.url },
   ]}
 />
 
 ## Who sent lists and who did not
 
-On this page, “facilities with a list” are one fixed group: those that sent an annual gross breakdown by doctor, with at least {LIST_CRITERION.minPositions} entries and a median of at least PLN {formatEN(LIST_CRITERION.minMedian)} — the same criterion as in the [monitoring browser](/dane/monitoring-watchdog/#metoda) (in Polish). According to the state of the monitoring on {asOf}, there are {formatEN(LISTS)} such facilities.[^watchdog] The criterion filters out monthly and partial breakdowns. Another {formatEN(outcome('aggregate'))} facilities sent only aggregate data (numbers of doctors in pay ranges, totals, ranges), and {formatEN(outcome('disclosed'))} sent data that could not be processed: spreadsheets and archives, scans without text, or incomplete lists. We calculate the distribution below from the full lists only.
+On this page, “facilities with a list” are one fixed group: those that sent an annual gross breakdown by doctor, with at least {LIST_CRITERION.minPositions} entries and a median of at least {pln(LIST_CRITERION.minMedian)} — the same criterion as in the [monitoring browser](/dane/monitoring-watchdog/#metoda) (in Polish). According to the state of the monitoring on {asOf}, there are {formatEN(LISTS)} such facilities.[^watchdog] The criterion filters out monthly and partial breakdowns. Another {formatEN(outcome('aggregate'))} facilities sent only aggregate data (numbers of doctors in pay ranges, totals, ranges), and {formatEN(outcome('disclosed'))} sent data that could not be processed: spreadsheets and archives, scans without text, or incomplete lists. We calculate the distribution below from the full lists only.
 
 A refusal, silence or a mere acknowledgement of receipt was the outcome of {pct(REFUSED_OR_SILENT / DATA.requests, 0)}% of requests, that is, in the case of {facilities(REFUSED_OR_SILENT)}. The other categories of reply are shown in the chart.
 
@@ -106,7 +107,7 @@ Most facilities with a list are hospitals, but they also include, among others, 
 
 <Figure
   title={`${pct(OVER_500K / POSITIONS)}% of entries exceed PLN 500,000 a year — from one facility`}
-  note={`Annual gross amounts for ${DATA.year} from ${formatEN(LISTS)} full lists; the number of entries is given next to each range. An entry is a position on a list, not always one person.`}
+  note={`Annual gross amounts for ${DATA.year} from ${formatEN(LISTS)} full lists; the number of entries is given next to each range. An entry is a position on a list, not always one person. ${CHART_RATES}`}
   source={figSource}
 >
   <BarChart
@@ -121,7 +122,7 @@ The middle amount in this set — the median of the entries on the full lists in
 
 This median is an estimate. For each facility, the monitoring file gives the number of entries in ranges, not individual amounts. So we know exactly that the median lies in the range {medianBucketLabel(MEDIAN.bucket.from)}, and we place it within that range on the assumption that the amounts are spread evenly across it. The shares above the thresholds, collected in the table below, are exact, because the thresholds coincide with the range boundaries.
 
-{pct(below(100000).share)}% of entries are less than PLN 100,000 for the whole year. The list alone does not say who is behind them: a doctor employed for a few months, working part-time, taking occasional on-call shifts, or split across several rows. The distribution therefore describes how facilities divide money between the positions on a list, not a typical doctor’s income.
+{pct(below(100000).share)}% of entries are less than {pln(100000)} for the whole year. The list alone does not say who is behind them: a doctor employed for a few months, working part-time, taking occasional on-call shifts, or split across several rows. The distribution therefore describes how facilities divide money between the positions on a list, not a typical doctor’s income.
 
 <Aside title="The median from the Watchdog lists, not from AOTMiT data">
 
@@ -135,7 +136,7 @@ With each successive threshold the number of entries falls quickly, but they do 
 
 <Figure
   title={`Over one million zloty a year: ${entries(OVER_1M)} in ${formatEN(OVER_1M_FACILITIES)} of ${facilities(LISTS)}`}
-  note="The thresholds are the boundaries of the distribution ranges, so “over PLN 200,000” also includes an amount equal to PLN 200,000."
+  note={`The thresholds are the boundaries of the distribution ranges, so “over PLN 200,000” also includes an amount equal to PLN 200,000. ${CHART_RATES}`}
   source={figSource}
 >
   <Comparison table={thresholdTable} />
@@ -153,7 +154,7 @@ That is why we write “{entries(OVER_1M)} above one million zloty” rather tha
 
 ## Records: handle lists with initials with care
 
-At the very end of the distribution there are single very high amounts: in {facilities(MAX_OVER_2M_FACILITIES)} the highest entry (the “highest” column, <span lang="pl">Najwyższa</span>, in the [browser](/dane/monitoring-watchdog/) (in Polish)) exceeds PLN 2 million. We do not rank such entries or compare them with one another as records of one person.
+At the very end of the distribution there are single very high amounts: in {facilities(MAX_OVER_2M_FACILITIES)} the highest entry (the “highest” column, <span lang="pl">Najwyższa</span>, in the [browser](/dane/monitoring-watchdog/) (in Polish)) exceeds {pln(2e6, { scale: 'million', decimals: 0 })}. We do not rank such entries or compare them with one another as records of one person.
 
 Lists that identify doctors by initials only must be read with particular care. Since the same initials repeat, a high entry may combine several contracts or several people, and two lower ones may belong to one doctor. On top of that there are reading errors: the amounts were extracted automatically from the correspondence, including by OCR of scans. A single amount is material to check at the source, not a finished result.
 
@@ -161,7 +162,7 @@ Lists in which the facility itself numbered the doctors are more reliable. One o
 
 <Figure
   title="A list with numbers instead of names: the amounts are public, the people are not"
-  note={`Over one million zloty: ${entries(EXAMPLE.over1m, 'entr')}. Annual gross amounts for ${DATA.year} — payments from this one hospital.`}
+  note={`Over one million zloty: ${entries(EXAMPLE.over1m, 'entr')}. Annual gross amounts for ${DATA.year} — payments from this one hospital. ${CHART_RATES}`}
   source={figSource}
 >
   <KeyFacts
@@ -198,8 +199,8 @@ That is why we call for the total paid to each person from public money to be pu
 
 - **Source.** The monitoring “<span lang="pl">{DATA.source.monitoring}</span>” (“{MONITORING_EN}”)[^watchdog] of the Citizens Network Watchdog Poland: requests for public information on doctors’ pay for {DATA.year} and the facilities’ replies, public on the fedrowanie platform. Data as of {asOf}.
 - **File.** We calculate from the same file as the [monitoring browser](/dane/monitoring-watchdog/) (in Polish); it can also be downloaded as a [JSON file](/dane/monitoring-watchdog/monitoring-watchdog.json). When the file is updated, the figures in the text, charts and table are recalculated automatically.
-- **List criterion.** An annual gross breakdown by doctor, at least {LIST_CRITERION.minPositions} entries, a median of at least PLN {formatEN(LIST_CRITERION.minMedian)}.
-- **Calculations.** The numbers and shares of entries above the thresholds, the total of the lists and the median of facility medians are exact. The median of all entries is an estimate from the distribution: linear interpolation within the range in which half of the entries fall, rounded to PLN 10,000.
+- **List criterion.** An annual gross breakdown by doctor, at least {LIST_CRITERION.minPositions} entries, a median of at least {pln(LIST_CRITERION.minMedian)}.
+- **Calculations.** The numbers and shares of entries above the thresholds, the total of the lists and the median of facility medians are exact. The median of all entries is an estimate from the distribution: linear interpolation within the range in which half of the entries fall, rounded to <span data-no-eur>PLN 10,000</span>.
 - **Data quality.** The amounts and reply categories were extracted automatically from the correspondence, including by OCR of scans, so they may contain errors. Before you quote a single figure, check it in the case at the source. Who collected and extracted the data — see the [acknowledgements](/dane/monitoring-watchdog/#podziekowania) (in Polish).
 - **Earlier version.** The previous version of this page, from July 2026, calculated the distribution from a smaller number of lists. The current figures replace it.
 

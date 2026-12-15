@@ -4,9 +4,9 @@ seoTitle: "Private visits: prices rise with queues"
 summary: "A private visit to a specialist costs on average PLN 231.52, 2.6 times more than in 2015. There is more and more public money and the waiting list is not getting shorter — so those who can afford it pay to skip it."
 description: "A private specialist visit costs on average PLN 231.52, 2.6 times more than in 2015. How the NFZ budget, waiting lists and private prices depend on each other."
 keyPoints:
-  - "A private visit to a specialist costs on average PLN 231.52, 2.6 times more than in 2015. That is roughly how much the minimum wage rose, while prices overall rose by 57%."
+  - "A private visit to a specialist costs on average {{PLN 231.52|2025}}, 2.6 times more than in 2015. That is roughly how much the minimum wage rose, while prices overall rose by 57%."
   - "The NFZ pays more and more for a similar number of visits: in 2022–2024 the costs of specialist outpatient clinics rose by 55.6% and the number of services by 13.7%."
-  - "A private visit is the simplest way to skip the waiting list — this is how 79% of those who pay explain paying. In 2024 patients spent PLN 47.6 billion out of their own pockets."
+  - "A private visit is the simplest way to skip the waiting list — this is how 79% of those who pay explain paying. In 2024 patients spent {{PLN 47.6 billion|2024}} out of their own pockets."
   - "The same doctors work in both sectors. Nobody checks how many hours they give to which waiting list."
 editorial:
   - >-
@@ -75,15 +75,21 @@ import {
   wage,
 } from '@/data/en/wizyty-prywatne-kolejka-cena';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates, withEur } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/wizyty-prywatne-kolejka-cena.mdx; wykresy, tabele i listy liczy src/data/en/wizyty-prywatne-kolejka-cena.ts. */}
+
+export const r2015 = await getRatesFor(2015);
+export const visitRates = await Promise.all(VISIT_ROWS.map((r) => getRatesFor(r.label)));
+export const aosRates = await Promise.all([2022, 2023, 2024].map((y) => getRatesFor(y)));
 
 A visit to a specialist paid for by the National Health Fund (NFZ) costs the patient nothing, but it means waiting: in autumn 2025, on average 4.2 months.[^whc] Those who do not want to wait pay at the private practice next door. This bill is growing faster than prices overall. In March 2026 prices in the “health” category were 4.7% higher than a year earlier, as reported by Polityka Zdrowotna, a health policy news site, and prices of outpatient medical services 7.0% higher. Inflation was 3.0% at the time.[^pz][^gus-iii] This text describes how public money, the waiting list and private prices depend on each other, and what is not known about that relationship.
 
 <StatRow
   label="Private visit, public money"
   items={[
-    { value: visit(2025), decimals: 2, unit: 'PLN', desc: `average price of a visit to a specialist doctor in 2025, compared with PLN ${formatEN(visit(2015), 2)} in 2015`, accuracy: 'exact', source: 'GUS, Local Data Bank', href: LINKS.bdl },
+    { value: visit(2025), decimals: 2, unit: 'PLN', desc: `average price of a visit to a specialist doctor in 2025, compared with ${withEur(visit(2015), 'PLN', r2015)} in 2015`, accuracy: 'exact', source: 'GUS, Local Data Bank', href: LINKS.bdl },
     { value: pct(A0.cost, A2.cost), decimals: 1, unit: '%', desc: `the increase in NFZ costs of specialist outpatient care in 2022–2024; the number of services rose by ${formatEN(pct(A0.services, A2.services), 1)}%`, accuracy: 'exact', source: 'NFZ, report for 2024', href: LINKS.nfz2024 },
     { value: OOP_2024, decimals: 1, unit: 'PLN bn', desc: 'spent by patients on healthcare out of their own pockets in 2024, 23% more than a year earlier', accuracy: 'exact', source: 'GUS, National Health Account for 2024', href: LINKS.nrz2024 },
   ]}
@@ -109,21 +115,21 @@ The chart shows that these three things are happening at the same time. On its o
 
 ## A visit for PLN 231.52
 
-Every year Statistics Poland (GUS) publishes the average price of a visit to a specialist doctor from its retail price surveys. This is the price the patient pays: a visit paid for by the NFZ has no price, so it does not appear in these surveys. In 2015 the average visit cost <Money value={visit(2015)} />, in 2025 <Money value={visit(2025)} />, i.e. {formatEN(visit(2025) / visit(2015), 1)} times more.[^bdl] Prices overall rose by about 57% over that time,[^gus-cpi] so after adjusting for inflation a visit is about 66% more expensive (our own calculation). Its price rose fastest in 2022–2023: by 18.8% and 15.2% a year.
+Every year Statistics Poland (GUS) publishes the average price of a visit to a specialist doctor from its retail price surveys. This is the price the patient pays: a visit paid for by the NFZ has no price, so it does not appear in these surveys. In 2015 the average visit cost <Money value={visit(2015)} year={2015} />, in 2025 <Money value={visit(2025)} year={2025} />, i.e. {formatEN(visit(2025) / visit(2015), 1)} times more.[^bdl] Prices overall rose by about 57% over that time,[^gus-cpi] so after adjusting for inflation a visit is about 66% more expensive (our own calculation). Its price rose fastest in 2022–2023: by 18.8% and 15.2% a year.
 
 <Figure
   title={`The average visit to a specialist cost PLN ${formatEN(visit(2025), 2)} in 2025 — ${formatEN(visit(2025) / visit(2015), 1)} times more than in 2015.`}
-  note="Average retail prices of consumer goods and services, item “visit to a specialist doctor”, Poland, PLN. Annual average from GUS price surveys."
+  note={`Average retail prices of consumer goods and services, item “visit to a specialist doctor”, Poland, PLN. Annual average from GUS price surveys. ${chartRates(visitRates)}`}
   source={{ label: 'GUS, Local Data Bank', href: LINKS.bdl }}
 >
   <BarChart rows={VISIT_ROWS} max={250} unit="PLN" caption={visitCaption} />
 </Figure>
 
-The average does not say how much of the doctor’s time one gets for that price. In October 2026 an online content creator described on social media a private visit for <Money value={280} />: according to his account, the doctor looked at one blood test result, recommended vitamin D and ended the consultation after about two minutes. The post with the receipt was reported by Onet, a Polish news portal.[^onet] This is one person’s account, not a measurement. It does show, however, that the price of a private visit is fixed, while its length depends on the doctor and nobody measures it.
+The average does not say how much of the doctor’s time one gets for that price. In October 2026 an online content creator described on social media a private visit for <Money value={280} year={2026} />: according to his account, the doctor looked at one blood test result, recommended vitamin D and ended the consultation after about two minutes. The post with the receipt was reported by Onet, a Polish news portal.[^onet] This is one person’s account, not a measurement. It does show, however, that the price of a private visit is fixed, while its length depends on the doctor and nobody measures it.
 
 This series ends in 2025. The price indices are more recent. In September 2026 outpatient medical and rehabilitation services — excluding dentistry — were 7.9% more expensive than a year earlier, and prices overall 4.1%.[^gus-ix] Medicines and hospital services are becoming more expensive more slowly, so the “health” category as a whole rose by 4.6%.
 
-The rapid rise in the price of a visit does not necessarily mean that someone is making a disproportionate profit on it. A visit is above all an hour of work by the doctor and the reception staff, and services that consist mainly of work usually become more expensive at the pace of wages, not of goods prices. From 2015 to 2025 the minimum wage rose from <Money value={wage(2015)} /> to <Money value={wage(2025)} />, i.e. {formatEN(wage(2025) / wage(2015), 1)} times — roughly as much as the price of a visit.[^placa] So the question is not only “why is it so expensive”, but also: why are patients paying more and more often when more and more money goes to public healthcare?
+The rapid rise in the price of a visit does not necessarily mean that someone is making a disproportionate profit on it. A visit is above all an hour of work by the doctor and the reception staff, and services that consist mainly of work usually become more expensive at the pace of wages, not of goods prices. From 2015 to 2025 the minimum wage rose from <Money value={wage(2015)} year={2015} /> to <Money value={wage(2025)} year={2025} />, i.e. {formatEN(wage(2025) / wage(2015), 1)} times — roughly as much as the price of a visit.[^placa] So the question is not only “why is it so expensive”, but also: why are patients paying more and more often when more and more money goes to public healthcare?
 
 <Figure
   title={`In 2015 a visit to a specialist cost PLN ${formatEN(visit(2015), 2)} and the minimum wage was PLN ${formatEN(wage(2015))}. In 2025 both were about ${formatEN(visit(2025) / visit(2015), 1)}–${formatEN(wage(2025) / wage(2015), 1)} times higher, and prices overall ${formatEN(priceLevel(2025), 1)} times.`}
@@ -145,7 +151,7 @@ Costs in the NFZ plan more than tripled in 2015–2025, and roughly doubled afte
 
 <Figure
   title={`In 2022–2024 the costs of specialist clinics rose by ${formatEN(pct(A0.cost, A2.cost), 1)}%, and the number of services by ${formatEN(pct(A0.services, A2.services), 1)}%.`}
-  note="Specialist outpatient care under NFZ contracts, including the lump sum for hospitals in the hospital network. Services: consultations in clinics, consultations under comprehensive care and high-cost diagnostic tests. Patients: unique persons. The cost per service is costs divided by the number of services — our own calculation."
+  note={`Specialist outpatient care under NFZ contracts, including the lump sum for hospitals in the hospital network. Services: consultations in clinics, consultations under comprehensive care and high-cost diagnostic tests. Patients: unique persons. The cost per service is costs divided by the number of services — our own calculation. ${chartRates(aosRates)}`}
   source={{ label: 'NFZ, activity report for 2024, tables II.19 and II.20', href: LINKS.nfz2024 }}
 >
   <Comparison table={AOS_TABLE} />
@@ -164,9 +170,9 @@ Costs in the NFZ plan more than tripled in 2015–2025, and roughly doubled afte
 
 The figures come from the NFZ report for 2024 and from the WHC Barometer: in November 2022 the average wait for a service was {formatEN(WHC_2022.single, 1)} months, in autumn 2024 {formatEN(WHC_2024.single, 1)} months.[^nfz2024][^whc]
 
-In 2024 the average service cost the NFZ <Money value={Math.round(perService(A2))} />, {formatEN(pct(perService(A0), perService(A2)))}% more than two years earlier. Prices overall rose by about 15% over that time, so even after adjusting for inflation a service became about 19% more expensive (our own calculation). Roughly two thirds of the growth in costs is the higher cost of a single service, and one third is more services. Part of the growth is more expensive diagnostics and pay rises for staff under the act on minimum pay in healthcare, and part is higher hourly rates for doctors’ work. The NFZ report does not separate these components.
+In 2024 the average service cost the NFZ <Money value={Math.round(perService(A2))} year={2024} />, {formatEN(pct(perService(A0), perService(A2)))}% more than two years earlier. Prices overall rose by about 15% over that time, so even after adjusting for inflation a service became about 19% more expensive (our own calculation). Roughly two thirds of the growth in costs is the higher cost of a single service, and one third is more services. Part of the growth is more expensive diagnostics and pay rises for staff under the act on minimum pay in healthcare, and part is higher hourly rates for doctors’ work. The NFZ report does not separate these components.
 
-The NFZ itself admits that the money has not shortened waiting lists. In February 2025 the Fund said that spending on specialist clinics rose from <Money value={6.2e9} scale="billion" /> in 2018 to <Money value={18.2e9} scale="billion" /> in 2024, while the number of services rose “only slightly” (our translation). The NFZ deputy president judged that the abolition of limits in 2021 had not brought the expected effect of shorter waiting lists.[^nfz-aos] The Supreme Audit Office (NIK) described the same thing in clinics for children: despite higher spending and unit prices, access got worse, and the median waiting time rose in 32 of 36 types of clinic between the end of 2020 and mid-2024.[^nik]
+The NFZ itself admits that the money has not shortened waiting lists. In February 2025 the Fund said that spending on specialist clinics rose from <Money value={6.2e9} scale="billion" year={2018} /> in 2018 to <Money value={18.2e9} scale="billion" year={2024} /> in 2024, while the number of services rose “only slightly” (our translation). The NFZ deputy president judged that the abolition of limits in 2021 had not brought the expected effect of shorter waiting lists.[^nfz-aos] The Supreme Audit Office (NIK) described the same thing in clinics for children: despite higher spending and unit prices, access got worse, and the median waiting time rose in 32 of 36 types of clinic between the end of 2020 and mid-2024.[^nik]
 
 Money can shorten waiting lists. According to OECD comparative studies, the countries that succeeded increased spending permanently rather than once.[^siciliani] The condition, however, is that the money buys more hours of work. When the number of hours grows more slowly than the budget, the extra money goes into the price of an hour. With a fixed pool of money, the number of hours is inversely proportional to the rate — this is arithmetic, not a hypothesis. Why the number of doctors grows slowly is described in our analysis [Why Poland is short of doctors](/en/analysis/why-poland-is-short-of-doctors/), and how the NFZ sets the prices of services in [Pricing of healthcare services](/en/mechanisms/pricing-of-healthcare-services/).
 
@@ -206,9 +212,9 @@ The demand that the waiting list pushes out of the public system goes to private
 
 ## How much we pay out of pocket
 
-Private visits, medicines, dentistry and tests that patients pay for themselves are counted by GUS in the National Health Account. In 2024 households spent <Money value={bn(OOP_2024)} scale="billion" /> in this way, {formatEN(pct(OOP_2023, OOP_2024))}% more than a year earlier.[^nrz2024] Per inhabitant this is about <Money value={oopPerPerson} /> a year (our own calculation: the GUS amount divided by {formatEN(POPULATION_2024 / 1e6, 1)} million inhabitants).[^ludnosc] Together with medical subscription plans and voluntary insurance, private health spending came to <Money value={bn(PRIVATE_2024)} scale="billion" />.[^nrz2024]
+Private visits, medicines, dentistry and tests that patients pay for themselves are counted by GUS in the National Health Account. In 2024 households spent <Money value={bn(OOP_2024)} scale="billion" year={2024} /> in this way, {formatEN(pct(OOP_2023, OOP_2024))}% more than a year earlier.[^nrz2024] Per inhabitant this is about <Money value={oopPerPerson} year={2024} /> a year (our own calculation: the GUS amount divided by {formatEN(POPULATION_2024 / 1e6, 1)} million inhabitants).[^ludnosc] Together with medical subscription plans and voluntary insurance, private health spending came to <Money value={bn(PRIVATE_2024)} scale="billion" year={2024} />.[^nrz2024]
 
-For scale: in 2024 patients spent {formatEN(OOP_2024 / (A2.cost / 1e6), 1)} times more out of their own pockets than the NFZ spent on all specialist clinics and the tests carried out in them (<Money value={bn(A2.cost / 1e6)} scale="billion" />).[^nfz2024] The GUS amount covers everything patients pay for, including medicines and the dentist, so it is not the price of the waiting list for specialists alone. It does show, however, that alongside the public system there is a second one, financed directly by the sick. How this spending has changed since 2020 is shown in our compilation [The NFZ budget and waiting lists](/en/data/nfz-budget/#how-much-we-pay-ourselves).
+For scale: in 2024 patients spent {formatEN(OOP_2024 / (A2.cost / 1e6), 1)} times more out of their own pockets than the NFZ spent on all specialist clinics and the tests carried out in them, <Money value={bn(A2.cost / 1e6)} scale="billion" year={2024} />.[^nfz2024] The GUS amount covers everything patients pay for, including medicines and the dentist, so it is not the price of the waiting list for specialists alone. It does show, however, that alongside the public system there is a second one, financed directly by the sick. How this spending has changed since 2020 is shown in our compilation [The NFZ budget and waiting lists](/en/data/nfz-budget/#how-much-we-pay-ourselves).
 
 ## The same doctors on both sides
 
@@ -229,7 +235,7 @@ A private visit can also shorten the path to treatment paid for by the NFZ. When
 
 The basis is the provisions of the act on publicly funded healthcare services: a referral to hospital may be issued by a “doctor”, and a referral to a specialist clinic by a “health insurance doctor”.[^art57] The hospital is to admit patients in the order in which they register, taking into account the medical category, which it sets itself.[^art20] How often patients from a private practice get a date sooner than their condition justifies is not known: nobody matches paid visits with admissions funded by the NFZ. In the medical self-government’s survey, adding patients outside a transparent order was the most frequently named problem of combining public and private work (41.4%).[^nil]
 
-Individual inspections are known. In June 2026 the NFZ fined a department (klinika) of one of the Warsaw university hospitals <Money value={289000} />. According to the inspection findings, 70% of patients had been admitted out of order, and 10 people bypassing the waiting list. The inspection was preceded by an anonymous letter from employees, according to which those admitted outside the queue were mainly patients from one doctor’s private practice. The NFZ did not confirm this. The hospital disagrees with the inspection results and says that it admitted patients according to medical criteria.[^interia] The NIK, in its inspection of clinics for children, in turn described a facility that saw patients privately during hours in which, under its NFZ contract, it should have been seeing public patients.[^nik]
+Individual inspections are known. In June 2026 the NFZ fined a department (klinika) of one of the Warsaw university hospitals <Money value={289000} year={2026} />. According to the inspection findings, 70% of patients had been admitted out of order, and 10 people bypassing the waiting list. The inspection was preceded by an anonymous letter from employees, according to which those admitted outside the queue were mainly patients from one doctor’s private practice. The NFZ did not confirm this. The hospital disagrees with the inspection results and says that it admitted patients according to medical criteria.[^interia] The NIK, in its inspection of clinics for children, in turn described a facility that saw patients privately during hours in which, under its NFZ contract, it should have been seeing public patients.[^nik]
 
 A tool to check such cases is to come from the act on pay limits for medical staff, which the Sejm passed on 22 October 2026; it is now before the Senate.[^glosowanie] Facilities with an NFZ contract will have to provide the Fund with information also on services outside that contract.[^druk3157] The NFZ could then check whether patients admitted out of order had previously seen the same doctors privately. The President of the NFZ admitted that today the Fund has no tools to examine links between work in the public system and doctors’ private practice.[^gp-kontrole]
 

@@ -36,6 +36,8 @@ import NumberedList from '@/components/blocks/NumberedList.astro';
 import StatRow from '@/components/blocks/StatRow.astro';
 import Money from '@/components/ui/Money.astro';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 import { LINKS, PROGRAMS as PROGRAMS_DATA, SPENDING as SPENDING_DATA, RHEUMA as RHEUMA_DATA, RHEUMA_AVERAGE } from '@/data/programy-lekowe-kolejki';
 
 {/* Tłumaczenie src/content/articles/programy-lekowe-kolejki.mdx; liczby z modułu polskiego, tu tylko napisy */}
@@ -76,8 +78,9 @@ export const en = (map, key) => {
 export const PROGRAMS = PROGRAMS_DATA.map((p) => ({ ...p, label: en(PROGRAM_EN, p.id) }));
 export const SPENDING = SPENDING_DATA.map((s) => ({ label: String(s.year), value: s.refund / 1e9, display: formatEN(s.refund / 1e9, 2), patients: s.patients }));
 export const RHEUMA = RHEUMA_DATA.map((r) => ({ label: en(REGION_EN, r.region), value: r.share, display: `${r.share}%`, highlight: r.share >= 50 }));
+export const spendingRates = await Promise.all(SPENDING_DATA.map((s) => getRatesFor(s.year)));
 
-A drug programme (*program lekowy*) is treatment with an expensive medicine, usually a biological or cancer drug, which the National Health Fund (NFZ) finances in a hospital under strictly defined criteria. In 2025 the NFZ settled **<Money value={15530000000} scale="billion" decimals={2} />** in drug programmes, and 337,571 people were treated in them.[^mz19050] At the end of September 2026 hospitals reported to the NFZ **11,935 people** on waiting lists for 141 programmes.[^nfz-pliki]
+A drug programme (*program lekowy*) is treatment with an expensive medicine, usually a biological or cancer drug, which the National Health Fund (NFZ) finances in a hospital under strictly defined criteria. In 2025 the NFZ settled **<Money value={15530000000} scale="billion" decimals={2} year={2025} />** in drug programmes, and 337,571 people were treated in them.[^mz19050] At the end of September 2026 hospitals reported to the NFZ **11,935 people** on waiting lists for 141 programmes.[^nfz-pliki]
 
 <StatRow
   label="Drug programmes, September 2026"
@@ -93,11 +96,11 @@ A drug programme (*program lekowy*) is treatment with an expensive medicine, usu
 
 A drug programme is a guaranteed service: anyone who meets the criteria has a right to treatment.[^ustawa] The Ministry of Health stresses that qualification is to be purely medical and that restrictions resulting from a hospital’s financial situation are unacceptable.[^mz19050] At the same time drug programmes “are classed as limited services” (our translation): a hospital is paid up to the value of its contract with the NFZ, and for treatment above it, known as overperformance (*nadwykonania*), the NFZ pays later, when it has the money.[^mz13697]
 
-The ministry explains that it cannot raise contract values to match current needs, because there must first be enough money for services without a limit and for the treatment of children.[^mz13697] And needs are growing fast. For the medicines alone the NFZ paid **<Money value={13950000000} scale="billion" decimals={2} />** in drug programmes in 2025, more than four times as much as in 2017, while the number of people treated almost tripled over that time.[^api-nfz]
+The ministry explains that it cannot raise contract values to match current needs, because there must first be enough money for services without a limit and for the treatment of children.[^mz13697] And needs are growing fast. For the medicines alone the NFZ paid **<Money value={13950000000} scale="billion" decimals={2} year={2025} />** in drug programmes in 2025, more than four times as much as in 2017, while the number of people treated almost tripled over that time.[^api-nfz]
 
 <Figure
   title="NFZ spending on medicines in drug programmes has risen more than fourfold since 2017"
-  note="Reimbursement of the medicines alone in drug programmes, without the cost of hospital services, in PLN billion. People treated: 114,647 in 2017 and 329,248 in 2025."
+  note={`Reimbursement of the medicines alone in drug programmes, without the cost of hospital services, in PLN billion. People treated: 114,647 in 2017 and 329,248 in 2025. ${chartRates(spendingRates)}`}
   source={{ label: 'NFZ, drug programme statistics (API)', href: LINKS.api }}
 >
   <ColumnChart
@@ -132,7 +135,7 @@ The change concerns new programmes only. It does not change contract limits or w
 Every month the NFZ publishes files with the number of people on waiting lists in each hospital unit, that is, a ward or an outpatient clinic, and the average waiting time.[^nfz-pliki] The act requires it.[^ustawa] Every patient on a list has a medical category: stable or urgent. The list does not include people who are already being treated and are continuing therapy, or those the hospital did not enter at all.
 
 <Aside variant="warn" title="One hospital reports almost a quarter of the list">
-The Multi-Specialty Voivodeship Hospital in Gorzów Wielkopolski reported **2,798 people waiting** in September, including 866 in the programme for the treatment of uveitis. In the whole country **176 people** were treated in that programme in 2025,[^api-nfz] and this hospital’s contract for uveitis for 2026 is for symbolic amounts: <Money value={628.56} /> for services and <Money value={12} /> for medicines a year,[^umowy] and yet the hospital reported 61 people admitted in September. This may be a reporting error, or a waiting list with an almost empty contract. We do not know which version is true. It is a matter to be explained, not an allegation. That is why we give the figures with and without this hospital.
+The Multi-Specialty Voivodeship Hospital in Gorzów Wielkopolski reported **2,798 people waiting** in September, including 866 in the programme for the treatment of uveitis. In the whole country **176 people** were treated in that programme in 2025,[^api-nfz] and this hospital’s contract for uveitis for 2026 is for symbolic amounts: <Money value={628.56} year={2026} /> for services and <Money value={12} year={2026} /> for medicines a year,[^umowy] and yet the hospital reported 61 people admitted in September. This may be a reporting error, or a waiting list with an almost empty contract. We do not know which version is true. It is a matter to be explained, not an allegation. That is why we give the figures with and without this hospital.
 </Aside>
 
 Without this hospital there were **9,137 people** on the list, including 1,966 in the urgent category. In September 4,531 people from the lists started treatment.[^nfz-pliki] Earlier estimates based on NFZ data spoke of “about 9,000” in March and more than 9,400 at the end of April 2026.[^rpo][^pap] We do not know whether they were counted in the same way, so we do not compare them directly.
@@ -181,7 +184,7 @@ Among those qualified in January, 59 people had not received their first dose by
 
 For a patient this is not only a statistic. According to the European EULAR recommendations, rheumatoid arthritis is treated first with methotrexate, and if it does not work well enough within 3–6 months, patients with poor prognostic factors are given a biological or similar drug in addition.[^eular] Months of waiting for the first dose lengthen the period in which, according to these recommendations, the treatment should already have been changed.
 
-Individual hospitals show how the limit works in practice. At University Hospital No. 2 in Bydgoszcz, qualification for biological treatment in rheumatology was suspended in February.[^medexpress] In the summer the hospital’s needs were estimated at <Money value={170000000} scale="million" decimals={0} /> against <Money value={127000000} scale="million" decimals={0} /> in the contract, and the NFZ branch replied that it could not raise the limit.[^money] By October the value of the hospital’s contracts for programmes had risen to about <Money value={149000000} scale="million" decimals={0} />,[^umowy] but in September the hospital still reported 126 people waiting and 5 admitted.[^nfz-pliki] At the Dietl Hospital in Kraków 166 people were waiting in September, 160 of them in the urgent category, and one was admitted.[^nfz-pliki] According to an account from July, 120 qualified patients were waiting there at the time, and for 8–9 months modern treatment had been restricted to cases where life was at risk.[^dietl]
+Individual hospitals show how the limit works in practice. At University Hospital No. 2 in Bydgoszcz, qualification for biological treatment in rheumatology was suspended in February.[^medexpress] In the summer the hospital’s needs were estimated at <Money value={170000000} scale="million" decimals={0} year={2026} /> against <Money value={127000000} scale="million" decimals={0} year={2026} /> in the contract, and the NFZ branch replied that it could not raise the limit.[^money] By October the value of the hospital’s contracts for programmes had risen to about <Money value={149000000} scale="million" decimals={0} year={2026} />,[^umowy] but in September the hospital still reported 126 people waiting and 5 admitted.[^nfz-pliki] At the Dietl Hospital in Kraków 166 people were waiting in September, 160 of them in the urgent category, and one was admitted.[^nfz-pliki] According to an account from July, 120 qualified patients were waiting there at the time, and for 8–9 months modern treatment had been restricted to cases where life was at risk.[^dietl]
 
 ## Oncology and hospitals that say something else
 
@@ -208,7 +211,7 @@ All months can be downloaded in a single CSV file that opens in a spreadsheet: a
 
 ## What the ministry and the NFZ do not know
 
-The Ministry of Health wrote on 7 October 2026 that neither it nor the NFZ “have data” (our translation) on patients who meet the criteria of a programme but are waiting for reasons related to the value of the hospital’s contract.[^mz19419] What is known is how much hospitals treated above the limit: for the first half of 2026, **<Money value={1082118385.9} decimals={2} />** was waiting to be settled, of which <Money value={859960000} scale="million" decimals={2} /> for medicines.[^mz19419] In July the NFZ allocated <Money value={566100000} scale="million" decimals={1} /> to medicines in drug programmes and chemotherapy for the first quarter, and in October <Money value={3360000000} scale="billion" decimals={2} /> to overperformance for the second quarter, in other services as well. It did not say how much of that second amount went to drug programmes alone.[^nfz-srodki]
+The Ministry of Health wrote on 7 October 2026 that neither it nor the NFZ “have data” (our translation) on patients who meet the criteria of a programme but are waiting for reasons related to the value of the hospital’s contract.[^mz19419] What is known is how much hospitals treated above the limit: for the first half of 2026, **<Money value={1082118385.9} decimals={2} year={2026} />** was waiting to be settled, of which <Money value={859960000} scale="million" decimals={2} year={2026} /> for medicines.[^mz19419] In July the NFZ allocated <Money value={566100000} scale="million" decimals={1} year={2026} /> to medicines in drug programmes and chemotherapy for the first quarter, and in October <Money value={3360000000} scale="billion" decimals={2} year={2026} /> to overperformance for the second quarter, in other services as well. It did not say how much of that second amount went to drug programmes alone.[^nfz-srodki]
 
 The waiting list does not say everything either. The Commissioner for Human Rights described signals of “informal lists” and suspended qualification,[^rpo] and such patients are not in the NFZ data.
 

@@ -1,6 +1,8 @@
 /**
  * Wersja angielska modułu src/data/ile-placimy.ts (strona /en/how-much-we-pay/): liczby i rachunki z modułów polskich,
- * opisy przystanków z src/data/en/sladem-zlotowki.ts, tu teksty. Kwoty w tekście z przybliżeniem w euro po kursie NBP z buildu.
+ * opisy przystanków z src/data/en/sladem-zlotowki.ts, tu teksty. Kwoty w tekście z przybliżeniem w euro: z zamkniętego roku
+ * po średniej rocznej NBP z roku, którego dotyczą (rok z danych albo z tekstu), pozostałe po kursie z buildu.
+ * Użyte kursy (`usedRates`) składają się w linijkę o kursach na dole strony.
  */
 import { GUS_2025 } from '@/data/apteka-pieniadz-publiczny';
 import { BUDGET, LAST_FINAL } from '@/data/budzet-nfz';
@@ -14,15 +16,28 @@ import { PLAN_2026 } from '@/data/sladem-zlotowki';
 import { AOS_LAST } from '@/data/wizyty-prywatne-kolejka-cena';
 import { OTHER_HOSPITALS } from '@/data/zadluzenie';
 import { DATA as LISTS_DATA, LISTS, MEDIAN as LISTS_MEDIAN, OVER_500K, POSITIONS } from '@/data/zarobki-ujawnione-listy';
-import { withEur, type MoneyOptions } from '@/i18n/money';
-import { getRates, toEur } from '@/i18n/rates';
+import { eurApprox, withEur, type MoneyOptions } from '@/i18n/money';
+import { getRates, getRatesFor, toEur, type Rates } from '@/i18n/rates';
 import { formatEN } from '@/lib/format';
 
 export { AOS_AVERAGE, PER_PERSON, WAGE_RANGE, YEARLY_RATE };
 
 const rates = await getRates();
-const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
-const plnBn = (billions: number, decimals = 1) => pln(billions * 1e9, { scale: 'billion', decimals });
+const pln = (amount: number, options?: MoneyOptions, r: Rates = rates) => withEur(amount, 'PLN', r, options);
+const plnBn = (billions: number, decimals = 1, r: Rates = rates) => pln(billions * 1e9, { scale: 'billion', decimals }, r);
+
+/* kursy dla kwot z zamkniętych lat: rok z tekstu albo z danych (rok w toku i przyszły → kurs z buildu) */
+const oop = OUT_OF_POCKET.at(-1)!;
+const r2024 = await getRatesFor(2024);
+const r2025 = await getRatesFor(2025);
+const rOop = await getRatesFor(oop.year);
+const rFirst = await getRatesFor(BUDGET[0].year);
+const rLast = await getRatesFor(LAST_FINAL.year);
+const rLists = await getRatesFor(LISTS_DATA.year);
+const rAos = await getRatesFor(AOS_LAST.year);
+
+/** kursy kwot w tekście strony — do linijki o kursach (ratesNoteFor) na dole /en/how-much-we-pay/ */
+export const usedRates: Rates[] = [rates, r2024, r2025, rOop, rFirst, rLast, rLists, rAos];
 
 /** ile euro za jedną złotówkę: kalkulator przelicza na żywo w przeglądarce */
 export const EUR_PER_PLN = toEur(1, 'PLN', rates);
@@ -48,10 +63,12 @@ export const startFigures = {
   month: formatEN(Math.round(startYearly / 12)),
   ratio: formatEN(Math.round((startYearly / PER_PERSON) * 100)),
   visits: `about ${formatEN(Math.round(startYearly / AOS_AVERAGE))}`,
-  person: formatEN(Math.round(PER_PERSON / 10) * 10),
-  aos: formatEN(Math.round(AOS_AVERAGE)),
+  /** euro do składki rocznej; po ruchu suwaka podmienia je kalkulator (`data-my="yearEur"`) */
+  yearEur: eurApprox(startYearly, 'PLN', rates),
+  person: pln(Math.round(PER_PERSON / 10) * 10),
+  aos: pln(Math.round(AOS_AVERAGE), undefined, rAos),
   aosYear: AOS_LAST.year,
-  aosCost: formatEN(AOS_LAST.cost / 1e6, 1),
+  aosCost: plnBn(AOS_LAST.cost / 1e6, 1, rAos),
   aosServices: formatEN(AOS_LAST.services / 1e6, 1),
   phrase: wagePresets[0].phrase,
 };
@@ -71,7 +88,6 @@ export const sources = {
 
 /* ---------- Przystanki ---------- */
 
-const oop = OUT_OF_POCKET.at(-1)!;
 const oopGrowth = Math.round((oop.value / OUT_OF_POCKET.at(-2)!.value - 1) * 100);
 
 const TEXT: Record<string, Pick<PathStop, 'question' | 'route' | 'lead' | 'body' | 'figure'> & { sourceLabels: string[] }> = {
@@ -81,8 +97,8 @@ const TEXT: Record<string, Pick<PathStop, 'question' | 'route' | 'lead' | 'body'
     lead: STOPS[0].what,
     body: [
       'An employee pays <strong>9% of the contribution base</strong> towards health. Until the end of 2021 most of this amount could be deducted from tax; since 1 January 2022 there has been no deduction.',
-      'A farmer in KRUS, the farmers’ social insurance fund, pays <strong>PLN 1 per conversion hectare</strong>, and for farms smaller than 6 ha the contribution is paid by the state budget. These are two different measures, so the comparison alone does not say who pays more.',
-      `Some health spending does not pass through the National Health Fund (NFZ) at all. In ${oop.year}, households spent <strong>${plnBn(oop.value)}</strong> on healthcare out of their own pockets, ${oopGrowth}% more than a year earlier. For prescription medicines in pharmacies, patients paid PLN ${formatEN(GUS_2025.patients, 1)} billion in 2025 and the NFZ PLN ${formatEN(GUS_2025.refund, 1)} billion.`,
+      'A farmer in KRUS, the farmers’ social insurance fund, pays <strong><span data-no-eur>PLN 1</span> per conversion hectare</strong>, and for farms smaller than 6 ha the contribution is paid by the state budget. These are two different measures, so the comparison alone does not say who pays more.',
+      `Some health spending does not pass through the National Health Fund (NFZ) at all. In ${oop.year}, households spent <strong>${plnBn(oop.value, 1, rOop)}</strong> on healthcare out of their own pockets, ${oopGrowth}% more than a year earlier. For prescription medicines in pharmacies, patients paid ${plnBn(GUS_2025.patients, 1, r2025)} in 2025 and the NFZ ${plnBn(GUS_2025.refund, 1, r2025)}.`,
     ],
     sourceLabels: ['Commissioner for Human Rights (RPO), health contribution', 'KRUS', `Statistics Poland (GUS), National Health Account for ${oop.year}`, 'Statistics Poland (GUS), prescription medicine sales, 2025'],
     figure: { value: startFigures.year, my: 'year', suffix: ' PLN', unit: 'your contribution per year' },
@@ -92,9 +108,9 @@ const TEXT: Record<string, Pick<PathStop, 'question' | 'route' | 'lead' | 'body'
     route: { ...STOPS[1], hidden: 'How much of these costs is pay. The plan also changes during the year, so an “NFZ budget” without the date of the version says nothing.' },
     lead: STOPS[1].what,
     body: [
-      `The plan must be balanced: costs may not exceed revenue. From ${BUDGET[0].year} to ${LAST_FINAL.year}, costs in the plan rose from <strong>PLN ${formatEN(BUDGET[0].costs, 1)} billion to ${plnBn(LAST_FINAL.costs)}</strong>: more than threefold in nominal terms and roughly twofold after inflation.`,
-      'The plan does not show how much pay costs. The cost of the act on minimum pay is known from estimates: <strong>PLN 71–72 billion</strong> in 2026, about a third of costs.',
-      `Nor does the plan say whether facilities have enough money. At the end of 2025, ${OTHER_HOSPITALS.hospitals} public hospitals owed <strong>${plnBn(OTHER_HOSPITALS.hospitalsTotal / 1000, 0)}</strong>, and the debt goes mainly on current expenses. Our estimate for today, which also covers SPZOZ facilities that are not hospitals, is over PLN 40 billion.`,
+      `The plan must be balanced: costs may not exceed revenue. From ${BUDGET[0].year} to ${LAST_FINAL.year}, costs in the plan rose from <strong>${plnBn(BUDGET[0].costs, 1, rFirst)} to ${plnBn(LAST_FINAL.costs, 1, rLast)}</strong>: more than threefold in nominal terms and roughly twofold after inflation.`,
+      `The plan does not show how much pay costs. The cost of the act on minimum pay is known from estimates: <strong>${pln(71e9, { to: 72e9, scale: 'billion', decimals: 0 })}</strong> in 2026, about a third of costs.`,
+      `Nor does the plan say whether facilities have enough money. At the end of 2025, ${OTHER_HOSPITALS.hospitals} public hospitals owed <strong>${plnBn(OTHER_HOSPITALS.hospitalsTotal / 1000, 0, r2025)}</strong>, and the debt goes mainly on current expenses. Our estimate for today, which also covers SPZOZ facilities that are not hospitals, is over ${pln(40e9, { scale: 'billion', decimals: 0 })}.`,
     ],
     sourceLabels: ['NFZ, financial plans', 'Statistics Poland (GUS), price indices', 'TVN24', 'Forsal.pl', 'Ministry of Health via Rynek Zdrowia', 'hospital debt counter'],
     figure: { value: startFigures.ratio, my: 'ratio', suffix: '%', unit: 'of average NFZ costs per resident' },
@@ -106,7 +122,7 @@ const TEXT: Record<string, Pick<PathStop, 'question' | 'route' | 'lead' | 'body'
     body: [
       'A network hospital is not paid for each procedure separately but receives a <strong>lump sum</strong>: an amount set in advance for the settlement period, whose size depends on the points reported earlier. So the transfer does not show how much a single procedure cost.',
       `In primary care, the NFZ pays an annual rate for every patient on a doctor’s list, including those who do not come. Since July 2026 the base rate has been <strong>${pln(RATE.rate)}</strong>.`,
-      'Payment does not always come straight away. According to the Supreme Audit Office (NIK), on 17 September 2024 the NFZ still owed <strong>PLN 1.65 billion</strong> for unlimited services from the first half of that year, and on 11 October about PLN 317 million.',
+      `Payment does not always come straight away. According to the Supreme Audit Office (NIK), on 17 September 2024 the NFZ still owed <strong>${pln(1.65e9, { scale: 'billion', decimals: 2 }, r2024)}</strong> for unlimited services from the first half of that year, and on 11 October about ${pln(317e6, { scale: 'million', decimals: 0 }, r2024)}.`,
     ],
     sourceLabels: ['NIK, pricing of services 2015–2020', 'Ministry of Health regulation on the lump sum, consolidated text Dz.U. 2025 item 878', 'NFZ President’s order no. 65/2026', 'NIK, audit of the NFZ 2021–2024'],
     figure: { value: startFigures.visits, my: 'visits', unit: 'specialist clinic services for your annual contribution' },
@@ -118,7 +134,7 @@ const TEXT: Record<string, Pick<PathStop, 'question' | 'route' | 'lead' | 'body'
     body: [
       `According to data from the Agency for Health Technology Assessment and Tariff System (AOTMiT), <strong>${formatEN(SHARES.civil, 2)}% of specialists</strong> work under civil-law contracts, and the median payment under one specialist’s contract is <strong>${pln(MEDIANS.specKontrakt)}</strong> gross per month. Both figures concern contracts with a single hospital.`,
       'For salaried doctors, the statutory minimum pay is public. Nobody publishes contract amounts, and a doctor working in several facilities appears in the data as several unconnected entries.',
-      `Some amounts were disclosed by the facilities themselves. Full payrolls for ${LISTS_DATA.year} were sent in the Watchdog Polska monitoring by ${LISTS} of the ${formatEN(LISTS_DATA.requests)} facilities asked: ${formatEN(POSITIONS)} payroll entries, a median of about <strong>${pln(LISTS_MEDIAN.rounded)}</strong> a year, and ${formatEN(Math.round((OVER_500K / POSITIONS) * 100))}% of the amounts exceed PLN 500,000. Each amount is a payment by one facility, so for a particular doctor it is a lower bound.`,
+      `Some amounts were disclosed by the facilities themselves. Full payrolls for ${LISTS_DATA.year} were sent in the Watchdog Polska monitoring by ${LISTS} of the ${formatEN(LISTS_DATA.requests)} facilities asked: ${formatEN(POSITIONS)} payroll entries, a median of about <strong>${pln(LISTS_MEDIAN.rounded, undefined, rLists)}</strong> a year, and ${formatEN(Math.round((OVER_500K / POSITIONS) * 100))}% of the amounts exceed ${pln(500_000, undefined, rLists)}. Each amount is a payment by one facility, so for a particular doctor it is a lower bound.`,
     ],
     sourceLabels: ['AOTMiT, February 2026, via Rzeczpospolita', 'Watchdog Polska, pay monitoring'],
     figure: { value: '—', unit: 'here the trail ends' },
@@ -179,22 +195,23 @@ export const after = [
 
 /* ---------- Przystanek 1: skąd są pieniądze ---------- */
 
-const bnEn = (thousands: number) => formatEN(thousands / 1_000_000, 2);
+/** kwoty projektu planu na 2026 r. (tys. zł) — rok w toku, więc kurs z buildu */
+const bnEn = (thousands: number) => pln(thousands * 1000, { scale: 'billion', decimals: 2 });
 
 const SPLIT_TEXT: Record<string, { label: string; amount: string; text: string }> = {
   skladka: {
     label: 'Contribution',
-    amount: `PLN ${bnEn(PLAN_2026.contribution)} billion`,
+    amount: bnEn(PLAN_2026.contribution),
     text: 'Paid by employees, entrepreneurs and farmers, and for some people by the budget. It is not enough on its own: in 2021–H1 2024 it covered from 90.3% to 96.26% of the cost of services.',
   },
   dotacja: {
     label: 'Budget subsidy',
-    amount: `PLN ${bnEn(PLAN_2026.subsidy)} billion`,
-    text: 'A top-up from the state budget that grows during the year: according to the Ministry of Health, the subsidy for 2026 rose from PLN 26 billion to PLN 33.6 billion.',
+    amount: bnEn(PLAN_2026.subsidy),
+    text: `A top-up from the state budget that grows during the year: according to the Ministry of Health, the subsidy for 2026 rose from ${pln(26e9, { scale: 'billion', decimals: 0 })} to ${pln(33.6e9, { scale: 'billion' })}.`,
   },
   inne: {
     label: 'Other revenue',
-    amount: `PLN ${bnEn(PLAN_2026.other)} billion`,
+    amount: bnEn(PLAN_2026.other),
     text: 'A transfer from the Medical Fund, the sugar and alcohol levies, financial revenue and smaller items.',
   },
 };

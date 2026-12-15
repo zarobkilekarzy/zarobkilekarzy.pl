@@ -22,12 +22,12 @@ import Planner from '@/components/droga-do-zawodu/Planner.astro';
 import Road from '@/components/droga-do-zawodu/Road.astro';
 import ScoreCheck from '@/components/droga-do-zawodu/ScoreCheck.astro';
 import Stop from '@/components/droga-do-zawodu/Stop.astro';
-import { after, links, pathPage, stops } from '@/data/en/droga-do-zawodu';
+import { after, links, pathPage, stops, usedRates } from '@/data/en/droga-do-zawodu';
 import { pathEntryResolver, type PathLinkEn } from '@/data/en/sciezki';
 import { LINKS as STUDY_LINKS, PLAN_TOTAL, examRows, examSources, lekRate } from '@/data/en/studia-lekarskie';
 import { pagePairOf } from '@/i18n/pages';
 import { getRates } from '@/i18n/rates';
-import { ratesNote } from '@/i18n/money';
+import { ratesNoteFor } from '@/i18n/money';
 import type { Crumb, SeoInput } from '@/lib/seo';
 import { formatDateIn, formatEN, typo } from '@/lib/format';
 
@@ -42,6 +42,8 @@ const textCount = new Set([...[rekrutacja, studia, staz, specjalizacja].flat().f
 
 const total = stops.length;
 const rates = await getRates();
+// linijka o kursach: średnia roczna NBP dla stawek z 2023 r., kurs z buildu dla reszty
+const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rates.date), 'en'), periods: usedRates.filter((r) => r.period) });
 ---
 <BaseLayout seo={seo}>
   <Section space="bottom" class="dz-top">
@@ -104,7 +106,7 @@ const rates = await getRates();
         </div>
       ))}
     </div>
-    <p class="dz-rates">{ratesNote(rates, formatDateIn(new Date(rates.date), 'en'))}</p>
+    <p class="dz-rates">{ratesLine}</p>
   </Section>
 
   <Section>

@@ -9,7 +9,7 @@
  */
 import type { BarRow, CompareTable, TextItem } from '@/types';
 import { formatEN } from '@/lib/format';
-import { getRates } from '@/i18n/rates';
+import { getRatesFor } from '@/i18n/rates';
 import { withEur } from '@/i18n/money';
 import { budget } from '@/data/budzet-nfz';
 import { AGE, gapOlder } from '@/data/ciecie-limitow-na-medycyne';
@@ -21,7 +21,8 @@ export { LINKS as C, BEFORE, BOTTOM, gapOlder } from '@/data/ciecie-limitow-na-m
 export { WHC_2022, WHC_2024, pct } from '@/data/wizyty-prywatne-kolejka-cena';
 export { bn } from '@/data/en/budzet-nfz';
 
-const rates = await getRates();
+// średni kurs NBP z 2025 r. — rok ceny wizyty w napisie visit2025Text
+const r2025 = await getRatesFor(2025);
 
 /** okres edycji Barometru WHC po angielsku: „IX/X 2025” → „Sep/Oct 2025”, „XII/I 2019” → „Dec/Jan 2019” */
 const ROMAN: Record<string, string> = {
@@ -69,8 +70,8 @@ export const VISIT = [
 export const visit = (y: number) => VISIT.find((v) => v.year === y)!.value;
 /** płaca minimalna od stycznia, zł */
 export const wage = (y: number) => MIN_WAGE.find((m) => m.year === y)!.value;
-/** „PLN 231.52 (≈ €54)” — do napisów w propsach, gdzie nie da się wstawić ui/Money */
-export const visit2025Text = withEur(visit(2025), 'PLN', rates);
+/** „PLN 231.52 (≈ €55)” — do napisów w propsach, gdzie nie da się wstawić ui/Money; kurs roku ceny (2025) */
+export const visit2025Text = withEur(visit(2025), 'PLN', r2025);
 
 const mid = (y: number) => y + 0.5;
 const YEARS = VISIT.map((v) => v.year);

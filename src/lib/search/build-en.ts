@@ -6,6 +6,7 @@
 import type { SearchDoc, SearchHit } from '@/types';
 import { getGlossary, getSections, plainText } from '@/lib/content';
 import { enHref, getTranslations, SECTIONS_EN, type Translated } from '@/i18n/translations';
+import { stripMoneyTokens } from '@/i18n/money';
 import { glossaryEn } from '@/data/en/glossary';
 import { searchExtras } from '@/data/en/navigation';
 import { popularSearchIds } from '@/data/navigation';
@@ -19,11 +20,11 @@ async function articleDoc({ article, source }: Translated, full: boolean): Promi
     category: SECTIONS_EN[source.data.category].label,
     href: enHref({ article, source }),
     keywords: article.id.split('-'),
-    summary: [article.data.summary, ...(article.data.keyPoints ?? [])].join(' '),
+    summary: [article.data.summary, ...(article.data.keyPoints ?? []).map(stripMoneyTokens)].join(' '),
   };
   if (!full) return doc;
   const sections = await getSections(article);
-  return { ...doc, sections: sections.map((h) => ({ title: h.text, anchor: h.slug })), body: plainText(article) };
+  return { ...doc, sections: sections.map((h) => ({ title: h.text, anchor: h.slug })), body: stripMoneyTokens(plainText(article)) };
 }
 
 async function collectDocs(full: boolean): Promise<SearchDoc[]> {

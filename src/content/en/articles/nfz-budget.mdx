@@ -4,10 +4,10 @@ seoTitle: "Poland’s NFZ budget and waiting lists"
 summary: "Costs in the financial plan of the National Health Fund (NFZ) have more than tripled since 2015, and roughly doubled after inflation. The average waiting time for a service grew by about 43% over the same period. For 2026 the Fund plans PLN 227.4 billion in costs and a PLN 33.6 billion subsidy from the state budget."
 description: "NFZ plan costs since 2015 in one definition: three times higher nominally, twice in real terms, and waiting times about 43% longer. The 2026 plan, subsidy, pay."
 keyPoints:
-  - "From 2015 to 2025 costs in the NFZ plan rose from PLN 71.5 billion to PLN 220.2 billion: more than threefold in nominal terms, roughly twofold in real terms. The average waiting time for a service according to the WHC Barometer grew by about 43% over that period, to 4.2 months."
-  - "The plan changes during the year. For 2026 the draft assumed PLN 217.4 billion in costs, and the plan after the October amendment — PLN 227.4 billion. For 2027 the Fiscal Council estimates a shortfall of about PLN 16 billion."
-  - "The plan does not show how much pay costs. The cost of the act on minimum pay in healthcare is known from estimates: PLN 71–72 billion in 2026, about one third of costs."
-  - "In 2024 households spent PLN 47.6 billion on healthcare out of their own pockets, 23% more than a year earlier."
+  - "From 2015 to 2025 costs in the NFZ plan rose from {{PLN 71.5 billion|2015}} to {{PLN 220.2 billion|2025}}: more than threefold in nominal terms, roughly twofold in real terms. The average waiting time for a service according to the WHC Barometer grew by about 43% over that period, to 4.2 months."
+  - "The plan changes during the year. For 2026 the draft assumed {{PLN 217.4 billion|2026}} in costs, and the plan after the October amendment — {{PLN 227.4 billion|2026}}. For 2027 the Fiscal Council estimates a shortfall of about {{PLN 16 billion|2027}}."
+  - "The plan does not show how much pay costs. The cost of the act on minimum pay in healthcare is known from estimates: {{PLN 71–72 billion|2026}} in 2026, about one third of costs."
+  - "In 2024 households spent {{PLN 47.6 billion|2024}} on healthcare out of their own pockets, 23% more than a year earlier."
 changelog:
   - date: 2026-12-12
     text: "Added the outturn for 2015–2019 — operating costs from the NFZ’s combined financial statements, as for the years since 2020. In 2015 they amounted to PLN 70.1 billion."
@@ -81,10 +81,19 @@ import {
   PUBLIC_LINKS,
   PUBLIC_OVERRUN,
   publicHealth,
+  COST_RATES,
+  BUDGET_RATES,
+  SUBSIDY_RATES,
+  PUBLIC_HEALTH_RATES,
+  HISTORY_RATES,
+  OUT_OF_POCKET_RATES,
+  CONTRIBUTION_RATES,
 } from '@/data/en/budzet-nfz';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { withEur } from '@/i18n/money';
 
-{/* Tłumaczenie src/content/articles/budzet-nfz.mdx; wykresy i tabelę liczy src/data/en/budzet-nfz.ts. Kwoty w tekście: <Money value={bn(x)} scale="billion" /> — bn() zaokrągla jak formatMld w wersji polskiej. */}
+{/* Tłumaczenie src/content/articles/budzet-nfz.mdx; wykresy i tabelę liczy src/data/en/budzet-nfz.ts. Kwoty w tekście: komponent Money z wartością bn(x), scale="billion" i rokiem kwoty (`year`) — bn() zaokrągla jak formatMld w wersji polskiej; kursy pod wykresami i tabelami: …_RATES z modułu danych. */}
 
 export const first = budget(2015);
 export const y2020 = budget(2020);
@@ -98,6 +107,9 @@ export const oopLast = OUT_OF_POCKET.at(-1);
 export const wage = (year) => MIN_WAGE.find((m) => m.year === year).value;
 export const firstMedian = MEDIAN_WAGES[0];
 export const lastMedian = MEDIAN_WAGES.at(-1);
+export const r2015 = await getRatesFor(2015);
+export const r2025 = await getRatesFor(2025);
+export const r2027 = await getRatesFor(2027);
 
 The “budget” of the National Health Fund (NFZ) is in practice the Fund’s financial plan, and the plan goes through several versions in the course of a year: the draft, the plan approved before the start of the year, successive amendments and the final plan. After the year comes the report on how the plan was carried out. Each version gives a different amount, which is why figures from different sources easily diverge. Here we count every year the same way and show the other figures alongside, in separate columns.
 
@@ -107,25 +119,25 @@ The main figure is total costs in the final NFZ financial plan, i.e. the amount 
 
 <Figure
   title={`From 2015 to ${LAST_FINAL.year} costs in the NFZ plan more than tripled: from PLN ${f1(first.costs)} billion to PLN ${f1(LAST_FINAL.costs)} billion.`}
-  note={`Total costs in the final NFZ financial plan; each dot is one year. Dashed line: ${CURRENT.year} — plan in progress after the amendment of ${CURRENT_PLAN.date} (PLN ${f1(CURRENT.costs)} billion); ${DRAFT_2027.year} — draft plan presented to the Sejm Health Committee on 2 July 2026 (PLN ${f1(DRAFT_2027.total)} billion), not a forecast of actual spending.`}
+  note={`Total costs in the final NFZ financial plan; each dot is one year. Dashed line: ${CURRENT.year} — plan in progress after the amendment of ${CURRENT_PLAN.date} (PLN ${f1(CURRENT.costs)} billion); ${DRAFT_2027.year} — draft plan presented to the Sejm Health Committee on 2 July 2026 (PLN ${f1(DRAFT_2027.total)} billion), not a forecast of actual spending. ${COST_RATES}`}
   source={{ label: 'NFZ, financial plans (BIP)', href: LINKS.bip }}
 >
   <IndexChart {...COST_CHART} animate />
 </Figure>
 
-Money from the COVID-19 Response Fund (Fundusz Przeciwdziałania COVID-19), which operated outside the state budget, contributed to the jump in {y2021.year}, of {f1(change(y2020.costs, y2021.costs))}%. According to the Supreme Audit Office (NIK), from 2020 to mid-2022 the Minister of Health spent <Money value={bn(COVID_IN_NFZ.nik)} scale="billion" /> from it on NFZ tasks and on refunding health contributions.[^nik-covid] The NFZ plan has no separate item for this money. Its structure shows that the money falls under other revenue, which rose from <Money value={bn(COVID_IN_NFZ.otherRevenue[2020])} scale="billion" /> in 2020 to <Money value={bn(COVID_IN_NFZ.otherRevenue[2021])} scale="billion" /> in 2021 and fell to <Money value={bn(COVID_IN_NFZ.otherRevenue[2022])} scale="billion" /> in 2022. Costs in the plan then grew by only {f1(change(y2021.costs, y2022.costs))}%.[^plany][^sprawozdania] We write more about the COVID-19 Response Fund in our analysis [COVID-19: billions without a transparent account](/en/analysis/covid-19-public-money/).
+Money from the COVID-19 Response Fund (Fundusz Przeciwdziałania COVID-19), which operated outside the state budget, contributed to the jump in {y2021.year}, of {f1(change(y2020.costs, y2021.costs))}%. According to the Supreme Audit Office (NIK), from 2020 to mid-2022 the Minister of Health spent <Money value={bn(COVID_IN_NFZ.nik)} scale="billion" year="2020-2022" /> from it on NFZ tasks and on refunding health contributions.[^nik-covid] The NFZ plan has no separate item for this money. Its structure shows that the money falls under other revenue, which rose from <Money value={bn(COVID_IN_NFZ.otherRevenue[2020])} scale="billion" year={2020} /> in 2020 to <Money value={bn(COVID_IN_NFZ.otherRevenue[2021])} scale="billion" year={2021} /> in 2021 and fell to <Money value={bn(COVID_IN_NFZ.otherRevenue[2022])} scale="billion" year={2022} /> in 2022. Costs in the plan then grew by only {f1(change(y2021.costs, y2022.costs))}%.[^plany][^sprawozdania] We write more about the COVID-19 Response Fund in our analysis [COVID-19: billions without a transparent account](/en/analysis/covid-19-public-money/).
 
-Alongside costs we give revenue from the same plan and the outturn, i.e. operating costs from the Fund’s combined financial statements.[^sprawozdania] The outturn is a checkpoint, not the same series: the financial statements group items differently from the plan. In {LAST_FINAL.year} the plan allowed the Fund to spend <Money value={bn(LAST_FINAL.costs)} scale="billion" />, while operating costs amounted to <Money value={bn(LAST_FINAL.executed)} scale="billion" />.
+Alongside costs we give revenue from the same plan and the outturn, i.e. operating costs from the Fund’s combined financial statements.[^sprawozdania] The outturn is a checkpoint, not the same series: the financial statements group items differently from the plan. In {LAST_FINAL.year} the plan allowed the Fund to spend <Money value={bn(LAST_FINAL.costs)} scale="billion" year={2025} />, while operating costs amounted to <Money value={bn(LAST_FINAL.executed)} scale="billion" year={2025} />.
 
 <Figure
   title="All columns of the series, year by year"
-  note="Before 2020 the plan had no item for a general subsidy from the state budget. The year-on-year change is calculated only for costs in the plan."
+  note={`Before 2020 the plan had no item for a general subsidy from the state budget. The year-on-year change is calculated only for costs in the plan. ${BUDGET_RATES}`}
   source={{ label: 'NFZ, financial plans and financial statements (BIP)', href: LINKS.bip }}
 >
   <Comparison table={BUDGET_TABLE} />
 </Figure>
 
-In some years the final plan assumes higher costs than revenue, i.e. a negative financial result. In {y2023.year} the difference was <Money value={bn(y2023.costs - y2023.revenue)} scale="billion" />, in {y2024.year} <Money value={bn(y2024.costs - y2024.revenue)} scale="billion" />, and in {LAST_FINAL.year} <Money value={bn(LAST_FINAL.costs - LAST_FINAL.revenue)} scale="billion" />.[^plany] This is why we do not combine revenue and costs in a single series.
+In some years the final plan assumes higher costs than revenue, i.e. a negative financial result. In {y2023.year} the difference was <Money value={bn(y2023.costs - y2023.revenue)} scale="billion" year={2023} />, in {y2024.year} <Money value={bn(y2024.costs - y2024.revenue)} scale="billion" year={2024} />, and in {LAST_FINAL.year} <Money value={bn(LAST_FINAL.costs - LAST_FINAL.revenue)} scale="billion" year={2025} />.[^plany] This is why we do not combine revenue and costs in a single series.
 
 ## What it means in real terms
 
@@ -136,7 +148,7 @@ Since 2020 both costs in the final plan and the outturn have doubled: in both co
 <StatRow
   label="Costs in the NFZ plan: 2015 and 2025"
   items={[
-    { value: GROWTH.budget, decimals: 1, prefix: '~', unit: 'times', desc: `the nominal growth of costs in the final plan: from PLN ${f1(first.costs)} billion to PLN ${f1(LAST_FINAL.costs)} billion`, accuracy: 'exact', source: 'NFZ, financial plans', href: LINKS.bip },
+    { value: GROWTH.budget, decimals: 1, prefix: '~', unit: 'times', desc: `the nominal growth of costs in the final plan: from ${withEur(bn(first.costs), 'PLN', r2015, { scale: 'billion' })} to ${withEur(bn(LAST_FINAL.costs), 'PLN', r2025, { scale: 'billion' })}`, accuracy: 'exact', source: 'NFZ, financial plans', href: LINKS.bip },
     { value: GROWTH.budgetReal, decimals: 1, prefix: '~', unit: 'times', desc: 'the growth after adjusting for inflation, in 2015 prices — our own calculation', accuracy: 'est', source: 'NFZ and GUS', href: QUEUE_LINKS.gusCpi },
     { value: change(LAST_FINAL.costs, CURRENT.costs), decimals: 1, unit: '%', desc: `by this much costs in the current plan for ${CURRENT.year} exceed those in the final plan for ${LAST_FINAL.year}`, accuracy: 'exact', source: `NFZ, order ${CURRENT_PLAN.ordinance}`, href: LINKS.z107 },
   ]}
@@ -144,23 +156,23 @@ Since 2020 both costs in the final plan and the outturn have doubled: in both co
 
 ## The 2026 plan: from PLN 217 billion to PLN 227 billion
 
-The figure of PLN 217 billion that often comes up in connection with the NFZ budget for 2026 comes from the draft plan presented to the Sejm Health Committee in July 2025. Revenue and costs in it were <Money value={bn(DRAFT_2026.total)} scale="billion" /> each, including <Money value={bn(DRAFT_2026.subsidy, 0)} scale="billion" decimals={0} /> of subsidy from the state budget.[^kz88]
+The figure of <Money value={217e9} scale="billion" decimals={0} year={2026} /> that often comes up in connection with the NFZ budget for 2026 comes from the draft plan presented to the Sejm Health Committee in July 2025. Revenue and costs in it were <Money value={bn(DRAFT_2026.total)} scale="billion" year={2026} /> each, including <Money value={bn(DRAFT_2026.subsidy, 0)} scale="billion" decimals={0} year={2026} /> of subsidy from the state budget.[^kz88]
 
-In 2026 the plan was amended several times. By the end of July revenue had been increased, including the subsidy, which rose to <Money value={bn(CURRENT.subsidy)} scale="billion" />.[^z73] After the amendment of {CURRENT_PLAN.date}, costs stand at <Money value={bn(CURRENT.costs)} scale="billion" /> and revenue at <Money value={bn(CURRENT.revenue)} scale="billion" />.[^z107] That is {f1(change(LAST_FINAL.costs, CURRENT.costs))}% more than costs in the final plan for {LAST_FINAL.year}. We compare the plan for the current year with the final plan for the previous year, not with its outturn, because these are two different quantities.
+In 2026 the plan was amended several times. By the end of July revenue had been increased, including the subsidy, which rose to <Money value={bn(CURRENT.subsidy)} scale="billion" year={2026} />.[^z73] After the amendment of {CURRENT_PLAN.date}, costs stand at <Money value={bn(CURRENT.costs)} scale="billion" year={2026} /> and revenue at <Money value={bn(CURRENT.revenue)} scale="billion" year={2026} />.[^z107] That is {f1(change(LAST_FINAL.costs, CURRENT.costs))}% more than costs in the final plan for {LAST_FINAL.year}. We compare the plan for the current year with the final plan for the previous year, not with its outturn, because these are two different quantities.
 
-Articles about the NFZ also cite other amounts from the same plan, for example the costs of healthcare services. In the current plan for 2026 they come to <Money value={bn(CURRENT.benefits)} scale="billion" />.[^z107] This is part of total costs, not a competing version of the budget. We also write about how the plan changes during the year in our analysis [Following the public zloty](/en/analysis/following-the-public-zloty/).
+Articles about the NFZ also cite other amounts from the same plan, for example the costs of healthcare services. In the current plan for 2026 they come to <Money value={bn(CURRENT.benefits)} scale="billion" year={2026} />.[^z107] This is part of total costs, not a competing version of the budget. We also write about how the plan changes during the year in our analysis [Following the public zloty](/en/analysis/following-the-public-zloty/).
 
-The media also write about a gap in the Fund’s finances. In June 2026 Rynek Zdrowia, a healthcare news site, put the “hole” in the NFZ budget at about <Money value={16e9} scale="billion" decimals={0} />.[^rz] This is an estimate, not an item in the plan. In the current plan for 2026, costs exceed revenue by <Money value={bn(CURRENT.costs - CURRENT.revenue)} scale="billion" />.[^z107]
+The media also write about a gap in the Fund’s finances. In June 2026 Rynek Zdrowia, a healthcare news site, put the “hole” in the NFZ budget at about <Money value={16e9} scale="billion" decimals={0} year={2026} />.[^rz] This is an estimate, not an item in the plan. In the current plan for 2026, costs exceed revenue by <Money value={bn(CURRENT.costs - CURRENT.revenue)} scale="billion" year={2026} />.[^z107]
 
-The draft plan for 2027, presented to the Sejm Health Committee in July 2026, is balanced, i.e. it has no deficit: revenue and costs in it are <Money value={bn(DRAFT_2027.total)} scale="billion" /> each, including <Money value={bn(DRAFT_2027.subsidy, 0)} scale="billion" decimals={0} /> of subsidy from the state budget.[^kz152] The draft budget act for 2027, however, provides for a subsidy for the NFZ of <Money value={bn(GAP_2027.subsidy)} scale="billion" />, so — as the Fiscal Council (Rada Fiskalna) points out — the Fund’s plan is inconsistent with the draft budget in this respect.[^rf] According to the Fiscal Council, which cites an estimate by its office, the NFZ’s funding shortfall in 2027 will be about <Money value={bn(GAP_2027.value, 0)} scale="billion" decimals={0} />, and that is after taking the higher subsidy into account. This is an estimate, not an item in the plan. The Council also notes that in 2021–2025 the costs actually incurred by the NFZ exceeded the initial plan by about PLN {OVERRUN_2021_2025.min}–{OVERRUN_2021_2025.max} billion a year.[^rf]
+The draft plan for 2027, presented to the Sejm Health Committee in July 2026, is balanced, i.e. it has no deficit: revenue and costs in it are <Money value={bn(DRAFT_2027.total)} scale="billion" year={2027} /> each, including <Money value={bn(DRAFT_2027.subsidy, 0)} scale="billion" decimals={0} year={2027} /> of subsidy from the state budget.[^kz152] The draft budget act for 2027, however, provides for a subsidy for the NFZ of <Money value={bn(GAP_2027.subsidy)} scale="billion" year={2027} />, so — as the Fiscal Council (Rada Fiskalna) points out — the Fund’s plan is inconsistent with the draft budget in this respect.[^rf] According to the Fiscal Council, which cites an estimate by its office, the NFZ’s funding shortfall in 2027 will be about <Money value={bn(GAP_2027.value, 0)} scale="billion" decimals={0} year={2027} />, and that is after taking the higher subsidy into account. This is an estimate, not an item in the plan. The Council also notes that in 2021–2025 the costs actually incurred by the NFZ exceeded the initial plan by about <Money value={OVERRUN_2021_2025.min * 1e9} to={OVERRUN_2021_2025.max * 1e9} scale="billion" decimals={0} year="2021-2025" /> a year.[^rf]
 
 ## The subsidy from the state budget
 
-Until 2019 the NFZ plan contained no general subsidy (dotacja podmiotowa) from the state budget. It included only targeted subsidies, for example for emergency medical teams. In the plans for 2020–2023 the general subsidy did not exceed <Money value={2.6e9} scale="billion" />. In 2024 it rose to <Money value={bn(y2024.subsidy)} scale="billion" />, in 2025 to <Money value={bn(LAST_FINAL.subsidy)} scale="billion" />, and in the current plan for 2026 it is <Money value={bn(CURRENT.subsidy)} scale="billion" />.[^plany][^z107] That is about {formatEN(CURRENT.subsidy / CURRENT.revenue * 100)}% of the Fund’s revenue.
+Until 2019 the NFZ plan contained no general subsidy (dotacja podmiotowa) from the state budget. It included only targeted subsidies, for example for emergency medical teams. In the plans for 2020–2023 the general subsidy did not exceed <Money value={2.6e9} scale="billion" year="2020-2023" />. In 2024 it rose to <Money value={bn(y2024.subsidy)} scale="billion" year={2024} />, in 2025 to <Money value={bn(LAST_FINAL.subsidy)} scale="billion" year={2025} />, and in the current plan for 2026 it is <Money value={bn(CURRENT.subsidy)} scale="billion" year={2026} />.[^plany][^z107] That is about {formatEN(CURRENT.subsidy / CURRENT.revenue * 100)}% of the Fund’s revenue.
 
 <Figure
   title={`Until 2023 the subsidy did not exceed PLN 2.6 billion. In ${CURRENT.year} it is PLN ${f1(CURRENT.subsidy)} billion.`}
-  note={`General subsidy from the state budget in the final NFZ financial plan; ${CURRENT.year} — plan in progress after the amendment of ${CURRENT_PLAN.date}. Excluding targeted subsidies (e.g. for emergency medical services). In the animation alongside, for scale: the state budget subsidy to the Social Insurance Fund (FUS) — outturn for 2020–2025, plan for 2026.`}
+  note={`General subsidy from the state budget in the final NFZ financial plan; ${CURRENT.year} — plan in progress after the amendment of ${CURRENT_PLAN.date}. Excluding targeted subsidies (e.g. for emergency medical services). In the animation alongside, for scale: the state budget subsidy to the Social Insurance Fund (FUS) — outturn for 2020–2025, plan for 2026. ${SUBSIDY_RATES}`}
   source={[
     { label: 'NFZ, financial plans (BIP)', href: LINKS.bip },
     { label: 'FUS — ZUS, financial situation and financial plan of the FUS', links: FUS_LINKS },
@@ -174,23 +186,23 @@ Until 2019 the NFZ plan contained no general subsidy (dotacja podmiotowa) from t
   items={[
     { value: LAST_FINAL.subsidy, decimals: 1, unit: 'PLN bn', desc: `in the final plan for ${LAST_FINAL.year}`, accuracy: 'exact', source: `NFZ, final plan ${LAST_FINAL.year}`, href: LAST_FINAL.href },
     { value: CURRENT.subsidy, decimals: 1, unit: 'PLN bn', desc: `in the current plan for ${CURRENT.year} — ${formatEN(change(LAST_FINAL.subsidy, CURRENT.subsidy))}% more`, accuracy: 'exact', source: `NFZ, order ${CURRENT_PLAN.ordinance}`, href: LINKS.z107 },
-    { value: DRAFT_2027.subsidy, unit: 'PLN bn', desc: `in the draft plan for 2027; PLN ${f1(GAP_2027.subsidy)} billion in the draft state budget`, accuracy: 'exact', source: 'Sejm, Health Committee no. 152', href: DRAFT_2027.href },
+    { value: DRAFT_2027.subsidy, unit: 'PLN bn', desc: `in the draft plan for 2027; ${withEur(bn(GAP_2027.subsidy), 'PLN', r2027, { scale: 'billion' })} in the draft state budget`, accuracy: 'exact', source: 'Sejm, Health Committee no. 152', href: DRAFT_2027.href },
   ]}
 />
 
-We calculate the growth of the subsidy between final plans, or between a final plan and the current one. A comparison with the draft, or with the plan approved before the start of the year, gives a completely different result, because the subsidy is often raised during the year — for 2026 from <Money value={bn(DRAFT_2026.subsidy, 0)} scale="billion" decimals={0} /> in the draft to <Money value={bn(CURRENT.subsidy)} scale="billion" />.[^kz88][^z73] Why the health contribution does not cover the costs of services is explained in our analysis [Following the public zloty](/en/analysis/following-the-public-zloty/).
+We calculate the growth of the subsidy between final plans, or between a final plan and the current one. A comparison with the draft, or with the plan approved before the start of the year, gives a completely different result, because the subsidy is often raised during the year — for 2026 from <Money value={bn(DRAFT_2026.subsidy, 0)} scale="billion" decimals={0} year={2026} /> in the draft to <Money value={bn(CURRENT.subsidy)} scale="billion" year={2026} />.[^kz88][^z73] Why the health contribution does not cover the costs of services is explained in our analysis [Following the public zloty](/en/analysis/following-the-public-zloty/).
 
 ## All public money for health
 
 The NFZ plan is the largest, but not the only part of public money for health. The Act on publicly funded healthcare services (Article 131c) requires that at least a set share of GDP be planned for healthcare every year. The minimum rises year by year and in {LAST_PLANNED.year} it is {formatEN(LAST_PLANNED.threshold)}%.[^131c] The amount includes the health minister’s spending, including the subsidy to the NFZ, healthcare spending in other parts of the state budget, for example by voivodes (the government’s regional representatives), and NFZ costs net of the money the Fund receives from the budget.[^131c] This way nothing is counted twice. For the same reason the amount cannot be added to the costs in the NFZ plan: the Fund is already in it.
 
-For {LAST_PLANNED.year} the draft budget act provides **<Money value={bn(LAST_PLANNED.plan)} scale="billion" />** on this basis. The statutory minimum, calculated from 2025 GDP, is <Money value={273.9e9} scale="billion" />.[^druki] This is a different amount from <Money value={bn(DRAFT_2027.total)} scale="billion" /> in the draft NFZ plan: that figure covers only the Fund, including the subsidy from the state budget.[^kz152]
+For {LAST_PLANNED.year} the draft budget act provides **<Money value={bn(LAST_PLANNED.plan)} scale="billion" year={2027} />** on this basis. The statutory minimum, calculated from 2025 GDP, is <Money value={273.9e9} scale="billion" year={2027} />.[^druki] This is a different amount from <Money value={bn(DRAFT_2027.total)} scale="billion" year={2027} /> in the draft NFZ plan: that figure covers only the Fund, including the subsidy from the state budget.[^kz152]
 
-The Act sets a minimum for the plan. Outturn was higher than the amount in the budget act every year, in 2019–{LAST_EXECUTED.year} by PLN {f1(PUBLIC_OVERRUN.min)}–{f1(PUBLIC_OVERRUN.max)} billion.[^gus-oz] The gap was largest in 2021, when health also received <Money value={23.7e9} scale="billion" /> from the COVID-19 Response Fund. In {LAST_EXECUTED.year} outturn was **<Money value={bn(LAST_EXECUTED.executed)} scale="billion" />**, or {formatEN(LAST_EXECUTED.executedGdp, 2)}% of GDP from two years earlier, against a minimum of {formatEN(LAST_EXECUTED.threshold, 2)}%. Relative to GDP in the same year it was {formatEN(EXECUTED_GDP_SAME_YEAR_2024, 2)}%.[^gus-oz] GUS has not yet published outturn for 2025, and we calculate the plan for that year from the health minister’s statements.[^mz-kz]
+The Act sets a minimum for the plan. Outturn was higher than the amount in the budget act every year, in 2019–{LAST_EXECUTED.year} by <Money value={bn(PUBLIC_OVERRUN.min)} to={bn(PUBLIC_OVERRUN.max)} scale="billion" year="2019-2024" />.[^gus-oz] The gap was largest in 2021, when health also received <Money value={23.7e9} scale="billion" year={2021} /> from the COVID-19 Response Fund. In {LAST_EXECUTED.year} outturn was **<Money value={bn(LAST_EXECUTED.executed)} scale="billion" year={2024} />**, or {formatEN(LAST_EXECUTED.executedGdp, 2)}% of GDP from two years earlier, against a minimum of {formatEN(LAST_EXECUTED.threshold, 2)}%. Relative to GDP in the same year it was {formatEN(EXECUTED_GDP_SAME_YEAR_2024, 2)}%.[^gus-oz] GUS has not yet published outturn for 2025, and we calculate the plan for that year from the health minister’s statements.[^mz-kz]
 
 <Figure
   title={`Outturn exceeded the plan every year: in ${LAST_EXECUTED.year} PLN ${f1(LAST_EXECUTED.executed)} billion against PLN ${f1(LAST_EXECUTED.plan)} billion in the budget act.`}
-  note={`Public spending on healthcare as defined in Article 131c of the Act on publicly funded healthcare services. Plan: the amount in the budget act at the start of the year; ${publicHealth(2025).year} — calculated from the health minister’s statements, ${LAST_PLANNED.year} — draft budget act. The minimum and the share of GDP are calculated relative to GDP from two years earlier.`}
+  note={`Public spending on healthcare as defined in Article 131c of the Act on publicly funded healthcare services. Plan: the amount in the budget act at the start of the year; ${publicHealth(2025).year} — calculated from the health minister’s statements, ${LAST_PLANNED.year} — draft budget act. The minimum and the share of GDP are calculated relative to GDP from two years earlier. ${PUBLIC_HEALTH_RATES}`}
   source={[
     { label: 'GUS and Ministry of Health, Health expenditure (in Polish)', links: [
       { label: '2018–2020', href: PUBLIC_LINKS.gus1820 },
@@ -212,7 +224,7 @@ The Act sets a minimum for the plan. Outturn was higher than the amount in the b
 
 ## How much of this is pay
 
-The NFZ financial plan has no item for “pay of medical staff”. Money for salaries in hospitals and clinics is included in the costs of services, together with medicines, equipment and the facilities’ other costs. The plan shows separately only the pay of the Fund’s own staff, less than <Money value={1e9} scale="billion" decimals={0} />.[^z107] How much the statutory pay rises in healthcare cost is therefore known only from estimates.
+The NFZ financial plan has no item for “pay of medical staff”. Money for salaries in hospitals and clinics is included in the costs of services, together with medicines, equipment and the facilities’ other costs. The plan shows separately only the pay of the Fund’s own staff, less than <Money value={1e9} scale="billion" decimals={0} year={2026} />.[^z107] How much the statutory pay rises in healthcare cost is therefore known only from estimates.
 
 <StatRow
   label="The cost of pay rises: estimates"
@@ -223,13 +235,13 @@ The NFZ financial plan has no item for “pay of medical staff”. Money for sal
   ]}
 />
 
-The cumulative cost of the act on minimum pay in healthcare came to about <Money value={58e9} scale="billion" decimals={0} /> in 2025. This figure comes from analyses by the Federation of Polish Entrepreneurs (Federacja Przedsiębiorców Polskich, FPP), an employers’ organisation, cited by the broadcaster TVN24.[^tvn] For 2026 the NFZ vice-president spoke in April of <Money value={72e9} scale="billion" decimals={0} /> out of a “PLN 220 billion” plan,[^forsal] and according to TVN24 — of at least <Money value={71e9} scale="billion" decimals={0} />.[^tvn] Against the current plan (PLN {f1(CURRENT.costs)} billion), PLN 72 billion is about {formatEN(72 / CURRENT.costs * 100)}% of costs, and about {formatEN(72 / CURRENT.benefits * 100)}% of the costs of services. This is our own calculation. It is also roughly three times what the 2026 plan allocates to primary care (<Money value={bn(CURRENT_PLAN.primaryCare)} scale="billion" />).[^z107]
+The cumulative cost of the act on minimum pay in healthcare came to about <Money value={58e9} scale="billion" decimals={0} year={2025} /> in 2025. This figure comes from analyses by the Federation of Polish Entrepreneurs (Federacja Przedsiębiorców Polskich, FPP), an employers’ organisation, cited by the broadcaster TVN24.[^tvn] For 2026 the NFZ vice-president spoke in April of <Money value={72e9} scale="billion" decimals={0} year={2026} /> out of a <span data-no-eur>“PLN 220 billion”</span> plan,[^forsal] and according to TVN24 — of at least <Money value={71e9} scale="billion" decimals={0} year={2026} />.[^tvn] Against the current plan of <Money value={bn(CURRENT.costs)} scale="billion" year={2026} />, <Money value={72e9} scale="billion" decimals={0} year={2026} /> is about {formatEN(72 / CURRENT.costs * 100)}% of costs, and about {formatEN(72 / CURRENT.benefits * 100)}% of the costs of services. This is our own calculation. It is also roughly three times what the 2026 plan allocates to primary care, <Money value={bn(CURRENT_PLAN.primaryCare)} scale="billion" year={2026} />.[^z107]
 
-A different figure is the PLN 9.25 billion from the June 2026 recommendation of the Agency for Health Technology Assessment and Tariff System (AOTMiT). According to the agency, NFZ spending will rise by this amount, mainly because of the July increases in minimum pay.[^termedia] This is an increase over 12 months, not the total cost of pay. According to Rynek Zdrowia, it comes to about <Money value={4.5e9} scale="billion" /> by the end of 2026 and about <Money value={9e9} scale="billion" decimals={0} /> in the whole of 2027.[^rz] How pay rises feed into the prices of services is described in [Pricing of services](/en/mechanisms/pricing-of-healthcare-services/), and how the NFZ settles accounts with hospitals in [The NFZ payment system](/en/mechanisms/nfz-payment-system/).
+A different figure is the <Money value={9.25e9} scale="billion" decimals={2} year={2026} /> from the June 2026 recommendation of the Agency for Health Technology Assessment and Tariff System (AOTMiT). According to the agency, NFZ spending will rise by this amount, mainly because of the July increases in minimum pay.[^termedia] This is an increase over 12 months, not the total cost of pay. According to Rynek Zdrowia, it comes to about <Money value={4.5e9} scale="billion" year={2026} /> by the end of 2026 and about <Money value={9e9} scale="billion" decimals={0} year={2027} /> in the whole of 2027.[^rz] How pay rises feed into the prices of services is described in [Pricing of services](/en/mechanisms/pricing-of-healthcare-services/), and how the NFZ settles accounts with hospitals in [The NFZ payment system](/en/mechanisms/nfz-payment-system/).
 
 <Aside title="Where “69% of the growth” comes from">
 
-The often-quoted figure that about 69% of the growth in spending goes on pay refers to something other than the NFZ plan. According to an analysis by the Federation of Polish Entrepreneurs from December 2023, public spending on healthcare rose by <Money value={100.3e9} scale="billion" /> in 2018–2024, of which <Money value={69.4e9} scale="billion" /> was absorbed by pay rises.[^fpp] This is all public spending, not the NFZ budget, and 2024 was still counted from the plan at the time. The proportion does not apply to 2025–2026.
+The often-quoted figure that about 69% of the growth in spending goes on pay refers to something other than the NFZ plan. According to an analysis by the Federation of Polish Entrepreneurs from December 2023, public spending on healthcare rose by <Money value={100.3e9} scale="billion" year="2018-2024" /> in 2018–2024, of which <Money value={69.4e9} scale="billion" year="2018-2024" /> was absorbed by pay rises.[^fpp] This is all public spending, not the NFZ budget, and 2024 was still counted from the plan at the time. The proportion does not apply to 2025–2026.
 
 </Aside>
 
@@ -269,13 +281,13 @@ In autumn 2025 the two measures gave the same result, but earlier they differed,
 The table shows the same years in absolute terms, together with inflation and the minimum wage.[^plany][^gus-cpi][^placa] For waiting times we give both Barometer measures, each edition separately.[^whc-raporty]
 
 <Figure
-  note="Costs: final NFZ financial plan; 2026 — plan in progress. Inflation: annual average GUS index, change on the previous year. Minimum wage from January; in 2023 and 2024 a second, higher rate applied from July. The WHC measurement from the turn of December 2018 and January 2019 is shown under 2019. We do not give specialist consultations for the 2016–2018 editions."
+  note={`Costs: final NFZ financial plan; 2026 — plan in progress. Inflation: annual average GUS index, change on the previous year. Minimum wage from January; in 2023 and 2024 a second, higher rate applied from July. The WHC measurement from the turn of December 2018 and January 2019 is shown under 2019. We do not give specialist consultations for the 2016–2018 editions. ${HISTORY_RATES}`}
   source={{ label: 'NFZ, GUS, Council of Ministers regulations, Watch Health Care Foundation', href: QUEUE_LINKS.whcRaporty }}
 >
   <Comparison table={HISTORY_TABLE} />
 </Figure>
 
-The minimum wage rose from <Money value={wage(FROM)} /> in {FROM} to <Money value={wage(TO)} /> in {TO}, i.e. {formatEN(GROWTH.minWage, 2)} times, and in 2026 it is <Money value={wage(2026)} />.[^placa] We show it as a reference point, because people on the lowest pay also use public healthcare.
+The minimum wage rose from <Money value={wage(FROM)} year={2015} /> in {FROM} to <Money value={wage(TO)} year={2025} /> in {TO}, i.e. {formatEN(GROWTH.minWage, 2)} times, and in 2026 it is <Money value={wage(2026)} year={2026} />.[^placa] We show it as a reference point, because people on the lowest pay also use public healthcare.
 
 ### Waiting times depend on the specialist
 
@@ -311,7 +323,7 @@ The NFZ also gives the waiting time for admission to a hospital ward, e.g. 5.8 m
 
 <Figure
   title={`In ${oopLast.year} households spent PLN ${f1(oopLast.value)} billion on healthcare out of their own pockets — ${formatEN(oopGrowth.at(-1))}% more than a year earlier.`}
-  note="Direct spending by households on healthcare in the GUS National Health Account, PLN billion. GUS has not yet published data for 2025."
+  note={`Direct spending by households on healthcare in the GUS National Health Account, PLN billion. GUS has not yet published data for 2025. ${OUT_OF_POCKET_RATES}`}
   source={{ label: 'GUS, National Health Account for 2024 (M.P. 2026 item 971)', href: QUEUE_LINKS.nrz2024 }}
 >
   <BarChart
@@ -322,13 +334,13 @@ The NFZ also gives the waiting time for admission to a hospital ward, e.g. 5.8 m
   />
 </Figure>
 
-This is money that patients pay directly, without insurance or a subscription. It comes from the GUS National Health Account.[^nrz2024][^nrz] In 2021–2023 this spending grew by {formatEN(Math.min(...oopEarlier))}–{formatEN(Math.max(...oopEarlier))}% a year, and in {oopLast.year} by {formatEN(oopGrowth.at(-1))}%. GUS data do not show what caused such a large jump. Per inhabitant it is about <Money value={Math.round(OOP_PER_PERSON_2024 / 10) * 10} /> in {oopLast.year}. This is our own calculation: the GUS amount divided by {f1(POPULATION_2024 / 1e6)} million inhabitants.[^ludnosc] Together with medical subscriptions and voluntary insurance, private spending on health came to <Money value={bn(PRIVATE_TOTAL_2024)} scale="billion" /> in {oopLast.year}.[^nrz2024]
+This is money that patients pay directly, without insurance or a subscription. It comes from the GUS National Health Account.[^nrz2024][^nrz] In 2021–2023 this spending grew by {formatEN(Math.min(...oopEarlier))}–{formatEN(Math.max(...oopEarlier))}% a year, and in {oopLast.year} by {formatEN(oopGrowth.at(-1))}%. GUS data do not show what caused such a large jump. Per inhabitant it is about <Money value={Math.round(OOP_PER_PERSON_2024 / 10) * 10} year={2024} /> in {oopLast.year}. This is our own calculation: the GUS amount divided by {f1(POPULATION_2024 / 1e6)} million inhabitants.[^ludnosc] Together with medical subscriptions and voluntary insurance, private spending on health came to <Money value={bn(PRIVATE_TOTAL_2024)} scale="billion" year={2024} /> in {oopLast.year}.[^nrz2024]
 
-The second thing we pay ourselves is the health contribution. GUS does not say how much contribution a person on the median wage pays, so we calculate it ourselves. An employee pays 9% of the base, i.e. gross pay less 13.71% social insurance contributions.[^mediany] At the October {lastMedian.year} median (<Money value={lastMedian.median} decimals={0} /> gross) this is about <Money value={Math.round(contribution(lastMedian.median))} /> a year, compared with about <Money value={Math.round(contribution(firstMedian.median))} /> in {firstMedian.year}.
+The second thing we pay ourselves is the health contribution. GUS does not say how much contribution a person on the median wage pays, so we calculate it ourselves. An employee pays 9% of the base, i.e. gross pay less 13.71% social insurance contributions.[^mediany] At the October {lastMedian.year} median of <Money value={lastMedian.median} decimals={0} year={2025} /> gross this is about <Money value={Math.round(contribution(lastMedian.median))} year={2025} /> a year, compared with about <Money value={Math.round(contribution(firstMedian.median))} year={2020} /> in {firstMedian.year}.
 
 <Figure
   title="Health contribution of an employee on the median wage — our calculation from GUS data"
-  note="Contribution = 9% × (gross median − 13.71%) × 12. The medians for 2020 and 2022 come from the survey “Structure of wages and salaries by occupation”, those for 2024 and 2025 from “Distribution of wages and salaries”. These are different surveys, so the years are not fully comparable. There is no median for 2021 or 2023."
+  note={`Contribution = 9% × (gross median − 13.71%) × 12. The medians for 2020 and 2022 come from the survey “Structure of wages and salaries by occupation”, those for 2024 and 2025 from “Distribution of wages and salaries”. These are different surveys, so the years are not fully comparable. There is no median for 2021 or 2023. ${CONTRIBUTION_RATES}`}
   source={{ label: 'GUS, median pay; our own calculation', href: QUEUE_LINKS.median2024 }}
 >
   <Comparison table={CONTRIBUTION_TABLE} />

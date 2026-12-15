@@ -29,15 +29,14 @@ import { articleHref, getFootnotes, getRelated, readingMinutes, sectionOf, type 
 import { datasetFiles } from '@/lib/media/dane';
 import { mainNav } from '@/data/navigation';
 import { homeOf, hubOf } from '@/lib/hubs';
-import { formatDateIn, typo } from '@/lib/format';
+import { typo } from '@/lib/format';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { setEntries, withAlso } from '@/lib/infografiki/render';
 import type { Crumb, Entity, SeoInput } from '@/lib/seo';
 import { uiOf } from '@/i18n/ui';
-import { getRates } from '@/i18n/rates';
-import { ratesNote } from '@/i18n/money';
-import { SECTIONS_EN, enHref, freshnessOf, getTranslations, translationOf, usesEuro, type ArticleEn } from '@/i18n/translations';
+import { moneyTokens } from '@/i18n/money';
+import { SECTIONS_EN, enHref, euroNote, freshnessOf, getTranslations, translationOf, type ArticleEn } from '@/i18n/translations';
 
 type Props =
   | { article: Article; headings: MarkdownHeading[] }
@@ -107,8 +106,11 @@ const translations: SeoInput['translations'] = en
 // Tłumaczenie: stan względem oryginału i kurs euro z buildu
 const freshness = en ? freshnessOf({ article: article as ArticleEn, source }) : undefined;
 const translated = en ? (article as ArticleEn).data.translation.date : undefined;
-// linijka o kursie tylko na stronach, które coś przeliczają na euro
-const rates = en && usesEuro(article as ArticleEn) ? await getRates() : undefined;
+// linijka o kursach tylko na stronach, które coś przeliczają na euro: średnie roczne dla kwot z zamkniętych lat
+// (`year` w Money, znaczniki w keyPoints i editorial), kurs z buildu dla reszty (i18n/translations, euroNote)
+const ratesLine = en ? await euroNote(article as ArticleEn) : '';
+const points = en && keyPoints ? await Promise.all(keyPoints.map(moneyTokens)) : keyPoints;
+const editorialText = en && editorial ? await Promise.all(editorial.map(moneyTokens)) : editorial;
 
 const seo: SeoInput = {
   title: article.data.seoTitle ?? title,
@@ -138,7 +140,7 @@ const seo: SeoInput = {
       author={author}
       minutes={readingMinutes(article)}
       notesCount={footnotes.count}
-      keyPoints={keyPoints}
+      keyPoints={points}
       aside={aside !== ''}
     >
       {aside && <Fragment slot="aside" set:html={aside} />}
@@ -155,7 +157,7 @@ const seo: SeoInput = {
 
         {editorial && (
           <Aside variant="editorial" title={t.article.editorial} class="article__editorial">
-            {editorial.map((paragraph) => <p>{typo(paragraph)}</p>)}
+            {editorialText!.map((paragraph) => <p>{typo(paragraph)}</p>)}
           </Aside>
         )}
 
@@ -179,7 +181,7 @@ const seo: SeoInput = {
             <p><strong>{t.article.fixTitle}</strong> {t.article.fixText}</p>
             <LinkArrow href={t.article.fixHref}>{t.article.fixLink}</LinkArrow>
           </div>
-          {rates && <p class="article__rates">{ratesNote(rates, formatDateIn(new Date(rates.date), 'en'))}</p>}
+          {ratesLine && <p class="article__rates">{ratesLine}</p>}
           <ShareLinks url={url} title={title} label={t.article.share} />
         </footer>
       </div>

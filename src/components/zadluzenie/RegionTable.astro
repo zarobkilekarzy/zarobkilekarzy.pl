@@ -11,6 +11,8 @@ import Figure from '@/components/blocks/Figure.astro';
 import { LINKS, REGIONS, REGIONS_DATE } from '@/data/zadluzenie';
 import { formatNumber } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 
 interface Props {
   /** teza tabeli — zdanie nad nią (pisane w treści artykułu, bo zależy od odmiany nazw) */
@@ -33,6 +35,8 @@ const change = (to: number, from: number) => to / from - 1;
 const pctText = (r: number) => `${r >= 0 ? '+' : '−'}${num(Math.abs(r) * 100)}%`;
 const country = { y2025: change(total.y2025, total.y2024), h1: change(total.now, total.y2025) };
 const bn = (mln: number, d = 2) => num(mln / 1000, d);
+// po angielsku pod tabelą kurs euro z roku stanu długu (REGIONS_DATE, np. „30.06.2026”)
+const euroLine = en ? ` ${chartRates([await getRatesFor(Number(REGIONS_DATE.slice(-4)))])}` : '';
 
 const T = {
   pl: {
@@ -48,7 +52,7 @@ const T = {
     name: (pl: string) => pl,
   },
   en: {
-    note: `SPZOZ liabilities by the seat of the founding body, as of ${REGIONS_DATE_EN}. The Ministry of Defence (MON) and Ministry of the Interior (MSWiA) hospitals are hospitals run by ministries. Highlighted growth — faster than in the country as a whole (${pctText(country.y2025)} in 2025, ${pctText(country.h1)} in the first half of 2026).`,
+    note: `SPZOZ liabilities by the seat of the founding body, as of ${REGIONS_DATE_EN}. The Ministry of Defence (MON) and Ministry of the Interior (MSWiA) hospitals are hospitals run by ministries. Highlighted growth — faster than in the country as a whole (${pctText(country.y2025)} in 2025, ${pctText(country.h1)} in the first half of 2026).${euroLine}`,
     source: 'Ministry of Health, SPZOZ liabilities by voivodeship',
     region: 'Voivodeship',
     debt: 'Debt, PLN bn',

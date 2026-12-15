@@ -33,7 +33,7 @@ const SCALES: { min: number; scale: Scale; decimals: number }[] = [
   { min: 0, scale: 'thousand', decimals: 1 },
 ];
 
-const DIV: Record<Scale, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+const DIV: Record<Scale, number> = { thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 };
 
 function scaled(value: number) {
   const s = SCALES.find((x) => value >= x.min) ?? SCALES[SCALES.length - 1];

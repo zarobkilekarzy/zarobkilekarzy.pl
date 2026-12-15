@@ -6,9 +6,13 @@
  * Od 27.10.2026 także część o kolejkach (scalone z dawnym /dane/kolejki/): wykres indeksowy, tabela lat,
  * kolejki do specjalistów, dwa źródła i składka — liczby z src/data/kolejki.ts.
  * Treść artykułu: src/content/en/articles/nfz-budget.mdx.
+ * Pod wykresami i tabelami w złotych linijka o kursach euro (`…_RATES`, `seriesRates()`): średnia roczna NBP
+ * dla każdego zamkniętego roku serii, kurs z buildu dla roku w toku i lat przyszłych.
  */
 import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates } from '@/i18n/money';
 import {
   BUDGET,
   CURRENT,
@@ -27,6 +31,7 @@ import {
   GROWTH,
   MEDIAN_WAGES,
   MIN_WAGE,
+  OUT_OF_POCKET,
   SPECIALISTS_2025,
   TO,
   TWO_SOURCES,
@@ -106,6 +111,17 @@ const dateEN = (dmy: string, short = false) => {
   return `${d} ${short ? month.slice(0, 3) : month} ${y}`;
 };
 
+/**
+ * Linijka o kursach euro pod wykresem albo tabelą serii wieloletniej w złotych: średnie roczne NBP lat
+ * zamkniętych (chartRates) i osobno kurs z buildu, jeśli seria sięga roku w toku albo lat przyszłych.
+ */
+async function seriesRates(years: number[]): Promise<string> {
+  const rates = await Promise.all([...new Set(years)].sort().map((year) => getRatesFor(year)));
+  const yearly = rates.filter((r) => r.period);
+  const day = rates.find((r) => !r.period);
+  return [yearly.length ? chartRates(yearly) : '', day ? chartRates([day]) : ''].filter(Boolean).join(' ');
+}
+
 /** Stan planu na rok w toku — jak CURRENT_PLAN w module polskim, z datą po angielsku. */
 export const CURRENT_PLAN = {
   ...CURRENT_PLAN_PL,
@@ -155,6 +171,7 @@ export const COST_CHART = {
     `Dashed line: ${CURRENT.year} — plan in progress after the amendment of ${CURRENT_PLAN.date}, PLN ${f1(CURRENT.costs)} billion; ` +
     `${DRAFT_2027.year} — draft plan of July 2026, PLN ${f1(DRAFT_2027.total)} billion.`,
 };
+export const COST_RATES = await seriesRates(COST_CHART.years);
 
 /* ── State budget subsidy, animated bar chart (components/budzet/SubsidyChart) ─── */
 
@@ -171,6 +188,8 @@ export const SUBSIDY_CHART = {
     `Bar chart. General subsidy from the state budget in the NFZ financial plan, PLN billion: ` +
     `${SUBSIDY_YEARS.map((r) => `${r.year} — ${bnCell(r.subsidy)}${r.status === 'current' ? ' (current plan, year in progress)' : ''}`).join('; ')}.`,
 };
+/** te same lata co słupki FUS (2020–2026) */
+export const SUBSIDY_RATES = await seriesRates(SUBSIDY_YEARS.map((r) => r.year));
 
 /* ── All columns of the series, table (Comparison) ────────────────────────────── */
 
@@ -194,6 +213,7 @@ export const BUDGET_TABLE: CompareTable = {
     };
   }),
 };
+export const BUDGET_RATES = await seriesRates(BUDGET.map((r) => r.year));
 
 /* ── Money and the waiting list: index chart (components/budzet/IndexChart) ─────── */
 
@@ -287,6 +307,7 @@ export const HISTORY_TABLE: CompareTable = {
     };
   }),
 };
+export const HISTORY_RATES = await seriesRates(BUDGET.filter((r) => r.year >= FROM).map((r) => r.year));
 
 /* ── Waiting times by specialist (BarChart) and two sources (Comparison) ────────── */
 
@@ -348,8 +369,13 @@ export const PUBLIC_HEALTH_TABLE: CompareTable = {
     ],
   })),
 };
+export const PUBLIC_HEALTH_RATES = await seriesRates(PUBLIC_HEALTH.map((r) => r.year));
 
 export const CONTRIBUTION_TABLE: CompareTable = {
   columns: ['Year', 'Median gross pay, October', 'Health contribution per year (our calculation)', 'GUS survey'],
   rows: MEDIAN_WAGES.map((m) => ({ cells: [String(m.year), `PLN ${formatEN(m.median, 2)}`, `about PLN ${formatEN(contribution(m.median))}`, `“${SURVEY_EN[m.survey]}”`] })),
 };
+export const CONTRIBUTION_RATES = await seriesRates(MEDIAN_WAGES.map((m) => m.year));
+
+/** wykres wydatków gospodarstw domowych z własnej kieszeni (BarChart w treści artykułu) */
+export const OUT_OF_POCKET_RATES = await seriesRates(OUT_OF_POCKET.map((o) => o.year));

@@ -4,8 +4,8 @@ seoTitle: "Primary care capitation rate in Poland"
 summary: "The per-patient rate in primary health care is public to the grosz, and yet nobody knows how much of it the doctor keeps. The way the rate is constructed also affects whom it is better to examine on the spot and whom to refer onwards."
 description: "The per-patient rate in Polish primary care is public to the grosz, but nobody knows how much the doctor keeps. Its design also affects whom to test or refer."
 keyPoints:
-  - "A primary care (POZ) doctor receives an annual rate for every patient on the list, including those who never come. From July 2026 the base rate is PLN 232.56 — 50.8% more than in 2018."
-  - "A full list of about 2,500 patients means revenue of the order of PLN 900,000 a year from capitation alone. From this amount the practice also pays for routine tests."
+  - "A primary care (POZ) doctor receives an annual rate for every patient on the list, including those who never come. From July 2026 the base rate is {{PLN 232.56|2026}} — 50.8% more than in 2018."
+  - "A full list of about 2,500 patients means revenue of the order of {{PLN 900,000|2026}} a year from capitation alone. From this amount the practice also pays for routine tests."
   - "A test on the spot costs the practice, while a referral shifts the cost to a specialist outpatient clinic — so the rate may discourage diagnostics in primary care. Nobody shows how much public money a specific doctor keeps."
 editorial:
   - >-
@@ -33,10 +33,13 @@ import BarChart from '@/components/blocks/BarChart.astro';
 import Figure from '@/components/blocks/Figure.astro';
 import Aside from '@/components/blocks/Aside.astro';
 import Money from '@/components/ui/Money.astro';
-import { LIST, RATE, ageRows, biggest, change, first, listReal, listYear, rateRows } from '@/data/en/poz-pieniadz-za-pacjenta';
+import { LIST, RATE, RATE_HISTORY_RATES, ageRows, biggest, change, first, listReal, listYear, rateRows } from '@/data/en/poz-pieniadz-za-pacjenta';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { chartRates, withEur } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/poz-pieniadz-za-pacjenta.mdx; wiersze wykresów liczy src/data/en/poz-pieniadz-za-pacjenta.ts z liczb src/data/poz.ts. Adresy przy liczbach w blokach, te same publikacje są w przypisach */}
+export const r2026 = await getRatesFor(2026);
 export const LINKS = {
   z65: 'https://baw.nfz.gov.pl/NFZ/document/43917/Zarzadzenie-65_2026_DSOZ',
   sprawozdanie: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Rada-NFZ-przyjela-sprawozdanie-za-2025-r-Ponad-22-mld-zl-na-POZ-i-1-4-mln-bilansow-zdrowia,286203,1.html',
@@ -56,11 +59,11 @@ This is not an abuse but a deliberate choice: capitation is meant to reward care
 
 ### How much the rate is and how it has grown
 
-The base rate (coefficient 1.0) rose in nominal terms from <Money value={154.2} decimals={2} /> in 2018 to <Money value={232.56} /> from 1 July 2026, i.e. by 50.8% in eight years.[^stawki][^z65] In the first half of 2026 it was PLN 226.08. The largest jump came in {biggest.year}: {biggest.label} on the previous year. Since 2022 the rate has been raised every year from 1 July, in 2022 and 2023 together with the statutory pay rises in healthcare.
+The base rate (coefficient 1.0) rose in nominal terms from <Money value={154.2} decimals={2} year={2018} /> in 2018 to <Money value={232.56} year={2026} /> from 1 July 2026, i.e. by 50.8% in eight years.[^stawki][^z65] In the first half of 2026 it was <Money value={226.08} year={2026} />. The largest jump came in {biggest.year}: {biggest.label} on the previous year. Since 2022 the rate has been raised every year from 1 July, in 2022 and 2023 together with the statutory pay rises in healthcare.
 
 <Figure
   title={`The per-patient rate: ${change(RATE.rate, first.rate)} since ${first.year}, the largest jump in ${biggest.year}`}
-  note="The last base rate in force in a given year; next to the year — the change on the previous year. In 2018–2020 the rate rose several times a year (in 2019 successively PLN 156.60, 159.00 and 162.60), and since 2022 every year from 1 July; in the first half of the year the previous rate applied (in 2022 PLN 171.00, from April PLN 178.80). 2026: the rate from 1 July (in the first half of the year PLN 226.08); with an accreditation certificate PLN 234.84."
+  note={`The last base rate in force in a given year; next to the year — the change on the previous year. In 2018–2020 the rate rose several times a year (in 2019 successively PLN 156.60, 159.00 and 162.60), and since 2022 every year from 1 July; in the first half of the year the previous rate applied (in 2022 PLN 171.00, from April PLN 178.80). 2026: the rate from 1 July (in the first half of the year PLN 226.08); with an accreditation certificate PLN 234.84. ${RATE_HISTORY_RATES}`}
   source={{ label: 'orders of the President of the NFZ; the rate from 1 July 2026 — order 65/2026/DSOZ', href: LINKS.z65 }}
 >
   <BarChart
@@ -79,7 +82,7 @@ The same rate is multiplied by a coefficient that depends on the patient’s age
 
 <Figure
   title={`Annual rate in ${RATE.year} by patient age: from PLN ${formatEN(RATE.rate)} to PLN ${formatEN(Math.max(...ageRows.map((r) => r.value)))}`}
-  note={`Base rate PLN ${formatEN(RATE.rate, 2)} × age coefficient, rounded to the nearest zloty. Primary care nurses and midwives have separate, lower rates: from 1 July 2026, PLN 56.88 and PLN 37.80 a year (order 65/2026/DSOZ).`}
+  note={`Base rate PLN ${formatEN(RATE.rate, 2)} × age coefficient, rounded to the nearest zloty. Primary care nurses and midwives have separate, lower rates: from 1 July 2026, PLN 56.88 and PLN 37.80 a year (order 65/2026/DSOZ). ${chartRates([r2026])}`}
   source={{ label: 'order 22/2025/DSOZ of the President of the NFZ, § 23(2)' }}
 >
   <BarChart
@@ -97,7 +100,7 @@ The limit of an active list is about 2,500 patients per doctor; a larger list re
 <StatRow
   label="Capitation from a full list"
   items={[
-    { value: listYear, unit: 'PLN/year', desc: `${formatEN(LIST.patients)} patients × PLN ${formatEN(RATE.rate, 2)} at a coefficient of 1.0`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
+    { value: listYear, unit: 'PLN/year', desc: `${formatEN(LIST.patients)} patients × ${withEur(RATE.rate, 'PLN', r2026)} at a coefficient of 1.0`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
     { prefix: '~', value: Math.round(listReal / 1e4) * 10, unit: 'thousand PLN/year', desc: `at a realistic average age coefficient of the list of about ${formatEN(LIST.avgWeight, 1)}`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
     { prefix: '~', value: Math.round(listReal / 12 / 1e3), unit: 'thousand PLN/month', desc: 'that is, per month for one list', accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
   ]}
@@ -135,7 +138,7 @@ What actually follows from this — with a note on what cannot be proved:
 
 - **Weaker diagnostics on the spot — a documented risk, not proof of a widespread practice.** The broadest NIK audit[^nik] (2012–2014) showed that primary care does not make full use of its own capabilities: the cardiovascular disease prevention programme covered about 3% of those eligible each year, and a cervical smear result was recorded in fewer than 7% of women’s records. The gap only began to be seriously addressed with the delegated budget in 2022.
 - **Waiting lists for specialists — real, but with many causes.** The average wait for a specialist consultation is 4.2 months, and for a diagnostic test 2.8 months;[^barometr] since 2012 waiting times have doubled. Excess referrals from primary care are one factor, alongside a shortage of specialists and growing demand.
-- **A move to paid care — a broader phenomenon than one mechanism.** Long waiting lists push some patients to private surgeries. Private spending is already more than 20% of all health spending: <Money value={66400000000} scale="billion" decimals={1} /> in 2024, about 23% of current expenditure.[^wydatki] How much of this results from the construction of primary care cannot be calculated.
+- **A move to paid care — a broader phenomenon than one mechanism.** Long waiting lists push some patients to private surgeries. Private spending is already more than 20% of all health spending: <Money value={66400000000} scale="billion" decimals={1} year={2024} /> in 2024, about 23% of current expenditure.[^wydatki] How much of this results from the construction of primary care cannot be calculated.
 
 <Aside title="The patch reduces the incentive, but does not remove it">
 
@@ -169,7 +172,7 @@ Most of the best-paid fields require six years of study and five to six years of
 
 The course requirement for internists and paediatricians will apply from 1 January 2027. The deadline has been postponed several times: originally it was to be 2017, then 2024. Doctors who have provided primary care services for at least 10 years do not have to take the course.
 
-The revenue ceiling is high, too: a full list at a realistic average age coefficient means of the order of <Money value={900000} /> a year from the doctor’s capitation alone, before coordinated care, the delegated budget and consultations. A relatively accessible entry thus meets one of the higher revenue ceilings in the system. A caveat: this is the practice’s revenue, not income — and many primary care doctors are not practice owners, but employees or contractors at ordinary rates.
+The revenue ceiling is high, too: a full list at a realistic average age coefficient means of the order of <Money value={900000} year={2026} /> a year from the doctor’s capitation alone, before coordinated care, the delegated budget and consultations. A relatively accessible entry thus meets one of the higher revenue ceilings in the system. A caveat: this is the practice’s revenue, not income — and many primary care doctors are not practice owners, but employees or contractors at ordinary rates.
 
 [^sprawozdanie]: Rynek Zdrowia, [“<span lang="pl">Rada NFZ przyjęła sprawozdanie za 2025 r. — ponad 22 mld zł na POZ</span>”](https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Rada-NFZ-przyjela-sprawozdanie-za-2025-r-Ponad-22-mld-zl-na-POZ-i-1-4-mln-bilansow-zdrowia,286203,1.html) (“The NFZ Council adopted the report for 2025 — over PLN 22 billion for primary care”, in Polish).
 

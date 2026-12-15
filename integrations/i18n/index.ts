@@ -15,6 +15,7 @@ const RULES: Record<QaRule, string> = {
   structure: 'inna liczba nagłówków, wykresów lub tabel',
   polish: 'polskie słowa poza lang="pl"',
   terms: 'zakazany wariant terminu',
+  euro: 'kwoty PLN w tekście bez euro',
 };
 
 /** ile uwag wypisać w logu; reszta w raporcie */

@@ -18,12 +18,12 @@ import HelpCard from '@/components/pacjent/HelpCard.astro';
 import EntryCards from '@/components/pacjent/EntryCards.astro';
 import PrintPromo from '@/components/pacjent/PrintPromo.astro';
 import CallBar from '@/components/pacjent/CallBar.astro';
-import { pathPage, stops } from '@/data/en/dla-pacjenta';
+import { pathPage, privateVisit, stops } from '@/data/en/dla-pacjenta';
 import type { PathLinkEn } from '@/data/en/sciezki';
 import { emergency, helpline, page as rightsPage } from '@/data/en/prawa-pacjenta';
 import { pagePairOf } from '@/i18n/pages';
-import { getRates } from '@/i18n/rates';
-import { ratesNote } from '@/i18n/money';
+import { getRatesFor } from '@/i18n/rates';
+import { ratesNoteFor } from '@/i18n/money';
 import { enHref, getTranslations } from '@/i18n/translations';
 import { ui } from '@/i18n/ui';
 import { readingMinutes } from '@/lib/content';
@@ -35,7 +35,12 @@ const crumbs: Crumb[] = [{ label: 'Home', href: '/en/' }, { label: pathPage.titl
 const seo: SeoInput = { title: pathPage.docTitle, description: pathPage.description, breadcrumbs: crumbs, index: !pagePairOf(Astro.url.pathname)?.draft };
 
 const translations = await getTranslations();
-const rates = await getRates();
+// jedyna kwota z euro na stronie: cena prywatnej wizyty (WaitCalendar) po średnim kursie NBP z jej roku;
+// gdy rok jest w toku, getRatesFor daje kurs z buildu i linijka podaje jego datę
+const visitRates = await getRatesFor(privateVisit.year);
+const ratesLine = visitRates.period
+  ? ratesNoteFor({ periods: [visitRates] })
+  : ratesNoteFor({ day: visitRates, dayDate: formatDateIn(new Date(visitRates.date), 'en'), periods: [] });
 
 /** Adres, tytuł i czas czytania z tłumaczenia; strona bez tłumaczenia z dopiskiem „(in Polish)”. */
 const resolve = (link: PathLinkEn): ResolvedLink => {
@@ -88,7 +93,7 @@ const nextOf = (i: number) => {
         ]}
       />
       <p class="dp-note">{typo(rightsPage.disclaimer)}</p>
-      <p class="dp-rates">{ratesNote(rates, formatDateIn(new Date(rates.date), 'en'))}</p>
+      <p class="dp-rates">{ratesLine}</p>
     </Section>
   </div>
 

@@ -21,10 +21,10 @@ import StatRow from '@/components/blocks/StatRow.astro';
 import TwoLists from '@/components/blocks/TwoLists.astro';
 import CountryBars from '@/components/kraje/CountryBars.astro';
 import Money from '@/components/ui/Money.astro';
-import { getRates } from '@/i18n/rates';
-import { eurApprox } from '@/i18n/money';
+import { getRatesFor } from '@/i18n/rates';
+import { eurApprox, withEur } from '@/i18n/money';
 
-export const kurs = await getRates();
+export const r2024 = await getRatesFor(2024, 'USD');
 
 {/* Tłumaczenie src/content/articles/usa-ochrona-zdrowia.mdx. Liczby w tekście, keyPoints i summary trzeba poprawiać ręcznie
     razem z polskim oryginałem; kwoty w dolarach przez <Money currency="USD"> / eurApprox(). */}
@@ -38,12 +38,12 @@ An American of working age is usually insured through an employer with a private
 <StatRow
   label="Health spending in the USA, 2024"
   items={[
-    { value: 5.3, decimals: 1, unit: 'USD trillion', desc: `was health spending — 18.0% of GDP and US$15,474 per person (${eurApprox(5300000000000, 'USD', kurs)})`, accuracy: 'exact', source: 'CMS, National Health Expenditure 2024', href: 'https://www.cms.gov/data-research/statistics-trends-and-reports/national-health-expenditure-data/nhe-fact-sheet' },
+    { value: 5.3, decimals: 1, unit: 'USD trillion', desc: `was health spending (${eurApprox(5300000000000, 'USD', r2024)}) — 18.0% of GDP and ${withEur(15474, 'USD', r2024)} per person`, accuracy: 'exact', source: 'CMS, National Health Expenditure 2024', href: 'https://www.cms.gov/data-research/statistics-trends-and-reports/national-health-expenditure-data/nhe-fact-sheet' },
     { value: 26.7, decimals: 1, unit: 'million people', desc: 'had no insurance for the whole of 2025 — 7.9% of the population', accuracy: 'exact', source: 'US Census Bureau, P60-291', href: 'https://www.census.gov/library/publications/2026/demo/p60-291.html' },
   ]}
 />
 
-According to the federal agency that runs both public programmes (CMS), in 2024 private insurance paid <Money value={1644600000000} currency="USD" scale="billion" /> for treatment, Medicare <Money value={1118000000000} currency="USD" scale="billion" /> and Medicaid <Money value={931700000000} currency="USD" scale="billion" />. Patients paid <Money value={556600000000} currency="USD" scale="billion" /> out of pocket, or 11% of the total.[^nhe]
+According to the federal agency that runs both public programmes (CMS), in 2024 private insurance paid <Money value={1644600000000} currency="USD" scale="billion" year={2024} /> for treatment, Medicare <Money value={1118000000000} currency="USD" scale="billion" year={2024} /> and Medicaid <Money value={931700000000} currency="USD" scale="billion" year={2024} />. Patients paid <Money value={556600000000} currency="USD" scale="billion" year={2024} /> out of pocket, or 11% of the total.[^nhe]
 
 Insurance is not universal. According to the Census Bureau, in 2025 53.5% of the population was insured through work, 20.1% under Medicare and 17.1% under Medicaid (the groups partly overlap); 7.9% had no insurance for the whole year.[^census] The enhanced subsidies for policies bought individually expired at the end of 2025.[^kff-aca]
 
@@ -67,29 +67,29 @@ The US agency counts spending differently from the OECD (18.0% of GDP against 17
 
 ## A public fee schedule and negotiated prices
 
-Medicare pays doctors for every service according to a national fee schedule. Each service is assigned a point value, which is multiplied by a conversion factor set every year: in 2026 it is <Money value={33.40} currency="USD" />, and for doctors participating in alternative payment models <Money value={33.57} currency="USD" />.[^mpfs]
+Medicare pays doctors for every service according to a national fee schedule. Each service is assigned a point value, which is multiplied by a conversion factor set every year: in 2026 it is <Money value={33.40} currency="USD" year={2026} />, and for doctors participating in alternative payment models <Money value={33.57} currency="USD" year={2026} />.[^mpfs]
 
 Private insurers negotiate prices with each hospital and each practice separately. According to a RAND analysis covering 2022 prices, they paid on average 254% of Medicare rates for hospital care including the associated doctors’ fees, and 184% for doctors’ services alone.[^rand]
 
 ## What the patient pays
 
-Insurance through an employer cost on average <Money value={28303} currency="USD" /> a year for a family in 2026, of which the worker paid <Money value={7471} currency="USD" />. Before the policy starts to pay, the patient covers the costs alone up to a deductible, which averaged <Money value={1955} currency="USD" /> a year for single coverage — among workers whose policy has such a deductible.[^kff-ehbs]
+Insurance through an employer cost on average <Money value={28303} currency="USD" year={2026} /> a year for a family in 2026, of which the worker paid <Money value={7471} currency="USD" year={2026} />. Before the policy starts to pay, the patient covers the costs alone up to a deductible, which averaged <Money value={1955} currency="USD" year={2026} /> a year for single coverage — among workers whose policy has such a deductible.[^kff-ehbs]
 
 ## Doctors’ work and pay
 
-According to the Bureau of Labor Statistics, salaried doctors earned on average <Money value={277260} currency="USD" /> a year in May 2025, with a median of <Money value={271090} currency="USD" />. That is 3.97 times the average pay of all workers. Family doctors earned on average <Money value={255820} currency="USD" /> and cardiologists <Money value={454940} currency="USD" />.[^bls] The statistics cover employees only — practice owners are not included. The OECD does not publish doctors’ pay for the USA that is comparable with other countries.
+According to the Bureau of Labor Statistics, salaried doctors earned on average <Money value={277260} currency="USD" year={2025} /> a year in May 2025, with a median of <Money value={271090} currency="USD" year={2025} />. That is 3.97 times the average pay of all workers. Family doctors earned on average <Money value={255820} currency="USD" year={2025} /> and cardiologists <Money value={454940} currency="USD" year={2025} />.[^bls] The statistics cover employees only — practice owners are not included. The OECD does not publish doctors’ pay for the USA that is comparable with other countries.
 
 ## Public and private work at the same time
 
 In the USA there is no division into public and private doctors — the same doctor sees patients of Medicare, Medicaid and private insurers. A doctor can formally opt out of Medicare and bill patients directly; in November 2024, 12,244 doctors had done so, or 1.2%.[^kff-optout] In 2019, 89% of office-based doctors accepted new Medicare patients and 91% new patients with private insurance.[^kff-nowi]
 
-Conflict of interest is regulated elsewhere. An act (the Stark Law) prohibits a doctor from referring Medicare patients for designated services — including laboratory tests and imaging — to an entity with which the doctor or a member of the doctor’s immediate family has a financial relationship, unless one of the statutory exceptions applies.[^stark] The federal audit office (GAO) found, on 2010 data, that doctors referring to their own diagnostics ordered about twice as many MRI and CT scans as other doctors, which cost Medicare about <Money value={109000000} currency="USD" scale="million" decimals={0} />.[^gao]
+Conflict of interest is regulated elsewhere. An act (the Stark Law) prohibits a doctor from referring Medicare patients for designated services — including laboratory tests and imaging — to an entity with which the doctor or a member of the doctor’s immediate family has a financial relationship, unless one of the statutory exceptions applies.[^stark] The federal audit office (GAO) found, on 2010 data, that doctors referring to their own diagnostics ordered about twice as many MRI and CT scans as other doctors, which cost Medicare about <Money value={109000000} currency="USD" scale="million" decimals={0} year={2010} />.[^gao]
 
 ## What is public
 
-**Medicare payments to every doctor.** Every year CMS publishes a dataset in which every doctor billing Medicare for individual services (Part B of the programme) appears by first name and surname, with the practice address, specialty, number of patients and services, and the amount paid by the programme. The latest data are for 2024. The agency first released such data on 9 April 2014 — for 2012, for more than 880,000 providers, who were paid <Money value={77000000000} currency="USD" scale="billion" decimals={0} />.[^cms-dane] [^cms-2014] The dataset shows payments for services in one programme — without private insurers and without the costs of running a practice — so it is not information about a doctor’s income.
+**Medicare payments to every doctor.** Every year CMS publishes a dataset in which every doctor billing Medicare for individual services (Part B of the programme) appears by first name and surname, with the practice address, specialty, number of patients and services, and the amount paid by the programme. The latest data are for 2024. The agency first released such data on 9 April 2014 — for 2012, for more than 880,000 providers, who were paid <Money value={77000000000} currency="USD" scale="billion" decimals={0} year={2012} />.[^cms-dane] [^cms-2014] The dataset shows payments for services in one programme — without private insurers and without the costs of running a practice — so it is not information about a doctor’s income.
 
-**Payments from industry.** An act requires manufacturers of medicines and medical devices to report payments to a doctor and to a teaching hospital — apart from small ones, below the statutory threshold — and the agency publishes them by name (Open Payments). For 2025 this is 17.07 million records worth <Money value={14670000000} currency="USD" scale="billion" decimals={2} />, including for 667,898 doctors. Failure to report a payment carries a penalty of from <Money value={1000} currency="USD" /> to <Money value={10000} currency="USD" />, and a knowing failure from <Money value={10000} currency="USD" /> to <Money value={100000} currency="USD" />.[^open-payments] [^sunshine]
+**Payments from industry.** An act requires manufacturers of medicines and medical devices to report payments to a doctor and to a teaching hospital — apart from small ones, below the statutory threshold — and the agency publishes them by name (Open Payments). For 2025 this is 17.07 million records worth <Money value={14670000000} currency="USD" scale="billion" decimals={2} year={2025} />, including for 667,898 doctors. Failure to report a payment carries a penalty of from <Money value={1000} currency="USD" year={2026} /> to <Money value={10000} currency="USD" year={2026} />, and a knowing failure from <Money value={10000} currency="USD" year={2026} /> to <Money value={100000} currency="USD" year={2026} />.[^open-payments] [^sunshine]
 
 **Hospital prices.** Hospitals must publish their prices, including the rates negotiated with insurers. By 18 November 2026 CMS had announced 29 civil monetary penalty decisions against 28 hospitals that had not done so.[^hpt]
 
@@ -105,7 +105,7 @@ We found no national official measurement of the waiting time for an appointment
 
 The licence to practise is granted and withdrawn by state medical boards. Patients pursue compensation in the civil courts, and the insurer reports every payment to the national NPDB register — by the end of 2025 it had accumulated about 529,000 such reports, concerning doctors and other health professions.[^npdb]
 
-Abuses in billing public programmes are a separate category. In fiscal year 2025 settlements and judgments under the False Claims Act exceeded <Money value={6800000000} currency="USD" scale="billion" />, of which more than <Money value={5700000000} currency="USD" scale="billion" /> concerned healthcare.[^fca] In June 2026 the Department of Justice announced charges against 455 people, including 90 doctors and other licensed medical professionals, in cases involving claims of more than <Money value={6500000000} currency="USD" scale="billion" />.[^takedown] These are charges, not proven facts, and the amount is the value of the claims called into question.
+Abuses in billing public programmes are a separate category. In fiscal year 2025 settlements and judgments under the False Claims Act exceeded <Money value={6800000000} currency="USD" scale="billion" year="2024-2025" />, of which more than <Money value={5700000000} currency="USD" scale="billion" year="2024-2025" /> concerned healthcare.[^fca] In June 2026 the Department of Justice announced charges against 455 people, including 90 doctors and other licensed medical professionals, in cases involving claims of more than <Money value={6500000000} currency="USD" scale="billion" year={2026} />.[^takedown] These are charges, not proven facts, and the amount is the value of the claims called into question.
 
 ## What may be of interest for Poland
 

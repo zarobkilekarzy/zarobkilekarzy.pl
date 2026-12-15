@@ -23,12 +23,12 @@ import PlanSplit from '@/components/ile-placimy/PlanSplit.astro';
 import YearBars from '@/components/ile-placimy/YearBars.astro';
 import LumpSum from '@/components/ile-placimy/LumpSum.astro';
 import WhoSees from '@/components/ile-placimy/WhoSees.astro';
-import { after, links, pathPage, sources, startFigures, stops } from '@/data/en/ile-placimy';
+import { after, links, pathPage, sources, startFigures, stops, usedRates } from '@/data/en/ile-placimy';
 import { MEDIAN_MAX, medianCaption, medianRows } from '@/data/en/rozklad-wynagrodzen';
 import { pathEntryResolver, type PathLinkEn } from '@/data/en/sciezki';
 import { pagePairOf } from '@/i18n/pages';
 import { getRates } from '@/i18n/rates';
-import { ratesNote } from '@/i18n/money';
+import { chartRates, ratesNoteFor } from '@/i18n/money';
 import type { Crumb, SeoInput } from '@/lib/seo';
 import { linkAttrs } from '@/lib/links';
 import { formatDateIn, typo } from '@/lib/format';
@@ -44,6 +44,8 @@ const textCount = new Set([...[skladka, plan, rozliczenie, wyplata].flat().flatM
 
 const total = stops.length;
 const rates = await getRates();
+// linijka o kursach: średnie roczne NBP dla kwot z zamkniętych lat (usedRates z modułu danych), kurs z buildu dla reszty
+const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rates.date), 'en'), periods: usedRates.filter((r) => r.period) });
 ---
 <BaseLayout seo={seo}>
   <Section space="bottom" class="ip-top">
@@ -59,7 +61,7 @@ const rates = await getRates();
       <Stop stop={stops[0]} n={1} total={total}>
         <Fragment slot="texts">{skladka.map((l) => <Links label={l.label} items={l.items} start />)}</Fragment>
         <Reading value={startFigures.year} my="year" unit="PLN per year" accuracy="est">
-          That is your health contribution <span data-my="phrase">{startFigures.phrase}</span> (<span data-my="yearEur"></span>). Contributions make up most of the NFZ’s revenue, but not all of it.
+          That is your health contribution <span data-my="phrase">{startFigures.phrase}</span> (<span data-my="yearEur">{startFigures.yearEur}</span>). Contributions make up most of the NFZ’s revenue, but not all of it.
           <Fragment slot="source">Wage source: <a {...linkAttrs(sources.median.href)}>{sources.median.label}</a>. The contribution is our calculation for an employment contract.</Fragment>
         </Reading>
         <PlanSplit />
@@ -68,7 +70,7 @@ const rates = await getRates();
       <Stop stop={stops[1]} n={2} total={total}>
         <Fragment slot="texts">{plan.map((l) => <Links label={l.label} items={l.items} start />)}</Fragment>
         <Reading value={startFigures.ratio} my="ratio" suffix="%" unit="of average NFZ costs per resident" accuracy="est">
-          In the NFZ plan for 2026 there is on average about PLN {startFigures.person} of costs per resident, and your contribution is PLN <span data-my="year">{startFigures.year}</span>. But it is not a payment for your own treatment: you pay the contribution according to income and use healthcare according to need.
+          In the NFZ plan for 2026 there is on average about {startFigures.person} of costs per resident, and your contribution is PLN <span data-my="year">{startFigures.year}</span> (<span data-my="yearEur">{startFigures.yearEur}</span>). But it is not a payment for your own treatment: you pay the contribution according to income and use healthcare according to need.
           <Fragment slot="source">Sources: <a {...linkAttrs(sources.plan.href)}>{sources.plan.label}</a>, <a {...linkAttrs(sources.people.href)}>{sources.people.label}</a>. The average per resident is our calculation.</Fragment>
         </Reading>
         <YearBars />
@@ -77,7 +79,7 @@ const rates = await getRates();
       <Stop stop={stops[2]} n={3} total={total}>
         <Fragment slot="texts">{rozliczenie.map((l) => <Links label={l.label} items={l.items} start />)}</Fragment>
         <Reading value={startFigures.visits} my="visits" unit="services at a specialist clinic" accuracy="est">
-          That is how many your annual contribution would cover, namely PLN <span data-my="year">{startFigures.year}</span>. In {startFigures.aosYear}, specialist clinics cost the NFZ PLN {startFigures.aosCost} billion for {startFigures.aosServices} million services, an average of PLN {startFigures.aos} each: a consultation or a test such as a CT or MRI scan. A network hospital is settled differently: it receives mainly a lump sum, not payment for each service.
+          That is how many your annual contribution would cover, namely PLN <span data-my="year">{startFigures.year}</span> (<span data-my="yearEur">{startFigures.yearEur}</span>). In {startFigures.aosYear}, specialist clinics cost the NFZ {startFigures.aosCost} for {startFigures.aosServices} million services, an average of {startFigures.aos} each: a consultation or a test such as a CT or MRI scan. A network hospital is settled differently: it receives mainly a lump sum, not payment for each service.
           <Fragment slot="source">Source: <a {...linkAttrs(sources.aos.href)}>{sources.aos.label}</a>. The average and the conversion to your contribution are our calculation.</Fragment>
         </Reading>
         <LumpSum />
@@ -91,7 +93,7 @@ const rates = await getRates();
         <WhoSees />
         <Fragment slot="wide">
           <div class="ip-pieces">
-            <Figure title="Only fragments are known: each of these amounts is a payment from one facility" source={{ label: sources.pay.label, href: sources.pay.href }}>
+            <Figure title="Only fragments are known: each of these amounts is a payment from one facility" note={chartRates([rates])} source={{ label: sources.pay.label, href: sources.pay.href }}>
               <BarChart rows={medianRows} max={MEDIAN_MAX} unit="PLN" caption={medianCaption} />
             </Figure>
             <Aside title="To be fair">
@@ -116,7 +118,7 @@ const rates = await getRates();
         </div>
       ))}
     </div>
-    <p class="ip-rates">{ratesNote(rates, formatDateIn(new Date(rates.date), 'en'))}</p>
+    <p class="ip-rates">{ratesLine}</p>
   </Section>
 
   <Section>

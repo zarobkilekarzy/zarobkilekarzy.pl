@@ -1,0 +1,86 @@
+---
+/**
+ * /en/media/ — tłumaczenie /media/ (src/pages/media/index.astro) w części, która ma wersję angielską: infografiki
+ * (blocks/InfographicBrowser — na /en/ bierze zestawy z lib/infografiki/zestawy-en.ts) i zasady wykorzystania.
+ * Zestawy i tematy z polskiego `mediaPage`, bez zestawów, które nie mają wersji angielskiej; teksty z src/data/en/media.ts.
+ * Filmy, pliki CSV i logo — zdanie z linkiem do polskiej strony „(in Polish)” pod siatką (w miejscu noty o podcastach
+ * pod filmami na /media/; kontrola tłumaczeń porównuje pierwszy blok .prose, więc oba to krótka nota bez nagłówka).
+ * Para i stempel w src/i18n/pages.json.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Section from '@/components/layout/Section.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import PageMeta from '@/components/layout/PageMeta.astro';
+import SectionHead from '@/components/layout/SectionHead.astro';
+import Prose from '@/components/article/Prose.astro';
+import PageTranslationNote from '@/components/article/PageTranslationNote.astro';
+import InfographicBrowser from '@/components/blocks/InfographicBrowser.astro';
+import { mediaPage } from '@/data/media';
+import { mediaPageEn as page } from '@/data/en/media';
+import { contact } from '@/data/o-serwisie';
+import { identity } from '@/data/seo/identity';
+import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
+import { infographicsLeadEn } from '@/lib/infografiki/render';
+import { pagePairOf } from '@/i18n/pages';
+import type { Crumb, SeoInput } from '@/lib/seo';
+
+const sets = mediaPage.sets.filter((key) => infographicSetsEn[key]);
+const topics = mediaPage.topics.map((t) => {
+  const label = page.topics[t.key];
+  if (!label) throw new Error(`[i18n] /en/media/: brak etykiety tematu „${t.key}” w src/data/en/media.ts`);
+  return { key: t.key, label, sets: t.sets.filter((key) => infographicSetsEn[key]) };
+});
+const count = sets.reduce((n, key) => n + infographicSetsEn[key].items.length, 0);
+
+const crumbs: Crumb[] = [{ label: 'Home', href: '/en/' }, { label: page.title }];
+const seo: SeoInput = {
+  title: page.seoTitle,
+  social: { title: page.docTitle },
+  description: page.description,
+  index: !pagePairOf(Astro.url.pathname)?.draft,
+  breadcrumbs: crumbs,
+};
+const mail = `mailto:${contact.email}`;
+---
+<BaseLayout seo={seo}>
+  <Section space="bottom" class="media-top">
+    <PageHeader title={page.title} lead={page.lead} eyebrow={page.eyebrow} crumbs={crumbs}>
+      <PageMeta
+        items={[
+          { label: 'Infographics', value: count },
+          { label: 'Licence', value: 'CC BY 4.0' },
+        ]}
+      />
+      <p class="media-license">{page.license} <a href="#terms">Terms of use</a></p>
+    </PageHeader>
+  </Section>
+
+  <Section space="bottom" aria-labelledby="infographics">
+    <PageTranslationNote />
+    <SectionHead eyebrow="To download" title="Infographics" id="infographics" aside={infographicsLeadEn(count)} />
+    <InfographicBrowser sets={sets} topics={topics} />
+    <Prose class="media-more">
+      <p>Films, CSV data files and the logo are on the <a href="/media/" hreflang="pl">Polish media page</a> (in Polish).</p>
+    </Prose>
+  </Section>
+
+  <Section space="bottom" aria-labelledby="terms">
+    <Prose>
+      <h2 id="terms">Terms of use</h2>
+      <p>The site’s graphics, data and texts are licensed under <a href={identity.license}>CC BY 4.0</a>. You may publish them, also in commercial media, if you credit the source: zarobkilekarzy.pl with a link to the page the graphic comes from. If you change anything, say so.</p>
+      <p>Questions, requests for a different breakdown or error reports: <a href={mail}>{contact.email}</a>.</p>
+    </Prose>
+  </Section>
+</BaseLayout>
+
+<style>
+  .media-top { padding-top: clamp(32px, 4vw, 56px); }
+
+  .media-license { max-width: 46rem; margin-top: 12px; font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
+  .media-license a { color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .media-license a:hover { color: var(--blue); text-decoration-color: currentColor; }
+
+  /* jedno zdanie pod siatką: krojem opisu, nie długiego tekstu — jak .media-more na /media/ */
+  .media-more { margin-top: 28px; }
+  .media-more :global(p), .media-more.media-more :global(p:first-child) { font: 400 0.9375rem/1.55 var(--f-body); color: var(--text); }
+</style>

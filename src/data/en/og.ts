@@ -223,6 +223,12 @@ export const ogPagesEn: Record<string, OgPage> = {
     lead: 'Populism, emigration, GDPR, OECD comparisons — how we answer the counter-arguments we hear most often.',
     footer: { text: 'We criticise the mechanism, not the profession' },
   },
+  '/en/media/': {
+    eyebrow: 'For the media',
+    title: 'Infographics\nto download',
+    lead: 'Polish healthcare in numbers, in English. Sources, the page address and a QR code on every graphic.',
+    footer: { text: 'Licence CC BY 4.0' },
+  },
   '/en/glossary/': {
     eyebrow: 'Glossary',
     title: 'Contract, capitation,\nlump sum — in plain words',

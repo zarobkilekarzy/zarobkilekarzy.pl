@@ -479,6 +479,13 @@ export function setEntries(all: Record<string, InfographicSet>, refs: string[]) 
 export const infographicsLead = (count: number) =>
   `${count > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use}), w wersji jasnej i ciemnej. Źródła, adres strony i kod QR do niej są na grafice.`;
 
+/** Do czego pasuje format — po angielsku (strony /en/; po polsku `FORMATS[f].use`). */
+export const FORMAT_USE_EN: Record<FormatKey, string> = { pion: 'Instagram, Facebook, X', poziom: 'X, LinkedIn, presentations' };
+
+/** Akapit nad siatką infografik po angielsku (blocks/Infographics, /en/media/). */
+export const infographicsLeadEn = (count: number) =>
+  `${count > 1 ? 'Graphics' : 'A graphic'} to share in two formats — portrait ${fileSize('pion')} (${FORMAT_USE_EN.pion}) and landscape ${fileSize('poziom')} (${FORMAT_USE_EN.poziom}) — light and dark. The sources, the page address and a QR code to the page are on the graphic.`;
+
 const setSlug = (route: string) => route.replace(/^\/|\/$/g, '').split('/').pop()!;
 
 /** Adres PNG: /infografiki/[en/]<ostatni człon trasy>/<id>-<szer>x<wys>[-ciemny].png */

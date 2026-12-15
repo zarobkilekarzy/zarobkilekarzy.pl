@@ -43,6 +43,7 @@ export const footerNav: NavGroup[] = [
       { label: 'About the project', href: '/en/about/' },
       { label: 'News', href: '/en/news/' },
       { label: 'Common objections', href: '/en/faq/' },
+      { label: 'For the media', href: '/en/media/' },
       { label: 'Our demand', href: '/en/demand/' },
       { label: 'Principles', href: '/en/about/#principles' },
       { label: 'Corrections', href: '/en/about/#corrections' },
@@ -140,5 +141,16 @@ export const searchExtras: SearchDoc[] = [
     ],
   }] : []),
   { id: 'o-projekcie', title: 'About the project: aims, principles, corrections', category: 'About', href: '/en/about/', keywords: ['contact', 'correction', 'methodology', 'principles', 'who runs'] },
+  {
+    id: 'media',
+    title: 'For the media: infographics to download',
+    category: 'About',
+    href: '/en/media/',
+    keywords: ['infographic', 'infographics', 'graphics', 'download', 'for the media', 'press kit', 'journalists', 'licence', 'CC BY'],
+    sections: [
+      { title: 'Infographics', anchor: 'infographics' },
+      { title: 'Terms of use', anchor: 'terms' },
+    ],
+  },
   { id: 'slownik', title: 'Glossary: contract, capitation, lump sum, standby', category: 'Glossary', href: '/en/glossary/', keywords: ['glossary', 'terms', 'definitions', 'abbreviations'] },
 ];

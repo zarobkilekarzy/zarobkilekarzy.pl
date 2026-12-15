@@ -7,11 +7,14 @@
  *
  *   <InfographicBrowser sets={mediaPage.sets} topics={mediaPage.topics} />
  *
+ * Na stronach /en/ (/en/media/) te same klucze wskazują zestawy angielskie (lib/infografiki/zestawy-en.ts), napisy po angielsku.
  * Bez JS: siatka w wersji jasnej, miniatura i przyciski to zwykłe linki do plików PNG; filtr i przełącznik są ukryte.
  */
-import { FORMATS, THEMES, fileSize, infographicUrl, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
+import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, infographicUrl, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
 import { infographicSets } from '@/lib/infografiki/zestawy';
+import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { typo } from '@/lib/format';
+import { localeOf } from '@/i18n/locales';
 import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/icons';
 
@@ -23,19 +26,27 @@ interface Props {
 }
 
 const { sets, topics } = Astro.props;
+const en = localeOf(Astro.url.pathname) === 'en';
+const all = en ? infographicSetsEn : infographicSets;
+const T = en
+  ? { topic: 'Topic', all: 'All', version: 'Graphic version', preview: 'Preview', download: 'Download PNG', close: 'Close preview', home: 'infographics' }
+  : { topic: 'Temat', all: 'Wszystkie', version: 'Wersja grafik', preview: 'Podgląd', download: 'Pobierz PNG', close: 'Zamknij podgląd', home: 'infografiki' };
 const formats = Object.keys(FORMATS) as FormatKey[];
 const themes = Object.keys(THEMES) as ThemeKey[];
 const formatIcon: Record<FormatKey, IconName> = { pion: 'format-pion', poziom: 'format-poziom' };
 const themeIcon: Record<ThemeKey, IconName> = { jasny: 'sun', ciemny: 'moon' };
-const formatLabel = (f: FormatKey) => (f === 'pion' ? 'Pion' : 'Poziom');
-const themeLabel = (t: ThemeKey) => THEMES[t].label[0].toUpperCase() + THEMES[t].label.slice(1);
+const formatLabel = (f: FormatKey) => (en ? { pion: 'Portrait', poziom: 'Landscape' } : { pion: 'Pion', poziom: 'Poziom' })[f];
+const themeLabel = (t: ThemeKey) => (en ? { jasny: 'Light', ciemny: 'Dark' }[t] : THEMES[t].label[0].toUpperCase() + THEMES[t].label.slice(1));
+const useOf = (f: FormatKey) => (en ? FORMAT_USE_EN[f] : FORMATS[f].use);
+// polska typografia (twarde spacje po jednoliterowych słowach) tylko w polskich tytułach
+const text = (s: string) => (en ? s : typo(s));
 // nazwa pliku = adres z przedrostkiem serwisu, jak w blocks/Infographics
 const fileName = (set: InfographicSet, id: string, f: FormatKey, t: ThemeKey) =>
   `${set.filePrefix}-${infographicUrl(set, id, f, t).split('/').pop()}`;
 
 const topicOf = (key: string) => topics.find((t) => t.sets.includes(key))?.key ?? '';
 const entries = sets.flatMap((key) => {
-  const set = infographicSets[key];
+  const set = all[key];
   if (!set) throw new Error(`[infografiki] nieznany zestaw „${key}”`);
   return set.items.map((item) => ({
     key: `ig-${key}-${item.id}`,
@@ -50,15 +61,15 @@ const entries = sets.flatMap((key) => {
 });
 const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) => e.topic === t.key).length]));
 ---
-<zl-ig-browser class="igb" data-theme-pick="jasny">
+<zl-ig-browser class="igb" data-theme-pick="jasny" data-home={T.home}>
   <div class="igb__bar" data-js-only>
-    <div class="igb__switch" role="group" aria-label="Temat">
-      <button type="button" class="igb__opt" data-topic="" aria-pressed="true">Wszystkie <span class="igb__dim">{entries.length}</span></button>
+    <div class="igb__switch" role="group" aria-label={T.topic}>
+      <button type="button" class="igb__opt" data-topic="" aria-pressed="true">{T.all} <span class="igb__dim">{entries.length}</span></button>
       {topics.map((t) => (
         <button type="button" class="igb__opt" data-topic={t.key} aria-pressed="false">{t.label} <span class="igb__dim">{counts[t.key]}</span></button>
       ))}
     </div>
-    <div class="igb__switch" role="group" aria-label="Wersja grafik">
+    <div class="igb__switch" role="group" aria-label={T.version}>
       {themes.map((t) => (
         <button type="button" class="igb__opt" data-theme-key={t} aria-pressed={t === 'jasny' ? 'true' : 'false'}>
           <Icon name={themeIcon[t]} size={18} />
@@ -71,14 +82,14 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   <ul class="igb__grid">
     {entries.map((e) => (
       <li class="igb__item" id={e.key} data-topic={e.topic}>
-        <a class="igb__thumb" href={e.files.pion.jasny[0]} data-open={e.key} aria-label={`Podgląd: ${e.title}`}>
+        <a class="igb__thumb" href={e.files.pion.jasny[0]} data-open={e.key} aria-label={`${T.preview}: ${e.title}`}>
           <img src={e.files.pion.jasny[0]} width={FORMATS.pion.width} height={FORMATS.pion.height} alt={e.alt} loading="lazy" decoding="async" data-thumb />
           <span class="igb__zoom" aria-hidden="true"><Icon name="expand" size={16} /></span>
         </a>
-        <p class="igb__title">{typo(e.title)}</p>
+        <p class="igb__title">{text(e.title)}</p>
         <p class="igb__dl">
           {formats.map((f) => (
-            <a href={e.files[f].jasny[0]} download={e.files[f].jasny[1]} data-format={f} aria-label={`Pobierz PNG: ${e.title}, ${formatLabel(f).toLowerCase()} ${fileSize(f)}`} title={`${formatLabel(f)} ${fileSize(f)} — ${FORMATS[f].use}`}>
+            <a href={e.files[f].jasny[0]} download={e.files[f].jasny[1]} data-format={f} aria-label={`${T.download}: ${e.title}, ${formatLabel(f).toLowerCase()} ${fileSize(f)}`} title={`${formatLabel(f)} ${fileSize(f)} — ${useOf(f)}`}>
               <Icon name={formatIcon[f]} size={18} />
               <span>{formatLabel(f)}</span>
             </a>
@@ -92,7 +103,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
     <div class="igb__dialog-bar">
       <div class="igb__switch" role="group" aria-label="Format">
         {formats.map((f) => (
-          <button type="button" class="igb__opt" data-format-key={f} aria-pressed={f === 'pion' ? 'true' : 'false'} title={FORMATS[f].use}>
+          <button type="button" class="igb__opt" data-format-key={f} aria-pressed={f === 'pion' ? 'true' : 'false'} title={useOf(f)}>
             <Icon name={formatIcon[f]} size={18} />
             <span>{formatLabel(f)} <span class="igb__dim">{fileSize(f)}</span></span>
           </button>
@@ -100,9 +111,9 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       </div>
       <a class="igb__download" download data-download>
         <Icon name="arrow" size={18} />
-        <span>Pobierz PNG</span>
+        <span>{T.download}</span>
       </a>
-      <button type="button" class="igb__close" data-close aria-label="Zamknij podgląd"><Icon name="close" size={20} /></button>
+      <button type="button" class="igb__close" data-close aria-label={T.close}><Icon name="close" size={20} /></button>
     </div>
     <figure class="igb__figure">
       <img alt="" width={FORMATS.pion.width} height={FORMATS.pion.height} data-img />
@@ -207,7 +218,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
       dialog.addEventListener('close', () => {
         current = undefined;
-        history.replaceState(null, '', `${location.pathname}${location.search}#infografiki`);
+        history.replaceState(null, '', `${location.pathname}${location.search}#${this.dataset.home}`);
       });
 
       // grafika z adresu (#ig-…), np. z linku udostępnionego dalej, także po kliknięciu takiego linku na tej stronie

@@ -23,6 +23,9 @@ editorial:
     Dlatego postulujemy jawność: łączne wynagrodzenie każdej osoby ze wszystkich placówek z umową z NFZ,
     co kwartał, pod stałym identyfikatorem zamiast nazwiska. Z takich danych widać by było cały rozkład płac,
     a nie jedną średnią, o którą trzeba się spierać.
+changelog:
+  - date: 2026-12-15
+    text: "Dodaliśmy płace pielęgniarek z badania GUS za październik 2024 r. (mediana, rozkład i stawka za godzinę, na tle położnych, lekarzy i wszystkich zatrudnionych) i zaznaczyliśmy, że kwoty dotyczą umów o pracę, a wartości kontraktów pielęgniarek, tak jak lekarzy, nie są jawne."
 related:
   - ustawa-podwyzkowa
   - pielegniarstwo-w-polsce
@@ -35,7 +38,7 @@ import Comparison from '@/components/blocks/Comparison.astro';
 import BarChart from '@/components/blocks/BarChart.astro';
 import Chronology from '@/components/kanada/Chronology.astro';
 import { BASE, minimum } from '@/data/personel-medyczny';
-import { AOTMIT_GROUPS, BASE_2024, CIVIL_CONTRACTS_DOCTORS, COEFS, COUNTRIES, DOCTORS_SERIES, EU23, HISTORY, LINKS, NURSE_VS_SPECIALIST, PAY_STRUCTURE, POLAND, YEAR, nurseShare, rank } from '@/data/zarobki-pielegniarek';
+import { AOTMIT_GROUPS, BASE_2024, CIVIL_CONTRACTS_DOCTORS, CIVIL_CONTRACTS_NURSES, COEFS, COUNTRIES, DOCTORS_SERIES, EU23, GUS_2024, HISTORY, LINKS, NURSE_VS_SPECIALIST, PAY_STRUCTURE, POLAND, YEAR, nurseShare, rank } from '@/data/zarobki-pielegniarek';
 import { OFFICIAL, RAISES } from '@/data/ustawa-podwyzkowa';
 import { formatPL } from '@/lib/format';
 
@@ -49,7 +52,7 @@ export const SPREAD = [
 export const spreadCaption = `Wynagrodzenie pielęgniarki szpitalnej w ${YEAR} r. w 23 krajach Unii, trzy miary. ${SPREAD.map((r) => `${r.label} (${r.note}): Polska ${formatPL(r.value, r.decimals)}, ${rank(r === SPREAD[0] ? 'ratio' : r === SPREAD[1] ? 'eurPpp' : 'usd')}. miejsce, średnia ${formatPL(r.average, r.decimals)}; ${r.dots.map((d) => `${d.label} ${formatPL(d.value, r.decimals)}`).join(', ')}`).join('. ')}.`;
 
 {/* Minimum pensji zasadniczej: współczynnik × przeciętne wynagrodzenie z poprzedniego roku (2024: z 2023 r., 2026: z 2025 r.) */}
-export const zl = (v) => `${formatPL(Math.round(v))} zł`;
+export const zl = (v) => `${formatPL(Math.round(v))}\u00a0zł`;
 export const [c6, c5, c2] = COEFS[2022];
 export const MINIMA = {
   caption: 'Ustawowe minimum pensji zasadniczej pielęgniarki na pełnym etacie',
@@ -59,6 +62,15 @@ export const MINIMA = {
     { cells: ['Grupa 5', 'magister bez specjalizacji albo licencjat lub średnie wykształcenie ze specjalizacją', formatPL(c5, 2), zl(c5 * BASE_2024), zl(minimum(c5))] },
     { cells: ['Grupa 2', 'magister ze specjalizacją', formatPL(c2, 2), zl(c2 * BASE_2024), zl(minimum(c2))] },
   ],
+};
+
+{/* Płace na umowie o pracę, GUS październik 2024 r. (zakłady pracy od 10 osób, pełny etat) */}
+export const G = GUS_2024;
+export const GUS_ROWS = [['Pielęgniarki', G.nurses], ['Położne', G.midwives], ['Lekarze', G.doctors], ['Wszyscy zatrudnieni', G.all]];
+export const GUS_TABLE = {
+  caption: 'Miesięczne wynagrodzenie brutto na umowie o pracę w październiku 2024 r., w przeliczeniu na pełny etat',
+  columns: ['', 'Mediana', 'Średnia', 'Najniżej opłacane 10%', 'Najlepiej opłacane 10%', 'Średnio za godzinę'],
+  rows: GUS_ROWS.map(([name, g]) => ({ cells: [name, zl(g.median), zl(g.avg), `do ${zl(g.d1)}`, `powyżej ${zl(g.d9)}`, `${formatPL(g.hourly, 2)} zł`], marked: name === 'Pielęgniarki' })),
 };
 
 {/* Pielęgniarka a lekarz na etacie: OECD DF_REMUN, relacja do przeciętnej płacy; % = pielęgniarka ÷ specjalista */}
@@ -128,15 +140,23 @@ W danych OECD widać to jako skok: relacja płacy pielęgniarki szpitalnej do pr
 
 Siatkę płac wszystkich zawodów medycznych zestawiamy na stronie [Inne zawody medyczne: siatka płac i liczebność](/dane/personel-medyczny/). Pełną historię ustawy, z projektami, głosowaniami w Sejmie i Senacie oraz kosztami, opisujemy w tekście [Ustawa podwyżkowa](/mechanizmy/ustawa-podwyzkowa/).
 
-## Co jest w średniej, a czego w niej nie ma
+## Ile zarabiają pielęgniarki w Polsce
 
-OECD porównuje cały roczny dochód brutto, a nie samą pensję zasadniczą.[^hag] W opisie metody raport wymienia kraje, w których dane są niepełne: we Włoszech nie obejmują nadgodzin, a w Wielkiej Brytanii dodatków za noce i weekendy. Dla Polski takiego zastrzeżenia nie ma.[^hag] W 2024 r. przeciętna pielęgniarka szpitalna zarobiła w Polsce **151 743 zł** brutto, czyli średnio **ok. 12,6 tys. zł miesięcznie**.[^oecd-dane] Ustawowe minimum pensji zasadniczej wynosiło od lipca 2024 r. od {zl(c6 * BASE_2024)} do {zl(c2 * BASE_2024)}.
+OECD porównuje cały roczny dochód brutto, a nie samą pensję zasadniczą.[^hag] W opisie metody raport wymienia kraje, w których dane są niepełne: we Włoszech nie obejmują nadgodzin, a w Wielkiej Brytanii dodatków za noce i weekendy. Dla Polski takiego zastrzeżenia nie ma.[^hag] W 2024 r. przeciętna pielęgniarka szpitalna zatrudniona na etacie zarobiła w Polsce **151 743 zł** brutto, czyli średnio **ok. 12,6 tys. zł miesięcznie**.[^oecd-dane] Ustawowe minimum pensji zasadniczej wynosiło od lipca 2024 r. od {zl(c6 * BASE_2024)} do {zl(c2 * BASE_2024)}.
 
 Różnicę wypełniają składniki ponad pensję zasadniczą. Według ankiety AOTMiT z lutego 2025 r. w grupach, do których należą pielęgniarki, pensja zasadnicza stanowiła **od 69% do 74% całego wynagrodzenia brutto** na umowie o pracę. Dodatek za staż pracy to od 13% do 17%, a dodatki za pracę w nocy i w święta od 9% do 11%. Nadgodziny, dyżury, premie i dodatek za gotowość razem to od {formatPL(Math.min(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}% do {formatPL(Math.max(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}%. U lekarzy same nadgodziny i dyżury to od 18% do 29% wynagrodzenia.[^aotmit] W grupach pielęgniarek są też inne zawody, m.in. fizjoterapeuci, diagności laboratoryjni i ratownicy medyczni.
 
-Średnia OECD to jedna liczba dla wszystkich pielęgniarek szpitalnych i nie mówi, ile zarabia typowa pielęgniarka. Bliżej tego są dane AOTMiT, która zbiera od placówek z umową z NFZ informacje o wynagrodzeniach pracowników; w ankiecie z 2025 r. o ponad 700 tys. osób.[^aotmit] W 2026 r. agencja przedstawiła na posiedzeniu Trójstronnego Zespołu ds. Ochrony Zdrowia mediany całego miesięcznego wynagrodzenia brutto pielęgniarek na etat: **15 305 zł** w grupie 2, **12 322 zł** w grupie 5 i **ok. 10,9 tys. zł** w grupie 6.[^aotmit-2026] Mediana dzieli grupę na pół: połowa pielęgniarek zarabia mniej, połowa więcej.
+Rozkład płac pokazuje badanie GUS „Struktura wynagrodzeń według zawodów”, robione co dwa lata za październik. Obejmuje osoby zatrudnione na umowę o pracę w zakładach pracy od 10 osób, nie tylko w szpitalach, i przelicza ich płace na pełny etat, razem z dodatkami, premiami i nadgodzinami.[^gus] **To nie są więc całe zarobki pielęgniarek**, tak samo jak kwoty GUS dla lekarzy: badanie nie obejmuje kontraktów ani innych umów cywilnoprawnych, a ich wartości nie są jawne. W październiku 2024 r. mediana płac pielęgniarek wynosiła **{zl(G.nurses.median)}** brutto, a średnia {zl(G.nurses.avg)}. Mediana dzieli grupę na pół: połowa pielęgniarek zarabiała mniej, połowa więcej. Co dziesiąta pielęgniarka zarabiała nie więcej niż {zl(G.nurses.d1)}, a co dziesiąta ponad {zl(G.nurses.d9)}. W sektorze publicznym średnia wynosiła {zl(G.nurses.publicSector)}, w prywatnym {zl(G.nurses.privateSector)}.[^gus] Średnia GUS jest niższa niż średnia OECD, ale obie liczby mierzą co innego: GUS obejmuje pielęgniarki ze wszystkich zakładów pracy i jeden miesiąc, OECD pielęgniarki szpitalne i cały rok.
 
-Z ankiety AOTMiT wynika więc, że u jednego pracodawcy, na umowie o pracę, pielęgniarka niewiele zarabia na nadgodzinach i dyżurach, a dużo na dodatkach za staż, noce i święta. Ankieta pokazuje jednak każde zatrudnienie osobno. Jeśli pielęgniarka pracuje w drugiej placówce, ta praca jest w innym rekordzie, a łącznej liczby godzin i łącznej płacy jednej osoby nie zbiera nikt. Poza ustawą są też umowy cywilnoprawne, bo ustawa dotyczy wyłącznie osób zatrudnionych w ramach stosunku pracy.[^ustawa] Według danych AOTMiT na umowach zlecenia, o dzieło albo kontraktach pracuje ok. 28% pielęgniarek w placówkach z umową z NFZ.[^aotmit-rp]
+<Figure title={`Mediana płac pielęgniarek na etacie jest o ${pct0((G.nurses.median / G.all.median - 1) * 100)}% wyższa niż mediana wszystkich zatrudnionych`} note="Tylko umowy o pracę i inne stosunki pracy, bez kontraktów i innych umów cywilnoprawnych, więc to nie są całe zarobki ani pielęgniarek, ani lekarzy. Zakłady pracy od 10 osób; osoby, które przepracowały cały październik. Wynagrodzenie z dodatkami, premiami i nadgodzinami. Lekarze bez lekarzy dentystów. Stawka za godzinę liczona od godzin opłaconych przez pracodawcę, także płatnych urlopów i zwolnień." source={{ label: 'GUS, Struktura wynagrodzeń według zawodów za październik 2024 r., tablice 5, 6 i 13', href: LINKS.gus2024 }}>
+  <Comparison table={GUS_TABLE} />
+</Figure>
+
+Mediany w grupach płac z ustawy podaje AOTMiT, która zbiera od placówek z umową z NFZ informacje o wynagrodzeniach pracowników; w ankiecie z 2025 r. o ponad 700 tys. osób.[^aotmit] W 2026 r., już po podwyżce z lipca 2025 r., agencja przedstawiła na posiedzeniu Trójstronnego Zespołu ds. Ochrony Zdrowia mediany całego miesięcznego wynagrodzenia brutto pielęgniarek na etat: **15 305 zł** w grupie 2, **12 322 zł** w grupie 5 i **ok. 10,9 tys. zł** w grupie 6.[^aotmit-2026]
+
+Z ankiety AOTMiT wynika, że u jednego pracodawcy, na umowie o pracę, pielęgniarka niewiele zarabia na nadgodzinach i dyżurach, a dużo na dodatkach za staż, noce i święta. Ankieta pokazuje jednak każde zatrudnienie osobno, a GUS przelicza płace na pełny etat.[^gus] Ile łącznie zarabia pielęgniarka, która pracuje w dwóch miejscach albo więcej niż etat, z tych danych nie wynika.
+
+**Wszystkie te kwoty dotyczą umów o pracę.** Pielęgniarki, podobnie jak lekarze, pracują też na kontraktach: według danych AOTMiT na umowach zlecenia, o dzieło albo kontraktach pracuje ok. 28% pielęgniarek w placówkach z umową z NFZ.[^aotmit-rp] Wartości tych umów, tak jak kontraktów lekarzy, nie są jawne. Nie obejmuje ich też ustawa o najniższych wynagrodzeniach, bo dotyczy wyłącznie osób zatrudnionych w ramach stosunku pracy.[^ustawa] Publicznie wiadomo tylko, że pielęgniarki to {formatPL(CIVIL_CONTRACTS_NURSES, 2)}% łącznej wartości umów cywilnoprawnych w tych placówkach.[^aotmit] Stawki z ogłoszeń zestawiamy na stronie [Inne zawody medyczne](/dane/personel-medyczny/#poza-etatem-kontrakty-pielegniarskie); to oferty, a nie wypłaty.
 
 ## Pielęgniarka a lekarz
 
@@ -148,13 +168,7 @@ Na tle Unii to dużo. W {VS.length} krajach, dla których OECD ma obie liczby, p
   <BarChart rows={VS_ROWS} max={70} unit="%" average={VS_AVG} averageLabel={`średnia ${VS.length} krajów ${pct0(VS_AVG)}%`} size="sm" caption={vsCaption} />
 </Figure>
 
-Ta miara ma ważną granicę: obejmuje tylko lekarzy na etacie. W Polsce wielu specjalistów pracuje na kontraktach, a ich zarobków OECD tu nie liczy. W placówkach z umową z NFZ lekarze to {formatPL(CIVIL_CONTRACTS_DOCTORS, 0)}% wartości wszystkich umów cywilnoprawnych.[^aotmit] Różnica między płacą pielęgniarki i lekarza jest więc w Polsce większa, niż pokazuje wykres. O ile, z publicznych danych nie da się policzyć. Formy zatrudnienia lekarzy opisujemy w tekście [Kontrakt czy etat](/mechanizmy/kontrakt-vs-etat/), a płace lekarzy na tle sąsiednich krajów w analizie [Zarobki lekarzy: Polska i sąsiedzi](/analizy/zarobki-lekarzy-polska-sasiedzi/).
-
-## Spór o dane
-
-Środowisko pielęgniarek przyjęło raport krytycznie. Przewodnicząca Ogólnopolskiego Związku Zawodowego Pielęgniarek i Położnych zwracała uwagę, że średnia nie pokazuje, ile zarabia typowa pielęgniarka ani ile godzin musi na to przepracować, a na kwotę składają się dyżury, praca w nocy i w święta, nadgodziny i praca w kilku miejscach. Związek zażądał od Ministerstwa Zdrowia ujawnienia danych przekazanych do OECD i sposobu ich liczenia. Prezes Naczelnej Rady Pielęgniarek i Położnych oczekuje danych w podziale na kwalifikacje, wymiar etatu, miejsce i formę zatrudnienia, z oddzieleniem pensji zasadniczej od całego wynagrodzenia.[^bankier-reakcja] Bankier.pl zapytał o to ministerstwo; do publikacji tekstu 2 grudnia odpowiedzi nie dostał.[^bankier-reakcja]
-
-Raport mierzy przeciętny cały dochód brutto. Zastrzeżenia środowiska dotyczą tego, czego średnia nie pokazuje: rozkładu płac, godzin pracy i formy zatrudnienia. Z danych dostępnych publicznie nie da się tego rozstrzygnąć.
+Ta miara ma ważną granicę: obejmuje tylko etaty, i u lekarzy, i u pielęgniarek. Na kontraktach pracują jedni i drudzy, a zarobków z tych umów OECD tu nie liczy. Pieniądze z umów cywilnoprawnych trafiają jednak głównie do lekarzy: w placówkach z umową z NFZ lekarze to {formatPL(CIVIL_CONTRACTS_DOCTORS, 2)}% wartości tych umów, a pielęgniarki {formatPL(CIVIL_CONTRACTS_NURSES, 2)}%.[^aotmit] Różnica między płacą pielęgniarki i lekarza jest więc w Polsce większa, niż pokazuje wykres. O ile, z publicznych danych nie da się policzyć. Formy zatrudnienia lekarzy opisujemy w tekście [Kontrakt czy etat](/mechanizmy/kontrakt-vs-etat/), a płace lekarzy na tle sąsiednich krajów w analizie [Zarobki lekarzy: Polska i sąsiedzi](/analizy/zarobki-lekarzy-polska-sasiedzi/).
 
 ## Płace rosną, pielęgniarek wciąż mało
 
@@ -172,10 +186,10 @@ Ile z tego przypada na pielęgniarki, z publicznych danych nie da się policzyć
 
 Z publicznie dostępnych danych nie da się ustalić:
 
-- z jakiego badania i dla jakich placówek OECD liczy wynik Polski — raport tego nie podaje;
-- jak rozkładają się płace w każdej grupie, w podziale na wymiar etatu i liczbę godzin dyżurów;
+- z jakiego badania i dla jakich placówek OECD liczy wynik Polski — raport tego nie podaje, a ujawnienia danych przekazanych do OECD i sposobu ich liczenia zażądał od Ministerstwa Zdrowia związek zawodowy pielęgniarek i położnych;[^bankier-reakcja]
+- jak rozkładają się płace w każdej grupie z ustawy, w podziale na wymiar etatu i liczbę godzin dyżurów;
 - ile pielęgniarek pracuje w więcej niż jednym miejscu i ile łącznie zarabia;
-- ile zarabiają pielęgniarki na umowach cywilnoprawnych;
+- ile zarabiają pielęgniarki na kontraktach i innych umowach cywilnoprawnych: ich wartości, tak jak kontraktów lekarzy, nie są jawne;
 - ile z kosztu ustawy podwyżkowej przypada na pielęgniarki.
 
 Dane, które by na to odpowiedziały, w dużej części istnieją: mają je placówki, a AOTMiT zbiera je w ankietach.[^aotmit] Publicznie dostępne są tylko zestawienia zbiorcze.
@@ -205,6 +219,8 @@ Dane, które by na to odpowiedziały, w dużej części istnieją: mają je plac
 [^du2020]: [Ustawa z 27 listopada 2020 r. o zmianie niektórych ustaw w celu zapewnienia w okresie ogłoszenia stanu zagrożenia epidemicznego lub stanu epidemii kadr medycznych](https://api.sejm.gov.pl/eli/acts/DU/2020/2401/text.pdf), Dz.U. 2020 poz. 2401, art. 13 pkt 1 (dodany art. 3a) i art. 31.
 
 [^aotmit]: AOTMiT, [Raport w sprawie zmiany sposobu lub poziomu finansowania świadczeń opieki zdrowotnej w związku ze wzrostem najniższego wynagrodzenia, WT.543.4.2025](https://bip.aotm.gov.pl/assets/files/zlecenia_mz/2025/091/REK/Raport%20WT.543.4.2025.pdf), 24.06.2025: tabela 6, rys. 5 i 7, tabela 18; dane z ankiet za luty 2025 r.
+
+[^gus]: GUS, [Struktura wynagrodzeń według zawodów za październik 2024 r.](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/struktura-wynagrodzen-wedlug-zawodow-za-pazdziernik-2024-r-,4,12.html), 10.02.2026: tablice 5, 6 i 13 (grupy zawodów 221 „Lekarze”, 222 „Pielęgniarki” i 223 „Położne”) oraz uwagi metodologiczne.
 
 [^aotmit-2026]: Polityka Zdrowotna, [Ile zarabiają pielęgniarki w Polsce? Nowe dane AOTMiT pokazują duże różnice między grupami zawodowymi](https://politykazdrowotna.com/artykul/ile-zarabiaja-pielegniarki-n2323918), 1.06.2026. Medianę grupy 6 relacje prasowe podają jako 10 902 zł albo 10 920 zł; samego opracowania AOTMiT nie znaleźliśmy w serwisach agencji.
 

@@ -28,6 +28,8 @@ export const LINKS = {
   aotmit2026rp: 'https://www.rp.pl/ochrona-zdrowia/art44858771-pokazali-ile-na-pasku-maja-pielegniarki-srednia-to-15-305-zl-brutto-miesiecznie',
   bankierOecd: 'https://www.bankier.pl/wiadomosc/Pielegniarki-zarabiaja-65-proc-powyzej-sredniej-krajowej-Polska-liderem-w-UE-9234630.html',
   bankierReaction: 'https://www.bankier.pl/wiadomosc/Jedna-liczba-wielkie-oburzenie-Pielegniarki-ostro-o-danych-OECD-9238395.html',
+  gus2024: 'https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/struktura-wynagrodzen-wedlug-zawodow-za-pazdziernik-2024-r-,4,12.html',
+  gus2024tables: 'https://stat.gov.pl/download/gfx/portalinformacyjny/pl/defaultaktualnosci/5474/4/12/1/tablice_struktura_wynagrodzen_wedlug_zawodow_za_pazdziernik_2024_v01.xlsx',
 } as const;
 
 /** Rok, którego dotyczy porównanie (u części krajów najbliższy dostępny). */
@@ -205,3 +207,25 @@ export const HISTORY: ChronoEvent[] = [
   { date: '2021-05-28', kind: 'sejm', text: 'Nowelizacja: minima od 1 lipca 2021 r. liczone od przeciętnego wynagrodzenia; współczynniki pielęgniarek 0,73, 0,81 i 1,06.', source: { label: 'Dz.U. 2021 poz. 1104', href: 'https://api.sejm.gov.pl/eli/acts/DU/2021/1104/text.pdf' } },
   { date: '2022-05-26', kind: 'sejm', text: 'Nowelizacja po porozumieniu w Trójstronnym Zespole: od 1 lipca 2022 r. współczynniki pielęgniarek 0,94, 1,02 i 1,29.', source: { label: 'Dz.U. 2022 poz. 1352', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/1352/text.pdf' } },
 ];
+
+/**
+ * GUS, „Struktura wynagrodzeń według zawodów za październik 2024 r.” (badanie Z-12, publikacja 10.02.2026), tablice 4, 5, 6, 8 i 13.
+ * Tylko stosunek pracy (umowa o pracę, powołanie, mianowanie, wybór), zakłady pracy z co najmniej 10 pracującymi, osoby, które
+ * przepracowały cały październik; miesięczne wynagrodzenie brutto w przeliczeniu na pełny etat, z nadgodzinami i dodatkami
+ * (uwagi metodologiczne). Grupy średnie KZiS: 222 „Pielęgniarki”, 223 „Położne”, 221 „Lekarze”; `all` = ogółem.
+ * `d1` i `d9` — górne granice pierwszej i dziewiątej grupy decylowej; `hourly` — za godzinę opłaconą przez zakład pracy;
+ * `employees` — tys. osób (tablica 4).
+ */
+export const GUS_2024 = {
+  nurses: { avg: 11046.62, median: 10650.9, d1: 7909.04, d9: 14488.86, hourly: 62.65, publicSector: 11307.63, privateSector: 9283.24, employees: 128.8 },
+  midwives: { avg: 10955.09, median: 10606.92, d1: 7974.22, d9: 14226.53, hourly: 62.62 },
+  doctors: { avg: 17440.1, median: 15451.2, d1: 8763.02, d9: 28244.3, hourly: 86.86 },
+  all: { avg: 8944.79, median: 7404.69, d1: 4561.52, d9: 14350.89, hourly: 49.62 },
+  /** struktura wynagrodzenia ogółem, % (tablica 8): pielęgniarki i nadgodziny lekarzy */
+  structure: { base: 71.3, shift: 9.9, bonuses: 2.6, overtime: 1.4, doctorsOvertime: 16.2 },
+} as const;
+
+/** Udział pielęgniarek w wartości umów cywilnoprawnych w placówkach z umową z NFZ, % (AOTMiT, raport WT.543.4.2025, rys. 5). */
+export const CIVIL_CONTRACTS_NURSES = 9.77;
+/** Pielęgniarki poza umową o pracę w placówkach z umową z NFZ, % (dane AOTMiT za Rzeczpospolitą, 23.07.2026): zlecenie lub dzieło + kontrakt. */
+export const NURSES_OUTSIDE_EMPLOYMENT = { civil: 16.64, contract: 10.94 } as const;

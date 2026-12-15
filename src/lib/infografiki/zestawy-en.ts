@@ -32,6 +32,8 @@ import { BASE } from '@/data/personel-medyczny';
 import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
 import { METRICS as KRAJE_METRICS, hubRanking, type MetricKey } from '@/data/kraje';
 import { countryNameEn } from '@/data/en/kraje';
+import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
+import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -935,7 +937,46 @@ const countries: InfographicSet = {
   ],
 };
 
+// zarobki pielęgniarek — jak `zarobkiPielegniarek` w zestawy.ts, tu tylko napisy
+const NURSE_ROWS_EN: { key: NurseMeasure; label: string; sub: string; decimals: number; unit?: string }[] = [
+  { key: 'ratio', label: 'Relative to the average wage in the country', sub: 'multiple', decimals: 2, unit: '×' },
+  { key: 'eurPpp', label: 'In purchasing power', sub: 'thousand PPP euros a year', decimals: 1 },
+  { key: 'usd', label: 'At market exchange rates', sub: 'thousand USD a year', decimals: 1 },
+];
+const nurseRowsEn: SpreadRow[] = NURSE_ROWS_EN.map(({ key, label, sub, decimals, unit }) => ({
+  label,
+  sub,
+  value: NURSE_PL[key],
+  display: formatEN(NURSE_PL[key], decimals),
+  unit,
+  dots: NURSE_COUNTRIES.filter((c) => c !== NURSE_PL).map((c) => ({ label: c.year ? `${nurseCountryName(c)} (${c.year})` : nurseCountryName(c), value: c[key], display: `${formatEN(c[key], decimals)}${unit ?? ''}`, flag: c.flag })),
+  average: { value: NURSE_EU[key], display: `${formatEN(NURSE_EU[key], decimals)}${unit ?? ''}` },
+  place: ordinal(nurseRank(key)),
+  of: NURSE_COUNTRIES.length,
+  ends: ['least', 'most'] as [string, string],
+}));
+
+const nursesPay: InfographicSet = {
+  route: '/en/analysis/nurses-pay-in-the-eu/',
+  page: 'Analysis: Nurses’ pay compared with the EU',
+  filePrefix: 'zarobkilekarzy-nurses',
+  locale: 'en',
+  items: [
+    {
+      id: 'three-measures',
+      title: 'How much a hospital nurse earns',
+      titleAccent: 'First, seventh and twelfth place.',
+      titleAccentTone: 'blue',
+      measure: `Poland against ${NURSE_COUNTRIES.length - 1} EU countries · OECD, ${NURSE_YEAR}`,
+      spread: { rows: nurseRowsEn, subject: 'Poland', averageLabel: 'average of 23 countries', placeOf: 'of', and: 'and' },
+      sources: 'Source: OECD/EC, Health at a Glance: Europe 2026 (fig. 7.19), OECD Data Explorer · France 2023, Bulgaria, Croatia, Lithuania, Latvia and Germany 2022 · average at market exchange rates: our calculation',
+      alt: `Infographic: pay of a hospital nurse in Poland compared with ${NURSE_COUNTRIES.length - 1} EU countries in ${NURSE_YEAR}, three measures. ${nurseRowsEn.map((r) => `${r.label} (${r.sub}): Poland ${r.display}${r.unit ?? ''}, ${r.place} of ${r.of}, average ${r.average!.display}`).join('. ')}. Source: OECD and European Commission, Health at a Glance: Europe 2026, and OECD Data Explorer.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
+  'zarobki-pielegniarek': nursesPay,
   kraje: countries,
   'studia-lekarskie': studiaLekarskie,
   'specjalizacja-lekarska': specjalizacja,

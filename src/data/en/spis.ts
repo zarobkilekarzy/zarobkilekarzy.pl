@@ -133,6 +133,7 @@ export const cards: Record<string, CardEn> = {
     coverAlt: 'Seven rubber stamps lined up from the smallest to the largest. The first ones are dark with ink; the last, largest one is clean',
   },
   'pielegniarstwo-w-polsce': { stat: { of: '55', value: '55', unit: 'years — the average age of a nurse' } },
+  'zarobki-pielegniarek': { stat: { of: '1,66×', value: '1.66×', unit: 'the average wage in the country — a hospital nurse’s pay, the highest ratio in the EU' } },
   'kanada-lekarze-ustawa-specjalna': { stat: { of: '13,04%', value: '13.04%', unit: 'cut in doctors’ fees legislated in Quebec' } },
 };
 

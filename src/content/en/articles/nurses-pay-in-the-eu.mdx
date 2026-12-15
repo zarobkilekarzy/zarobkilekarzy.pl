@@ -1,0 +1,211 @@
+---
+title: "Nurses’ pay compared with the EU: first, seventh and twelfth place"
+seoTitle: "Nurses’ pay in Poland and the EU"
+summary: "According to the OECD, a hospital nurse in Poland earns 1.66 times the average wage in the country, the most in the EU. In purchasing power Poland ranks seventh of 23 countries, and at market exchange rates twelfth."
+description: "Nurses’ pay in OECD data: ratio to the average wage, purchasing power and exchange rates, the law behind it, doctors’ pay and the cost to the NFZ."
+keyPoints:
+  - "Relative to the average wage in the country, a hospital nurse in Poland ranks first in the EU: 1.66 against an average of 1.19."
+  - "In purchasing power Poland ranks seventh of 23 countries, and at market exchange rates twelfth, below the average."
+  - "The ratio is set by law: since July 2022 a nurse’s minimum base salary has been 0.94–1.29 times the average wage."
+  - "A nurse earns 58% of the pay of a salaried specialist doctor, the fourth-highest share in the EU."
+editorial:
+  - >-
+    The dispute over one figure from the OECD report shows what is missing from the debate on pay in healthcare:
+    open data. A nurse’s minimum base salary is public because it follows from the act. How much nurses actually
+    earn, in how many hours and in how many workplaces, is known to the providers and, from surveys, to AOTMiT.
+    Only aggregate tables are publicly available.
+  - >-
+    That is why we call for openness: the total pay of each person from all providers under contract with the NFZ,
+    every quarter, under a permanent identifier instead of a name. Such data would show the whole distribution of
+    pay, not a single average that has to be argued over.
+changelog:
+  - date: 2026-12-15
+    text: "Added nurses’ pay from the Statistics Poland survey for October 2024 (median, distribution and hourly pay, compared with midwives, doctors and all employees), and made clear that the amounts cover employment contracts, while the value of nurses’ contracts, like doctors’, is not public."
+translation:
+  of: zarobki-pielegniarek
+  files: [src/data/zarobki-pielegniarek.ts]
+  hash: "88a15511a587"
+  date: 2026-12-15
+---
+import Figure from '@/components/blocks/Figure.astro';
+import SpreadRows from '@/components/blocks/SpreadRows.astro';
+import StatRow from '@/components/blocks/StatRow.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Chronology from '@/components/kanada/Chronology.astro';
+import Money from '@/components/ui/Money.astro';
+import { BASE } from '@/data/personel-medyczny';
+import { AOTMIT_GROUPS, BASE_2024, CIVIL_CONTRACTS_DOCTORS, CIVIL_CONTRACTS_NURSES, COEFS, COUNTRIES, DOCTORS_SERIES, EU23, GUS_2024, GUS_TABLE, HISTORY, LINKS, MINIMA, NURSE_VS_SPECIALIST, PAY_STRUCTURE, POLAND, YEAR, countryName, nurseShare, plnEn, rank } from '@/data/en/zarobki-pielegniarek';
+import { OFFICIAL, RAISES } from '@/data/ustawa-podwyzkowa';
+import { formatEN } from '@/lib/format';
+
+{/* Tłumaczenie src/content/articles/zarobki-pielegniarek.mdx; liczby z src/data/zarobki-pielegniarek.ts, teksty osi i tabeli z src/data/en/zarobki-pielegniarek.ts. */}
+export const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] ?? 'th'}`;
+export const others = (key) => COUNTRIES.filter((c) => c !== POLAND).map((c) => ({ label: c.year ? `${countryName(c)} (${c.year})` : countryName(c), value: c[key] }));
+export const SPREAD = [
+  { key: 'ratio', label: 'Relative to the average wage in the country', note: 'multiple', value: POLAND.ratio, average: EU23.ratio, dots: others('ratio'), min: 0.8, max: 1.8, unit: '×', decimals: 2 },
+  { key: 'eurPpp', label: 'In purchasing power', note: 'thousand PPP euros a year', value: POLAND.eurPpp, average: EU23.eurPpp, dots: others('eurPpp'), min: 0, max: 90, unit: '', decimals: 1 },
+  { key: 'usd', label: 'At market exchange rates', note: 'thousand USD a year', value: POLAND.usd, average: EU23.usd, dots: others('usd'), min: 0, max: 130, unit: '', decimals: 1 },
+];
+export const spreadCaption = `Pay of a hospital nurse in ${YEAR} in 23 EU countries, three measures. ${SPREAD.map((r) => `${r.label} (${r.note}): Poland ${formatEN(r.value, r.decimals)}, ${ord(rank(r.key))} place, average ${formatEN(r.average, r.decimals)}; ${r.dots.map((d) => `${d.label} ${formatEN(d.value, r.decimals)}`).join(', ')}`).join('. ')}.`;
+
+export const [c6, c5, c2] = COEFS[2022];
+
+export const D24 = DOCTORS_SERIES.at(-1);
+export const D18 = DOCTORS_SERIES.find((d) => d.year === 2018);
+export const pct0 = (v) => formatEN(Math.round(v));
+export const VS = [...NURSE_VS_SPECIALIST].sort((a, b) => nurseShare(b) - nurseShare(a));
+export const VS_AVG = VS.reduce((t, c) => t + nurseShare(c), 0) / VS.length;
+export const vsPlace = VS.findIndex((c) => c.name === 'Polska') + 1;
+export const VS_ROWS = VS.map((c) => ({ label: c.year === YEAR ? countryName(c) : `${countryName(c)} (${c.year})`, value: nurseShare(c), display: `${pct0(nurseShare(c))}%`, highlight: c.name === 'Polska' }));
+export const vsCaption = `Pay of a hospital nurse as a percentage of the pay of a salaried specialist doctor in ${VS.length} EU countries: ${VS_ROWS.map((r) => `${r.label} ${r.display}`).join(', ')}. Average ${pct0(VS_AVG)}%.`;
+
+export const G = GUS_2024;
+
+export const R25 = RAISES.find((r) => r.year === 2025);
+export const nurseGroups = AOTMIT_GROUPS.g2 + AOTMIT_GROUPS.g5 + AOTMIT_GROUPS.g6;
+
+At the end of November 2026 the OECD and the European Commission published the report Health at a Glance: Europe 2026. One sentence from its chapter on the health workforce quickly made it into the media: in Poland hospital nurses earn about 65% more than the average wage in the country, the most among the 23 EU countries with data.[^hag] In the headlines this became “Poland the EU leader” (our translation).[^bankier] The result is true for one measure. In the two other measures from the same OECD database Poland ranks seventh and twelfth. We explain where these differences come from and what the average does not show.
+
+<StatRow label={`A hospital nurse in Poland, ${YEAR}`} items={[
+  { value: POLAND.ratio, decimals: 2, unit: '×', desc: `the average wage in the country: ${ord(rank('ratio'))} in the EU, the average of 23 countries is ${formatEN(EU23.ratio, 2)}`, accuracy: 'exact', source: 'OECD/EC, 2026, fig. 7.19', href: LINKS.fig719 },
+  { value: POLAND.eurPpp, decimals: 1, unit: 'thousand € PPP', desc: `a year in purchasing power: ${ord(rank('eurPpp'))} place, average ${formatEN(EU23.eurPpp, 1)} thousand`, accuracy: 'exact', source: 'OECD/EC, 2026, fig. 7.19', href: LINKS.fig719 },
+  { value: POLAND.usd, decimals: 1, unit: 'thousand USD', desc: `a year at market exchange rates: ${ord(rank('usd'))} place, average ${formatEN(EU23.usd, 1)} thousand`, accuracy: 'exact', source: 'OECD Data Explorer', href: LINKS.oecdData },
+]} />
+
+## Three measures, three places
+
+Nurses’ pay in different countries can be compared in three ways, and each answers a different question.
+
+**Relative to the average wage in the country.** The pay of a hospital nurse is divided by the average wage of a full-time worker in the same country. This measure shows how the profession is paid compared with other occupations. Poland scores **1.66** here (rounded to 1.7 on the chart in the report) and ranks first in the EU, ahead of Czechia (1.48) and Hungary (1.40). The average of 23 countries is 1.19. In Italy, Portugal, Finland, France and Sweden nurses earn as much as the average worker or less.[^hag]
+
+**In purchasing power.** The amounts are converted into euros at purchasing power parity (PPP), that is, taking into account what the money can buy in a given country. According to the OECD this gives an idea of nurses’ standard of living and of how financially worthwhile it is to move to another EU country. Poland has **48.7 thousand PPP euros a year** and ranks **seventh**, after Luxembourg, the Netherlands, Belgium, Denmark, Germany and Bulgaria. The average of 23 countries is 42.3 thousand.[^hag] The data for Germany and Bulgaria are from 2022.
+
+**At market exchange rates.** The report does not show this measure, but it is in the OECD database: pay converted into dollars at the market exchange rate of the given year, without adjusting for prices. Poland has **38.1 thousand USD** and ranks **twelfth**, below the average of 23 countries, which is 46.6 thousand (our calculation from the same countries and years).[^oecd-dane]
+
+<Figure title="Poland ranks first only relative to the average wage in the country" note="Hospital nurses, 2024; France 2023, Bulgaria, Croatia, Lithuania, Latvia and Germany 2022. A PPP euro is a notional unit of equal purchasing power, not an amount at the exchange rate. Unweighted averages of 23 countries; we calculated the average at market exchange rates from the same countries and years as in the OECD chart." source={[
+  { label: 'OECD/EC, Health at a Glance: Europe 2026, fig. 7.19', href: LINKS.fig719 },
+  { label: 'OECD Data Explorer, remuneration of hospital nurses (market exchange rates)', href: LINKS.oecdData },
+]}>
+  <SpreadRows rows={SPREAD} pick={{ label: 'Compare with a country:', none: 'choose a country', absent: 'no data for this country' }} subject="Poland" dotLabel="another EU country" averageLabel="average of 23 countries" caption={spreadCaption} />
+</Figure>
+
+The cobalt dot is Poland, the grey dots are the other countries, and the vertical line is the average. In the list above the chart you can choose a country to be labelled in every row.
+
+The claim that Polish nurses are the best paid in the world does not follow from any of these measures. In the whole OECD database, where 38 countries report the ratio to the average wage, Poland ranks third, after Mexico (1.76) and Costa Rica (1.69, data from 2023).[^oecd-dane] For most countries of the world there are no comparable data.
+
+## How it came about
+
+The high score in the first measure is no accident. The lowest base salary of a nurse employed under a contract of employment by a healthcare provider is set by the act of 8 June 2017. It is the product of a coefficient from the annex to the act and the average wage in the economy in the previous year.[^ustawa] A nurse’s minimum is thus by law a fraction or a multiple of the national average. The coefficient depends on the qualifications required for the post held, not on those the nurse has.
+
+It began in 2015 with extra money for providers. The nurses’ trade union and self-government then concluded an agreement with the minister of health and the president of the NFZ on rises of <Money value={400} /> a year for four years.[^int21141] A regulation of October 2015 obliged the NFZ to add money to its contracts with providers. The average pay of nurses and midwives, with allowances for nights and public holidays and with contributions, was to rise every year, up to **<Money value={1600} /> a month per full-time post** from September 2018.[^owu2015] In 2018 another regulation required that at least <Money value={1100} /> of this amount, and from July 2019 <Money value={1200} />, go into the base salary of nurses on employment contracts.[^owu2018] The extra money covered only providers with a contract with the NFZ.[^int21141]
+
+In its first version of 2017 the act gave a nurse without a specialisation a coefficient of **0.64**, with a specialisation 0.73, and a master’s degree holder with a specialisation 1.05. Until the end of 2019 they were multiplied by a fixed amount of <Money value={3900} />, and providers were to reach the minimum in stages, by 2021. The rises from the 2015 regulations counted towards those under the act.[^ustawa2017] In 2020 the Sejm added to the act a rise every year on 1 July, from 2022: the minimum grows together with the average wage of the previous year.[^du2020] The 2021 amendment calculated the minimums from the average wage and raised nurses’ coefficients to 0.73, 0.81 and 1.06.[^du2021] Since July 2022 they have been **0.94, 1.02 and 1.29**.[^nowelizacja] The lowest minimum for a nurse thus rose within a year from 73% to 94% of the average wage.
+
+<Figure title="From the 4×400 top-ups to pay calculated from the national average" note="Coefficients for nurses and midwives by required qualifications. The dates are the days the agreement was concluded, the regulations issued and the acts passed; the new coefficients applied from 1 July." source={{ label: 'Journal of Laws (ELI) and the Ministry of Health’s reply to interpellation no. 21141; source at each event', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' }}>
+  <Chronology events={HISTORY} label="Nurses’ pay: agreements, regulations and acts from 2015 to 2022" />
+</Figure>
+
+In the OECD data this shows as a jump: the ratio of a hospital nurse’s pay to the average wage was 1.13 in 2016, 1.35 in 2020 and 1.65 in 2022.[^oecd-dane] The coefficients have not changed since then. The minimum rises every July together with the average wage, and the ratio in the OECD data stands still: 1.66 in 2024.
+
+<Figure title="The act sets a nurse’s minimum as a fraction or a multiple of the average wage" note={`Minimum = coefficient × average wage in the economy in the previous year (${plnEn(BASE_2024, { decimals: 2 })} for 2023 and ${plnEn(BASE.amount, { decimals: 2 })} for 2025), rounded to the złoty. Base salary on an employment contract only, without allowances, on-call duty and overtime.`} source={[
+  { label: 'Act of 8 June 2017, consolidated text Dz.U. 2022 item 2139, annex', href: LINKS.act },
+  { label: 'Announcement of the President of Statistics Poland (GUS), M.P. 2024 item 110', href: LINKS.gus2023 },
+  { label: 'Announcement of the President of Statistics Poland (GUS), M.P. 2026 item 192', href: LINKS.gus2025 },
+]}>
+  <Comparison table={MINIMA} />
+</Figure>
+
+We set out the pay scale of all medical professions on the page [Other medical professions: pay scale and numbers](/en/data/other-health-professions-pay/). The full history of the act, with the bills, the votes in the Sejm and the Senate, and the costs, is described in the text [The pay-rise act: what it costs and why the cost grows by itself](/mechanizmy/ustawa-podwyzkowa/) (in Polish).
+
+## How much nurses in Poland earn
+
+The OECD compares total annual gross income, not the base salary alone.[^hag] In its description of the method the report lists the countries where the data are incomplete: in Italy they do not include overtime, and in the United Kingdom allowances for nights and weekends. There is no such caveat for Poland.[^hag] In 2024 the average salaried hospital nurse in Poland earned **<Money value={151743} />** gross, that is on average **about <Money value={12600} scale="thousand" decimals={1} /> a month**.[^oecd-dane] The statutory minimum base salary from July 2024 ranged from <Money value={Math.round(c6 * BASE_2024)} /> to <Money value={Math.round(c2 * BASE_2024)} />.
+
+The gap is filled by components on top of the base salary. According to an AOTMiT survey of February 2025, in the groups to which nurses belong the base salary accounted for **69% to 74% of total gross pay** on an employment contract. The seniority allowance accounted for 13% to 17%, and allowances for night and holiday work for 9% to 11%. Overtime, on-call duty, bonuses and the standby allowance together made up {formatEN(Math.min(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}% to {formatEN(Math.max(...PAY_STRUCTURE.nurses.map((g) => g.rest)), 1)}%. For doctors, overtime and on-call duty alone make up 18% to 29% of pay.[^aotmit] The nurses’ groups also include other professions, among them physiotherapists, laboratory diagnosticians and paramedics.
+
+The distribution of pay is shown by the Statistics Poland (GUS) survey “Structure of wages and salaries by occupation”, carried out every two years for October. It covers people on employment contracts in workplaces with at least 10 employees, not only in hospitals, and converts their pay to a full-time post, including allowances, bonuses and overtime.[^gus] **These are therefore not nurses’ total earnings**, just as the GUS amounts for doctors are not: the survey does not cover self-employed contracts or other civil-law contracts, and their value is not public. In October 2024 the median pay of nurses was **<Money value={Math.round(G.nurses.median)} />** gross, and the average <Money value={Math.round(G.nurses.avg)} />. The median splits the group in half: half of the nurses earned less, half more. One nurse in ten earned no more than <Money value={Math.round(G.nurses.d1)} />, and one in ten more than <Money value={Math.round(G.nurses.d9)} />. In the public sector the average was <Money value={Math.round(G.nurses.publicSector)} />, in the private sector <Money value={Math.round(G.nurses.privateSector)} />.[^gus] The GUS average is lower than the OECD average, but the two figures measure different things: GUS covers nurses in all workplaces and one month, the OECD hospital nurses and the whole year.
+
+<Figure title={`The median pay of salaried nurses is ${pct0((G.nurses.median / G.all.median - 1) * 100)}% higher than the median of all employees`} note="Employment contracts and other employment relationships only, without self-employed contracts and other civil-law contracts, so these are not the total earnings of either nurses or doctors. Workplaces with at least 10 employees; people who worked the whole of October. Pay including allowances, bonuses and overtime. Doctors excluding dentists. Hourly pay is calculated from the hours paid by the employer, including paid leave and sick leave." source={{ label: 'GUS, Structure of wages and salaries by occupation in October 2024, tables 5, 6 and 13', href: LINKS.gus2024 }}>
+  <Comparison table={GUS_TABLE} />
+</Figure>
+
+Medians for the pay groups of the act are reported by AOTMiT (the Agency for Health Technology Assessment and Tariff System), which collects information on staff pay from providers under contract with the NFZ; its 2025 survey covered more than 700 thousand people.[^aotmit] In 2026, after the July 2025 rise, the agency presented to the Tripartite Team for Health Care the medians of nurses’ total monthly gross pay per full-time post: **<Money value={15305} />** in group 2, **<Money value={12322} />** in group 5 and **about <Money value={10900} scale="thousand" decimals={1} />** in group 6.[^aotmit-2026]
+
+The AOTMiT survey shows that with one employer, on an employment contract, a nurse earns little from overtime and on-call duty, and a lot from allowances for seniority, nights and public holidays. The survey, however, shows each job separately, and GUS converts pay to a full-time post.[^gus] How much in total a nurse earns who works in two places or more than full time does not follow from these data.
+
+**All these amounts concern employment contracts.** Nurses, like doctors, also work on contracts: according to AOTMiT data, about 28% of nurses in providers under contract with the NFZ work on commission contracts, contracts for specific work or as self-employed contractors.[^aotmit-rp] The value of these contracts, like that of doctors’ contracts, is not public. Nor are they covered by the minimum pay act, because it applies only to people employed under an employment relationship.[^ustawa] All that is publicly known is that nurses account for {formatEN(CIVIL_CONTRACTS_NURSES, 2)}% of the total value of civil-law contracts in these providers.[^aotmit] We list the rates from job advertisements on the page [Other health professions](/en/data/other-health-professions-pay/#outside-employment-nurses-contracts); they are offers, not payments.
+
+## The nurse and the doctor
+
+The same OECD database gives the pay of salaried doctors. In {D24.year} a salaried specialist doctor in Poland earned **{formatEN(D24.specialist, 2)} times the average wage**, and a family doctor {formatEN(D24.gp, 2)}.[^oecd-dane] A hospital nurse thus earned **{pct0(nurseShare(D24))}% of what a specialist did**. In {D18.year} it was {pct0(nurseShare(D18))}%. The act changed in a similar way: in 2017 a nurse’s lowest coefficient was half the coefficient of a specialist doctor (0.64 against 1.27), and since July 2022 it has been 65% (0.94 against 1.45).[^ustawa2017][^nowelizacja]
+
+Compared with the EU this is a lot. In the {VS.length} countries for which the OECD has both figures, a nurse earns on average {pct0(VS_AVG)}% of the pay of a salaried specialist. Poland is in {ord(vsPlace)} place: only Bulgaria, Belgium and Slovenia are higher. The lowest are Ireland ({pct0(nurseShare(VS.at(-1)))}%) and Hungary ({pct0(nurseShare(VS.at(-2)))}%).[^oecd-dane]
+
+<Figure title="In Poland a nurse earns a larger share of a doctor’s pay than in most EU countries" note="Average pay of a hospital nurse as a percentage of the average pay of a specialist doctor on an employment contract; the latest year for which the OECD has both figures (usually 2024). Luxembourg omitted: both figures are available only for 2015. Unweighted average." source={{ label: 'OECD Data Explorer, Remuneration of health professionals', href: LINKS.oecdData }}>
+  <BarChart rows={VS_ROWS} max={70} unit="%" average={VS_AVG} averageLabel={`average of ${VS.length} countries ${pct0(VS_AVG)}%`} size="sm" caption={vsCaption} />
+</Figure>
+
+This measure has an important limit: it covers only salaried posts, for doctors and for nurses alike. Both work on contracts, and the OECD does not count the earnings from these contracts here. The money from civil-law contracts, however, goes mainly to doctors: in providers under contract with the NFZ, doctors account for {formatEN(CIVIL_CONTRACTS_DOCTORS, 2)}% of the value of these contracts, and nurses for {formatEN(CIVIL_CONTRACTS_NURSES, 2)}%.[^aotmit] The gap between the pay of a nurse and a doctor in Poland is therefore larger than the chart shows. By how much cannot be calculated from public data. We describe doctors’ forms of employment in the text [Contract or employment: this decides what can be seen](/en/mechanisms/contract-vs-employment/), and doctors’ pay compared with neighbouring countries in the analysis [Doctors’ pay: Poland compared with its neighbours](/en/analysis/doctor-salaries-poland-vs-neighbours/).
+
+## Pay is rising, nurses are still few
+
+In 2019–2024 nurses’ pay in Poland rose in real terms, that is after inflation, by an average of **6.6% a year**. Only Hungary was faster (7.1%); the average of 19 EU countries with data is about 1.5%.[^hag] According to the OECD, in both countries this is the effect of phased rises and regular indexation, which were meant to help attract and retain staff.[^hag] In nominal terms the average pay of a hospital nurse rose from about <Money value={4600} scale="thousand" decimals={1} /> a month in 2016 to about <Money value={12600} scale="thousand" decimals={1} /> in 2024.[^oecd-dane]
+
+The number of nurses is growing more slowly. In 2024 Poland had 6.0 practising nurses per 1,000 inhabitants, against 5.2 in 2014. The EU average rose over that time from 7.7 to 8.6. In Poland there are 1.6 nurses per doctor, against an average of 2.1.[^hag] The OECD notes that Slovakia has a shortage of nurses despite large rises, and that competitive pay is only one element of retaining staff.[^hag] We write about the age of nurses and the inflow into the profession in the analysis [Nursing in Poland: the age ladder](/en/analysis/nursing-in-poland-age-ladder/).
+
+## What it costs
+
+The rises under the act are financed by the NFZ. Every year before 1 July AOTMiT calculates by how much pay must rise in providers under contract with the fund, the minister of health chooses one of the variants, and the NFZ raises the prices of services and the value of contracts.[^aotmit] The indexation of July 2025 cost **<Money value={R25.cost * 1e9} scale="billion" decimals={1} />** over 12 months, or 11.17% of the value of NFZ contracts.[^aotmit][^mz10388] The president of the NFZ stated that in 2025 the rises under the act cost the fund a total of **<Money value={OFFICIAL.nfz2025.value * 1e9} scale="billion" decimals={0} />**, a quarter of its budget.[^nfz-prezes] These amounts concern all professions covered by the act, not only nurses. For comparison: the “4×400” top-ups for nurses and midwives alone were to cost the NFZ about <Money value={1.4e9} scale="billion" decimals={1} /> in 2016.[^int290]
+
+How much of this falls on nurses cannot be calculated from public data. AOTMiT calculates the cost for pay groups, and groups 2, 5 and 6, to which nurses belong, also include other professions. These three groups are {formatEN(Math.round(nurseGroups / 1000))} thousand of the {formatEN(Math.round(AOTMIT_GROUPS.all / 1000))} thousand workers in the agency’s survey, or about {pct0(nurseGroups / AOTMIT_GROUPS.all * 100)}%.[^aotmit] Where the cost of the act comes from and why it grows every year is described in the text [The pay-rise act: what it costs and why the cost grows by itself](/mechanizmy/ustawa-podwyzkowa/) (in Polish).
+
+## What is not known
+
+From publicly available data it is not possible to establish:
+
+- from which survey and for which providers the OECD calculates Poland’s result — the report does not say, and the nurses’ and midwives’ trade union has demanded that the Ministry of Health disclose the data sent to the OECD and how they were calculated;[^bankier-reakcja]
+- how pay is distributed within each pay group of the act, by working time and the number of on-call hours;
+- how many nurses work in more than one place and how much they earn in total;
+- how much nurses earn on self-employed contracts and other civil-law contracts: their value, like that of doctors’ contracts, is not public;
+- how much of the cost of the pay-rise act falls on nurses.
+
+The data that would answer these questions largely exist: providers have them, and AOTMiT collects them in its surveys.[^aotmit] Only aggregate tables are publicly available.
+
+[^hag]: OECD and European Commission, [Health at a Glance: Europe 2026](https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/11/health-at-a-glance-europe-2026_9f30332f/64707ff8-en.pdf), chapter 7: “Availability of nurses” and “Remuneration of nurses”, pp. 192–195, figs. 7.17–7.20, 25.11.2026.
+
+[^bankier]: Bankier.pl, [Nurses earn 65 per cent above the national average. Poland the EU leader](https://www.bankier.pl/wiadomosc/Pielegniarki-zarabiaja-65-proc-powyzej-sredniej-krajowej-Polska-liderem-w-UE-9234630.html) (in Polish), 25.11.2026.
+
+[^oecd-dane]: OECD Data Explorer, [Remuneration of health professionals](https://data-explorer.oecd.org/s/5kr): salaried hospital nurses, specialist doctors and general practitioners; ratio to the average wage, pay in national currency and in dollars at market exchange rates; accessed 15.12.2026.
+
+[^ustawa]: [Act of 8 June 2017 on the method of setting the minimum base salary of certain employees of healthcare providers](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (in Polish), consolidated text Dz.U. 2022 item 2139: Articles 2 and 3 and the annex.
+
+[^int21141]: Ministry of Health, [reply to interpellation no. 21141 on pay rises for nurses and midwives](https://api.sejm.gov.pl/sejm/term8/interpellations/21141/reply/493F7144/body) (in Polish), 17.04.2018.
+
+[^owu2015]: [Regulation of the Minister of Health of 14 October 2015 amending the regulation on the general terms of contracts for the provision of healthcare services](https://api.sejm.gov.pl/eli/acts/DU/2015/1628/text.pdf) (in Polish), Dz.U. 2015 item 1628, § 2 and § 4.
+
+[^owu2018]: [Regulation of the Minister of Health of 29 August 2018 amending the regulation amending the regulation on the general terms of contracts for the provision of healthcare services](https://api.sejm.gov.pl/eli/acts/DU/2018/1681/text.pdf) (in Polish), Dz.U. 2018 item 1681, § 1 (added § 4a).
+
+[^int290]: Ministry of Health, [reply to interpellation no. 290](https://api.sejm.gov.pl/sejm/term8/interpellations/290/reply/763544CA/body) (in Polish), 27.01.2016: according to the regulatory impact assessment of the regulations, about PLN 1.4 billion in 2016.
+
+[^ustawa2017]: [Act of 8 June 2017 on the method of setting the minimum base salary of certain employees of healthcare providers](https://api.sejm.gov.pl/eli/acts/DU/2017/1473/text.pdf) (in Polish), Dz.U. 2017 item 1473, original text: Article 3 (para. 3: counting the rises from the 2015 regulations), Article 7 and the annex.
+
+[^nowelizacja]: [Act of 26 May 2022 amending the act on the method of setting the minimum base salary of certain employees of healthcare providers and certain other acts](https://api.sejm.gov.pl/eli/acts/DU/2022/1352/text.pdf) (in Polish), Dz.U. 2022 item 1352, annex.
+
+[^du2021]: [Act of 28 May 2021 amending the act on the method of setting the minimum base salary of certain employees of healthcare providers and certain other acts](https://api.sejm.gov.pl/eli/acts/DU/2021/1104/text.pdf) (in Polish), Dz.U. 2021 item 1104; the coefficients in the [consolidated text](https://api.sejm.gov.pl/eli/acts/DU/2021/1801/text.pdf), Dz.U. 2021 item 1801, Article 3 and the annex, items 7–9.
+
+[^du2020]: [Act of 27 November 2020 amending certain acts to secure medical staff during a state of epidemic threat or a state of epidemic](https://api.sejm.gov.pl/eli/acts/DU/2020/2401/text.pdf) (in Polish), Dz.U. 2020 item 2401, Article 13 point 1 (added Article 3a) and Article 31.
+
+[^aotmit]: AOTMiT, [Report on changing the method or level of financing healthcare services in connection with the rise of the minimum pay, WT.543.4.2025](https://bip.aotm.gov.pl/assets/files/zlecenia_mz/2025/091/REK/Raport%20WT.543.4.2025.pdf) (in Polish), 24.06.2025: table 6, figs. 5 and 7, table 18; survey data for February 2025.
+
+[^gus]: GUS (Statistics Poland), [Structure of wages and salaries by occupation in October 2024](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/struktura-wynagrodzen-wedlug-zawodow-za-pazdziernik-2024-r-,4,12.html) (in Polish, tables in Polish and English), 10.02.2026: tables 5, 6 and 13 (occupational groups 221 “Medical doctors”, 222 “Nursing professionals” and 223 “Midwifery professionals”) and methodological notes.
+
+[^aotmit-2026]: Polityka Zdrowotna, [How much do nurses in Poland earn? New AOTMiT data show large differences between professional groups](https://politykazdrowotna.com/artykul/ile-zarabiaja-pielegniarki-n2323918) (in Polish), 1.06.2026. Press reports give the median for group 6 as PLN 10,902 or PLN 10,920; we did not find the AOTMiT document itself on the agency’s websites.
+
+[^aotmit-rp]: Rzeczpospolita, [AOTMiT data on nurses’ pay](https://www.rp.pl/ochrona-zdrowia/art44858771-pokazali-ile-na-pasku-maja-pielegniarki-srednia-to-15-305-zl-brutto-miesiecznie) (in Polish), 23.07.2026: 72.42% of nurses on an employment contract, 16.64% on a commission contract or a contract for specific work, 10.94% as self-employed contractors.
+
+[^mz10388]: Ministry of Health, [reply to interpellation no. 10388](https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDJMH6K/i10388-o1.pdf) (in Polish), 2025: AOTMiT recommendation 72/2025, variant 3, PLN 16.9 billion over 12 months.
+
+[^nfz-prezes]: NFZ, [President of the NFZ: is the pace of pay growth in healthcare adequate to the pace of growth in access to treatment?](https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/prezes-nfz-czy-tempo-wzrostu-wynagrodzen-w-ochronie-zdrowia-jest-adekwatne-do-tempa-wzrostu-dostepnosci-do-leczenia,8849.html) (in Polish), 6.11.2025.
+
+[^bankier-reakcja]: Bankier.pl, [One figure, great indignation. Nurses sharply on the OECD data](https://www.bankier.pl/wiadomosc/Jedna-liczba-wielkie-oburzenie-Pielegniarki-ostro-o-danych-OECD-9238395.html) (in Polish), 2.12.2026.

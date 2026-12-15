@@ -252,6 +252,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   '/analizy/zadowolenie-z-ochrony-zdrowia/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, gradeTwo(MEDIA_W, PANEL_H)) }] },
   // czepek pielęgniarski z czarnym paskiem (lib/og/czepek.ts) — wzór wybrany przez usera 15.12.2026
   '/analizy/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
+  // aktualność o tym tekście: ten sam czepek zamiast domyślnej ilustracji wpisu
+  '/aktualnosci/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
 };
 
 export const ogPages: Record<string, OgPage> = {

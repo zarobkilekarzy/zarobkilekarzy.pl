@@ -889,6 +889,32 @@ const countriesAlt = countriesRows.map((r, k) => {
   return `${r.label} (${r.sub}): Poland ${r.display}${r.unit ?? ''}, ${r.place} of ${r.of}${r.average ? `, EU average ${r.average.display}` : ''}; other countries from best: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}`;
 });
 
+// seria „jedna miara = jedna grafika” — jak `krajeSolo` w zestawy.ts, tu tylko napisy
+const COUNTRIES_SOLO: Partial<Record<MetricKey, { id: string; caption: string; note: string; source: string; extra?: string }>> = {
+  treatable: { id: 'deaths-avoidable-with-treatment', caption: 'deaths per 100,000 inhabitants', note: 'Deaths before the age of 75 that timely, good treatment could have prevented. The\u00a0rate is adjusted for age.', source: 'Eurostat, hlth_cd_apr' },
+  lifeExp: { id: 'life-expectancy', caption: 'years — life expectancy at birth', note: 'It depends on lifestyle and wealth, not only on healthcare.', source: 'Eurostat, demo_mlexpec' },
+  unmetWait: { id: 'skipped-visit-over-waiting-list', caption: 'of people aged 16+', note: 'Share of people who in the last 12 months gave up a needed examination or treatment because of the waiting list. A declaration in the EU-SILC survey, not a measurement of waiting lists.', source: 'Eurostat, hlth_silc_08' },
+  doctors: { id: 'doctors-working-with-patients', caption: 'doctors per 100,000 inhabitants', note: 'People are counted, not full-time posts: doctors working with patients, not everyone licensed to practise.', source: 'Eurostat, hlth_rs_prs2' },
+  satOecd: { id: 'satisfied-with-access-to-care', caption: 'of respondents', note: 'Share satisfied with the availability of quality healthcare where they live. A survey, not a measurement of availability.', source: 'OECD/Gallup, Health at a Glance 2025', extra: 'Luxembourg: 2023' },
+};
+const countriesSolo = COUNTRIES_RANKING.map(({ key, lowerBetter }, k) => {
+  const s = COUNTRIES_SOLO[key]!;
+  const row = countriesRows[k];
+  const year = KRAJE_METRICS[key].year;
+  const { missing } = hubRanking(key, lowerBetter);
+  const others = [...row.dots].sort((p, q) => (lowerBetter ? p.value - q.value : q.value - p.value));
+  return {
+    id: s.id,
+    title: row.label,
+    titleAccent: `${row.place} of ${row.of}.`,
+    titleAccentTone: 'blue' as const,
+    measure: `Poland against ${row.dots.length} EU countries · ${s.source.split(',')[0]}, ${year}`,
+    solo: { row, caption: s.caption, note: s.note, subject: 'Poland', averageLabel: 'EU average', scale: ['worse', 'better'] as [string, string], and: 'and' },
+    sources: [`Source: ${s.source}`, missing.length ? `no\u00a0data:\u00a0${missing.map((c) => countryNameEn(c)).join(',\u00a0')}` : 'all EU countries', s.extra].filter(Boolean).join('\u00a0· '),
+    alt: `Infographic: ${row.label}, ${year}. Poland: ${row.display}${row.unit ?? ''} ${s.caption}, ${row.place} of ${row.of} EU countries with data${row.average ? `, EU average ${row.average.display}` : ''}. Other countries from best: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}. ${s.note} Source: ${s.source}${missing.length ? `; no data: ${missing.map((c) => countryNameEn(c)).join(', ')}` : ''}.`,
+  };
+});
+
 const countries: InfographicSet = {
   route: '/en/countries/',
   page: 'Healthcare in other countries',
@@ -905,6 +931,7 @@ const countries: InfographicSet = {
       sources: 'Sources: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · all EU countries for which the source has data',
       alt: `Infographic: Poland against ${countriesOthers} European Union countries, in four Eurostat measures and the OECD/Gallup survey. ${countriesAlt.join('. ')}. Deaths avoidable with treatment are deaths before the age of 75 that timely, good treatment could have prevented, per 100,000 inhabitants. Satisfied with access to care: share of respondents satisfied with the availability of quality healthcare where they live.`,
     },
+    ...countriesSolo,
   ],
 };
 

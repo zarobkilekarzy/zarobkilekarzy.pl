@@ -483,11 +483,14 @@ export function spreadRow(key: MetricKey, max: number, subject: CountryCode = 'P
 export function hubRanking(key: MetricKey, lowerBetter: boolean, subject: CountryCode = 'PL') {
   const value = metricValue(subject, key)?.value;
   if (value === undefined) throw new Error(`[kraje] brak wartości ${key} dla ${subject}`);
-  const others = COUNTRIES.filter((c) => !c.alt && c.code !== subject && c.code !== 'EU')
+  const pool = COUNTRIES.filter((c) => !c.alt && c.code !== subject && c.code !== 'EU');
+  const others = pool
     .flatMap((c) => {
       const v = metricValue(c.code, key);
       return v ? [{ code: c.code, flag: c.flag, value: v.value }] : [];
     });
   const better = others.filter((o) => (lowerBetter ? o.value < value : o.value > value)).length;
-  return { value, others, average: metricValue('EU', key)?.value, place: better + 1, of: others.length + 1 };
+  // missing: kraje Unii, dla których źródło nie podaje tej miary (stopka grafik: „bez danych: …”)
+  const missing = pool.filter((c) => !metricValue(c.code, key)).map((c) => c.code);
+  return { value, others, missing, average: metricValue('EU', key)?.value, place: better + 1, of: others.length + 1 };
 }

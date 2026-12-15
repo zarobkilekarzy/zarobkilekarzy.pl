@@ -12,12 +12,16 @@ export const mediaPage = {
   seoTitle: 'Materiały medialne: filmy i infografiki',
   lead: 'Filmy, infografiki, dane i logo do artykułu, posta albo prezentacji. Liczby pochodzą z tych samych danych co teksty w serwisie, a źródła, adres strony i kod QR do niej są na każdej grafice.',
   description: 'Filmy zarobkilekarzy.pl, infografiki w formatach pionowym i poziomym, dane w plikach CSV i logo do pobrania, ze źródłami. Licencja CC BY 4.0.',
-  updated: '14.12.2026',
+  updated: '15.12.2026',
   /**
    * „Historia zmian” pod przeglądarką infografik: poprawki w grafikach, które już były do pobrania
    * (nie nowe grafiki). Zapis wpisu: lib/inline.
    */
   infographicsChangelog: [
+    {
+      date: new Date('2026-12-14'),
+      text: 'Grafika [„Polska na tle krajów Unii”](/kraje/#infografiki) obejmuje teraz wszystkie kraje UE, dla których źródło ma dane, a nie tylko 11 krajów opisanych w serwisie: Polska jest 21. na 27 przy zgonach do uniknięcia leczeniem, długości życia i rezygnacji z wizyty przez kolejkę, 19. na 26 przy lekarzach i 19. na 22 przy zadowoleniu z opieki. Dopisek w tytule zmieniony z „W ogonie stawki” na „W dolnej części stawki”.',
+    },
     {
       date: new Date('2026-12-09'),
       text: 'Grafika [„Ilu lekarzom odebrano prawo do zawodu”](/analizy/odpowiedzialnosc-zawodowa-lekarzy/) z porównaniem krajów: dodane Niemcy (2020–2024) — ok. 7 odebrań rocznie na 100 tys. lekarzy według ankiety „Spiegla” w ministerstwach zdrowia landów. Pozostałe liczby bez zmian.',

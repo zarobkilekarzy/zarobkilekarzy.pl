@@ -1007,6 +1007,35 @@ const krajeAlt = krajeRows.map((r, k) => {
   return `${r.label} (${r.sub}): Polska ${r.display}${r.unit ?? ''}, ${r.place} miejsce na ${r.of}${r.average ? `, średnia UE ${r.average.display}` : ''}; pozostałe kraje od najlepszego: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}`;
 });
 
+// seria „jedna miara = jedna grafika” (styl `solo`, decyzja usera 15.12.2026): te same wiersze co rozrzut wyżej,
+// do tego podpis pod liczbą, jedno–dwa zdania o mierze i źródło; w stopce kraje Unii bez danych
+const KRAJE_SOLO: Partial<Record<MetricKey, { id: string; caption: string; note: string; source: string; extra?: string }>> = {
+  treatable: { id: 'zgony-do-unikniecia-leczeniem', caption: 'zgonów na 100 tys. mieszkańców', note: 'Zgony przed 75. rokiem życia, których przy dobrym leczeniu w porę dałoby się uniknąć. Współczynnik wyrównany dla wieku.', source: 'Eurostat, hlth_cd_apr' },
+  lifeExp: { id: 'dlugosc-zycia', caption: 'lat — oczekiwana długość życia przy urodzeniu', note: 'Zależy od stylu życia i zamożności, nie tylko od ochrony zdrowia.', source: 'Eurostat, demo_mlexpec' },
+  unmetWait: { id: 'rezygnacja-z-wizyty-przez-kolejke', caption: 'osób w wieku 16+', note: 'Odsetek osób, które w ciągu ostatnich 12 miesięcy zrezygnowały z potrzebnego badania lub leczenia z powodu kolejki. Deklaracja w ankiecie EU-SILC, nie pomiar kolejek.', source: 'Eurostat, hlth_silc_08' },
+  doctors: { id: 'lekarze-pracujacy-z-pacjentami', caption: 'lekarzy na 100 tys. mieszkańców', note: 'Liczone są osoby, nie etaty: lekarze pracujący z pacjentami, a nie wszyscy uprawnieni do wykonywania zawodu.', source: 'Eurostat, hlth_rs_prs2' },
+  // Luksemburg: OECD podaje wynik z 2023 r. (CELL_NOTES 'LU:satOecd' w src/data/kraje.ts)
+  satOecd: { id: 'zadowoleni-z-dostepnosci-opieki', caption: 'ankietowanych', note: 'Odsetek zadowolonych z dostępności dobrej opieki zdrowotnej w miejscu zamieszkania. Ankieta, nie pomiar dostępności.', source: 'OECD/Gallup, Health at a Glance 2025', extra: 'Luksemburg: 2023 r.' },
+};
+const krajeSolo = KRAJE_RANKING.map(({ key, lowerBetter }, k) => {
+  const s = KRAJE_SOLO[key]!;
+  const row = krajeRows[k];
+  const year = KRAJE_METRICS[key].year;
+  const { missing } = hubRanking(key, lowerBetter);
+  const others = [...row.dots].sort((p, q) => (lowerBetter ? p.value - q.value : q.value - p.value));
+  return {
+    id: s.id,
+    title: row.label,
+    titleAccent: `${row.place} miejsce na ${row.of}.`,
+    titleAccentTone: 'blue' as const,
+    measure: `Polska na tle ${row.dots.length} krajów Unii · ${s.source.split(',')[0]}, ${year}`,
+    solo: { row, caption: s.caption, note: s.note, subject: 'Polska', averageLabel: 'średnia UE', scale: ['gorzej', 'lepiej'] as [string, string], and: 'i' },
+    // spacje nierozdzielające: lista krajów bez danych łamie się w stopce jako całość, a „·” zostaje na końcu linii
+    sources: [`Źródło: ${s.source}`, missing.length ? `bez\u00a0danych:\u00a0${missing.map((c) => krajCountry(c).name).join(',\u00a0')}` : 'wszystkie kraje UE', s.extra].filter(Boolean).join('\u00a0· '),
+    alt: `Infografika: ${row.label}, ${year}. Polska: ${row.display}${row.unit ?? ''} ${s.caption}, ${row.place} miejsce wśród ${row.of} krajów Unii z danymi${row.average ? `, średnia UE ${row.average.display}` : ''}. Pozostałe kraje od najlepszego: ${others.map((d) => `${d.label} ${d.display}`).join(', ')}. ${s.note} Źródło: ${s.source}${missing.length ? `; bez danych: ${missing.map((c) => krajCountry(c).name).join(', ')}` : ''}.`,
+  };
+});
+
 const kraje: InfographicSet = {
   route: '/kraje/',
   page: 'Ochrona zdrowia w innych krajach',
@@ -1022,6 +1051,7 @@ const kraje: InfographicSet = {
       sources: 'Źródła: Eurostat (hlth_cd_apr, demo_mlexpec, hlth_silc_08, hlth_rs_prs2), OECD/Gallup (Health at a Glance 2025) · wszystkie kraje UE, dla których źródło ma dane',
       alt: `Infografika: Polska na tle ${krajeOthers} krajów Unii Europejskiej, w czterech miarach Eurostatu i w ankiecie OECD/Gallup. ${krajeAlt.join('. ')}. Zgony do uniknięcia leczeniem to zgony przed 75. rokiem życia, których przy dobrym leczeniu w porę dałoby się uniknąć, na 100 tys. mieszkańców. Zadowoleni z dostępności opieki: odsetek ankietowanych zadowolonych z dostępności dobrej opieki w miejscu zamieszkania.`,
     },
+    ...krajeSolo,
   ],
 };
 

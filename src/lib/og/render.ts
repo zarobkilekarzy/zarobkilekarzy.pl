@@ -24,6 +24,7 @@ import { renderMapSvg, staticColors } from '@/lib/mapa/svg';
 import { tokenColor } from '@/lib/tokens';
 import { GEOMETRY, frameLines, polyline } from '@/lib/siatka';
 import type { OgCover } from '@/types';
+import { overlays } from '@/data/nakladki';
 import type { Accuracy, OgDots, OgStamp, OgStat } from '@/types';
 import type { Locale } from '@/i18n/locales';
 import { NARROW_TITLE_MAX, OG_HEIGHT, OG_WIDTH, type OgEntry, type OgMedia, type OgSpec } from './presets';
@@ -601,6 +602,24 @@ const COVER_ROWS = 21;
 /** puste pole pod tytułem: kolumny i wiersze siatki (włącznie) */
 const COVER_FIELD = { c0: 7, c1: 32, r0: 6, r1: 14 };
 
+/** Siatka okładki dla ozdoby z nakładki sezonowej (src/data/nakladki.ts → `og`). Pola to klucze „kolumna,wiersz”. */
+export interface CoverGrid {
+  cols: number;
+  rows: number;
+  cell: number;
+  field: typeof COVER_FIELD;
+  /** pola z kropką znaku okładki */
+  lit: ReadonlySet<string>;
+  night: boolean;
+}
+/** Co ozdoba zmienia: znaki do zdjęcia, pola bez plusa i własne SVG nad siatką. */
+export interface CoverDecor {
+  drop?: readonly string[];
+  bare?: ReadonlySet<string>;
+  svg?: string;
+}
+export type CoverDecorator = (grid: CoverGrid) => CoverDecor;
+
 function coverMarks(): Set<string> {
   const lit = new Set<string>();
   const cross = (cx: number, cy: number, s = 1) => {
@@ -613,19 +632,23 @@ function coverMarks(): Set<string> {
   return lit;
 }
 
-function cover(c: OgCover): Node {
+function cover(c: OgCover, decorId?: string): Node {
   const night = c.theme === 'ciemny';
   const col = (name: string) => tokenColor(name, night);
   const cell = OG_WIDTH / COVER_COLS;
   const lit = coverMarks();
+  // ozdoba z nakładki sezonowej: szukana po id wśród wszystkich nakładek (datę sprawdził już preset)
+  const decorate = decorId ? overlays.find((o) => o.og?.id === decorId)?.og?.cover : undefined;
+  const decor = decorate?.({ cols: COVER_COLS, rows: COVER_ROWS, cell, field: COVER_FIELD, lit, night }) ?? {};
+  for (const key of decor.drop ?? []) lit.delete(key);
   const { c0, c1, r0, r1 } = COVER_FIELD;
   let plus = '', marks = '';
   for (let r = 0; r < COVER_ROWS; r++) for (let q = 0; q < COVER_COLS; q++) {
     const x = q * cell + cell / 2, y = r * cell + cell / 2;
     if (lit.has(`${q},${r}`)) marks += `<circle cx="${x}" cy="${y}" r="${cell * GEOMETRY.on}" fill="${col('blue')}"/>`;
-    else if (q < c0 || q > c1 || r < r0 || r > r1) plus += `M${x} ${y - cell * GEOMETRY.arm}v${2 * cell * GEOMETRY.arm}M${x - cell * GEOMETRY.arm} ${y}h${2 * cell * GEOMETRY.arm}`;
+    else if ((q < c0 || q > c1 || r < r0 || r > r1) && !decor.bare?.has(`${q},${r}`)) plus += `M${x} ${y - cell * GEOMETRY.arm}v${2 * cell * GEOMETRY.arm}M${x - cell * GEOMETRY.arm} ${y}h${2 * cell * GEOMETRY.arm}`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><path d="${plus}" stroke="${col('blue')}" stroke-opacity=".4" stroke-width="${(cell * GEOMETRY.stroke).toFixed(2)}" fill="none"/>${marks}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}"><path d="${plus}" stroke="${col('blue')}" stroke-opacity=".4" stroke-width="${(cell * GEOMETRY.stroke).toFixed(2)}" fill="none"/>${marks}${decor.svg ?? ''}</svg>`;
   const line = (text: string, color: string) =>
     h('div', { style: { fontFamily: DISPLAY, fontWeight: 500, fontSize: 76, lineHeight: 1.05, letterSpacing: '-0.03em', color } }, typo(text));
   return h('div', { style: { position: 'relative', width: OG_WIDTH, height: OG_HEIGHT, background: col('bg') } },
@@ -663,7 +686,7 @@ export async function renderOg(entry: OgEntry): Promise<Buffer> {
   if (entry.file) return png(sharp(sourceFile(entry.file)).resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }));
 
   const spec = entry.spec!;
-  const tree = spec.cover ? cover(spec.cover) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
+  const tree = spec.cover ? cover(spec.cover, spec.coverDecor) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: OG_WIDTH, height: OG_HEIGHT, fonts: await loadFonts() });
   return png(sharp(Buffer.from(svg)));
 }

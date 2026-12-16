@@ -12,6 +12,7 @@ import { articleHref, getFootnotes, readingMinutes, sectionOf, type Article } fr
 import { formatDate, formatDateIn, plural } from '@/lib/format';
 import type { Locale } from '@/i18n/locales';
 import { SECTIONS_EN, enHref, type Translated } from '@/i18n/translations';
+import { activeOverlays } from '@/data/nakladki';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -43,6 +44,8 @@ export interface OgSpec {
   media: OgMedia;
   /** okładka na cały kadr — szablon pomija wtedy tytuł, media i stopkę */
   cover?: OgCover;
+  /** ozdoba okładki z aktywnej nakładki sezonowej (src/data/nakladki.ts → `og.id`); zmienia wersję obrazka (?v=) */
+  coverDecor?: string;
   /** identyfikator na zaczernionym ostatnim słowie tytułu (OgPage.redact) */
   redact?: string;
   /** język stałych napisów szablonu („Obserwuj”/„Follow”, etykiety dokładności); domyślnie polski */
@@ -105,6 +108,9 @@ export function firstSentence(text: string, locale: Locale = 'pl'): string | und
   return out.length <= 120 ? out : undefined;
 }
 
+/** id ozdoby okładki z nakładki, która dziś działa (np. świąteczna) */
+const coverDecor = () => activeOverlays().find((o) => o.og)?.og?.id;
+
 function compose(route: string, d: Defaults, o: OgOverride & { cover?: OgCover } = {}): OgEntry {
   const title = o.title ?? d.title;
   // porównanie: same nazwy partii są na obrazku tylko jako logo i podpis — w tekście alternatywnym wprost
@@ -159,6 +165,7 @@ function compose(route: string, d: Defaults, o: OgOverride & { cover?: OgCover }
       redact: d.redact,
       media,
       cover: o.cover,
+      ...(o.cover && coverDecor() && { coverDecor: coverDecor() }),
       ...(d.locale === 'en' && { locale: d.locale }),
     },
   };

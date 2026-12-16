@@ -492,6 +492,15 @@ Rachunek to `lib/podaz/model.ts` — port 1:1 z poprzedniej wersji serwisu (`sym
 - **Projekcja tylko na 12 miesięcy:** słupki kwartałów, których koniec wypada najwyżej rok od dziś, w tempie licznika; linia przerywana — wolniejszy wariant (średnie tempo z pięciu lat, IV kw. do IV kw.). Znacznik „teraz” poprawia skrypt według zegara czytelnika.
 - **Aktualizacja co kwartał** (MZ publikuje ok. 2–3 miesiące po końcu kwartału): dopisz kwartał do `SPZOZ_QUARTERS`, podmień `REGIONS` w `data/zadluzenie.ts`; licznik, tempa, wykres, tabela i liczby w treści (wyrażenia `{…}`) przeliczą się same. Ręcznie: `summary`, `stat` i `og` we frontmatterze oraz tezy opisowe (najszybszy wzrost od 2004 r., województwa z najszybszym wzrostem).
 
+## Nakładki sezonowe
+
+Dekoracje na określony czas (np. świąteczne) to samodzielne pliki w `public/`. Kod strony o nich nie wie: nakładka sama znajduje elementy i dokłada swoje.
+
+- **Włączanie:** wpis w `src/data/nakladki.ts` (plik CSS, plik JS, daty `from`–`to` włącznie, czas Warszawy). `BaseLayout` dodaje CSS w `<head>`, a skrypt na końcu `<body>`, gdy dzień buildu mieści się w okresie, więc nocny build sam włącza i wyłącza nakładkę. Wcześniejsze wyłączenie: usuń wpis. CSS jest w `<head>`, żeby przy przejściu między podstronami girlanda w nagłówku nie mignęła.
+- **Święta (`public/swieta/`):** śnieg na górnej krawędzi boxów (`.card`, `.pcard`, `.callout`, `.aside` bez `aside--warn`, `.tool`, `.glossary`), świerkowa girlanda z lampkami pod nagłówkiem (po przewinięciu chowa się w jego dolny pasek), lampki w ok. 14% kropek ozdobnych grafik `svg.dg` (nie w wykresach i mapach z danymi), Mikołaj z kropek w rogu map Polski i globusów, laska cukrowa na jednym boxie i rzadki śnieg za treścią (w artykułach nie za kolumną tekstu). Selektory i liczby: `CFG` na górze `swieta.js`.
+- **Przełącznik:** ❄ w nagłówku obok trybu nocnego, na telefonie w menu. Wybór zapisuje się w `localStorage` (`zl-swieta`).
+- **Dostępność:** przy `prefers-reduced-motion` nic się nie rusza (zostaje nieruchomy wystrój); przy `prefers-contrast: more`, `forced-colors` i na wydruku nakładki nie ma. Czerwień (Mikołaj, laska, lampki) występuje tylko w nakładce.
+
 ## Uwagi
 
 - Liczby pochodzą z obecnego zarobkilekarzy.pl. Etykiety „Dokładna” i „Szacunek” wymagają weryfikacji redakcyjnej.

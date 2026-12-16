@@ -1,0 +1,175 @@
+/* Nakładka świąteczna — style do swieta.js (opis i wyłączanie: nagłówek swieta.js).
+   Działa tylko z klasami, które dodaje skrypt (.xm na <html>, elementy .xm-*), więc sam plik niczego nie zmienia. */
+:root.xm {
+  --xm-snow: light-dark(#FCFDFF, #F4F7FC);
+  --xm-snow-2: light-dark(#D6E0F0, #BFCCE4);
+  --xm-edge: light-dark(rgba(38, 64, 110, .32), rgba(10, 15, 28, .55));
+  --xm-cap-shadow: light-dark(rgba(20, 40, 80, .18), rgba(0, 0, 0, .45));
+  --xm-flake: light-dark(rgba(120, 150, 200, .6), rgba(255, 255, 255, .85));
+  --xm-wire: light-dark(#5B6577, #59657D);
+  --xm-socket: light-dark(#4A5466, #7C879D);
+  --xm-unlit: light-dark(#B5BCC8, #2A3347);
+  /* żarówki: w dzień ciemniejsze odcienie (biel na białym nagłówku by znikła), w nocy ciepła biel */
+  --xm-c1: light-dark(#E9A62B, #FFE3A3);
+  --xm-c2: light-dark(#2664EC, #6E9BFF);
+  --xm-c3: light-dark(#C98A12, #F6B93B);
+  --xm-c4: light-dark(#D3362C, #FF5A4E); /* czerwone lampki dla przełamania */
+  /* świerk */
+  --xm-g0: light-dark(#1C4A30, #1F5235);
+  --xm-g1: light-dark(#1F5B39, #2C7149);
+  --xm-g2: light-dark(#2E7A4B, #3C915E);
+  --xm-g3: light-dark(#4C9A63, #5DB07A);
+  /* Mikołaj i laska cukrowa — czerwień tylko w tej nakładce, nie znaczy „źle” */
+  --xm-red: light-dark(#C8302A, #E0463D);
+  --xm-skin: light-dark(#F0C4A0, #EBC09C);
+  --xm-black: light-dark(#1F2533, #4A5366);
+  --xm-gold: light-dark(#E2A21E, #F6B93B);
+}
+
+/* ---------- śnieg na boxach ---------- */
+.xm-rel { position: relative; }
+.xm-cap {
+  position: absolute; z-index: 2; pointer-events: none;
+  left: -5px; top: -17px; /* rysunek: nawis 4 px + ramka 1 px; linia krawędzi na y = 17 */
+  line-height: 0;
+  filter: drop-shadow(0 1.5px 1.5px var(--xm-cap-shadow));
+}
+.xm-cap svg { display: block; overflow: visible; }
+
+/* ---------- girlanda ---------- */
+.xm-lights {
+  position: absolute; left: 0; right: 0; top: calc(var(--header-h, 72px) - 15px); height: 34px;
+  pointer-events: none; z-index: 1;
+  transition: transform .3s ease;
+}
+/* po przewinięciu nagłówek wisi nad tekstem: girlanda chowa się w jego dolny pasek, żeby nie zasłaniać treści */
+.is-scrolled > .xm-lights { transform: translateY(-4px); }
+.xm-wire { position: absolute; inset: 0; overflow: visible; }
+.xm-wire path { fill: none; stroke-linecap: round; }
+.xm-wire .xm-core { stroke: var(--xm-g0); stroke-width: 3.2; }
+.xm-wire .xm-n1 { stroke: var(--xm-g1); stroke-width: 1.4; }
+.xm-wire .xm-n2 { stroke: var(--xm-g2); stroke-width: 1.3; }
+.xm-wire .xm-n3 { stroke: var(--xm-g3); stroke-width: 1.2; }
+.xm-bulb {
+  --c: var(--xm-c1);
+  position: absolute; width: 7px; height: 10px; margin: 3px 0 0 -3.5px;
+  transform: rotate(var(--tilt)); transform-origin: 50% -3px;
+  border-radius: 45% 45% 50% 50% / 35% 35% 65% 65%;
+  background: color-mix(in srgb, var(--c) 45%, var(--xm-unlit));
+}
+.xm-bulb.xm-c2 { --c: var(--xm-c2); }
+.xm-bulb.xm-c3 { --c: var(--xm-c3); }
+.xm-bulb.xm-c4 { --c: var(--xm-c4); }
+.xm-bulb::before { /* oprawka */
+  content: ''; position: absolute; left: 1.5px; top: -3px; width: 4px; height: 3.5px; background: var(--xm-socket);
+}
+.xm-bulb::after { /* światło: zmienia się sama nieprzezroczystość, bez migania */
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--c);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c) 75%, transparent), 0 0 14px 3px color-mix(in srgb, var(--c) 30%, transparent);
+  opacity: .9;
+  animation: xm-glow var(--d, 3.4s) ease-in-out var(--dl, 0s) infinite;
+  will-change: opacity;
+}
+@keyframes xm-glow {
+  0%, 100% { opacity: .18; }
+  45%, 60% { opacity: 1; }
+}
+
+/* ---------- lampki w kropkowych grafikach (kropki z currentColor) ---------- */
+.xm-dl { --c: var(--xm-c1); color: var(--c) !important; animation: xm-dot var(--d, 3.4s) ease-in-out var(--dl, 0s) infinite; }
+.xm-dl.xm-cg { --c: var(--xm-g3); }
+.xm-dl.xm-c3 { --c: var(--xm-c3); }
+.xm-dl.xm-c4 { --c: var(--xm-c4); }
+@keyframes xm-dot {
+  0%, 100% { opacity: .45; filter: none; }
+  45%, 60% { opacity: 1; filter: drop-shadow(0 0 1.6px var(--c)); }
+}
+/* na kobaltowej karcie zieleń byłaby za ciemna */
+.card--blue .xm-dl.xm-cg, .pcard--featured .xm-dl.xm-cg { --c: #8FE0A8; }
+
+/* ---------- Mikołaj ---------- */
+.xm-santa {
+  position: absolute; right: 10px; bottom: 10px; z-index: 2; pointer-events: none; line-height: 0;
+  animation: xm-hop 4.8s ease-in-out infinite;
+}
+.xm-santa svg { display: block; }
+.xm-santa--sm svg { width: 50px; height: auto; } /* wąska mapa (telefon): mniejszy, żeby nie zasłaniał danych */
+/* globusy: obok kuli, nie na niej — tylko gdy obok jest miejsce (szeroki ekran); na telefonie w rogu kwadratu */
+.wp__globe > .xm-santa:not(.xm-santa--sm) { right: -28px; bottom: 0; }
+.wg-box > .xm-santa:not(.xm-santa--sm) { right: -44px; bottom: 0; }
+.wp__globe > .xm-santa--sm, .wg-box > .xm-santa--sm { right: 0; bottom: 0; }
+.xm-sR { fill: var(--xm-red); }
+.xm-sW { fill: #FFFFFF; stroke: light-dark(rgba(38, 64, 110, .35), transparent); stroke-width: .6; }
+.xm-sS { fill: var(--xm-skin); }
+.xm-sK { fill: var(--xm-black); }
+.xm-sY { fill: var(--xm-gold); }
+.xm-arm-b { opacity: 0; }
+.xm-arm-a, .xm-arm-b { animation: xm-wave 4.8s steps(1, end) infinite; }
+.xm-arm-a { animation-name: xm-wave-a; }
+/* macha trzy razy, potem stoi */
+@keyframes xm-wave   { 0%, 8%, 16% { opacity: 1; } 4%, 12%, 20%, 100% { opacity: 0; } }
+@keyframes xm-wave-a { 0%, 8%, 16% { opacity: 0; } 4%, 12%, 20%, 100% { opacity: 1; } }
+@keyframes xm-hop { 0%, 22%, 100% { transform: none; } 26% { transform: translateY(-3px); } 30% { transform: none; } }
+
+/* ---------- laska cukrowa ---------- */
+.xm-cane {
+  position: absolute; z-index: 3; pointer-events: none; line-height: 0;
+  right: -13px; top: -13px; /* hak nad górną krawędzią, laska po zewnętrznej stronie prawej ramki */
+  transform: rotate(4deg); transform-origin: 7px 13px;
+  filter: drop-shadow(0 1px 1px var(--xm-cap-shadow));
+}
+.xm-cane path { fill: none; stroke-linecap: round; }
+.xm-cane-edge { stroke: light-dark(rgba(38, 64, 110, .35), rgba(0, 0, 0, .4)); stroke-width: 6.4; }
+.xm-cane-white { stroke: #FFFFFF; stroke-width: 5; }
+.xm-cane-red { stroke: var(--xm-red); stroke-width: 5; stroke-dasharray: 3.2 3.6; stroke-linecap: butt; }
+
+/* ---------- padający śnieg: za treścią (z-index -1), karty i sekcje z tłem go zasłaniają ---------- */
+.xm-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.xm-snow i {
+  position: absolute; left: -20px; right: -20px; top: calc(-1 * var(--t)); bottom: 0;
+  background-repeat: repeat;
+  animation: xm-fall var(--dur) linear infinite, xm-sway var(--sway) ease-in-out infinite alternate;
+  will-change: transform;
+}
+.xm-snow--sides {
+  --fade: 48px;
+  mask-image: linear-gradient(90deg, #000 calc(var(--xm-l, 0px) - var(--fade)), transparent calc(var(--xm-l, 0px) - 8px),
+    transparent calc(var(--xm-r, 100%) + 8px), #000 calc(var(--xm-r, 100%) + var(--fade)));
+}
+@keyframes xm-fall { to { transform: translate3d(0, var(--t), 0); } }
+@keyframes xm-sway { from { translate: -14px 0; } to { translate: 14px 0; } }
+
+/* ---------- przełącznik ---------- */
+.xm-toggle {
+  display: grid; place-items: center; width: 40px; height: 40px; margin-left: -1px;
+  border: 1px solid var(--line-2); color: var(--ink); background: none; cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.xm-toggle:hover { position: relative; z-index: 1; border-color: var(--ink); }
+.xm-toggle .xm-slash { display: none; }
+.xm-toggle[aria-pressed="false"] { color: var(--muted, var(--ink)); }
+.xm-toggle[aria-pressed="false"] .xm-slash { display: inline; }
+.xm-toggle--labelled {
+  display: none; align-items: center; gap: 10px; width: auto; height: 44px; padding: 0 14px; margin-left: 0;
+  font: 500 0.9375rem/1 var(--f-body);
+}
+@media (max-width: 1024px) { .xm-toggle:not(.xm-toggle--labelled) { width: 44px; height: 44px; } }
+@media (max-width: 720px) {
+  .header:not(.header--no-menu) .display > .xm-toggle { display: none; }
+  .xm-toggle--labelled { display: inline-flex; }
+}
+
+/* ---------- wyłączenia ---------- */
+.xm-off .xm-cap, .xm-off .xm-lights, .xm-off .xm-snow, .xm-off .xm-santa, .xm-off .xm-cane { display: none; }
+.xm-off .xm-dl { color: inherit !important; animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .xm-snow { display: none; }
+  .xm-bulb::after { animation: none; opacity: .85; }
+  .xm-dl, .xm-santa, .xm-arm-a, .xm-arm-b { animation: none; }
+  .xm-dl { opacity: 1; }
+}
+@media print {
+  .xm-cap, .xm-lights, .xm-snow, .xm-toggle, .xm-santa, .xm-cane { display: none !important; }
+  .xm-dl { color: inherit !important; animation: none; }
+}

@@ -1,0 +1,195 @@
+---
+/**
+ * Ta sama czynność opisana na dwa sposoby: przełącznik zmienia grupę rozliczeniową, a pasek — jej wycenę na tle
+ * innych pobytów (wspólna skala od zera, wartości podpisane, bez osi). Kropki przy wierszach = dni w szpitalu.
+ * Działa bez JS: dwa pola radio i :has(). Zdanie z wynikiem, kod grupy i liczba są w HTML dla obu stanów,
+ * CSS pokazuje ten zaznaczony. Liczba wchodzi do paska, gdy pasek ma co najmniej IN % szerokości.
+ * `reference` — pierwszy wiersz porównania jest miarą: przerywana linia przy jego końcu przechodzi przez wiersz
+ * główny, gdy wybrany opis jest tańszy. Wąski kontener (≤ 600 px): nazwa nad paskiem, bez linii.
+ * Rysunek jest `aria-hidden`; czytnik dostaje przełącznik, zdanie z wynikiem i `caption`. Pierwszy: `wycena-swiadczen`.
+ *
+ *   <BillingSwitch legend="Zastrzyk opisany jako" subject={{ label, time }} options={[a, b]} rows={[…]} reference unit="pkt" caption="…" />
+ */
+import { formatNumber, typo } from '@/lib/format';
+import { inline } from '@/lib/inline';
+import { localeOf } from '@/i18n/locales';
+
+interface Option {
+  /** podpis przycisku, np. „pobyt w szpitalu” */
+  label: string;
+  /** kod grupy, np. „H55” */
+  code: string;
+  value: number;
+  /** zdanie pod przełącznikiem; dozwolone **pogrubienie** */
+  result: string;
+}
+interface Row {
+  label: string;
+  code: string;
+  value: number;
+  /** liczba kropek (dni w szpitalu) */
+  days: number;
+  /** podpis przy kropkach, np. „mediana 8 dni w szpitalu” */
+  time: string;
+}
+interface Props {
+  /** podpis przełącznika */
+  legend: string;
+  /** wiersz główny: nazwa czynności i jej czas */
+  subject: { label: string; time: string };
+  options: [Option, Option];
+  /** opis zaznaczony na starcie */
+  selected?: 0 | 1;
+  rows: Row[];
+  reference?: boolean;
+  unit: string;
+  /** pełny opis danych dla czytników ekranu */
+  caption: string;
+}
+
+const { legend, subject, options, selected = 1, rows, reference = false, unit, caption } = Astro.props;
+const locale = localeOf(Astro.url.pathname);
+const fmt = (v: number) => formatNumber(v, 0, locale);
+/** od tej szerokości paska (w %) liczba stoi w pasku, a nie za nim */
+const IN = 75;
+const max = Math.max(...options.map((o) => o.value), ...rows.map((r) => r.value));
+const pct = (v: number) => Math.round((v / max) * 10000) / 100;
+const refValue = reference ? rows[0]?.value : undefined;
+/** stany, w których wiersz główny jest krótszy od miary (linia przechodzi przez niego) */
+const under = options.flatMap((o, i) => (refValue !== undefined && o.value < refValue ? [String(i)] : []));
+const inside = options.flatMap((o, i) => (pct(o.value) >= IN ? [String(i)] : []));
+// nazwa grupy pól radio: stała między buildami, różna dla dwóch przełączników na stronie
+let hash = 0;
+for (const ch of caption) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+const name = `bs-${hash.toString(36)}`;
+const vars = [
+  `--w0: ${pct(options[0].value)}`,
+  `--w1: ${pct(options[1].value)}`,
+  refValue !== undefined ? `--ref: ${pct(refValue)}` : '',
+].filter(Boolean).join('; ');
+---
+<div class="bs" style={vars} data-under={under.join(' ')} data-in={inside.join(' ')}>
+  <div class="bs__control" role="radiogroup" aria-label={typo(legend)}>
+    <span class="bs__legend" aria-hidden="true">{typo(legend)}</span>
+    <div class="bs__seg">
+      {options.map((o, i) => (
+        <label>
+          <input class={`bs__opt bs__opt--${i}`} type="radio" name={name} value={String(i)} checked={i === selected} />
+          <span>{typo(o.label)}<small>{o.code}</small></span>
+        </label>
+      ))}
+    </div>
+  </div>
+  <p class="bs__result" aria-live="polite">
+    {options.map((o, i) => <span class={`bs__state bs__state--${i}`} set:html={inline(o.result, undefined, undefined, locale)} />)}
+  </p>
+
+  <ol class="bs__rows" aria-hidden="true">
+    <li class="bs__row bs__row--main">
+      <div>
+        <p class="bs__name">
+          {typo(subject.label)}
+          <span class="bs__code">{options.map((o, i) => <span class={`bs__state bs__state--${i}`}>{o.code}</span>)}</span>
+        </p>
+        <div class="bs__time"><span class="bs__tick"></span><span class="bs__tlabel">{typo(subject.time)}</span></div>
+      </div>
+      <div class="bs__track">
+        {reference && <span class="bs__ref"></span>}
+        <span class="bs__bar"></span>
+        <span class="bs__val">
+          {options.map((o, i) => <span class={`bs__state bs__state--${i}`}>{fmt(o.value)}<small>{unit}</small></span>)}
+        </span>
+      </div>
+    </li>
+    {rows.map((r, i) => (
+      <li class="bs__row" style={`--w: ${pct(r.value)}`}>
+        <div>
+          <p class="bs__name">{typo(r.label)} <span class="bs__code">{r.code}</span></p>
+          <div class="bs__time">
+            <span class="bs__days">{Array.from({ length: r.days }, () => <i></i>)}</span>
+            <span class="bs__tlabel">{typo(r.time)}</span>
+          </div>
+        </div>
+        <div class="bs__track">
+          {reference && i === 0 && <span class="bs__ref"></span>}
+          <span class="bs__bar"></span>
+          <span class:list={['bs__val', { 'is-in': pct(r.value) >= IN }]}>{fmt(r.value)}<small>{unit}</small></span>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <p class="sr-only">{caption}</p>
+</div>
+
+<style>
+  .bs { container-type: inline-size; }
+
+  /* przełącznik */
+  .bs__control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 6px; }
+  .bs__legend { font: 500 0.6875rem/1.4 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .bs__seg { display: inline-flex; border: 1px solid var(--line-2); }
+  .bs__seg label { position: relative; cursor: pointer; }
+  .bs__seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .bs__seg span { display: block; padding: 8px 14px; font: 500 0.875rem/1.3 var(--f-body); color: var(--text-strong); transition: background .2s, color .2s; }
+  .bs__seg small { margin-left: 6px; font: 500 0.6875rem/1 var(--f-mono); letter-spacing: .06em; opacity: .75; }
+  .bs__seg label + label span { border-left: 1px solid var(--line-2); }
+  /* kolor-stały: biel na stałym wypełnieniu --blue-fill */
+  .bs__seg input:checked + span { background: var(--blue-fill); color: #fff; }
+  .bs__seg input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .bs__seg label:hover input:not(:checked) + span { color: var(--blue); }
+
+  .bs__result { min-height: 1.6em; margin: 0 0 22px; font: 400 0.9375rem/1.5 var(--f-body); color: var(--text-strong); }
+  .bs__result :global(strong) { font-weight: 600; color: var(--ink); }
+
+  /* jeden stan naraz: zdanie, kod i liczba wiersza głównego */
+  .bs:has(.bs__opt--0:checked) .bs__state--1,
+  .bs:has(.bs__opt--1:checked) .bs__state--0 { display: none; }
+  .bs:has(.bs__opt--0:checked) .bs__row--main { --w: var(--w0); }
+  .bs:has(.bs__opt--1:checked) .bs__row--main { --w: var(--w1); }
+
+  /* wiersze */
+  .bs__rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .bs__row { display: grid; grid-template-columns: minmax(220px, 38%) 1fr; gap: 8px 24px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .bs__name { margin: 0; font: 500 0.9375rem/1.35 var(--f-body); color: var(--ink); }
+  .bs__code { margin-left: 4px; font: 500 0.6875rem/1 var(--f-mono); letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+  .bs__time { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
+  .bs__days { display: flex; flex: none; gap: 3px; }
+  .bs__days i { width: 9px; height: 9px; border-radius: 50%; background: var(--chart); }
+  .bs__tick { width: 2px; height: 12px; background: var(--blue); }
+  .bs__tlabel { font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+  /* pasek i liczba: liczba stoi za końcem paska albo, przy długim pasku, w jego środku */
+  .bs__track { position: relative; height: 28px; }
+  .bs__bar { position: absolute; top: 4px; left: 0; width: calc(var(--w) * 1%); height: 20px; background: var(--chart); transition: width .6s var(--ease); }
+  .bs__row--main .bs__bar { background: var(--blue-fill); }
+  .bs__val {
+    position: absolute; top: 0; left: calc(var(--w) * 1%); transform: translateX(10px);
+    font: 300 1.375rem/28px var(--f-display); letter-spacing: -0.01em; color: var(--ink); white-space: nowrap;
+    transition: left .6s var(--ease), transform .6s var(--ease), color .3s;
+  }
+  .bs__val small { margin-left: 4px; font: 400 0.8125rem/1 var(--f-body); color: inherit; }
+  .bs__val.is-in,
+  .bs[data-in~="0"]:has(.bs__opt--0:checked) .bs__row--main .bs__val,
+  .bs[data-in~="1"]:has(.bs__opt--1:checked) .bs__row--main .bs__val { transform: translateX(calc(-100% - 10px)); }
+  /* kolor-stały: początek — biel na stałym wypełnieniu --blue-fill paska głównego */
+  .bs[data-in~="0"]:has(.bs__opt--0:checked) .bs__row--main .bs__val,
+  .bs[data-in~="1"]:has(.bs__opt--1:checked) .bs__row--main .bs__val { color: #fff; }
+  /* kolor-stały: koniec */
+
+  /* miara: koniec pierwszego paska porównania, przerywana linia w górę do wiersza głównego */
+  .bs__ref { position: absolute; z-index: 1; top: -16px; bottom: 4px; left: calc(var(--ref) * 1%); width: 0; border-left: 1px dashed var(--ink); opacity: .55; pointer-events: none; }
+  .bs__row--main .bs__ref { display: none; top: 0; bottom: -17px; }
+  @container (min-width: 601px) {
+    .bs[data-under~="0"]:has(.bs__opt--0:checked) .bs__row--main .bs__ref,
+    .bs[data-under~="1"]:has(.bs__opt--1:checked) .bs__row--main .bs__ref { display: block; }
+  }
+
+  @container (max-width: 600px) {
+    .bs__row { grid-template-columns: minmax(0, 1fr); }
+    .bs__ref { display: none; }
+    .bs__seg span { padding: 8px 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bs__bar, .bs__val { transition: none; }
+  }
+</style>

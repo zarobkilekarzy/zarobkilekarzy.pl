@@ -4,7 +4,7 @@ Strona główna portalu „Twój przewodnik po temacie lekarzy”, zbudowana na 
 
 ## Uruchomienie
 
-Wymaga Node ≥ 22.22 (zob. `.nvmrc`).
+Wymaga Node ≥ 22.24 (zob. `.nvmrc`).
 
 ```bash
 npm install
@@ -12,7 +12,7 @@ npm run dev       # serwer deweloperski
 npm run build     # statyczny build do dist/ + raport SEO (.astro/seo-report.json)
 npm run build:release  # jak build, ale błędy audytu SEO i stare adresy bez rozwiązania przerywają build
 npm run preview   # podgląd builda
-npm run check     # kontrola typów (astro check)
+npm run check     # kontrola typów: astro sync + tsc 7 (pliki .astro przez @astrojs/ts-content-mapper)
 npm run check:colors  # kolory na sztywno, które psują tryb nocny
 ```
 
@@ -383,7 +383,7 @@ Każda strona dostaje obrazek 1200×630 generowany przy buildzie (`lib/og`: Sato
 - **Nadpisanie** to pole `og` we frontmatterze, gdzie każde pole jest opcjonalne. Przykłady: `title` (z `\n` do ręcznego łamania), `lead: false`, `stat` (karta liczby), `photo` + `position`, `overhang` (lewy pas pliku `photo` w px, który leży poza ramką: to, co w nim jest, wystaje z kadru na tło; ramka zaczyna się za pasem), `badge`, `media: none`. `illustration` to grafika w miejscu zdjęcia, która zostaje w kolorze (zdjęcia idą w skali szarości) i nie ma etykiety. Gotowa grafika to `image`, która omija generator. Literówka w nazwie pola zatrzymuje build.
 - **Strona spoza kolekcji** to wpis w `src/data/og.ts`. Stopka jest domyślnie hasłem serwisu, chyba że wpis poda własną. Trasy bez wpisu dostają obrazek strony głównej, a build wypisuje ostrzeżenie `[og]`.
 - **Podgląd:** `npm run dev` → `/og-podglad/`. Po zmianie frontmattera wystarczy odświeżyć stronę.
-- **Zależności przypięte dokładnie:** `satori` 0.57.2 i `@fontsource/*` 5.3.0. Przed podbiciem Satori porównaj obrazki z poprzednimi, bo nowe wersje zmieniają silnik układu. Szczegóły w specyfikacji, §6.
+- **Zależności przypięte dokładnie:** `satori` 0.57.2 i `@fontsource/*` (5.3.1, IBM Plex Mono 5.3.2). Przed podbiciem Satori porównaj obrazki z poprzednimi, bo nowe wersje zmieniają silnik układu. Szczegóły w specyfikacji, §6.
 
 ## SEO
 

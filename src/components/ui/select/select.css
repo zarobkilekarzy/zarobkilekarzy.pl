@@ -1,0 +1,132 @@
+/*
+ * Lista wyboru (ui/Select.astro, <zl-select> z ui/select/element.ts). Style globalne, bo przycisk i listę
+ * dokłada skrypt — także w polach budowanych w przeglądarce (kalkulator limitów, konstelacja).
+ * Bez JS widać natywny select w tym samym kształcie (strzałka z --select-arrow).
+ * Tło pola: --zsel-bg (domyślnie --surface; pole na tle strony: var(--bg)).
+ */
+.zsel {
+  /* wysokość i stopień pisma: --zsel-h / --zsel-fs (rodzic może je ustawić; `sm` = 40 px) */
+  /* miejsce na ikonę przed tekstem — rezerwuje je ukryty select, żeby szerokość pola mieściła ikonę */
+  --zsel-ico: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  font: 400 var(--zsel-fs, 0.9375rem)/1.25 var(--f-body);
+  color: var(--ink);
+}
+.zsel--sm { --zsel-h: 40px; --zsel-fs: 0.875rem; }
+.zsel--inline { display: inline-grid; grid-template-columns: minmax(0, max-content); max-width: 100%; vertical-align: middle; }
+.zsel--icons { --zsel-ico: 30px; }
+.zsel--logos { --zsel-ico: 54px; }
+
+.zsel > select,
+.zsel__btn {
+  grid-area: 1 / 1;
+  width: 100%; min-width: 0; height: var(--zsel-h, 44px); margin: 0;
+  border: 1px solid var(--line-2); border-radius: 0;
+  background-color: var(--zsel-bg, var(--surface));
+  font: inherit; color: inherit; text-align: left;
+}
+/* bez JS: natywny select we własnym kształcie (Safari bez appearance: none rysuje zaokrąglone pole) */
+.zsel > select {
+  padding: 0 34px 0 12px;
+  -webkit-appearance: none; appearance: none;
+  background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 12px center;
+  text-overflow: ellipsis;
+}
+/* po wczytaniu skryptu select zostaje w siatce (szerokość pola), ale go nie widać i nie przyjmuje fokusu */
+.zsel.is-ready > select { visibility: hidden; padding-left: calc(12px + var(--zsel-ico)); }
+
+.zsel__btn {
+  display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.zsel__btn:hover:not(:disabled) { border-color: var(--muted); }
+.zsel > select:focus-visible,
+.zsel__btn:focus-visible,
+.zsel__btn[aria-expanded="true"] { border-color: var(--blue); outline: 0; box-shadow: inset 0 0 0 1px var(--blue); }
+.zsel__btn:disabled { cursor: default; opacity: .5; }
+.zsel__face { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.zsel__face .zsel__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zsel__chev { flex: none; color: var(--ink); transition: rotate .15s var(--ease); }
+.zsel__btn[aria-expanded="true"] .zsel__chev { rotate: 180deg; }
+
+/* ---------- Ikony opcji ---------- */
+.zsel__ico { flex: none; color: var(--muted); }
+.zsel__img { flex: none; display: block; }
+.zsel__img--plain { width: 20px; height: 20px; object-fit: contain; }
+/* flaga 4:3 z obrysem, żeby białe pola nie zlewały się z tłem (jak ui/CountryFlag) */
+.zsel__img--flag { width: 20px; height: 15px; border-radius: 2px; box-shadow: 0 0 0 1px var(--line-2); object-fit: cover; }
+/* logo na zawsze białym polu (jak barometr/PartyLogo) — w nocy też */
+.zsel__img--logo {
+  width: 44px; height: 24px; padding: 2px 4px; object-fit: contain;
+  background: #fff; /* kolor-stały: logo partii zawsze na białym polu */
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+
+/* ---------- Lista ---------- */
+.zsel__pop {
+  position: fixed; inset: auto; margin: 4px 0; padding: 0;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+  box-shadow: var(--shadow-float);
+  font: 400 var(--zsel-fs, 0.9375rem)/1.3 var(--f-body);
+  width: max-content;
+  min-width: anchor-size(width);
+  max-width: min(28rem, calc(100vw - 16px));
+  max-height: min(23rem, calc(100dvh - 16px));
+  overflow: hidden;
+  /* pod polem od jego lewej krawędzi; gdy brakuje miejsca — od prawej albo nad polem */
+  position-area: block-end span-inline-end;
+  position-try-fallbacks: block-end span-inline-start, block-start span-inline-end, block-start span-inline-start;
+  position-visibility: anchors-visible;
+}
+.zsel__pop:popover-open { display: flex; flex-direction: column; }
+/* bez kotwic CSS (starsze przeglądarki): lista jako pasek u dołu ekranu, jak dymek ui/Popover */
+@supports not (anchor-name: --a) {
+  .zsel__pop { inset: auto 8px 8px; width: auto; max-width: 480px; max-height: 60vh; margin-inline: auto; }
+}
+
+.zsel__search {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-bottom: 1px solid var(--line); color: var(--muted);
+}
+.zsel__search:focus-within { border-bottom-color: var(--blue); box-shadow: inset 0 -1px 0 var(--blue); }
+.zsel__input {
+  flex: 1; min-width: 0; height: 42px; padding: 0; margin: 0; border: 0; border-radius: 0;
+  background: none; color: var(--ink); font: inherit; outline: 0;
+}
+.zsel__input::placeholder { color: var(--muted); opacity: 1; }
+
+.zsel__list {
+  position: relative; flex: 1 1 auto; min-height: 0; padding: 4px 0;
+  overflow-y: auto; overscroll-behavior: contain; outline: 0;
+}
+.zsel__ghead {
+  padding: 10px 12px 4px;
+  font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.zsel__list > [role="group"] + [role="group"] { margin-top: 4px; border-top: 1px solid var(--line); }
+.zsel__opt {
+  display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 12px;
+  color: var(--text-strong); cursor: pointer; user-select: none;
+}
+.zsel__opt .zsel__text { flex: 1; min-width: 0; }
+/* podświetlenie (kursor, strzałki) ≠ wybór: wybrana pozycja ma kolor, grubość i znacznik ✓ */
+.zsel__opt.is-active { background: var(--blue-100); color: var(--ink); }
+.zsel__opt[aria-selected="true"] { color: var(--blue-700); font-weight: 500; }
+.zsel__check { flex: none; margin-left: auto; color: var(--blue); visibility: hidden; }
+.zsel__opt[aria-selected="true"] .zsel__check { visibility: visible; }
+.zsel__opt[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.zsel__opt[aria-disabled="true"].is-active { background: none; }
+.zsel__opt[aria-disabled="true"] .zsel__img { opacity: .45; }
+.zsel__empty { margin: 0; padding: 12px; font-size: 0.875rem; color: var(--muted); }
+.zsel__empty:empty { display: none; }
+
+@media (forced-colors: active) {
+  .zsel__opt.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+  .zsel__check { forced-color-adjust: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zsel__pop:popover-open { animation: zsel-in .12s var(--ease); }
+  @keyframes zsel-in { from { opacity: 0; translate: 0 -4px; } }
+}

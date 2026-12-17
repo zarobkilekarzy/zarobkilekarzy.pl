@@ -11,6 +11,7 @@
  */
 import type { HTMLAttributes } from 'astro/types';
 import Icon from '@/components/ui/Icon.astro';
+import Select from '@/components/ui/Select.astro';
 import { typo } from '@/lib/format';
 import { linkAttrs } from '@/lib/links';
 import { localeOf } from '@/i18n/locales';
@@ -164,16 +165,11 @@ const typoDeep = (v: unknown): unknown =>
     <div class="pc__setup">
       <label class="pc-field">
         <span class="pc-field__label">{TEXT.profession}</span>
-        <select data-el="profession">
-          {TEXT.professions.map(([value, label]) => <option value={value}>{label}</option>)}
-        </select>
+        <Select data-el="profession" options={TEXT.professions.map(([value, label]) => ({ value, label }))} />
       </label>
       <label class="pc-field">
         <span class="pc-field__label">{TEXT.month}</span>
-        <select data-el="month">
-          <option value="avg">{TEXT.avgMonth}</option>
-          {TEXT.months.map((m, i) => <option value={i}>{m} {year}</option>)}
-        </select>
+        <Select data-el="month" options={[{ value: 'avg', label: TEXT.avgMonth }, ...TEXT.months.map((m, i) => ({ value: String(i), label: `${m} ${year}` }))]} />
       </label>
       <p class="pc__facts" data-el="facts"></p>
     </div>
@@ -198,6 +194,7 @@ const typoDeep = (v: unknown): unknown =>
 
 <script>
   import { formatEN, formatPL } from '@/lib/format';
+  import '@/components/ui/select/element';
 
   type Kind = 'hospital' | 'clinic' | 'private';
   type Form = 'uop' | 'civil';
@@ -331,7 +328,7 @@ const typoDeep = (v: unknown): unknown =>
         `<fieldset class="pc-seg"><legend class="pc-field__label">${label}<span class="sr-only">, ${fill(t.place, { n: nr(i) })}</span></legend>`
         + `<div class="pc-seg__opts" style="--n:${Object.keys(options).length}">${Object.entries(options).map(([v, s]) => `<label class="pc-seg__opt"><input type="radio" name="pc-${k}-${i}" value="${v}" data-k="${k}"${v === value ? ' checked' : ''}><span>${s}</span></label>`).join('')}</div></fieldset>`;
       const select = (k: keyof Job, options: Record<string, string>, value: string, label: string) =>
-        `<select data-k="${k}" aria-label="${label}">${Object.entries(options).map(([v, s]) => `<option value="${v}"${v === value ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
+        `<zl-select class="zsel"><select data-k="${k}" aria-label="${label}">${Object.entries(options).map(([v, s]) => `<option value="${v}"${v === value ? ' selected' : ''}>${s}</option>`).join('')}</select></zl-select>`;
 
       const allowanceRows = (j: Job) => {
         const rule = seniorityRule(j);
@@ -522,11 +519,9 @@ const typoDeep = (v: unknown): unknown =>
   .pc__legend, .pc :global(.pc-field__label) {
     margin: 0; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
   }
-  .pc :global(select) {
-    width: 100%; min-width: 0; min-height: 42px; margin: 0; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 0;
-    font: 400 0.9375rem/1.4 var(--f-body); color: var(--ink); background-color: var(--surface);
-  }
-  .pc :global(select:focus-visible), .pc :global(input:focus-visible), .pc :global(button:focus-visible), .pc :global(summary:focus-visible) {
+  /* listy wyboru (ui/Select, też te budowane przez skrypt) mają własny wygląd fokusu */
+  .pc { --zsel-h: 42px; }
+  .pc :global(input:not(.zsel__input):focus-visible), .pc :global(button:not(.zsel__btn):focus-visible), .pc :global(summary:focus-visible) {
     outline: 2px solid var(--blue); outline-offset: 1px;
   }
 

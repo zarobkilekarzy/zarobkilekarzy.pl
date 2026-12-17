@@ -357,7 +357,7 @@ export function defineDatagrid<T, D>(tag: string, config: GridConfig<T, D>) {
 
       // „/” przenosi do wyszukiwania (jak w wielu przeglądarkach danych)
       document.addEventListener('keydown', (e) => {
-        if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
         const active = document.activeElement;
         if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement) return;
         if ((active as HTMLElement | null)?.isContentEditable) return;

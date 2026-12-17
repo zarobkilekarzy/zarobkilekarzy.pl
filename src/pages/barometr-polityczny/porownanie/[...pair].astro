@@ -8,6 +8,7 @@
  * Dane: src/data/barometr-polityczny.ts → comparePairs, compareExample.
  */
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { getImage } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
 import SectionHead from '@/components/layout/SectionHead.astro';
@@ -16,6 +17,7 @@ import PageMeta from '@/components/layout/PageMeta.astro';
 import JumpList from '@/components/blocks/JumpList.astro';
 import Aside from '@/components/blocks/Aside.astro';
 import Button from '@/components/ui/Button.astro';
+import Select, { type SelectGroup } from '@/components/ui/Select.astro';
 import LinkArrow from '@/components/ui/LinkArrow.astro';
 import AreaAnswer from '@/components/barometr/AreaAnswer.astro';
 import HintList from '@/components/barometr/HintList.astro';
@@ -61,6 +63,15 @@ const areas = barometrAreas.map((area, i) => {
 // wybór pary: wszystkie karty z listy, pogrupowane według stanu kontaktu (we wzorze — dwie fikcyjne partie)
 const pool = example ? compareExample : compareParties;
 const groups = compareGroups(pool);
+// lista wyboru: logo partii przy nazwie (we wzorze — znak serwisu)
+const pickGroups: SelectGroup[] = await Promise.all(groups.map(async (g) => ({
+  group: g.label,
+  options: await Promise.all(g.parties.map(async (p) => ({
+    value: p.id,
+    label: p.name,
+    ...(p.logo === 'serwis' ? { icon: 'logo' as const } : { logo: (await getImage({ src: p.logo, height: 48 })).src }),
+  }))),
+})));
 const hrefs = compareHrefMap(pool, example ? () => compareExampleHref : compareHref);
 
 const names = `${pair[0].name} i ${pair[1].name}`;
@@ -90,13 +101,7 @@ const seo: SeoInput = {
           {pair.map((current, k) => (
             <label class="cp-pick__f">
               <span class="cp-pick__label">Partia {k + 1}</span>
-              <select name={`p${k}`}>
-                {groups.map((g) => (
-                  <optgroup label={g.label}>
-                    {g.parties.map((p) => <option value={p.id} selected={p.id === current.id}>{p.name}</option>)}
-                  </optgroup>
-                ))}
-              </select>
+              <Select name={`p${k}`} options={pickGroups} value={current.id} />
             </label>
           ))}
           <p class="cp-pick__warn" hidden aria-live="polite">Żadna z tych dwóch partii jeszcze nie odpowiedziała — nie ma czego porównać.</p>
@@ -206,15 +211,9 @@ const seo: SeoInput = {
   .cp-top { padding-top: clamp(32px, 4vw, 56px); }
   .cp-aside { display: grid; gap: 24px; }
 
-  .cp-pick { display: grid; gap: 12px; padding: 20px; background: var(--bg-soft); border: 1px solid var(--line); }
+  .cp-pick { display: grid; gap: 12px; padding: 20px; background: var(--bg-soft); border: 1px solid var(--line); --zsel-fs: 0.90625rem; }
   .cp-pick__f { display: grid; gap: 6px; }
   .cp-pick__label { font: 500 0.6875rem/1.2 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  /* własny wygląd pola — jak w filtrach egzaminu (Safari bez appearance: none rysuje zaokrąglony natywny select) */
-  .cp-pick select {
-    width: 100%; height: 44px; padding: 0 32px 0 10px; border: 1px solid var(--line-2); border-radius: 0; font-size: 0.90625rem; color: var(--ink);
-    -webkit-appearance: none; appearance: none; background: var(--surface) var(--select-arrow) no-repeat right 12px center;
-  }
-  .cp-pick select:focus { border-color: var(--blue); outline: 0; box-shadow: inset 0 0 0 1px var(--blue); }
   .cp-pick__note { font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
   .cp-pick__warn { font-size: 0.8125rem; line-height: 1.5; color: var(--ink); }
   .cp-pick :global(.cp-pick__go) { justify-self: start; }

@@ -17,6 +17,7 @@ import { pointer, select, type Selection } from 'd3-selection';
 import 'd3-transition';
 import { zoom as d3zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { plural, typo as typoText } from '@/lib/format';
+import '@/components/ui/select/element';
 import * as Analiza from '@/lib/konstelacja/analiza';
 import { fmtDate, TEAM_NAME, wspolneOkresy } from '@/lib/konstelacja/okresy';
 import type { EdgeKind, GraphData, GraphEdge, GraphNode, Party, Role, Status, View } from '@/lib/konstelacja/types';
@@ -1147,7 +1148,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
       if (e.defaultPrevented || e.ctrlKey || e.metaKey) return;
       const t = e.target as HTMLElement;
       if (t !== document.body && !host.contains(t)) return;
-      const typing = t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName)
+      const typing = t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || Boolean(t.closest('zl-select'))
         || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color'].includes(t.type));
       if (typing) return; // w polu tekstowym Alt+strzałka i Backspace edytują tekst
       let done = false;
@@ -1644,7 +1645,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
   function hoodForm() {
     return `<form class="anform" data-form="hood" novalidate>
       <label><span class="mono-label">Węzeł</span><input name="a" data-suggest="node" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="kst-suggest" aria-expanded="false"></label>
-      <label><span class="mono-label">Stopień</span><select name="d">${[1, 2, 3].map((x) => `<option value="${x}"${x === 2 ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+      <label><span class="mono-label">Stopień</span><zl-select class="zsel"><select name="d">${[1, 2, 3].map((x) => `<option value="${x}"${x === 2 ? ' selected' : ''}>${x}</option>`).join('')}</select></zl-select></label>
       <button class="btn" type="submit">Pokaż</button>
       <p class="err" role="alert" hidden></p></form>`;
   }

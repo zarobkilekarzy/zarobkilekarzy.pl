@@ -6,12 +6,14 @@
  * (badanie bez porównania). Skala wspólna dla wszystkich wierszy, od zera do `max`.
  * Wiersz może mieć własną skalę (`max`, a gdy nie od zera — `min`), jednostkę (`unit`) i liczbę miejsc po przecinku (`decimals`) — gdy miary
  * mają różne jednostki (strona /kraje/); wspólnej osi pod wykresem wtedy nie ma, skalę pokazują podpisy skrajnych kropek.
- * `pick` — lista wyboru nad wykresem: wybrany podmiot dostaje ciemną kropkę i podpis w drugim wierszu pod osią
+ * `pick` — lista wyboru nad wykresem (ui/Select): wybrany podmiot dostaje ciemną kropkę i podpis w drugim wierszu pod osią
  * w każdym wierszu, w którym występuje; w pozostałych wierszach stoi dopisek `absent`. Bez JS lista jest ukryta.
+ * Kropka z kodem kraju (`code`) ma na liście flagę.
  * Każda kropka ma dymek ui/Popover (wariant `cell`) z nazwą podmiotu i wynikiem: po najechaniu, fokusie
  * albo dotknięciu. Rysunek jest dla oka (`aria-hidden`), czytnik dostaje przyciski kropek i `caption`.
  */
 import Popover from '@/components/ui/Popover.astro';
+import Select from '@/components/ui/Select.astro';
 import { formatNumber, typo } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
 
@@ -23,7 +25,8 @@ interface Row {
   value: number;
   /** pozostałe podmioty: nazwa i wynik */
   /** `display` — gotowy tekst wartości, gdy różni się od domyślnego formatu (np. „ok. 50,5%*”) */
-  dots?: { label: string; value: number; display?: string }[];
+  /** `code` — kod ISO kraju: flaga przy nazwie na liście wyboru */
+  dots?: { label: string; value: number; display?: string; code?: string }[];
   average?: number;
   /** podpis pod osią, gdy wiersz nie ma kropek (np. „badanie tylko w Polsce”) */
   empty?: string;
@@ -54,6 +57,7 @@ interface Props {
 const { rows, max = 100, unit = '%', subject, dotLabel, averageLabel, ticks = [0, 25, 50, 75, 100], pick, caption } = Astro.props;
 const locale = localeOf(Astro.url.pathname);
 const options = [...new Set(rows.flatMap((r) => (r.dots ?? []).map((d) => d.label)))].sort((a, b) => a.localeCompare(b, locale));
+const codes = new Map(rows.flatMap((r) => (r.dots ?? []).filter((d) => d.code).map((d) => [d.label, d.code!] as const)));
 const pos = (v: number, r?: Row) => `${(((v - (r?.min ?? 0)) / ((r?.max ?? max) - (r?.min ?? 0))) * 100).toFixed(2)}%`;
 const show = (r: Row, v: number) => `${r.decimals === undefined ? v : formatNumber(v, r.decimals, locale)}${r.unit ?? unit}`;
 const disp = (r: Row, d: { value: number; display?: string }) => d.display ?? show(r, d.value);
@@ -78,10 +82,7 @@ const ends = (r: Row) => {
   {pick && (
     <label class="spread__pick" hidden>
       <span>{pick.label}</span>
-      <select data-spread-pick>
-        <option value="">{pick.none}</option>
-        {options.map((o) => <option value={o}>{o}</option>)}
-      </select>
+      <Select data-spread-pick size="sm" inline options={[{ value: '', label: pick.none }, ...options.map((o) => ({ value: o, label: o, flag: codes.get(o) }))]} />
     </label>
   )}
   <p class="spread__legend" aria-hidden="true">
@@ -146,10 +147,9 @@ const ends = (r: Row) => {
   .spread :global(.spread__hit) { position: absolute; top: 42px; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px; }
   .spread :global(.spread__hit--hi) { z-index: 4; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
   /* lista wyboru i wybrany podmiot: ciemna kropka, podpis w drugim wierszu pod osią (pod podpisami skrajnych kropek) */
-  .spread__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 18px; font-size: 0.875rem; color: var(--text); }
+  .spread__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 18px; font-size: 0.875rem; color: var(--text); --zsel-bg: var(--under, var(--bg)); }
   .spread__pick[hidden] { display: none; }
-  .spread__pick select { min-width: 12rem; padding: 7px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--under, var(--bg)); color: var(--ink); font: inherit; }
-  .spread__pick select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .spread__pick :global(.zsel) { min-width: 12rem; }
   .spread__absent { color: var(--muted); }
   .spread__track--marks { height: 98px; }
   .spread__dot.is-picked { z-index: 2; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--ink); opacity: 1; box-shadow: 0 0 0 3px var(--under, var(--bg)); }

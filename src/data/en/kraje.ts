@@ -255,9 +255,9 @@ export function spreadRowEn(key: MetricKey, max: number, subject: CountryCode = 
     .map((c) => {
       const v = metricValue(c.code, key);
       // wartość z innego źródła niż Eurostat pokazujemy tak jak w tabeli: z gwiazdką, szacunek z „approx.”
-      return { label: COUNTRY_TEXT[c.code].name, value: v?.value, display: v?.alt ? formatMetricEn(c.code, key, false) : undefined };
+      return { label: COUNTRY_TEXT[c.code].name, value: v?.value, display: v?.alt ? formatMetricEn(c.code, key, false) : undefined, code: c.code };
     })
-    .filter((d): d is { label: string; value: number; display: string | undefined } => d.value !== undefined);
+    .filter((d): d is { label: string; value: number; display: string | undefined; code: CountryCode } => d.value !== undefined);
   return {
     label: m.label,
     note: m.year ? String(m.year) : undefined,

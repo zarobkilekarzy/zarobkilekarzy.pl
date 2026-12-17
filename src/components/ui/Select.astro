@@ -1,0 +1,88 @@
+---
+/**
+ * Lista wyboru: natywny <select> w `<zl-select>` (ui/select/element.ts) — własny przycisk i lista z wyszukiwaniem
+ * i ikonami. Bez JS zostaje natywny select w tym samym kształcie. Skrypty stron dalej czytają i ustawiają
+ * `select.value` i słuchają `change` — nakładka sama nadąża (README → „Lista wyboru”).
+ *
+ *   <label class="pole">
+ *     <span>Kraj</span>
+ *     <Select name="kraj" value="DE" options={[{ value: 'DE', label: 'Niemcy', flag: 'de' }, …]} />
+ *   </label>
+ *
+ * Opcje: `options` (z ikonami i grupami) albo zwykłe <option> w slocie. Etykieta pola to <label> wokół
+ * albo `aria-label` (trafia do nazwy przycisku i listy). Atrybuty spoza Props idą na <select>.
+ * `search`: pole szukania nad listą — domyślnie od 15 opcji. `size="sm"` — 40 px (paski narzędzi).
+ * `inline` — szerokość z najdłuższej opcji zamiast całej kolumny. Tło pola: `--zsel-bg` u rodzica.
+ */
+import type { HTMLAttributes } from 'astro/types';
+import type { IconName } from '@/icons';
+import { flagUrl } from '@/lib/flags';
+import './select/select.css';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  /** ikona ze sprite'a (src/icons.ts) */
+  icon?: IconName;
+  /** flaga kraju: kod ISO alfa-2 (pliki ui/flags) */
+  flag?: string;
+  /** logo na białym polu (np. partii) — adres obrazka, np. z getImage */
+  logo?: string;
+  /** inny obrazek (kwadrat 20 px) */
+  img?: string;
+  /** dodatkowe słowa dla wyszukiwania: skrót, inna nazwa */
+  keywords?: string;
+  disabled?: boolean;
+}
+export interface SelectGroup {
+  group: string;
+  options: SelectOption[];
+}
+
+interface Props extends Omit<HTMLAttributes<'select'>, 'class' | 'size' | 'value'> {
+  options?: (SelectOption | SelectGroup)[];
+  /** wybrana wartość (domyślnie pierwsza opcja) */
+  value?: string;
+  search?: boolean;
+  size?: 'md' | 'sm';
+  inline?: boolean;
+  /** klasa na <zl-select> — układ i szerokość pola */
+  class?: string;
+}
+
+const { options, value, search, size = 'md', inline = false, class: className, ...rest } = Astro.props;
+
+const flat = (options ?? []).flatMap((o) => ('group' in o ? o.options : [o]));
+const logos = flat.some((o) => o.logo);
+const icons = !logos && flat.some((o) => o.icon || o.flag || o.img);
+
+const attrs = (o: SelectOption) => {
+  const img = o.logo ?? (o.flag ? flagUrl(o.flag) : o.img);
+  return {
+    value: o.value,
+    selected: o.value === value,
+    disabled: o.disabled,
+    'data-icon': o.icon,
+    'data-img': img,
+    'data-img-kind': o.logo ? 'logo' : o.flag ? 'flag' : o.img ? 'plain' : undefined,
+    'data-keywords': o.keywords,
+  };
+};
+---
+<zl-select
+  class:list={['zsel', size === 'sm' && 'zsel--sm', inline && 'zsel--inline', icons && 'zsel--icons', logos && 'zsel--logos', className]}
+  data-search={search === undefined ? undefined : String(search)}
+>
+  <select {...rest}>
+    {options
+      ? options.map((o) =>
+        'group' in o
+          ? <optgroup label={o.group}>{o.options.map((x) => <option {...attrs(x)}>{x.label}</option>)}</optgroup>
+          : <option {...attrs(o)}>{o.label}</option>)
+      : <slot />}
+  </select>
+</zl-select>
+
+<script>
+  import './select/element';
+</script>

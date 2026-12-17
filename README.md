@@ -212,6 +212,26 @@ Wzorzec: `components/monitoring/` (`grid.ts` + `MonitoringGrid.astro`).
 - **Użycia:** objaśnienia na rachunku (`tajwan/Receipt`), numery na karcie NHI (`tajwan/NhiCard`, `pin`) i definicje w datagridzie (`hint` + `placement="bottom"` przy pasku rozkładu i w nagłówkach kolumn, id `<tag>-pop-<pole>`). Dymek w przyklejonym nagłówku tabeli przesuwa się razem z nim, więc nie trzeba go chować przy przewijaniu.
 - **Zapowiedź przy linku w treści to osobny mechanizm** (`article/ProseLink`), bo wyzwalaczem jest sam link, a nie przycisk. Link do strony serwisu dostaje `data-internal` („zakreślenie” w `article/Prose`), a gdy strona jest w kolekcji, także `data-peek` z danymi z frontmattera (`lib/previews.ts`: dział, tytuł, `stat`, `summary`; po angielsku z tłumaczenia, bez liczby). Dane dymka stoją przy pierwszym linku do danego adresu na stronie (`Astro.locals.peeked`), kolejne linki biorą je stamtąd; link do sekcji tej samej strony jest zwykłym linkiem. Tło i cień dymka są wspólne z `ui/Popover` (`--float-bg`, `--shadow-float`). Jeden dymek na stronę buduje skrypt przy pierwszym najechaniu: po 0,3 s przy kursorze (przy linku łamanym — nad wierszem pod kursorem, pod spodem, gdy nad nim brakuje miejsca do nagłówka) albo od razu przy fokusie z klawiatury. Chowa go zjechanie (gdy link ma fokus z klawiatury, dymek wraca do niego), Esc i klik; przy przewijaniu dymek idzie za linkiem, a gdy link jest poza ekranem, czeka ukryty. Na dotyku dymka nie ma, link od razu otwiera stronę. Bez JS to zwykły link. PUŁAPKA: podmiana `components={{ a: ProseLink }}` działa tylko w MDX, więc aktualności (PL i EN) i artykuły z linkami w treści piszemy w `.mdx` — w `.md` link do strony serwisu wychodzi bez zakreślenia i dymka.
 
+### Lista wyboru (select)
+
+`ui/Select.astro` to jedno pole wyboru dla całej strony: natywny `<select>` w elemencie `<zl-select>` (`ui/select/element.ts`, style `ui/select/select.css`).
+
+```astro
+<label class="pole">
+  <span>Kraj</span>
+  <Select name="kraj" value="DE" options={[{ value: 'DE', label: 'Niemcy', flag: 'de' }, { group: 'Inne', options: […] }]} />
+</label>
+```
+
+- **Natywny select zostaje źródłem prawdy.** Formularz wysyła jego wartość, a skrypty stron dalej czytają i ustawiają `select.value` / `selectedIndex` i słuchają `input`/`change`. Zmianę wartości ze skryptu i podmianę opcji (`innerHTML`) nakładka widzi sama, a `select.focus()` przenosi fokus na jej przycisk. Bez JS widać natywny select w tym samym kształcie (strzałka z `--select-arrow`).
+- **Nakładka:** przycisk (ikona, wartość, strzałka) i lista w natywnym `popover="auto"`, przypięta CSS anchor positioning pod polem, a gdy brakuje miejsca — nad nim. Esc i klik obok ją zamykają. Ukryty select stoi w tej samej komórce siatki (`visibility: hidden`) i wyznacza szerokość pola, więc po wczytaniu skryptu nic się nie przesuwa.
+- **Wyszukiwanie:** pole nad listą od 15 opcji (`search` wymusza albo wyłącza), bez polskich znaków (`fold`). Dodatkowe słowa: `keywords`. Na dotyku pole szukania nie dostaje fokusu samo, żeby klawiatura nie zasłoniła listy.
+- **Ikony:** `icon` (ikona ze sprite'a), `flag` (kod kraju, pliki `ui/flags` przez `flagUrl()` z `lib/flags.ts`), `logo` (adres obrazka na białym polu, np. z `getImage`), `img`. Grupy: `{ group, options }` → nagłówki w liście.
+- **Klawiatura:** na przycisku ↓/↑ otwierają, litera otwiera i wpisuje ją w pole szukania; w liście ↑/↓, PgUp/PgDn, Home/End, Enter wybiera, Esc zamyka i wraca na przycisk. Wybrana pozycja ma znacznik ✓ i kolor, podświetlenie pod kursorem — tło.
+- **Wymiary:** domyślnie 44 px na całą szerokość kolumny; `size="sm"` (40 px), `inline` (szerokość z najdłuższej opcji). Rodzic może ustawić `--zsel-h`, `--zsel-fs` i tło `--zsel-bg` (domyślnie `--surface`).
+- **Pole budowane w skrypcie** (kalkulator limitów, konstelacja): znaczniki `<zl-select class="zsel"><select>…</select></zl-select>`, w skrypcie `import '@/components/ui/select/element'`, a gdy na stronie nie ma żadnego `Select.astro` — także `import '@/components/ui/select/select.css'` w komponencie strony.
+- **Użycia:** datagrid (sortowanie na wąskim ekranie, liczba wierszy), `blocks/SpreadRows` (kraj do porównania, z flagami), droga do zawodu (dziedzina), baza pytań egzaminu, porównanie partii w barometrze (z logo), kalkulator limitów płac, formularz analizy w konstelacji.
+
 ## Integracje
 
 | Integracja | Do czego |

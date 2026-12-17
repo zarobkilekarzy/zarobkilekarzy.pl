@@ -457,9 +457,9 @@ export function spreadRow(key: MetricKey, max: number, subject: CountryCode = 'P
     .map((c) => {
       const v = metricValue(c.code, key);
       // wartość z innego źródła niż Eurostat pokazujemy tak jak w tabeli: z gwiazdką, szacunek z „ok.”
-      return { label: c.name, value: v?.value, display: v?.alt ? formatMetric(c.code, key, false) : undefined };
+      return { label: c.name, value: v?.value, display: v?.alt ? formatMetric(c.code, key, false) : undefined, code: c.code };
     })
-    .filter((d): d is { label: string; value: number; display: string | undefined } => d.value !== undefined);
+    .filter((d): d is { label: string; value: number; display: string | undefined; code: CountryCode } => d.value !== undefined);
   return {
     label: m.label,
     note: m.year ? `${m.year} r.` : undefined,

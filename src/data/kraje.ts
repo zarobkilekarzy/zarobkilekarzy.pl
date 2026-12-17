@@ -32,7 +32,7 @@ export const KRAJE_PUBLISHED = true;
 
 export type CountryCode = 'PL' | 'BE' | 'FR' | 'CZ' | 'DE' | 'AT' | 'SE' | 'DK' | 'NL' | 'HU' | 'IT' | 'ES'
   | 'BG' | 'HR' | 'CY' | 'EE' | 'FI' | 'GR' | 'IE' | 'LT' | 'LU' | 'LV' | 'MT' | 'PT' | 'RO' | 'SK' | 'SI'
-  | 'GB' | 'CA' | 'US' | 'TW' | 'EU';
+  | 'GB' | 'CH' | 'CA' | 'US' | 'TW' | 'JP' | 'SG' | 'EU';
 
 export type MetricKey =
   | 'healthGdp' | 'perCapitaPps' | 'perCapitaEur' | 'publicShare' | 'oopShare'
@@ -104,6 +104,8 @@ export interface Country {
   /** tekst serwisu o tym kraju */
   text?: { href: string; label: string; kind: 'profil' | 'porównanie'; draft?: boolean };
   eurostat: Record<EurostatKey, number | null>;
+  /** kraj spoza Unii, który Eurostat obejmuje (Szwajcaria): w tabeli i na wykresie jak inne, ale poza rankingiem „Polska wśród 27” (`hubRanking`) */
+  outsideEu?: true;
   /**
    * Kraj spoza Eurostatu: te same miary z innego źródła. Wartość dostaje gwiazdkę (formatMetric), szacunek — także „ok.”,
    * a strona hubu objaśnia źródła w metodzie (`note`). Wydatki (% PKB, udział źródeł publicznych, z kieszeni): OECD,
@@ -121,7 +123,12 @@ export const OECD_NOTE_PL = { href: OECD_NOTE('poland_c3917772-en.html'), health
 /** dokładność not OECD (miejsca po przecinku) */
 const ALT_DECIMALS: Partial<Record<EurostatKey, number>> = { healthGdp: 2, publicShare: 1, oopShare: 1, doctors: 0, unmet: 1, lifeExp: 1, treatable: 0 };
 /** OECD, System of Health Accounts (API SDMX): % PKB oraz udział schematów finansowania w bieżących wydatkach, 2024 r. */
-const OECD_SHA = { label: 'OECD, System of Health Accounts (2024)', href: 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_SHA@DF_SHA/GBR+CAN+USA+POL.A.EXP_HEALTH.PT_B1GQ+PT_EXP_HLTH.HF1+HF11+HF121+HF122+HF3+_T._Z._T._T._T._Z._Z._Z?startPeriod=2024&endPeriod=2024&format=csvfile' };
+const OECD_SHA = { label: 'OECD, System of Health Accounts (2024)', href: 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_SHA@DF_SHA/GBR+CAN+USA+JPN+POL.A.EXP_HEALTH.PT_B1GQ+PT_EXP_HLTH.HF1+HF11+HF121+HF122+HF3+_T._Z._T._T._T._Z._Z._Z?startPeriod=2024&endPeriod=2024&format=csvfile' };
+
+/** OECD Health Statistics w API SDMX — lekarze praktykujący (Japonia; noty krajowe Health at a Glance otwierają się tylko po weryfikacji przeglądarki). */
+const OECD_HS = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_EMP_REAC@DF_PHYS/all?startPeriod=2022&format=csvfilewithlabels';
+const OECD_LE = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_STAT@DF_LE/JPN+POL.A.LFEXP.Y.Y0._T.......?startPeriod=2024&endPeriod=2024&format=csvfilewithlabels';
+const OECD_AM = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_STAT@DF_AM/JPN+POL.A.TRTM.DT_10P5HB._T._T...STANDARD.....?startPeriod=2022&endPeriod=2023&format=csvfilewithlabels';
 
 const HPR = (file: string) => `https://www.belgiqueenbonnesante.be/images/INAMI/Rapports/HealthcareProviders/HPR2024-${file}.pdf`;
 const HCAAM = 'https://www.strategie-plan.gouv.fr/files/files/Publications/2025/2025-10-02%20-%20HCAAM%20-%20D%C3%A9passement%20d%27honoraires/Annexe%202%20Evolution%20secteur%202%20Rapport%20Hcaam.pdf';
@@ -305,6 +312,14 @@ export const COUNTRIES: Country[] = [
     },
   },
   {
+    // w Eurostacie, choć poza Unią (`outsideEu`): wydatki 2024 wstępne (p); EU-SILC za 2025 jeszcze bez Szwajcarii (odczyt 17.12.2026)
+    code: 'CH', iso: '756', name: 'Szwajcaria', flag: 'ch', locative: 'w Szwajcarii', outsideEu: true,
+    model: 'Obowiązkowa polisa w jednej z 34 kas; składka od osoby, nie od dochodu, a kantony dopłacają do składek i pokrywają co najmniej 55% kosztów leczenia stacjonarnego.',
+    openness: 'Rejestr pokazuje uprawnienia każdego lekarza, a koszty i wyniki leczenia każdego szpitala publikuje się z mocy ustawy. Dochodów poszczególnych lekarzy i powodów kar dyscyplinarnych nie widać.',
+    text: { href: '/analizy/szwajcaria-ochrona-zdrowia/', label: 'Jak działa szwajcarska ochrona zdrowia', kind: 'profil' },
+    eurostat: { healthGdp: 11.38, perCapitaPps: 6231.95, perCapitaEur: 11329.19, publicShare: 68.33, oopShare: 21.51, doctors: 465.53, unmet: null, unmetCost: null, unmetWait: null, lifeExp: 84.2, treatable: 42.94 },
+  },
+  {
     code: 'CA', iso: '124', name: 'Kanada', flag: 'ca', locative: 'w Kanadzie',
     model: 'Trzynaście publicznych planów prowincji i terytoriów; wizyta u lekarza i szpital bez opłat, lekarze rozliczani za usługę.',
     openness: 'Kolumbia Brytyjska publikuje płatności z planu imiennie, a czas oczekiwania na operacje cały kraj mierzy według jednej definicji. Sumy z różnych źródeł publicznych nikt nie zestawia.',
@@ -346,6 +361,39 @@ export const COUNTRIES: Country[] = [
       ],
       values: { healthGdp: 6.85, publicShare: 59.2, oopShare: 39.9, doctors: 236, lifeExp: 81.3 },
       note: 'Tajwan: dane tajwańskich urzędów — wydatki bieżące za 2024 r. (bez inwestycji), lekarze medycyny zachodniej z prawem praktyki w 2024 r., długość życia w 2025 r. Wydatki z kieszeni są liczone szerzej niż w Europie (m.in. leki bez recepty i suplementy), więc udział 39,9% jest zawyżony względem pozostałych krajów. Zgonów z przyczyn uleczalnych Tajwan nie publikuje.',
+    },
+  },
+  {
+    code: 'JP', iso: '392', name: 'Japonia', flag: 'jp', locative: 'w Japonii',
+    model: 'Powszechne ubezpieczenie w ponad 3,2 tys. kas — gminnych, zakładowych i dla osób po 75. roku życia; jeden państwowy cennik i 30% współpłacenia przy każdej wizycie.',
+    openness: 'Ministerstwo publikuje średnie płace lekarzy i dyrektorów według typu szpitala, a sprawozdanie finansowe szpitala prowadzonego przez medyczną osobę prawną prefektura udostępnia każdemu. Płac poszczególnych lekarzy nie widać.',
+    text: { href: '/analizy/japonia-ochrona-zdrowia/', label: 'Jak działa japońska ochrona zdrowia', kind: 'profil' },
+    // poza Eurostatem; wydatki z rachunków zdrowia OECD, lekarze, długość życia i zgony uleczalne z bazy OECD Health Statistics
+    // (API sdmx.oecd.org, odczyt 17.12.2026) — research/kraje/sg-ch-jp-wspolne-miary.md
+    eurostat: { healthGdp: null, perCapitaPps: null, perCapitaEur: null, publicShare: null, oopShare: null, doctors: null, unmet: null, unmetCost: null, unmetWait: null, lifeExp: null, treatable: null },
+    alt: {
+      sources: [OECD_SHA, { label: 'OECD Health Statistics: lekarze praktykujący', href: OECD_HS }, { label: 'OECD Health Statistics: długość życia', href: OECD_LE }, { label: 'OECD Health Statistics: zgony z przyczyn uleczalnych', href: OECD_AM }],
+      values: { healthGdp: 10.45, publicShare: 85.2, oopShare: 12.0, doctors: 270, lifeExp: 84.1, treatable: 51 },
+      note: 'Japonia: wydatki według rachunków zdrowia OECD za 2024 r.; lekarze (2024), długość życia (2024, szacunek OECD dla obu płci łącznie) i zgony z przyczyn uleczalnych (2023) z bazy OECD Health Statistics. Porównywalnego pomiaru rezygnacji z wizyt dla Japonii nie ma.',
+    },
+  },
+  {
+    code: 'SG', iso: '702', name: 'Singapur', flag: 'sg', locative: 'w Singapurze',
+    model: 'Państwo dotuje leczenie w publicznych szpitalach, a resztę rachunku mieszkaniec płaci z obowiązkowego konta oszczędnościowego, obowiązkowego ubezpieczenia od dużych kosztów albo z kieszeni.',
+    openness: 'Ministerstwo publikuje typowe rachunki za zabiegi w szpitalach publicznych i prywatnych oraz czas oczekiwania na przyjęcie z oddziałów ratunkowych szpitali publicznych. Sprawozdań finansowych publicznych grup szpitali się nie publikuje — są tylko w rejestrze spółek.',
+    text: { href: '/analizy/singapur-ochrona-zdrowia/', label: 'Jak działa singapurska ochrona zdrowia', kind: 'profil' },
+    // poza Eurostatem i OECD — WHO GHED (API GHO, aktualizacja 15.12.2026), rada lekarska SMC i urząd statystyczny
+    // (research/kraje/singapur.md, research/kraje/sg-ch-jp-wspolne-miary.md)
+    eurostat: { healthGdp: null, perCapitaPps: null, perCapitaEur: null, publicShare: null, oopShare: null, doctors: null, unmet: null, unmetCost: null, unmetWait: null, lifeExp: null, treatable: null },
+    alt: {
+      sources: [
+        { label: 'WHO, Global Health Expenditure Database', href: 'https://apps.who.int/nha/database' },
+        { label: 'Singapore Medical Council, Annual Report 2025', href: 'https://file.go.gov.sg/smc-annual-report-2025.pdf' },
+        { label: 'Urząd statystyczny Singapuru, tablice trwania życia 2024–2025', href: 'https://www.singstat.gov.sg/news/complete-life-tables-for-singapore-resident-population-2024-2025' },
+      ],
+      values: { healthGdp: 4.48, publicShare: 62.6, oopShare: 22.8, doctors: 316, lifeExp: 83.9 },
+      estimates: ['publicShare'],
+      note: 'Singapur: wydatki według bazy WHO za 2024 r., liczonej tą samą metodą rachunków zdrowia (SHA) co Eurostat i OECD. Udział źródeł publicznych to szacunek: wydatki rządu i obowiązkowego ubezpieczenia (58,6%) plus obowiązkowe konta oszczędnościowe MediSave (3,9% w 2023 r., wydanie bazy z grudnia 2025 r.). Lekarze z ważnym prawem wykonywania zawodu na koniec 2025 r., długość życia obywateli i stałych rezydentów w 2025 r. (dane wstępne). Zgonów z przyczyn uleczalnych i porównywalnego pomiaru rezygnacji z wizyt dla Singapuru nie ma.',
     },
   },
   {
@@ -416,6 +464,15 @@ const CELL_NOTES: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
   'TW:oopShare': 'Dane ministerstwa zdrowia Tajwanu za 2024 r. Liczone szerzej niż w Europie — m.in. z lekami bez recepty i suplementami — więc udział jest zawyżony względem pozostałych krajów.',
   'TW:doctors': 'Dane ministerstwa zdrowia Tajwanu za 2024 r.: lekarze medycyny zachodniej z prawem praktyki.',
   'TW:lifeExp': 'Dane ministerstwa spraw wewnętrznych Tajwanu za 2025 r. — o rok nowsze niż dla pozostałych krajów.',
+  'CH:unmet': 'Eurostat nie ma jeszcze wyniku Szwajcarii za 2025 r. W 2024 r. z tych powodów z wizyty zrezygnowało 1,4% mieszkańców Szwajcarii (w Polsce 3,8%).',
+  'JP:doctors': 'Według bazy OECD Health Statistics za 2024 r.: 2,70 lekarza praktykującego na 1000 mieszkańców. Polska ma w tej bazie 3,86, czyli tyle samo co w Eurostacie.',
+  'JP:lifeExp': 'Szacunek OECD za 2024 r. dla obu płci łącznie. Polska ma w tej bazie 78,5 roku, tyle samo co w Eurostacie.',
+  'JP:treatable': 'Według bazy OECD Health Statistics za 2023 r. OECD liczy tę miarę na innej populacji wzorcowej niż Eurostat: Polska ma w niej 108, a w Eurostacie 132,71.',
+  'SG:healthGdp': 'Według bazy WHO (Global Health Expenditure Database) za 2024 r., liczonej metodą rachunków zdrowia (SHA), tą samą co w Eurostacie i OECD. Singapuru nie ma w żadnej z tych dwóch baz.',
+  'SG:publicShare': 'Szacunek: wydatki rządu i obowiązkowego ubezpieczenia MediShield Life (58,6% w 2024 r. według WHO) plus obowiązkowe konta oszczędnościowe MediSave (3,9% w 2023 r. według wydania bazy z grudnia 2025 r., ostatniego z podziałem na schematy finansowania). W rachunkach zdrowia obowiązkowe konta należą do tej samej grupy co obowiązkowe ubezpieczenia.',
+  'SG:oopShare': 'Według bazy WHO za 2024 r. Wypłat z obowiązkowych kont MediSave tu nie ma — w rachunkach zdrowia to osobny schemat, nie wydatek z kieszeni.',
+  'SG:doctors': 'Dane rady lekarskiej Singapuru (SMC): 19 292 lekarzy z ważnym prawem wykonywania zawodu na koniec 2025 r., w tym 757 z rejestracją prowizoryczną, na 6,11 mln mieszkańców — rok później niż dla pozostałych krajów. To lekarze uprawnieni do wykonywania zawodu, nie tylko pracujący z pacjentami.',
+  'SG:lifeExp': 'Dane wstępne urzędu statystycznego Singapuru za 2025 r., dla obywateli i stałych rezydentów — o rok nowsze niż dla pozostałych krajów.',
 };
 const SHA_KEYS: MetricKey[] = ['healthGdp', 'publicShare', 'oopShare'];
 
@@ -474,7 +531,7 @@ export function spreadRow(key: MetricKey, max: number, subject: CountryCode = 'P
 }
 
 /**
- * Wyróżniony kraj na tle pozostałych w jednej mierze — do infografiki „rozrzut” na /kraje/. Tylko kraje z Eurostatu (bez `alt`),
+ * Wyróżniony kraj na tle pozostałych w jednej mierze — do infografiki „rozrzut” na /kraje/. Tylko kraje Unii z Eurostatu (bez `alt` i `outsideEu`),
  * w każdej mierze ten sam zestaw: noty OECD dla krajów spoza Eurostatu liczą np. zgony z przyczyn uleczalnych na innej
  * populacji wzorcowej (dla Polski wychodzi tam 114, nie 132,71). Miara spoza Eurostatu (np. zadowolenie OECD/Gallup) bierze
  * wartości z `metricValue` dla tych samych krajów. `place`: 1 = najlepiej; `lowerBetter` — mniej znaczy lepiej (zgony,
@@ -483,7 +540,7 @@ export function spreadRow(key: MetricKey, max: number, subject: CountryCode = 'P
 export function hubRanking(key: MetricKey, lowerBetter: boolean, subject: CountryCode = 'PL') {
   const value = metricValue(subject, key)?.value;
   if (value === undefined) throw new Error(`[kraje] brak wartości ${key} dla ${subject}`);
-  const pool = COUNTRIES.filter((c) => !c.alt && c.code !== subject && c.code !== 'EU');
+  const pool = COUNTRIES.filter((c) => !c.alt && !c.outsideEu && c.code !== subject && c.code !== 'EU');
   const others = pool
     .flatMap((c) => {
       const v = metricValue(c.code, key);

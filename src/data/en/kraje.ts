@@ -141,6 +141,11 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
     sources: [OECD_SHA_EN, 'OECD, country note: United Kingdom'],
     note: 'United Kingdom: spending according to the OECD health accounts for 2024; doctors, unmet need, life expectancy and deaths from treatable causes from the OECD country note.',
   },
+  CH: {
+    name: 'Switzerland',
+    model: 'A compulsory policy with one of 34 insurers; the premium is per person, not per income, and the cantons subsidise premiums and cover at least 55% of the cost of inpatient treatment.',
+    openness: 'The register shows the licences of every doctor, and the costs and outcomes of every hospital are published by law. The incomes of individual doctors and the reasons for disciplinary penalties are not visible.',
+  },
   CA: {
     name: 'Canada',
     model: 'Thirteen public plans of the provinces and territories; a visit to a doctor and hospital care are free of charge, and doctors are paid per service.',
@@ -165,6 +170,24 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
       'Ministry of the Interior of Taiwan, life tables',
     ],
     note: 'Taiwan: data from Taiwanese government bodies — current expenditure for 2024 (excluding investment), licensed doctors of Western medicine in 2024, life expectancy in 2025. Out-of-pocket spending is counted more broadly than in Europe (including over-the-counter medicines and supplements), so the 39.9% share is overstated relative to the other countries. Taiwan does not publish deaths from treatable causes.',
+  },
+  JP: {
+    name: 'Japan',
+    model: 'Universal insurance through more than 3,200 insurers — municipal, employer-based and a scheme for people aged 75 and over; a single national fee schedule and a 30% co-payment at every visit.',
+    openness: 'The ministry publishes the average pay of doctors and hospital directors by type of hospital, and the prefecture makes the financial statements of a hospital run by a medical corporation available to anyone. The pay of individual doctors is not visible.',
+    sources: [OECD_SHA_EN, 'OECD Health Statistics: practising doctors', 'OECD Health Statistics: life expectancy', 'OECD Health Statistics: deaths from treatable causes'],
+    note: 'Japan: spending according to the OECD health accounts for 2024; doctors (2024), life expectancy (2024, OECD estimate for both sexes combined) and deaths from treatable causes (2023) from the OECD Health Statistics database. There is no comparable measurement of unmet need for Japan.',
+  },
+  SG: {
+    name: 'Singapore',
+    model: 'The state subsidises treatment in public hospitals, and residents pay the rest of the bill from a compulsory savings account, compulsory insurance against large bills or out of pocket.',
+    openness: 'The ministry publishes typical bills for procedures in public and private hospitals and the waiting time for admission from the emergency departments of public hospitals. The financial statements of the public hospital groups are not published — they are only in the companies register.',
+    sources: [
+      'WHO, Global Health Expenditure Database',
+      'Singapore Medical Council, Annual Report 2025',
+      'Singapore Department of Statistics, life tables 2024–2025',
+    ],
+    note: 'Singapore: spending according to the WHO database for 2024, compiled with the same health accounts method (SHA) as Eurostat and the OECD. The share of public sources is an estimate: spending by the government and compulsory insurance (58.6%) plus the compulsory MediSave savings accounts (3.9% in 2023, December 2025 edition of the database). Doctors with a valid practising certificate at the end of 2025; life expectancy of citizens and permanent residents in 2025 (preliminary data). There are no data on deaths from treatable causes and no comparable measurement of unmet need for Singapore.',
   },
   EU: { name: 'EU-27' },
 };
@@ -220,6 +243,15 @@ const CELL_NOTES_EN: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
   'TW:oopShare': 'Data from Taiwan’s Ministry of Health and Welfare for 2024. Counted more broadly than in Europe — including over-the-counter medicines and supplements — so the share is overstated relative to the other countries.',
   'TW:doctors': 'Data from Taiwan’s Ministry of Health and Welfare for 2024: licensed doctors of Western medicine.',
   'TW:lifeExp': 'Data from Taiwan’s Ministry of the Interior for 2025 — one year more recent than for the other countries.',
+  'CH:unmet': 'Eurostat does not yet have Switzerland’s result for 2025. In 2024, 1.4% of Swiss residents went without an examination for these reasons (3.8% in Poland).',
+  'JP:doctors': 'According to the OECD Health Statistics database for 2024: 2.70 practising doctors per 1,000 inhabitants. Poland has 3.86 in that database — the same as in Eurostat.',
+  'JP:lifeExp': 'OECD estimate for 2024 for both sexes combined. Poland has 78.5 years in that database — the same as in Eurostat.',
+  'JP:treatable': 'According to the OECD Health Statistics database for 2023. The OECD calculates this measure on a different standard population from Eurostat: Poland has 108 there and 132.71 in Eurostat.',
+  'SG:healthGdp': 'According to the WHO Global Health Expenditure Database for 2024, compiled with the health accounts method (SHA) used by Eurostat and the OECD. Singapore is in neither of those databases.',
+  'SG:publicShare': 'Estimate: spending by the government and the compulsory MediShield Life insurance (58.6% in 2024 according to WHO) plus the compulsory MediSave savings accounts (3.9% in 2023 according to the December 2025 edition of the database, the latest with a breakdown by financing scheme). In the health accounts, compulsory savings accounts belong to the same group as compulsory insurance.',
+  'SG:oopShare': 'According to the WHO database for 2024. Payments from the compulsory MediSave accounts are not included — in the health accounts they are a separate scheme, not out-of-pocket spending.',
+  'SG:doctors': 'Data from the Singapore Medical Council (SMC): 19,292 doctors with a valid practising certificate at the end of 2025, including 757 with provisional registration, for 6.11 million inhabitants — one year later than for the other countries. These are doctors licensed to practise, not only those working with patients.',
+  'SG:lifeExp': 'Preliminary data from Singapore’s Department of Statistics for 2025, for citizens and permanent residents — one year more recent than for the other countries.',
 };
 const SHA_KEYS: MetricKey[] = ['healthGdp', 'publicShare', 'oopShare'];
 /** dokładność not OECD — jak ALT_DECIMALS w module polskim */

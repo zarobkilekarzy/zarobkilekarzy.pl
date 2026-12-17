@@ -29,7 +29,7 @@ export const ORG_SECTOR: Record<string, Sector> = {
   'nizp-pzh': 'rzad', imid: 'rzad', ikard: 'rzad', nio: 'rzad', abm: 'rzad', mrkch: 'rzad', unuz: 'rzad',
   sejm: 'parlament', senat: 'parlament', 'sejm-zdr': 'parlament', 'senat-kz': 'parlament', pe: 'parlament',
   prezydent: 'prezydent', 'rada-zdrowia': 'prezydent',
-  nil: 'samorzad', nrl: 'samorzad', 'nrl-prezydium': 'samorzad', 'oil-warszawa': 'samorzad', 'oil-lublin': 'samorzad', 'oil-wielkopolska': 'samorzad', 'oil-dolnoslaska': 'samorzad',
+  nil: 'samorzad', nrl: 'samorzad', 'nrl-prezydium': 'samorzad', 'oil-warszawa': 'samorzad', 'oil-lublin': 'samorzad', 'oil-wielkopolska': 'samorzad', 'oil-dolnoslaska': 'samorzad', 'oroz-warszawa': 'samorzad',
   'nil-in': 'samorzad', nsl: 'samorzad', nroz: 'samorzad', 'osl-warszawa': 'samorzad', cermed: 'samorzad',
   'fundacja-pro-seniore': 'samorzad', cpme: 'samorzad', ptp: 'samorzad', ptfe: 'samorzad',
   ozzl: 'zwiazki', 'pr-ozzl': 'zwiazki', ozzpip: 'zwiazki', 'komitet-protestacyjny-2021': 'zwiazki', 'zespol-trojstronny': 'zwiazki', pck: 'zwiazki',

@@ -23,7 +23,6 @@ const youtube: Link = { label: 'YouTube @ZarobkiLekarzy', href: 'https://www.you
 const tiktok: Link = { label: 'TikTok @zarobkilekarzy.pl', href: 'https://www.tiktok.com/@zarobkilekarzy.pl' };
 
 export const mainNav: Link[] = [
-  { label: 'Start', href: '/' },
   { label: 'Dane', href: '/dane/', match: '/dane/' },
   { label: 'Mechanizmy', href: '/mechanizmy/', match: '/mechanizmy/' },
   { label: 'Analizy', href: '/analizy/', match: '/analizy/' },

@@ -323,6 +323,12 @@ export const ogPages: Record<string, OgPage> = {
     // Polska i 14 krajów z opisem w hubie, alfabetycznie po polsku (siatka 3 × 5)
     flags: ['pl', 'at', 'be', 'cz', 'dk', 'fr', 'es', 'nl', 'ca', 'de', 'se', 'us', 'hu', 'gb', 'it'],
   },
+  '/kraje/porownaj/': {
+    eyebrow: 'Polska na tle innych krajów',
+    title: 'Porównaj kraje\nobok siebie',
+    lead: 'Koszt, dopłaty pacjenta, lekarze, prywatny sektor, wyniki i jawność — do czterech krajów naraz.',
+    footer: { text: 'Każdy punkt ze źródłem' },
+  },
   '/ustawy/': {
     eyebrow: 'Przepisy',
     title: 'Ustawy\nna stronie',

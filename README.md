@@ -230,7 +230,17 @@ Wzorzec: `components/monitoring/` (`grid.ts` + `MonitoringGrid.astro`).
 - **Klawiatura:** na przycisku ↓/↑ otwierają, litera otwiera i wpisuje ją w pole szukania; w liście ↑/↓, PgUp/PgDn, Home/End, Enter wybiera, Esc zamyka i wraca na przycisk. Wybrana pozycja ma znacznik ✓ i kolor, podświetlenie pod kursorem — tło.
 - **Wymiary:** domyślnie 44 px na całą szerokość kolumny; `size="sm"` (40 px), `inline` (szerokość z najdłuższej opcji). Rodzic może ustawić `--zsel-h`, `--zsel-fs` i tło `--zsel-bg` (domyślnie `--surface`).
 - **Pole budowane w skrypcie** (kalkulator limitów, konstelacja): znaczniki `<zl-select class="zsel"><select>…</select></zl-select>`, w skrypcie `import '@/components/ui/select/element'`, a gdy na stronie nie ma żadnego `Select.astro` — także `import '@/components/ui/select/select.css'` w komponencie strony.
-- **Użycia:** datagrid (sortowanie na wąskim ekranie, liczba wierszy), `blocks/SpreadRows` (kraj do porównania, z flagami), droga do zawodu (dziedzina), baza pytań egzaminu, porównanie partii w barometrze (z logo), kalkulator limitów płac, formularz analizy w konstelacji.
+- **Użycia:** datagrid (sortowanie na wąskim ekranie, liczba wierszy), `blocks/SpreadRows` (kraj do porównania, z flagami), droga do zawodu (dziedzina), baza pytań egzaminu, porównanie partii w barometrze (z logo), kalkulator limitów płac, formularz analizy w konstelacji, porównywarka krajów (nagłówki kolumn) i blok porównania w hubie `/kraje/`.
+
+### Porównywarka krajów
+
+`/kraje/porownaj/` (`src/pages/kraje/porownaj.astro`) zestawia 2–4 kraje w tych samych wierszach. Wiersze i ich kolejność: `COMPARE_GROUPS` w `src/data/kraje-zasady.ts`. Miary liczbowe pochodzą z `src/data/kraje.ts` (te same co w hubie), a zasady systemów z `src/data/kraje-zasady.json` (wartość, zdanie szczegółu, źródło, tekst serwisu).
+
+- **Kolumny bez przeładowania.** Serwer renderuje komórki wszystkich krajów, a widać tylko wybrane. Decyduje o tym jedna reguła w `<style id="cmpk-sel">`: widoczność, kolejność i podpis kraju przy komórce w wąskim układzie. Skrypt `<zl-compare>` przepisuje ją po każdej zmianie i zapisuje wybór w adresie (`?kraje=pl,de,cz`). Bez JS widać zestaw domyślny.
+- **Wejścia:**
+  - blok w hubie: formularz GET, którego wartość pola to cały parametr `kraje`, więc działa bez skryptu; obok gotowe zestawy;
+  - link pod każdym `kraje/CountryBars` w tekstach o krajach (`compareHref()`).
+- **Luki:** komórka bez liczby może mieć wyjaśnienie zamiast „brak danych” (`METRIC_GAPS`). Polska zawsze ma wartość albo wyjaśnienie.
 
 ## Integracje
 

@@ -1,0 +1,369 @@
+---
+/**
+ * /kraje/porownaj/ — porównywarka krajów (17.12.2026). Wiersze: COMPARE_GROUPS z src/data/kraje-zasady.ts (miary liczbowe
+ * z src/data/kraje.ts, te same co w hubie, i zasady systemów). Kolumny: 2–4 kraje.
+ * Serwer renderuje komórki wszystkich krajów; widać tylko wybrane — jedna reguła w <style id="cmpk-sel"> (kolejność,
+ * widoczność i podpis kraju przy komórce na telefonie), którą skrypt przepisuje. Bez JS: Polska, Niemcy i Czechy.
+ * Kraj zmienia się listą w nagłówku kolumny (ui/Select); wybór w adresie: ?kraje=pl,de,cz (link z huba, z wykresów
+ * `kraje/CountryBars` w tekstach o krajach i z gotowych zestawów).
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Section from '@/components/layout/Section.astro';
+import PageHeader from '@/components/layout/PageHeader.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Popover from '@/components/ui/Popover.astro';
+import Select, { type SelectGroup, type SelectOption } from '@/components/ui/Select.astro';
+import { COUNTRIES, METRICS, cellNote, formatMetric, metricValue, opennessOf, type Country, type CountryCode, type MetricKey } from '@/data/kraje';
+import { COMPARE_GROUPS, COMPARE_POINTS, RULES, RULE_CELLS, ruleCell, metricGap } from '@/data/kraje-zasady';
+import { flagUrl } from '@/lib/flags';
+import { typo } from '@/lib/format';
+import type { Crumb, SeoInput } from '@/lib/seo';
+
+const DEFAULT: CountryCode[] = ['PL', 'DE', 'CZ'];
+const MAX = 4;
+// Polska, potem kraje z opisem systemu (mają też zasady), pozostałe kraje Unii i na końcu średnia Unii
+const pl = COUNTRIES.find((c) => c.code === 'PL')!;
+const described = COUNTRIES.filter((c) => c.text && c.code !== 'EU' && c.code !== 'PL');
+const others = COUNTRIES.filter((c) => !c.text && c.code !== 'EU' && c.code !== 'PL').sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+const eu = COUNTRIES.find((c) => c.code === 'EU')!;
+const options = [pl, ...described, ...others, eu];
+
+// nazwa w liście = podpis kraju przy komórce na telefonie (skrypt czyta ją z <option>), więc krótka
+const KEYWORDS: Partial<Record<CountryCode, string>> = { US: 'Stany Zjednoczone Ameryka', GB: 'Zjednoczone Królestwo UK Anglia', NL: 'Niderlandy', CZ: 'Czeska Republika', EU: 'Unia Europejska' };
+const label = (c: Country) => (c.code === 'EU' ? 'Średnia UE-27' : c.name);
+const opt = (c: Country): SelectOption => ({ value: c.code, label: label(c), flag: c.flag, keywords: KEYWORDS[c.code] });
+const selectOptions: (SelectOption | SelectGroup)[] = [
+  opt(pl),
+  { group: 'Kraje z opisem systemu', options: described.map(opt) },
+  { group: 'Pozostałe kraje Unii — same liczby', options: others.map(opt) },
+  { group: 'Unia Europejska', options: [opt(eu)] },
+];
+
+// pasek w komórce: wartość wobec największej w tym wierszu ze wszystkich krajów, więc długości są porównywalne przy każdym wyborze
+const rowMax = (key: MetricKey) => Math.max(...options.map((c) => metricValue(c.code, key)?.value ?? 0));
+
+// ta sama reguła powstaje w skrypcie (rule) — zmiana tutaj = zmiana tam
+const selRule = (codes: CountryCode[]) =>
+  `.cmpk [data-c]{display:none}${codes
+    .map((code, i) => {
+      const c = options.find((o) => o.code === code)!;
+      const name = JSON.stringify(label(c));
+      return `.cmpk [data-c="${code}"]{display:var(--show,flex);order:${i + 1}}.cmpk-cell[data-c="${code}"]::before{content:${name};content:${name} / "";background-image:url("${flagUrl(c.flag)}")}`;
+    })
+    .join('')}`;
+
+const title = 'Porównaj kraje';
+const lead = `Kraje obok siebie w ${COMPARE_POINTS} miarach i zasadach: koszt, dopłaty pacjenta, lekarze, wyniki leczenia i to, co w systemie jest jawne. Każda liczba i każda zasada ma źródło.`;
+const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: 'Kraje', href: '/kraje/' }, { label: title }];
+const seo: SeoInput = {
+  title: 'Porównaj systemy ochrony zdrowia krajów',
+  description: `Polska i inne kraje obok siebie w ${COMPARE_POINTS} punktach: koszt leczenia, dopłaty pacjenta, lekarze, prywatny sektor, wyniki i jawność. Każdy punkt ze źródłem.`,
+  breadcrumbs: crumbs,
+};
+---
+<BaseLayout seo={seo}>
+  <style is:inline id="cmpk-sel" set:html={selRule(DEFAULT)}></style>
+  <Section space="bottom" class="cmpk-top">
+    <PageHeader title={title} lead={lead} eyebrow="Polska na tle innych krajów" crumbs={crumbs} />
+  </Section>
+  <Section space="bottom" aria-label="Porównanie wybranych krajów">
+    <zl-compare class="cmpk" data-default={DEFAULT.join(',')} style={`--n:${DEFAULT.length}`}>
+      <div class="cmpk-tools">
+        <p class="cmpk-how">Kliknij nazwę kraju, żeby wybrać inny. Porównasz do {MAX} krajów naraz.</p>
+        <button type="button" class="cmpk-copy" data-copy><Icon name="link" size={16} /> Kopiuj link do tego porównania</button>
+        <span class="cmpk-status" role="status" data-status></span>
+      </div>
+
+      <div class="cmpk-head">
+        <div class="cmpk-row">
+          <div class="cmpk-lab cmpk-lab--head">
+            <span>{COMPARE_POINTS} miar i zasad</span>
+            <button type="button" class="cmpk-add" data-add hidden={DEFAULT.length >= MAX}>+ Dodaj kraj</button>
+          </div>
+          {Array.from({ length: MAX }, (_, i) => (
+            <div class="cmpk-slot" data-slot={i} hidden={i >= DEFAULT.length}>
+              <Select options={selectOptions} value={DEFAULT[i] ?? 'PL'} size="sm" search aria-label={`Kraj ${i + 1} w porównaniu`} />
+              <button type="button" class="cmpk-x" data-remove aria-label="Usuń kraj z porównania" hidden={DEFAULT.length <= 2}><Icon name="close" size={14} /></button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {COMPARE_GROUPS.map((g) => (
+        <section class="cmpk-group" aria-labelledby={`cmpk-${g.id}`}>
+          <h2 class="cmpk-gtitle" id={`cmpk-${g.id}`}>{g.title}</h2>
+          <div role="table" aria-labelledby={`cmpk-${g.id}`}>
+            <div role="row" class="cmpk-row cmpk-sr">
+              <span role="columnheader">Miara</span>
+              {options.map((c) => <span role="columnheader" data-c={c.code}>{label(c)}</span>)}
+            </div>
+            {g.rows.map((row) => {
+              if (row.kind === 'metric') {
+                const meta = METRICS[row.key];
+                const max = rowMax(row.key);
+                return (
+                  <div role="row" class="cmpk-row">
+                    <div role="rowheader" class="cmpk-lab">
+                      <span class="cmpk-lab-t">{typo(meta.label.replace(/ \((OECD|STADA|Ipsos|Eurostat)[^)]*\)$/, ''))}</span>
+                      <span class="cmpk-lab-s">
+                        <a href={meta.source.href} rel="noopener">{meta.source.label}</a>{meta.year && `, ${meta.year}`}
+                        {meta.guardrail && <Popover variant="hint" label={`Co mierzy: ${meta.label}`}>{typo(meta.guardrail)}</Popover>}
+                      </span>
+                    </div>
+                    {options.map((c) => {
+                      const v = metricValue(c.code, row.key);
+                      const note = cellNote(c.code, row.key);
+                      const gap = v ? undefined : metricGap(c.code, row.key);
+                      return (
+                        <div role="cell" class="cmpk-cell" data-c={c.code}>
+                          {v ? (
+                            <>
+                              <span class="cmpk-v">
+                                {formatMetric(c.code, row.key)}
+                                {note && <Popover variant="hint" label={`Skąd liczba: ${c.name}`}>{typo(note)}</Popover>}
+                              </span>
+                              <span class="cmpk-bar" style={`--w:${Math.min(100, (v.value / max) * 100).toFixed(1)}%`} aria-hidden="true" />
+                            </>
+                          ) : (
+                            gap ? (
+                              <>
+                                <span class="cmpk-gap">{gap.label}<Popover variant="hint" label={`Dlaczego brak liczby: ${c.name}`}>{typo(gap.note)}</Popover></span>
+                                {gap.text && <span class="cmpk-src"><a href={gap.text}>w tekście</a></span>}
+                              </>
+                            ) : (
+                              <span class="cmpk-none">brak danych{note && <Popover variant="hint" label={`Dlaczego brak: ${c.name}`}>{typo(note)}</Popover>}</span>
+                            )
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+              if (row.kind === 'rule') {
+                const meta = RULES[row.key];
+                return (
+                  <div role="row" class="cmpk-row">
+                    <div role="rowheader" class="cmpk-lab">
+                      <span class="cmpk-lab-t">{meta.label}</span>
+                      <span class="cmpk-lab-s">Opis z tekstów serwisu <Popover variant="hint" label={`Co porównujemy: ${meta.label}`}>{typo(meta.hint)}</Popover></span>
+                    </div>
+                    {options.map((c) => {
+                      const cell = ruleCell(c.code, row.key);
+                      return (
+                        <div role="cell" class="cmpk-cell cmpk-cell--rule" data-c={c.code}>
+                          {cell ? (
+                            <>
+                              <span class="cmpk-k">{cell.value}</span>
+                              {cell.detail && <span class="cmpk-d">{typo(cell.detail)}</span>}
+                              <span class="cmpk-src">
+                                <a href={cell.source.href} rel="noopener" title={cell.source.label}>źródło</a>
+                                {cell.text && <> · <a href={cell.text}>w tekście</a></>}
+                              </span>
+                            </>
+                          ) : (
+                            <span class="cmpk-none">{RULE_CELLS[c.code] ? 'nie opisaliśmy' : 'brak opisu kraju'}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+              const label = row.key === 'model' ? 'Model w jednym zdaniu' : 'Co jest jawne';
+              return (
+                <div role="row" class="cmpk-row">
+                  <div role="rowheader" class="cmpk-lab"><span class="cmpk-lab-t">{label}</span><span class="cmpk-lab-s">Ze strony <a href="/kraje/">Kraje</a></span></div>
+                  {options.map((c) => {
+                    const text = row.key === 'model' ? c.model : opennessOf(c.code);
+                    return (
+                      <div role="cell" class="cmpk-cell cmpk-cell--text" data-c={c.code}>
+                        {text ? <span class="cmpk-t">{typo(text)}</span> : <span class="cmpk-none">brak opisu kraju</span>}
+                        {text && c.text && <span class="cmpk-src"><a href={c.text.href}>{c.text.label}</a></span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <p class="cmpk-note">
+        {typo('* Wartość spoza Eurostatu (OECD, WHO albo urzędy krajowe); „ok.” — szacunek. Znak „?” przy liczbie mówi, skąd pochodzi. Pasek w komórce pokazuje wartość wobec największej w tym wierszu spośród wszystkich krajów z listy, więc długości można porównywać przy każdym wyborze. Kraje Unii, których systemu jeszcze nie opisaliśmy, mają w porównywarce same liczby.')}
+      </p>
+    </zl-compare>
+  </Section>
+</BaseLayout>
+
+<script>
+  /**
+   * Wybór krajów: lista w nagłówku każdej kolumny (ui/Select), „Dodaj kraj”, „×” przy kolumnie. Stan = lista kodów;
+   * z niej reguła w <style id="cmpk-sel"> (jak selRule w części serwerowej) i parametr ?kraje= w adresie.
+   */
+  class ZlCompare extends HTMLElement {
+    connectedCallback() {
+      const slots = [...this.querySelectorAll<HTMLElement>('[data-slot]')];
+      const selects = slots.map((s) => s.querySelector('select')!);
+      const add = this.querySelector<HTMLButtonElement>('[data-add]')!;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const style = document.getElementById('cmpk-sel')!;
+      const all = [...selects[0].options].map((o) => o.value);
+      const meta = (code: string) => {
+        const o = selects[0].querySelector<HTMLOptionElement>(`option[value="${code}"]`)!;
+        return { name: o.textContent!.trim(), img: o.dataset.img ?? '' };
+      };
+
+      const parse = (s: string) => [...new Set(s.split(',').map((x) => x.trim().toUpperCase()).filter((c) => all.includes(c)))].slice(0, slots.length);
+      let codes = parse(new URL(location.href).searchParams.get('kraje') ?? '');
+      const fromUrl = codes.length > 0;
+      // jeden kraj w adresie: obok Polski (sama Polska — zestaw domyślny)
+      if (codes.length === 1 && codes[0] !== 'PL') codes = ['PL', codes[0]];
+      if (codes.length < 2) codes = (this.dataset.default ?? '').split(',');
+
+      const urlOf = () => {
+        const url = new URL(location.href);
+        url.hash = '';
+        url.search = `?kraje=${codes.map((c) => c.toLowerCase()).join(',')}`;
+        return url;
+      };
+      const rule = () =>
+        `.cmpk [data-c]{display:none}${codes
+          .map((c, i) => {
+            const m = meta(c);
+            const name = JSON.stringify(m.name);
+            return `.cmpk [data-c="${c}"]{display:var(--show,flex);order:${i + 1}}.cmpk-cell[data-c="${c}"]::before{content:${name};content:${name} / "";background-image:url("${m.img}")}`;
+          })
+          .join('')}`;
+
+      const apply = (push = true) => {
+        const n = codes.length;
+        style.textContent = rule();
+        this.style.setProperty('--n', String(n));
+        slots.forEach((slot, i) => {
+          slot.hidden = i >= n;
+          if (i < n && selects[i].value !== codes[i]) selects[i].value = codes[i];
+          const x = slot.querySelector<HTMLButtonElement>('[data-remove]')!;
+          x.hidden = n <= 2;
+          if (i < n) x.setAttribute('aria-label', `Usuń z porównania: ${meta(codes[i]).name}`);
+        });
+        add.hidden = n >= slots.length;
+        status.textContent = '';
+        if (push) history.replaceState(null, '', urlOf());
+      };
+
+      selects.forEach((sel, i) =>
+        sel.addEventListener('change', () => {
+          // kraj, który już stoi w innej kolumnie: kolumny zamieniają się miejscami
+          const j = codes.indexOf(sel.value);
+          if (j !== -1 && j !== i) codes[j] = codes[i];
+          codes[i] = sel.value;
+          apply();
+        }),
+      );
+      slots.forEach((slot, i) =>
+        slot.querySelector('[data-remove]')!.addEventListener('click', () => {
+          codes.splice(i, 1);
+          apply();
+          selects[Math.min(i, codes.length - 1)].focus();
+        }),
+      );
+      add.addEventListener('click', () => {
+        const next = all.find((c) => !codes.includes(c) && c !== 'EU');
+        if (!next) return;
+        codes.push(next);
+        apply();
+        // nowa kolumna od razu z otwartą listą — kraj wybiera się jednym kliknięciem
+        const i = codes.length - 1;
+        selects[i].focus();
+        slots[i].querySelector<HTMLButtonElement>('.zsel__btn')?.click();
+      });
+      this.querySelector('[data-copy]')!.addEventListener('click', async () => {
+        const url = urlOf().href;
+        try {
+          await navigator.clipboard.writeText(url);
+          status.textContent = 'Link skopiowany.';
+        } catch {
+          status.textContent = 'Skopiuj adres z paska przeglądarki.';
+        }
+      });
+      apply(fromUrl);
+    }
+  }
+  customElements.define('zl-compare', ZlCompare);
+</script>
+
+<style>
+  .cmpk-top { padding-top: clamp(32px, 4vw, 56px); }
+  .cmpk { display: block; container-type: inline-size; --lab: minmax(170px, 1.1fr); }
+  zl-compare:not(:defined) :is(.cmpk-tools, .cmpk-add, .cmpk-x) { display: none; }
+
+  .cmpk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-bottom: 14px; font-size: 0.875rem; color: var(--muted); }
+  .cmpk-how { margin: 0; margin-right: auto; }
+  .cmpk-copy, .cmpk-add {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 0.875rem; font-weight: 500; color: var(--ink);
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2);
+  }
+  .cmpk-copy:hover, .cmpk-add:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .cmpk-status:empty { display: none; }
+  .cmpk-status { color: var(--ink); }
+
+  /* wiersz: nazwa miary w pierwszej kolumnie, kraje w kolejnych; węziej — wszystko jedno pod drugim */
+  .cmpk-row { display: grid; grid-template-columns: var(--lab) repeat(var(--n), minmax(0, 1fr)); gap: 0 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .cmpk-lab { order: 0; display: grid; gap: 4px; align-content: start; }
+  .cmpk-lab-t { font-weight: 600; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
+  .cmpk-lab-s { font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
+  .cmpk-lab-s a, .cmpk-src a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .cmpk-lab-s a:hover, .cmpk-src a:hover { color: var(--blue); }
+
+  /* nagłówek z krajami zostaje pod paskiem strony przy przewijaniu */
+  .cmpk-head { position: sticky; top: var(--header-h); z-index: 2; background: var(--bg); }
+  .cmpk-head .cmpk-row { border-top: 0; border-bottom: 1px solid var(--ink); padding: 10px 0; align-items: center; }
+  .cmpk-lab--head { align-content: center; gap: 2px; }
+  .cmpk-lab--head > span { font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .cmpk-add { justify-self: start; }
+  .cmpk-slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; min-width: 0; --zsel-bg: var(--bg); }
+  /* ciaśniejszy przycisk listy w nagłówku — przy czterech krajach nazwa musi się zmieścić */
+  .cmpk-slot :global(.zsel__btn), .cmpk-slot :global(.zsel__face) { gap: 8px; }
+  .cmpk-slot :global(.zsel__btn) { padding: 0 10px; }
+  .cmpk-x { display: grid; place-items: center; width: 24px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .cmpk-x:hover { color: var(--ink); }
+  .cmpk-x:focus-visible, .cmpk-copy:focus-visible, .cmpk-add:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .cmpk-group { margin-top: 36px; }
+  .cmpk-gtitle { font: 500 0.75rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); margin: 0 0 4px; }
+  .cmpk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; border: 0; }
+
+  .cmpk-cell { flex-direction: column; gap: 6px; min-width: 0; }
+  /* podpis kraju przy komórce (treść i flaga z reguły #cmpk-sel) — tylko w układzie jednej kolumny */
+  .cmpk-cell::before { display: none; }
+  .cmpk-v { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.0625rem; display: inline-flex; align-items: center; gap: 6px; }
+  .cmpk-bar { display: block; height: 4px; width: var(--w); background: var(--chart); }
+  .cmpk-none { font-size: 0.8125rem; color: var(--muted); font-style: italic; }
+  .cmpk-gap { display: block; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+  .cmpk-k { font-weight: 600; font-size: 0.9375rem; line-height: 1.3; }
+  .cmpk-d, .cmpk-t { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-2); }
+  .cmpk-src { font-size: 0.75rem; color: var(--muted); }
+
+  .cmpk-note { margin-top: 28px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); max-width: 72ch; }
+
+  /* tablet i telefon (do 860 px — czterech krajów z opisami nie da się czytać obok siebie): */
+  @container (max-width: 860px) {
+    /* miara nad komórkami, każdy kraj w osobnej linii z flagą i nazwą */
+    .cmpk-row { --show: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .cmpk-cell { grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: start; }
+    .cmpk-cell > * { grid-column: 2; }
+    .cmpk-cell::before {
+      display: block; grid-column: 1; grid-row: 1 / span 4;
+      padding-left: 26px; font-size: 0.8125rem; font-weight: 600; line-height: 1.35; color: var(--ink);
+      background-repeat: no-repeat; background-position: 0 2px; background-size: 18px 13px;
+    }
+    .cmpk-v { font-size: 0.9375rem; }
+
+    /* nagłówek: wybór krajów jako blok nad tabelą, dwa pola w wierszu; bez przyklejania — kraj podpisuje każdą komórkę */
+    .cmpk-head { position: static; }
+    .cmpk-head .cmpk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; border-bottom-color: var(--line); }
+    .cmpk-lab--head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  }
+</style>

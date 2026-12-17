@@ -5,6 +5,7 @@
  * dla kraju spoza Eurostatu). Każda miara ma własną skalę od zera (METRICS[key].max), więc słupki porównuje się
  * tylko w obrębie grupy. Kraj bez wartości w danej mierze nie dostaje słupka.
  * Na stronach /en/ nazwy krajów, miar i zapis liczb pochodzą z src/data/en/kraje.ts (język z adresu strony).
+ * Pod wykresem (tylko po polsku) link do porównywarki: kraj z tekstu i Polska (/kraje/porownaj/?kraje=…).
  *
  *   <CountryBars title="Wydatki bieżące na zdrowie w 2024 r." codes={['IT', 'PL', 'EU']} keys={['healthGdp', 'oopShare']} />
  */
@@ -12,6 +13,8 @@ import Figure from '@/components/blocks/Figure.astro';
 import BarChart from '@/components/blocks/BarChart.astro';
 import { METRICS, country, formatMetric, metricValue, type CountryCode, type MetricKey } from '@/data/kraje';
 import { METRICS_EN, countryNameEn, formatMetricEn } from '@/data/en/kraje';
+import { COMPARE_POINTS, RULE_CELLS, compareHref } from '@/data/kraje-zasady';
+import LinkArrow from '@/components/ui/LinkArrow.astro';
 import { localeOf } from '@/i18n/locales';
 import { formatNumber } from '@/lib/format';
 import type { BarRow } from '@/types';
@@ -77,6 +80,9 @@ const sources = [
   ...new Map(keys.map((k) => [metrics[k].source.href, { ...metrics[k].source, label: metrics[k].source.label.replace(/ \(HF\d\)$/, '') }])).values(),
   ...(source ? [source] : []),
 ];
+// porównywarka jest tylko po polsku; link dla kraju z opisem systemu (ma zasady), obok Polski
+const subject = codes.find((c) => c !== 'PL' && c !== 'EU');
+const compare = !en && subject && RULE_CELLS[subject] ? { href: compareHref([subject, 'PL']), name: country(subject).name } : undefined;
 ---
 <Figure title={title} note={note ?? defaultNote} source={sources}>
   <div class="cbars">
@@ -90,7 +96,13 @@ const sources = [
     ))}
   </div>
 </Figure>
+{compare && (
+  <p class="cbars-more" data-i18n-skip>
+    <LinkArrow href={compare.href}>{compare.name} i Polska w {COMPARE_POINTS} punktach — porównywarka krajów</LinkArrow>
+  </p>
+)}
 
 <style>
   .cbars { display: grid; gap: 22px; }
+  .cbars-more { margin-top: 12px; }
 </style>

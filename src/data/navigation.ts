@@ -214,6 +214,13 @@ export const searchExtras: SearchDoc[] = [
       { title: 'Liczby w tabeli', anchor: 'tabela' },
       { title: 'Co wiadomo o pieniądzach', anchor: 'jawnosc' },
     ],
+  }, {
+    id: 'kraje-porownaj',
+    title: 'Porównaj kraje: systemy ochrony zdrowia obok siebie',
+    category: 'Analiza',
+    href: '/kraje/porownaj/',
+    summary: 'Do czterech krajów obok siebie w tych samych miarach i zasadach: koszt, dopłaty pacjenta, skierowania, praca lekarzy w sektorze prywatnym, wyniki leczenia i jawność.',
+    keywords: ['porównywarka', 'porównaj kraje', 'porównanie krajów', 'zestawienie', 'skierowanie', 'dopłata', 'prywatne ubezpieczenie', 'no-fault', 'Niemcy', 'Czechy', 'Szwajcaria'],
   }] : []),
   { id: 'o-projekcie', title: 'O projekcie: cel, zasady, sprostowania', category: 'O serwisie', href: '/o-projekcie/', keywords: ['kontakt', 'sprostowanie', 'metodologia', 'zasady', 'kto prowadzi'] },
   {

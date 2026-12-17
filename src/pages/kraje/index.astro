@@ -17,6 +17,10 @@ import Figure from '@/components/blocks/Figure.astro';
 import SpreadRows from '@/components/blocks/SpreadRows.astro';
 import InfographicsSection from '@/components/blocks/InfographicsSection.astro';
 import CountryGrid from '@/components/kraje/CountryGrid.astro';
+import Button from '@/components/ui/Button.astro';
+import CountryFlag from '@/components/ui/CountryFlag.astro';
+import Select from '@/components/ui/Select.astro';
+import { COMPARE_POINTS, compareHref } from '@/data/kraje-zasady';
 import { COUNTRIES, METRICS, TOPIC_TEXTS, countryTable, formatMetric, metricValue, opennessOf, spreadRow, type CountryCode, type MetricKey } from '@/data/kraje';
 import type { Entry } from '@/i18n/entries';
 import type { Crumb, SeoInput } from '@/lib/seo';
@@ -50,6 +54,18 @@ const tiles = described.map((c) => ({
       ]
     : [],
 }));
+// porównywarka: Polska i jeden kraj z listy (wartość pola = cały parametr ?kraje=, więc formularz działa bez skryptu)
+// albo gotowy zestaw; kraje z opisem systemu, potem pozostałe kraje Unii
+const pairOption = (c: (typeof COUNTRIES)[number]) => ({ value: `pl,${c.code.toLowerCase()}`, label: c.name, flag: c.flag });
+const pairOptions = [
+  { group: 'Kraje z opisem systemu', options: described.filter((c) => c.code !== 'PL').map(pairOption) },
+  { group: 'Pozostałe kraje Unii — same liczby', options: measured.filter((c) => !c.text).sort((a, b) => a.name.localeCompare(b.name, 'pl')).map(pairOption) },
+];
+const SETS: { label: string; codes: CountryCode[] }[] = [
+  { label: 'Sąsiedzi: Niemcy i Czechy', codes: ['PL', 'DE', 'CZ'] },
+  { label: 'Obowiązkowa polisa: Szwajcaria i Holandia', codes: ['PL', 'CH', 'NL'] },
+  { label: 'Azja: Japonia, Tajwan i Singapur', codes: ['PL', 'JP', 'TW', 'SG'] },
+];
 const topics: Entry[] = TOPIC_TEXTS.map((t) => ({ id: t.href, href: t.href, title: t.title, summary: t.summary, category: 'Analiza', format: t.name }));
 
 // wykres: po jednej–dwóch miarach z każdego koszyka; koniec skali dobrany do najwyższej wartości (skala od zera)
@@ -109,6 +125,18 @@ const seo: SeoInput = { title, description: 'Systemy ochrony zdrowia innych kraj
       />
       <JumpList slot="aside" title="Na tej stronie" items={jump} />
     </PageHeader>
+    <form class="kr-cmp" action="/kraje/porownaj/" method="get" aria-labelledby="kr-cmp-title" data-i18n-skip>
+      <h2 class="kr-cmp-t" id="kr-cmp-title">Porównaj kraje obok siebie</h2>
+      <div class="kr-cmp-row">
+        <span class="kr-cmp-pl"><CountryFlag code="pl" size={20} /> Polska i</span>
+        <Select name="kraje" options={pairOptions} value="pl,de" inline search aria-label="Kraj do porównania z Polską" class="kr-cmp-sel" />
+        <Button type="submit">Porównaj w {COMPARE_POINTS} punktach</Button>
+      </div>
+      <p class="kr-cmp-sets">
+        <span>Albo od razu:</span>
+        {SETS.map((x) => <a href={compareHref(x.codes)}>{x.label}</a>)}
+      </p>
+    </form>
   </Section>
 
   <Section id="kraje" space="bottom" aria-labelledby="kraje-title">
@@ -154,5 +182,14 @@ const seo: SeoInput = { title, description: 'Systemy ochrony zdrowia innych kraj
   .kr-star a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
   .kr-star a:hover { color: var(--blue); }
   .kr-star { margin-top: 14px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+  .kr-cmp { margin-top: clamp(32px, 4vw, 48px); padding: 20px 24px 18px; border: 1px solid var(--line-2); display: grid; gap: 14px; }
+  .kr-cmp-t { margin: 0; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .kr-cmp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+  .kr-cmp-pl { display: inline-flex; align-items: center; gap: 8px; font-size: 1.125rem; font-weight: 600; color: var(--ink); }
+  .kr-cmp-row :global(.kr-cmp-sel) { min-width: 13rem; }
+  .kr-cmp-sets { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.875rem; color: var(--muted); }
+  .kr-cmp-sets a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+  .kr-cmp-sets a:hover { color: var(--blue); text-decoration-color: currentColor; }
+  @media (max-width: 560px) { .kr-cmp { padding: 16px; } .kr-cmp-row :global(.kr-cmp-sel) { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); } }
   .kr-sub { margin: clamp(48px, 5vw, 72px) 0 16px; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 </style>

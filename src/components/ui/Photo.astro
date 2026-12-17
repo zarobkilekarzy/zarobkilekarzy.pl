@@ -13,6 +13,8 @@
  * kadru (obraz skaluje się do wysokości), więc podajemy ją jawnie.
  *
  * Wygląd obrazu można zmienić z rodzica: --img-filter, --img-transform.
+ * `natural`: obraz w swoich proporcjach, bez tła i przycinania — do przezroczystego WebP/PNG, w którym część
+ * przedmiotu wychodzi poza kadr zdjęcia (szuflada w tekście o izbach lekarskich).
  * Slot domyślny: nakładki (np. <Badge />).
  */
 import type { HTMLAttributes } from 'astro/types';
@@ -36,6 +38,8 @@ interface Props extends HTMLAttributes<'div'> {
   frame?: boolean;
   /** wypełnia wysokość rodzica zamiast trzymać proporcje */
   fill?: boolean;
+  /** proporcje i przezroczystość z pliku: bez kadru, tła i przycinania */
+  natural?: boolean;
 }
 
 const {
@@ -48,11 +52,12 @@ const {
   priority = false,
   frame = false,
   fill = false,
+  natural = false,
   class: className,
   ...rest
 } = Astro.props;
 ---
-<div class:list={['media', { 'media--frame': frame, 'media--fill': fill }, className]} style={ratio ? `--ar: ${ratio}` : undefined} {...rest}>
+<div class:list={['media', { 'media--frame': frame, 'media--fill': fill, 'media--natural': natural }, className]} style={ratio ? `--ar: ${ratio}` : undefined} {...rest}>
   <Image
     class="media__img"
     src={src}
@@ -83,6 +88,8 @@ const {
     transition: transform 1.2s var(--ease), filter .6s;
   }
   .media--fill { aspect-ratio: auto; height: 100%; background: var(--ink-soft); }
+  .media--natural { aspect-ratio: auto; overflow: visible; background: none; }
+  .media--natural .media__img { position: static; height: auto; object-fit: initial; }
 
   /* Ramka z „uchwytami” w narożnikach — jak w referencji */
   .media--frame { overflow: visible; box-shadow: var(--shadow-photo); }

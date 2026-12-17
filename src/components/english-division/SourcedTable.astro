@@ -6,12 +6,15 @@
  * Tabelę obejmuje Figure (teza, uwagi); podpis Figure nie ma wtedy jednego źródła.
  * Na stronach /en/ domyślny nagłówek kolumny źródła jest po angielsku; resztę napisów podaje strona.
  */
+import CountryFlag from '@/components/ui/CountryFlag.astro';
 import { typo } from '@/lib/format';
 import { linkAttrs } from '@/lib/links';
 import { localeOf } from '@/i18n/locales';
 
 interface Row {
   cells: string[];
+  /** kod kraju (ISO alfa-2, `ui/flags`) — flaga przed nazwą wiersza, gdy wiersz to kraj */
+  flag?: string;
   /** źródło wiersza; brak = wiersz wyliczony z pozostałych (np. relacja) */
   source?: { label: string; href: string };
 }
@@ -42,7 +45,7 @@ const { columns, rows, sourceLabel = localeOf(Astro.url.pathname) === 'en' ? 'So
         <tr>
           {row.cells.map((cell, i) =>
             i === 0 ? (
-              <th scope="row">{typo(cell)}</th>
+              <th scope="row">{row.flag && <CountryFlag code={row.flag} class="st__flag" />}{typo(cell)}</th>
             ) : (
               <td data-label={columns[i]}>{typo(cell)}</td>
             ),
@@ -68,6 +71,7 @@ const { columns, rows, sourceLabel = localeOf(Astro.url.pathname) === 'en' ? 'So
   .st tbody th, .st td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
   .st tbody th { font: 500 0.9375rem/1.4 var(--f-display); letter-spacing: -0.01em; text-transform: none; color: var(--ink); width: 30%; }
   .st td { color: var(--ink-2); }
+  .st__flag { margin-right: 8px; }
   /* .st przed selektorem — Prose koloruje linki bez klasy */
   .st .st__src a { font: 400 0.75rem/1.5 var(--f-mono); color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: color .2s, text-decoration-color .2s; }
   .st .st__src a:hover { color: var(--blue); text-decoration-color: currentColor; }

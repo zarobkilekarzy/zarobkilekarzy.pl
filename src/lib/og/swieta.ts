@@ -1,9 +1,10 @@
 /**
- * Świąteczna ozdoba okładki OG (strona główna i trasy bez własnego obrazka) — część nakładki świątecznej:
- * włącza ją wpis w src/data/nakladki.ts, w tych samych datach co śnieg i lampki na stronie.
- * Choinka z kropek w prawym pasie siatki (gwiazda to krzyż z kropek, jak krzyże okładki), zaspa przy dolnej
- * krawędzi, śnieg w miejscu części plusów i świerkowa girlanda z lampkami pod polem tytułu.
- * Barwy jak w public/swieta/swieta.css (wersja nocna — okładka jest ciemna).
+ * Świąteczne ozdoby obrazków OG — część nakładki świątecznej: włącza je wpis w src/data/nakladki.ts,
+ * w tych samych datach co śnieg i lampki na stronie.
+ * - Okładka strony głównej: choinka z kropek w prawym pasie siatki (gwiazda to krzyż z kropek, jak krzyże okładki),
+ *   zaspa przy dolnej krawędzi, śnieg w miejscu części plusów i świerkowa girlanda z lampkami pod polem tytułu.
+ * - Białe obrazki: ta sama girlanda zawieszona na górnej krawędzi, nad logo.
+ * Barwy jak w public/swieta/swieta.css: na ciemnej okładce nocne, na białych obrazkach dzienne.
  */
 import { GEOMETRY } from '@/lib/siatka';
 import type { CoverDecor, CoverGrid } from './render';
@@ -11,11 +12,19 @@ import type { CoverDecor, CoverGrid } from './render';
 const SNOW = '#F4F7FC';
 const NEEDLE = '#3C915E';
 const TRUNK = '#7A5B3E';
-const SOCKET = '#7C879D';
-const SPRUCE = ['#1F5235', '#2C7149', '#3C915E', '#5DB07A'];
 const BULB = { warm: '#FFE3A3', red: '#FF5A4E', gold: '#F6B93B', blue: '#8FB4FF' } as const;
 type Bulb = keyof typeof BULB;
 const GARLAND_BULBS: Bulb[] = ['warm', 'red', 'gold', 'blue'];
+
+interface Palette { spruce: string[]; socket: string; bulbs: Record<Bulb, string>; halo: number }
+const NIGHT: Palette = { spruce: ['#1F5235', '#2C7149', '#3C915E', '#5DB07A'], socket: '#7C879D', bulbs: BULB, halo: 0.55 };
+/** w dzień ciemniejsze odcienie: ciepła biel na białym tle by znikła */
+const DAY: Palette = {
+  spruce: ['#1C4A30', '#1F5B39', '#2E7A4B', '#4C9A63'],
+  socket: '#4A5466',
+  bulbs: { warm: '#E9A62B', red: '#D3362C', gold: '#C98A12', blue: '#2664EC' },
+  halo: 0.32,
+};
 
 /** połowa szerokości korony w wierszach 4–12 (oś choinki w kolumnie cols − 4) */
 const CROWN = [0, 1, 2, 1, 2, 3, 2, 3, 3];
@@ -38,11 +47,11 @@ function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const halo = (name: Bulb) =>
-  `<radialGradient id="xm-${name}"><stop offset="0" stop-color="${BULB[name]}" stop-opacity=".55"/><stop offset="1" stop-color="${BULB[name]}" stop-opacity="0"/></radialGradient>`;
+const halos = (p: Palette) => `<defs>${(Object.keys(p.bulbs) as Bulb[]).map((name) =>
+  `<radialGradient id="xm-${name}"><stop offset="0" stop-color="${p.bulbs[name]}" stop-opacity="${p.halo}"/><stop offset="1" stop-color="${p.bulbs[name]}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
 
 /** Świerkowa girlanda z łuków od x0 do x1 na wysokości y0, trzy lampki na łuk. */
-function garland(x0: number, x1: number, y0: number, span: number, sag: number, scale: number): string {
+function garland(x0: number, x1: number, y0: number, span: number, sag: number, scale: number, p: Palette): string {
   const g = rng(1224), look = rng(2026);
   const n = Math.max(2, Math.round((x1 - x0) / span)), step = (x1 - x0) / n;
   const needles = ['', '', ''];
@@ -64,12 +73,12 @@ function garland(x0: number, x1: number, y0: number, span: number, sag: number, 
       const [bx, by] = point(t), name = GARLAND_BULBS[idx++ % GARLAND_BULBS.length], tilt = (look() - 0.5) * 16;
       const h = 10 * scale, mid = by + 3 * scale + h / 2;
       glow += `<circle cx="${r1(bx)}" cy="${r1(mid)}" r="${r1(h * 1.3)}" fill="url(#xm-${name})"/>`;
-      bulbs += `<g transform="rotate(${r1(tilt)} ${r1(bx)} ${r1(by)})"><rect x="${r1(bx - 2 * scale)}" y="${r1(by)}" width="${4 * scale}" height="${3.5 * scale}" fill="${SOCKET}"/>`
-        + `<ellipse cx="${r1(bx)}" cy="${r1(mid)}" rx="${3.5 * scale}" ry="${h / 2}" fill="${BULB[name]}"/></g>`;
+      bulbs += `<g transform="rotate(${r1(tilt)} ${r1(bx)} ${r1(by)})"><rect x="${r1(bx - 2 * scale)}" y="${r1(by)}" width="${r1(4 * scale)}" height="${r1(3.5 * scale)}" fill="${p.socket}"/>`
+        + `<ellipse cx="${r1(bx)}" cy="${r1(mid)}" rx="${r1(3.5 * scale)}" ry="${r1(h / 2)}" fill="${p.bulbs[name]}"/></g>`;
     }
   }
-  return `<g fill="none" stroke-linecap="round"><path d="${core}" stroke="${SPRUCE[0]}" stroke-width="${3.2 * scale}"/>`
-    + needles.map((d, i) => `<path d="${d}" stroke="${SPRUCE[i + 1]}" stroke-width="${r1((1.4 - i * 0.1) * scale)}"/>`).join('')
+  return `<g fill="none" stroke-linecap="round"><path d="${core}" stroke="${p.spruce[0]}" stroke-width="${r1(3.2 * scale)}"/>`
+    + needles.map((d, i) => `<path d="${d}" stroke="${p.spruce[i + 1]}" stroke-width="${r1((1.4 - i * 0.1) * scale)}"/>`).join('')
     + `</g>${glow}${bulbs}`;
 }
 
@@ -117,7 +126,13 @@ export function christmasCover({ cols, rows, cell, field, lit, night }: CoverGri
     if (d.glow) glow += `<circle cx="${center(q)}" cy="${center(r)}" r="${r1(cell * GEOMETRY.on * 2.1)}" fill="url(#xm-${d.glow})"/>`;
     marks += `<circle cx="${center(q)}" cy="${center(r)}" r="${d.r ?? r1(cell * GEOMETRY.on)}" fill="${d.color}"/>`;
   }
-  const svg = `<defs>${(Object.keys(BULB) as Bulb[]).map(halo).join('')}</defs>${glow}${marks}`
-    + garland(field.c0 * cell + 10, (field.c1 + 1) * cell - 10, below * cell + 2, 150, 13, 2);
+  const svg = `${halos(NIGHT)}${glow}${marks}`
+    + garland(field.c0 * cell + 10, (field.c1 + 1) * cell - 10, below * cell + 2, 150, 13, 2, NIGHT);
   return { drop, bare, svg };
+}
+
+/** Biały obrazek: girlanda zawieszona na górnej krawędzi; najniższa lampka kończy się ok. 20 px nad logo. */
+export function christmasGarland(width: number, height: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
+    + `${halos(DAY)}${garland(-8, width + 8, 2, 150, 11, 1.7, DAY)}</svg>`;
 }

@@ -619,6 +619,8 @@ export interface CoverDecor {
   svg?: string;
 }
 export type CoverDecorator = (grid: CoverGrid) => CoverDecor;
+/** Ozdoba białego obrazka z nakładki sezonowej: SVG na cały kadr, nakładane na gotowy obrazek. */
+export type PageDecorator = (width: number, height: number) => string;
 
 function coverMarks(): Set<string> {
   const lit = new Set<string>();
@@ -632,13 +634,11 @@ function coverMarks(): Set<string> {
   return lit;
 }
 
-function cover(c: OgCover, decorId?: string): Node {
+function cover(c: OgCover, decorate?: CoverDecorator): Node {
   const night = c.theme === 'ciemny';
   const col = (name: string) => tokenColor(name, night);
   const cell = OG_WIDTH / COVER_COLS;
   const lit = coverMarks();
-  // ozdoba z nakładki sezonowej: szukana po id wśród wszystkich nakładek (datę sprawdził już preset)
-  const decorate = decorId ? overlays.find((o) => o.og?.id === decorId)?.og?.cover : undefined;
   const decor = decorate?.({ cols: COVER_COLS, rows: COVER_ROWS, cell, field: COVER_FIELD, lit, night }) ?? {};
   for (const key of decor.drop ?? []) lit.delete(key);
   const { c0, c1, r0, r1 } = COVER_FIELD;
@@ -686,7 +686,11 @@ export async function renderOg(entry: OgEntry): Promise<Buffer> {
   if (entry.file) return png(sharp(sourceFile(entry.file)).resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }));
 
   const spec = entry.spec!;
-  const tree = spec.cover ? cover(spec.cover, spec.coverDecor) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
+  // ozdoba z nakładki sezonowej: szukana po id wśród wszystkich nakładek (datę sprawdził już preset)
+  const decor = spec.decor ? overlays.find((o) => o.og?.id === spec.decor)?.og : undefined;
+  const tree = spec.cover ? cover(spec.cover, decor?.cover) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: OG_WIDTH, height: OG_HEIGHT, fonts: await loadFonts() });
-  return png(sharp(Buffer.from(svg)));
+  const image = sharp(Buffer.from(svg));
+  if (!spec.cover && decor?.page) image.composite([{ input: Buffer.from(decor.page(OG_WIDTH, OG_HEIGHT)), left: 0, top: 0 }]);
+  return png(image);
 }

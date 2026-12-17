@@ -44,8 +44,9 @@ export interface OgSpec {
   media: OgMedia;
   /** okładka na cały kadr — szablon pomija wtedy tytuł, media i stopkę */
   cover?: OgCover;
-  /** ozdoba okładki z aktywnej nakładki sezonowej (src/data/nakladki.ts → `og.id`); zmienia wersję obrazka (?v=) */
-  coverDecor?: string;
+  /** ozdoba z aktywnej nakładki sezonowej (src/data/nakladki.ts → `og.id`): na okładce `og.cover`, na białych
+   * obrazkach `og.page`; zmienia wersję obrazka (?v=), więc serwisy pobierają go na nowo */
+  decor?: string;
   /** identyfikator na zaczernionym ostatnim słowie tytułu (OgPage.redact) */
   redact?: string;
   /** język stałych napisów szablonu („Obserwuj”/„Follow”, etykiety dokładności); domyślnie polski */
@@ -108,8 +109,8 @@ export function firstSentence(text: string, locale: Locale = 'pl'): string | und
   return out.length <= 120 ? out : undefined;
 }
 
-/** id ozdoby okładki z nakładki, która dziś działa (np. świąteczna) */
-const coverDecor = () => activeOverlays().find((o) => o.og)?.og?.id;
+/** id ozdoby OG z nakładki, która dziś działa (np. świąteczna) */
+const overlayDecor = () => activeOverlays().find((o) => o.og)?.og?.id;
 
 function compose(route: string, d: Defaults, o: OgOverride & { cover?: OgCover } = {}): OgEntry {
   const title = o.title ?? d.title;
@@ -165,7 +166,7 @@ function compose(route: string, d: Defaults, o: OgOverride & { cover?: OgCover }
       redact: d.redact,
       media,
       cover: o.cover,
-      ...(o.cover && coverDecor() && { coverDecor: coverDecor() }),
+      ...(overlayDecor() && { decor: overlayDecor() }),
       ...(d.locale === 'en' && { locale: d.locale }),
     },
   };

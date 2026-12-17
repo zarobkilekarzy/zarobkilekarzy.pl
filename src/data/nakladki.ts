@@ -1,11 +1,12 @@
-import type { CoverDecorator } from '@/lib/og/render';
-import { christmasCover } from '@/lib/og/swieta';
+import type { CoverDecorator, PageDecorator } from '@/lib/og/render';
+import { christmasCover, christmasGarland } from '@/lib/og/swieta';
 
 /**
  * Nakładki sezonowe: samodzielne pliki w `public/`, które BaseLayout dokłada do każdej strony w podanym okresie
  * (CSS w <head>, skrypt na końcu <body>). Kod strony o nich nie wie — nakładka sama znajduje elementy i dokłada swoje.
- * Nakładka może też ozdobić okładkę OG strony głównej (`og`): generator rysuje ją na siatce okładki,
- * a `id` zmienia wersję obrazka, więc serwisy pobiorą go na nowo i po świętach wrócą do zwykłego.
+ * Nakładka może też ozdobić obrazki OG (`og`): okładkę strony głównej (`cover`, rysuje na jej siatce) i białe
+ * obrazki pozostałych stron (`page`, SVG na cały kadr). Gotowe pliki (`og.image`) zostają bez zmian. `id` zmienia
+ * wersję obrazków, więc serwisy pobiorą je na nowo, a po okresie nakładki wrócą do zwykłych.
  * Wyłączenie: usuń wpis (albo poczekaj na datę `to` — build biegnie co noc). Daty włącznie, czas Warszawy.
  */
 export interface Overlay {
@@ -15,19 +16,19 @@ export interface Overlay {
   from: string;
   /** RRRR-MM-DD, ostatni dzień */
   to: string;
-  /** ozdoba okładki OG (strona główna i trasy bez własnego obrazka) */
-  og?: { id: string; cover: CoverDecorator };
+  /** ozdoba obrazków OG: okładki strony głównej i białych obrazków */
+  og?: { id: string; cover?: CoverDecorator; page?: PageDecorator };
 }
 
 export const overlays: Overlay[] = [
   // Święta: śnieg na boxach, girlanda z lampkami, lampki w kropkowych grafikach, Mikołaj przy mapach, laska cukrowa;
-  // na okładce OG choinka z kropek, zaspa i girlanda (src/lib/og/swieta.ts)
+  // na okładce OG choinka z kropek, zaspa i girlanda, na białych OG girlanda u góry (src/lib/og/swieta.ts)
   {
     css: '/swieta/swieta.css',
     js: '/swieta/swieta.js',
     from: '2026-12-06',
     to: '2027-01-06',
-    og: { id: 'swieta', cover: christmasCover },
+    og: { id: 'swieta', cover: christmasCover, page: christmasGarland },
   },
 ];
 

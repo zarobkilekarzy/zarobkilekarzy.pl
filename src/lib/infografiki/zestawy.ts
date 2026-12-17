@@ -30,7 +30,9 @@ import { BASE } from '@/data/personel-medyczny';
 import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
 import { METRICS as KRAJE_METRICS, country as krajCountry, hubRanking, type MetricKey } from '@/data/kraje';
 import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
-import { formatPL } from '@/lib/format';
+import { RAISES } from '@/data/ustawa-podwyzkowa';
+import { wospFinal } from '@/data/wosp';
+import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
 import type { ComparisonRow, DataTable, InfographicSet, RosterMember, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
@@ -1094,8 +1096,44 @@ const zarobkiPielegniarek: InfographicSet = {
   ],
 };
 
+/* ---------- Ustawa podwyżkowa: koszt lipcowej waloryzacji w Finałach WOŚP ---------- */
+
+// Jednostka = cały Finał WOŚP z tego samego roku co waloryzacja. Koszt waloryzacji: zatwierdzony wariant rekomendacji
+// AOTMiT w skali 12 miesięcy od 1 lipca (RAISES) — obejmuje też inflację i zmiany niektórych wycen, stąd dopisek w stopce.
+// Klucz zestawu = id artykułu i aktualności o ustawie, więc grafika jest na obu stronach.
+const RAISE_YEAR = 2026;
+const raiseNow = RAISES.find((r) => r.year === RAISE_YEAR)!;
+const wospNow = wospFinal(RAISE_YEAR);
+const finalsInRaise = (raiseNow.cost * 1e9) / wospNow.amount;
+const finalsRounded = Math.round(finalsInRaise);
+
+const ustawaPodwyzkowa: InfographicSet = {
+  route: '/mechanizmy/ustawa-podwyzkowa/',
+  page: 'Mechanizm: Ustawa podwyżkowa — ile kosztuje i dlaczego koszt rośnie sam',
+  filePrefix: 'zarobkilekarzy-ustawa-podwyzkowa',
+  items: [
+    {
+      id: 'podwyzka-w-finalach-wosp',
+      title: `Jedna lipcowa podwyżka płac kosztuje NFZ ${formatPL(finalsRounded)} ${plural(finalsRounded, ['Finał', 'Finały', 'Finałów'])} WOŚP`,
+      measure: `${RAISE_YEAR} · ustawa o najniższych płacach w ochronie zdrowia · 1 klocek = 1 Finał`,
+      blocks: {
+        unit: { display: formatPL(wospNow.amount / 1e6, 1), unit: 'mln zł', label: `zebrał cały ${wospNow.no}. Finał WOŚP`, sub: `styczeń ${wospNow.year} · kwota zebrana · 1 klocek` },
+        count: finalsInRaise,
+        total: {
+          display: formatPL(finalsRounded),
+          label: `takich ${plural(finalsRounded, ['Finał', 'Finały', 'Finałów'])} kosztuje NFZ jedna lipcowa podwyżka płac`,
+          sub: `${formatPL(raiseNow.cost, 2)} mld zł · od 1.07.${RAISE_YEAR} · w skali 12 miesięcy`,
+        },
+      },
+      sources: 'Źródła: AOTMiT, rekomendacja 84/2026 (wariant z inflacją; bez niej 7,69 mld zł); Fundacja WOŚP · ustawa dotyczy pracowników na etacie, nie tylko lekarzy',
+      alt: `Infografika „Jedna lipcowa podwyżka płac kosztuje NFZ ${formatPL(finalsRounded)} Finałów WOŚP”. Jeden ciemny klocek to cały ${wospNow.no}. Finał Wielkiej Orkiestry Świątecznej Pomocy ze stycznia ${wospNow.year} r.: ${formatPL(wospNow.amount / 1e6, 1)} mln zł według fundacji. Pod nim ${formatPL(finalsRounded)} niebieskich klocków tej samej wielkości: tyle kosztuje NFZ waloryzacja z 1 lipca ${RAISE_YEAR} r. wynikająca z ustawy o najniższym wynagrodzeniu w podmiotach leczniczych — ${formatPL(raiseNow.cost, 2)} mld zł w ciągu 12 miesięcy według rekomendacji AOTMiT 84/2026 (wariant z inflacją i zmianami niektórych wycen; bez inflacji 7,69 mld zł). Ustawa dotyczy pracowników zatrudnionych na etacie, nie tylko lekarzy. Kwota Finału to darowizny prywatne. Źródła: AOTMiT, Fundacja WOŚP.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
   'zarobki-pielegniarek': zarobkiPielegniarek,
+  'ustawa-podwyzkowa': ustawaPodwyzkowa,
   kraje,
   konstelacja,
   'studia-lekarskie': studiaLekarskie,

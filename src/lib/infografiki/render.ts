@@ -398,6 +398,8 @@ export interface Infographic {
   spread?: Spread;
   /** zamiast wierszy: jedna miara z rozrzutu — duża liczba, opis i oś ze wszystkimi krajami */
   solo?: Solo;
+  /** zamiast wierszy: ile razy jedna kwota mieści się w drugiej — klocek jednostki i ściana klocków */
+  blocks?: Blocks;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -1747,6 +1749,93 @@ function soloLayout(set: InfographicSet, i: Infographic, s: Solo, f: FormatKey, 
     h('div', { style: { marginTop: sg.gap } }, strip)));
 }
 
+/* ---------- „klocki” — ile razy jedna kwota mieści się w drugiej: klocek jednostki i ściana klocków ---------- */
+
+/** Kwota przy klockach: duża liczba z jednostką, podpis i dopisek (wersaliki, mono). */
+export interface BlocksFigure {
+  display: string;
+  /** jednostka za liczbą, mniejszym stopniem (np. „mln zł”) */
+  unit?: string;
+  label: string;
+  sub?: string;
+}
+
+/**
+ * Styl „klocki”: jeden klocek w kolorze tekstu to jednostka (np. cały Finał WOŚP), ściana klocków w kobalcie to druga
+ * kwota w tej samej skali — ostatni klocek węższy o część ułamkową. Klocki mają jeden rozmiar, więc liczy się ich liczba.
+ */
+export interface Blocks {
+  unit: BlocksFigure;
+  /** ile jednostek mieści druga kwota (np. 35,1) */
+  count: number;
+  total: BlocksFigure;
+}
+
+/**
+ * Geometria. Pion: jednostka nad kreską, pod nią ściana (`cols` kolumn) i liczba obok w kolumnie `textW`. Poziom: jednostka
+ * w lewej kolumnie (`leftW`), za pionową kreską liczba z podpisem w rzędzie i ściana pod nimi.
+ */
+const BLOCKS_G = {
+  pion: { cols: 9, gap: 12, textW: 300, leftW: 0, num: 104, unit: 44, label: 24, totalLabel: 22, sub: 14, space: 28, divide: 40 },
+  poziom: { cols: 12, gap: 8, textW: 0, leftW: 300, num: 64, unit: 27, label: 16, totalLabel: 16, sub: 10, space: 16, divide: 36 },
+};
+
+function blocksLayout(set: InfographicSet, i: Infographic, b: Blocks, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const bg = BLOCKS_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * G[f].padX;
+  // szerokość ściany: w pionie obok kolumny z liczbą, w poziomie za lewą kolumną i kreską
+  const wallW = pion ? inner - bg.textW - bg.space : inner - bg.leftW - 2 * bg.divide - 1;
+  const side = Math.floor((wallW - (bg.cols - 1) * bg.gap) / bg.cols);
+  const step = side + bg.gap;
+  const radius = Math.round(side * 0.1);
+
+  const svgImg = (svg: string, w: number, hh: number) =>
+    h('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: w, height: hh });
+  const unitBlock = svgImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}"><rect width="${side}" height="${side}" rx="${radius}" fill="${C.ink}"/></svg>`, side, side);
+  const full = Math.floor(b.count);
+  const part = b.count - full;
+  const count = part > 0.005 ? full + 1 : full;
+  const rows = Math.ceil(count / bg.cols);
+  const ww = bg.cols * step - bg.gap;
+  const wh = rows * step - bg.gap;
+  const rects = Array.from({ length: count }, (_, k) => {
+    const w = k < full ? side : Math.max(3, side * part);
+    return `<rect x="${(k % bg.cols) * step}" y="${Math.floor(k / bg.cols) * step}" width="${Math.round(w * 10) / 10}" height="${side}" rx="${Math.min(radius, w / 2)}" fill="${C.blue}"/>`;
+  });
+  const wall = svgImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${ww}" height="${wh}" viewBox="0 0 ${ww} ${wh}">${rects.join('')}</svg>`, ww, wh);
+
+  const number = (x: BlocksFigure, color: string) =>
+    h('div', { style: { alignItems: 'baseline', fontFamily: DISPLAY, fontWeight: 300, fontSize: bg.num, lineHeight: 1, letterSpacing: '-0.05em', color } },
+      x.display,
+      x.unit && h('span', { style: { marginLeft: pion ? 10 : 6, fontSize: bg.unit, letterSpacing: '-0.02em' } }, x.unit));
+  const caption = (x: BlocksFigure, size: number) => [
+    h('span', { style: { marginTop: pion ? 10 : 6, fontFamily: BODY, fontSize: size, lineHeight: 1.25, color: C.ink } }, typo(x.label)),
+    x.sub && h('span', { style: { marginTop: pion ? 8 : 4, fontFamily: MONO, fontSize: bg.sub, lineHeight: 1.4, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted } }, typo(x.sub)),
+  ];
+  const unitFigure = h('div', { style: { flexDirection: 'column' } }, number(b.unit, C.ink), ...caption(b.unit, bg.label));
+  const totalFigure = (w: number) => h('div', { style: { flexDirection: 'column', width: w } }, number(b.total, C.blue), ...caption(b.total, bg.totalLabel));
+
+  if (pion) {
+    return frame(set, i, f, theme,
+      h('div', { style: { flexDirection: 'column', width: inner } },
+        h('div', { style: { alignItems: 'center' } }, unitBlock, h('div', { style: { marginLeft: bg.space } }, unitFigure)),
+        h('div', { style: { marginTop: bg.divide, paddingTop: bg.divide - 4, borderTop: `1px solid ${C.line}`, alignItems: 'flex-start', justifyContent: 'space-between' } },
+          wall, totalFigure(bg.textW))));
+  }
+  // poziom: jednostka | kreska | liczba z podpisem w rzędzie, ściana pod nimi
+  return frame(set, i, f, theme,
+    h('div', { style: { width: inner, alignItems: 'stretch' } },
+      h('div', { style: { flexDirection: 'column', width: bg.leftW, flexShrink: 0, justifyContent: 'flex-end' } }, unitBlock, h('div', { style: { marginTop: bg.space } }, unitFigure)),
+      h('div', { style: { width: 1, marginLeft: bg.divide, marginRight: bg.divide, background: C.line } }),
+      h('div', { style: { flexDirection: 'column', width: wallW, justifyContent: 'flex-end' } },
+        h('div', { style: { alignItems: 'flex-end', marginBottom: bg.space + 4 } },
+          number(b.total, C.blue),
+          h('div', { style: { flexDirection: 'column', marginLeft: 24, paddingBottom: 4, flexShrink: 1 } }, ...caption(b.total, bg.totalLabel))),
+        wall)));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -1777,6 +1866,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? spreadLayout(set, i, i.spread, f, theme)
               : i.solo
               ? soloLayout(set, i, i.solo, f, theme)
+              : i.blocks
+              ? blocksLayout(set, i, i.blocks, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

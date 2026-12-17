@@ -34,6 +34,8 @@ import { METRICS as KRAJE_METRICS, hubRanking, type MetricKey } from '@/data/kra
 import { countryNameEn } from '@/data/en/kraje';
 import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
+import { RAISES } from '@/data/ustawa-podwyzkowa';
+import { wospFinal } from '@/data/wosp';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -975,8 +977,43 @@ const nursesPay: InfographicSet = {
   ],
 };
 
+/* ---------- Minimum pay act: the July pay rise measured in WOŚP Grand Finales (key = Polish article and news id) ---------- */
+
+const RAISE_YEAR = 2026;
+const raiseNow = RAISES.find((r) => r.year === RAISE_YEAR)!;
+const wospNow = wospFinal(RAISE_YEAR);
+const finalsInRaise = (raiseNow.cost * 1e9) / wospNow.amount;
+const finalsRounded = Math.round(finalsInRaise);
+const finales = finalsRounded === 1 ? 'Grand Finale' : 'Grand Finales';
+
+const minimumPayAct: InfographicSet = {
+  route: '/en/news/minimum-pay-act-cost/',
+  page: 'News: What Poland’s minimum pay act for health workers costs',
+  filePrefix: 'zarobkilekarzy-en',
+  locale: 'en',
+  items: [
+    {
+      id: 'pay-rise-in-wosp-finales',
+      title: `One July pay rise costs the NFZ ${formatEN(finalsRounded)} WOŚP ${finales}`,
+      measure: `${RAISE_YEAR} · minimum pay act in healthcare · 1 block = 1 Grand Finale`,
+      blocks: {
+        unit: { display: formatEN(wospNow.amount / 1e6, 1), unit: 'PLN m', label: `raised by the whole ${wospNow.no}th WOŚP Grand Finale`, sub: `January ${wospNow.year} · amount raised · 1 block` },
+        count: finalsInRaise,
+        total: {
+          display: formatEN(finalsRounded),
+          label: `${finales}: the cost to the NFZ of one July pay rise`,
+          sub: `PLN ${formatEN(raiseNow.cost, 2)} bn · from 1 July ${RAISE_YEAR} · over 12 months`,
+        },
+      },
+      sources: 'Sources: AOTMiT, recommendation 84/2026 (variant with inflation; PLN 7.69 bn without it); WOŚP Foundation · the act covers employees, not only doctors',
+      alt: `Infographic “One July pay rise costs the NFZ ${formatEN(finalsRounded)} WOŚP ${finales}”. One dark block is the whole ${wospNow.no}th Grand Finale of the Great Orchestra of Christmas Charity (WOŚP), held in January ${wospNow.year}: PLN ${formatEN(wospNow.amount / 1e6, 1)} million according to the foundation. Below it, ${formatEN(finalsRounded)} blue blocks of the same size: what the NFZ pays for the indexation of 1 July ${RAISE_YEAR} under the act on minimum pay in healthcare entities — PLN ${formatEN(raiseNow.cost, 2)} billion over 12 months according to AOTMiT recommendation 84/2026 (variant including inflation and changes to some tariffs; PLN 7.69 billion without inflation). The act covers employees, not only doctors. The Grand Finale amount is private donations. Sources: AOTMiT, WOŚP Foundation.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
   'zarobki-pielegniarek': nursesPay,
+  'ustawa-podwyzkowa': minimumPayAct,
   kraje: countries,
   'studia-lekarskie': studiaLekarskie,
   'specjalizacja-lekarska': specjalizacja,

@@ -88,6 +88,9 @@ export const cards: Record<string, CardEn> = {
   'jak-dzialaja-sady-lekarskie': {
     coverAlt: 'An empty room. Behind a table, three chairs and case files tied with string; opposite, a single chair with a white doctor’s coat hung over it',
   },
+  'no-fault': {
+    coverAlt: 'An envelope on a hospital bedside table with the sender’s field left blank; next to it an unfastened patient wristband',
+  },
   'wycena-swiadczen': { stat: { of: '~17%', value: '~17%', unit: 'of the value of services is priced by the independent tariff' } },
   'rozliczenia-nfz': { stat: { of: '98%', value: '98%', unit: 'of the base points — the threshold for the full lump sum' } },
   'kontrakt-vs-etat': { stat: { of: '~73%', value: '~73%', unit: 'of specialists on contracts' } },

@@ -20,7 +20,7 @@ export const OG_HEIGHT = 630;
 export const NARROW_TITLE_MAX = 80;
 
 export type OgMedia =
-  | { kind: 'photo'; src: ImageMetadata; position: string; badge?: string; icon?: IconName; color?: boolean }
+  | { kind: 'photo'; src: ImageMetadata; position: string; badge?: string; icon?: IconName; color?: boolean; overhang?: number }
   | { kind: 'stat'; stat: OgStat }
   | ({ kind: 'map' } & NonNullable<OgPage['map']>)
   | ({ kind: 'bars' } & NonNullable<OgPage['bars']>)
@@ -149,7 +149,9 @@ function compose(route: string, d: Defaults, o: OgOverride & { cover?: OgCover }
     media = { kind: 'photo', src: o.illustration, position: o.position ?? '50% 50%', color: true };
   } else if (kind === 'photo' && photo) {
     const badge = o.badge === false ? undefined : (o.badge ?? d.badge);
-    media = { kind: 'photo', src: photo, position: o.position ?? d.position ?? '50% 50%', badge, icon: d.icon };
+    // pas poza ramką ma tylko plik podany wprost w `og.photo`, nie okładka
+    const overhang = photo === o.photo ? o.overhang : undefined;
+    media = { kind: 'photo', src: photo, position: o.position ?? d.position ?? '50% 50%', badge, icon: d.icon, ...(overhang && { overhang }) };
   } else if (kind !== 'none') {
     console.warn(`[og] ${route}: media „${kind}” bez danych (og.${kind === 'photo' ? 'photo / og.illustration' : 'stat'}) — obrazek bez mediów`);
   }
@@ -223,7 +225,7 @@ export function articleOgEn({ article, source }: Translated, media: Pick<OgPage,
     .filter(Boolean)
     .join(' · ');
   const pl = source.data.og ?? {};
-  const visual = { photo: pl.photo, illustration: pl.illustration, position: pl.position, pictogram: pl.pictogram, ...((pl.media === 'none' || pl.media === 'panels') && { media: pl.media }) };
+  const visual = { photo: pl.photo, illustration: pl.illustration, position: pl.position, overhang: pl.overhang, pictogram: pl.pictogram, ...((pl.media === 'none' || pl.media === 'panels') && { media: pl.media }) };
 
   return compose(
     enHref({ article, source }),

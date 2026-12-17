@@ -51,6 +51,7 @@ import barometrOg from '@/assets/img/barometr-polityczny-og.png';
 import konstelacjaOg from '@/assets/konstelacja/og.png';
 import mobywatelOg from '@/assets/mobywatel/og-moje-zdrowie.png';
 import { newsIllustration } from '@/lib/news';
+import izbySzafkaOg from '@/assets/articles/czy-mozna-zlikwidowac-izby-lekarskie/szafka-og.webp';
 import { barometrPoliticians, barometrProfiles, compareExample, compareExampleHref, compareHref, comparePairs } from '@/data/barometr-polityczny';
 
 // odpowiedzi placówek na wniosek o płace (monitoring Watchdog Polska)
@@ -180,11 +181,13 @@ export function hemicyclePanel(text: typeof HEMICYCLE_PL = HEMICYCLE_PL): string
     + legend.join(''));
 }
 
-export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'illustration' | 'position'>> = {
+export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'illustration' | 'photo' | 'position' | 'overhang'>> = {
   // opisy krajów z hubu /kraje/: jedna duża flaga; wpis niżej ma pierwszeństwo
   ...Object.fromEntries(HUB_COUNTRIES.filter((c) => c.text && !c.text.draft).map((c) => [c.text!.href, { flags: [c.flag] }])),
   '/mechanizmy/kontrola-nfz/': { panels: controlPanels() },
   '/mechanizmy/fikcyjne-wizyty/': { panels: [{ head: 'Historia wizyt w IKP', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, visitList('Dopisana wizyta', MEDIA_W)) }] },
+  // ta sama szafka co na obrazku tekstu: szuflada wystaje poza ramkę (og.overhang)
+  '/aktualnosci/izby-lekarskie/': { photo: izbySzafkaOg, overhang: 70 },
   '/mechanizmy/no-fault/': { panels: [{ head: 'System bez orzekania o winie', height: FAULT_CARD_H, svg: svg(MEDIA_W, FAULT_CARD_H, faultCard([['Szkoda', 'stwierdzona'], ['Pieniądze', 'wypłacone pacjentowi']], ['Wina', 'tego się nie ustala'], MEDIA_W)) }] },
   '/analizy/covid-pieniadz-publiczny/': { panels: [{ height: MEDIA_W, svg: svg(MEDIA_W, MEDIA_W, virus(MEDIA_W)) }] },
   // Movember: same wąsy, bez pola pod spodem; kształt jak nad wstępem artykułu

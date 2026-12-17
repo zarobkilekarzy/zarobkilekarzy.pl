@@ -259,6 +259,9 @@ export interface OgOverride {
   illustration?: ImageMetadata;
   /** punkt kadrowania zdjęcia (jak object-position) */
   position?: string;
+  /** szerokość lewego pasa pliku `photo` (px oryginału), który leży poza ramką: przezroczysty pas z tym, co wystaje
+   * z kadru (jak ui/Photo `natural`); ramka zaczyna się tuż za pasem, nadmiar kadru odcina się z prawej i z dołu/góry */
+  overhang?: number;
   /** etykieta na zdjęciu; false = bez */
   badge?: string | false;
   /** gotowa grafika 1200×630 — omija generator */

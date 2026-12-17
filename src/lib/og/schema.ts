@@ -27,6 +27,7 @@ export const ogSchema = ({ image }: SchemaContext) =>
       photo: image().optional(),
       illustration: image().optional(),
       position: z.string().optional(),
+      overhang: z.number().int().positive().optional(),
       badge: z.union([z.string(), z.literal(false)]).optional(),
       image: image().optional(),
       pictogram: z.enum(['ekg', ...Object.keys(PICTOGRAMS)] as ['ekg', ...PictogramName[]]).optional(),

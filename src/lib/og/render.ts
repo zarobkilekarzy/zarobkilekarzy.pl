@@ -14,7 +14,7 @@ import type { ImageMetadata } from 'astro';
 import satori, { type Font } from 'satori';
 import sharp, { type Sharp } from 'sharp';
 import tokensCss from '@/styles/tokens.css?raw';
-import { icons, type IconName } from '@/icons';
+import { BODY, DISPLAY, MONO, followX as followXAtom, h, iconUri, logo as logoAtom, type Child, type Node, type Style } from './atomy';
 import { site } from '@/data/navigation';
 import { formatPL, typo } from '@/lib/format';
 import { raw } from '@/lib/images';
@@ -38,6 +38,8 @@ const MEDIA_H = OG_HEIGHT - 2 * PAD_Y;
 const TEXT_W = OG_WIDTH - 2 * PAD_X - MEDIA_W - GAP; // kolumna tekstu obok mediów
 const WIDE_W = OG_WIDTH - 2 * PAD_X; // tytuł bez mediów: cała szerokość
 
+export { BODY, DISPLAY, MONO, h, type Node };
+
 /* ---------- Tokeny: jedno źródło prawdy z src/styles/tokens.css ---------- */
 // Klocki oznaczone `export` dzieli z tym szablonem szablon infografik (lib/infografiki/render.ts).
 // Obrazki OG są zawsze jasne: z light-dark(dzień, noc) bierzemy wartość dzienną (Satori nie zna light-dark)
@@ -60,9 +62,6 @@ export const C = {
   amber: token('amber'),
   amberBg: token('amber-bg'),
 };
-export const DISPLAY = 'Inter Tight, Inter Tight Ext';
-export const BODY = 'Plex Sans, Plex Sans Ext';
-export const MONO = 'Plex Mono, Plex Mono Ext';
 const SHADOW = token('shadow-photo').split(/,(?![^(]*\))/)[0]; // Satori: jeden cień
 
 /* ---------- Fonty (ładowane raz) ---------- */
@@ -124,29 +123,6 @@ function photoUri(tracked: ImageMetadata, position: string, color = false, overh
   }
   return photoCache.get(key)!;
 }
-
-/* ---------- Mini-JSX dla Satori ---------- */
-type Child = Node | string | false | null | undefined;
-export interface Node { type: string; props: Record<string, unknown> }
-type Style = Record<string, string | number>;
-
-export function h(type: string, props: { style?: Style; [k: string]: unknown } = {}, ...children: (Child | Child[])[]): Node {
-  const { style = {}, ...rest } = props;
-  return {
-    type,
-    props: {
-      ...rest,
-      // jak reset w base.css; Satori ≥0.40 liczy domyślnie content-box (jak przeglądarka)
-      style: type === 'div' ? { display: 'flex', boxSizing: 'border-box', ...style } : style,
-      children: children.flat().filter((c) => c !== false && c != null),
-    },
-  };
-}
-
-const iconUri = (name: IconName, color: string) =>
-  `data:image/svg+xml;base64,${Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${icons[name].replaceAll('currentColor', color)}</svg>`,
-  ).toString('base64')}`;
 
 /* ---------- Reguły typograficzne ---------- */
 /**
@@ -268,19 +244,11 @@ const splitBadge = (text: string): [string | undefined, string] => {
 
 /* ---------- Atomy ---------- */
 /** Logo; kolory domyślnie dzienne — ciemne infografiki podają nocne (lib/infografiki/render.ts). */
-export const logo = (c: Pick<typeof C, 'ink' | 'muted' | 'blue'> = C) =>
-  h('div', { style: { alignItems: 'center', fontFamily: DISPLAY, fontWeight: 500, fontSize: 26, letterSpacing: '-0.03em', color: c.ink } },
-    h('img', { src: iconUri('logo', c.blue), width: 30, height: 30, style: { marginRight: 14 } }),
-    'zarobkilekarzy',
-    h('span', { style: { color: c.muted } }, '.pl'));
+export const logo = (c: Pick<typeof C, 'ink' | 'muted' | 'blue'> = C) => logoAtom(c);
 
 /** „Obserwuj @konto na [logo X]” — dyskretna linia w stopce obrazków OG i infografik; po angielsku „Follow … on”. */
 export const followX = (c: Pick<typeof C, 'ink' | 'muted'>, size: number, style: Style = {}, locale: Locale = 'pl') =>
-  h('div', { style: { alignItems: 'center', fontSize: size, color: c.muted, whiteSpace: 'nowrap', ...style } },
-    locale === 'en' ? 'Follow' : 'Obserwuj',
-    h('span', { style: { margin: '0 0.6em', color: c.ink } }, site.twitter),
-    locale === 'en' ? 'on' : 'na',
-    h('img', { src: iconUri('x', c.ink), width: size, height: size, style: { marginLeft: Math.round(size * 0.45) } }));
+  followXAtom(c, size, site.twitter, style, locale);
 
 const eyebrow = (text: string) =>
   h('div', { style: { alignItems: 'center', fontFamily: MONO, fontWeight: 500, fontSize: 16, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.blue } },

@@ -38,52 +38,22 @@
  * Czternasty, „rozrzut” (pole `spread`): kilka miar jednego podmiotu na tle innych — wiersz = miara z własną skalą,
  * kropka = podmiot (kraj), wyróżniony w kobalcie z dużą liczbą i miejscem w rankingu; oś zawsze od gorzej do lepiej
  * (zob. spreadLayout; na stronie blocks/SpreadRows).
- * Rama (nagłówek i stopka) wspólna dla wszystkich stylów.
+ * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
 import sharp from 'sharp';
 import satori from 'satori';
-import { renderSVG } from 'uqr';
 import { formatNumber, formatPL, typo } from '@/lib/format';
 import type { Locale } from '@/i18n/locales';
-import { tokenPair } from '@/lib/tokens';
 import { geo } from '@/lib/mapa/geo';
 import { radius, R_MISSING, toneOfClass } from '@/lib/mapa/layout';
 import { mapSets, type MapSetId } from '@/lib/mapa/sets';
 import { regionTones, renderMapSvg, staticColors } from '@/lib/mapa/svg';
 import { GEOMETRY } from '@/lib/siatka';
-import { BODY, DISPLAY, MONO, followX, h, loadFonts, logo, type Node } from '@/lib/og/render';
+import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
+import { site } from '@/data/navigation';
+import { FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
 
-export type FormatKey = 'pion' | 'poziom';
-
-export const FORMATS: Record<FormatKey, { width: number; height: number; label: string; use: string }> = {
-  pion: { width: 1080, height: 1350, label: 'pion', use: 'Instagram, Facebook, X' },
-  poziom: { width: 1200, height: 675, label: 'poziom', use: 'X, LinkedIn, prezentacje' },
-};
-
-/**
- * Skala pliku względem układu: PNG ma dwa razy więcej pikseli w każdym wymiarze niż `FORMATS`, bo przy 1×
- * tekst (kontury bez hintingu) wychodził miękki na ekranach o dużej gęstości pikseli i po kompresji w serwisach
- * społecznościowych. Układ, adresy plików i atrybuty width/height zostają w wymiarach `FORMATS`.
- */
-export const SCALE = 2;
-
-/** Wymiary pobieranego pliku w pikselach, np. „2160×2700”. */
-export const fileSize = (f: FormatKey) => `${FORMATS[f].width * SCALE}×${FORMATS[f].height * SCALE}`;
-
-export type ThemeKey = 'jasny' | 'ciemny';
-
-interface Palette { bg: string; ink: string; muted: string; line: string; blue: string; tint: string; bar: string; soft: string; bad: string; amber: string }
-
-const palette = (night: boolean): Palette => {
-  const t = (name: string) => tokenPair(name)[night ? 1 : 0];
-  // jasna: białe tło jak obrazki OG; ciemna: tło strony w trybie nocnym (--bg)
-  return { bg: night ? t('bg') : '#fff', ink: t('ink'), muted: t('muted'), line: t('line'), blue: t('blue'), tint: t('blue-50'), bar: t('chart'), soft: t('chart-soft'), bad: t('bad'), amber: t('amber') };
-};
-
-export const THEMES: Record<ThemeKey, { label: string; colors: Palette }> = {
-  jasny: { label: 'jasna', colors: palette(false) },
-  ciemny: { label: 'ciemna', colors: palette(true) },
-};
+export { FORMATS, SCALE, THEMES, fileSize, type FormatKey, type Palette, type ThemeKey } from './rama';
 
 export interface ComparisonRow {
   label: string;
@@ -492,35 +462,19 @@ const setSlug = (route: string) => route.replace(/^\/|\/$/g, '').split('/').pop(
 export const infographicUrl = (set: InfographicSet, id: string, f: FormatKey, theme: ThemeKey = 'jasny') =>
   `/infografiki/${set.locale === 'en' ? 'en/' : ''}${setSlug(set.route)}/${id}-${FORMATS[f].width}x${FORMATS[f].height}${theme === 'jasny' ? '' : `-${theme}`}.png`;
 
-/**
- * Kod QR prowadzący do strony (SVG jako <img>, bo Satori nie rysuje ścieżek inline). Zawsze ciemne
- * moduły na białym: odwróconego kodu nie odczyta część skanerów, więc na ciemnej grafice
- * kod dostaje białe pole z marginesem.
- */
-function qr(url: string, size: number, night: boolean): Node {
-  const svg = renderSVG(url, { ecc: 'M', border: 0, blackColor: THEMES.jasny.colors.ink, whiteColor: '#ffffff' });
-  const img = h('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: size, height: size });
-  const pad = Math.round(size / 12);
-  return night ? h('div', { style: { padding: pad, background: '#fff' } }, img) : img;
-}
-
-/** Flagi krajów z ui/flags (4:3, jak w hubie /kraje/ i na OG), SVG jako <img> jak kod QR. */
+/** Flaga kraju z ui/flags (4:3, jak w hubie /kraje/ i na OG), SVG jako <img> jak kod QR. */
 const FLAG_FILES = import.meta.glob<string>('/src/components/ui/flags/*.svg', { query: '?raw', import: 'default', eager: true });
 
-/** Flaga kraju o szerokości `w` (wysokość 3/4) w ramce 1 px w kolorze linii — biały pas (Polska) nie znika w tle. */
 function flag(code: string, w: number, C: Palette): Node {
   const svg = FLAG_FILES[`/src/components/ui/flags/${code}.svg`];
   if (!svg) throw new Error(`[infografiki] brak flagi src/components/ui/flags/${code}.svg`);
-  const hh = Math.round((w * 3) / 4);
-  return h('div', { style: { width: w, height: hh, flexShrink: 0, border: `1px solid ${C.line}` } },
-    h('img', { src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`, width: w - 2, height: hh - 2 }));
+  return flagBox(svg, w, C);
 }
 
-/* ---------- Geometria (jawne wymiary: Satori nie przekaże szerokości flex do pasków) ---------- */
-const G = {
-  pion: { padX: 72, padY: 64, title: 60, measure: 18, rowH: 200, label: 24, sub: 15, num: 150, numW: 250, labelW: 250, bar: 28, url: 18, src: 14, qr: 92 },
-  poziom: { padX: 56, padY: 44, title: 38, measure: 14, rowH: 96, label: 20, sub: 12, num: 80, numW: 170, labelW: 250, bar: 20, url: 14, src: 11, qr: 60 },
-};
+/** Rama z ./rama.ts z kontem X serwisu — wywołanie jak dotąd: frame(set, i, f, theme, body). */
+const frame = (set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey, body: Node): Node =>
+  frameBase({ route: set.route, locale: set.locale, handle: site.twitter }, i, f, theme, body);
+
 const LOOSE_ROWS = 4;
 /** Gęsty układ (5–8 wierszy): nazwa | liczba | pasek w jednej linii także w pionie; wiersze dzielą `rowsH`. */
 const GD = {
@@ -528,13 +482,6 @@ const GD = {
   poziom: { ...G.poziom, rowsH: 357, label: 17, sub: 11, num: 40, numW: 100, labelW: 250, bar: 12 },
 };
 
-/**
- * Szerokość tekstu w px, szacowana z szerokości glifów Inter Tight Light (w em, z odstępem
- * -0.05em jak w liczbach) — Satori nie zmierzy tekstu przed układem, a kolumna liczb musi mieć
- * stałą szerokość, żeby paski zaczynały się w jednej linii.
- */
-const GLYPH_EM: Record<string, number> = { '1': 0.36, ',': 0.24, '.': 0.24, ' ': 0.24, '%': 0.8 };
-const textWidth = (text: string, size: number) => [...text].reduce((w, ch) => w + (GLYPH_EM[ch] ?? 0.58) - 0.05, 0) * size;
 const UNIT_SCALE = 0.42;
 
 function layout(set: InfographicSet, i: Infographic, rows: ComparisonRow[], f: FormatKey, theme: ThemeKey): Node {
@@ -587,38 +534,6 @@ function layout(set: InfographicSet, i: Infographic, rows: ComparisonRow[], f: F
           bar(r, inner - g.labelW - numW));
 
   return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, ...rows.map(row)));
-}
-
-/** Rama wspólna dla wszystkich stylów: logo, tytuł i miara — treść — adres strony, „Obserwuj na X”, źródła i kod QR. */
-function frame(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey, body: Node): Node {
-  const { width, height } = FORMATS[f];
-  const C = THEMES[theme].colors;
-  const night = theme === 'ciemny';
-  const g = G[f];
-  const pion = f === 'pion';
-  // adres z `site` w astro.config — ten sam, z którego Astro buduje adresy kanoniczne
-  const pageUrl = new URL(set.route, import.meta.env.SITE).href;
-  const titleStyle = { marginTop: pion ? 52 : 22, fontFamily: DISPLAY, fontWeight: 400, fontSize: g.title, lineHeight: 1.04, letterSpacing: '-0.04em', color: C.ink };
-
-  return h('div', { style: { width, height, padding: `${g.padY}px ${g.padX}px`, background: C.bg, flexDirection: 'column', justifyContent: 'space-between', fontFamily: BODY } },
-    // cytat nie ma tytułu: bohaterem jest wypowiedź, nad nią tylko logo i etykieta w jednym wierszu
-    i.quote
-      ? h('div', { style: { alignItems: 'center', justifyContent: 'space-between', paddingBottom: pion ? 28 : 18, borderBottom: `1px solid ${C.line}` } },
-          logo(C),
-          h('span', { style: { fontFamily: MONO, fontSize: g.measure, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.muted } }, typo(i.measure)))
-      : h('div', { style: { flexDirection: 'column' } },
-      logo(C),
-      i.titleAccent
-        ? h('div', { style: { ...titleStyle, flexWrap: 'wrap', ...(i.solo && pion ? { flexDirection: 'column' as const } : {}) } }, h('span', { style: { marginRight: '0.25em' } }, typo(i.title)), h('span', { style: { color: i.titleAccentTone === 'blue' ? C.blue : C.bad } }, typo(i.titleAccent)))
-        : h('div', { style: titleStyle }, typo(i.title)),
-      h('div', { style: { marginTop: pion ? 18 : 10, fontFamily: MONO, fontSize: g.measure, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue } }, typo(i.measure))),
-    body,
-    h('div', { style: { alignItems: 'center', justifyContent: 'space-between', paddingTop: pion ? 20 : 12, borderTop: `1px solid ${C.ink}`, fontFamily: MONO } },
-      h('div', { style: { flexDirection: 'column', paddingRight: 24 } },
-        h('span', { style: { fontSize: g.url, color: C.ink } }, pageUrl.replace(/^https:\/\/|\/$/g, '')),
-        followX(C, g.src + 2, { marginTop: pion ? 8 : 5 }, set.locale),
-        h('span', { style: { marginTop: pion ? 8 : 5, fontSize: g.src, lineHeight: 1.4, color: C.muted } }, typo(i.sources))),
-      h('div', { style: { flexShrink: 0 } }, qr(pageUrl, night ? g.qr - 2 * Math.round(g.qr / 12) : g.qr, night))));
 }
 
 /* ---------- Styl „wykres”: linie w czasie na jednej osi, duże liczby nad wykresem ---------- */

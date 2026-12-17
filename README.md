@@ -241,6 +241,15 @@ Wzorzec: `components/monitoring/` (`grid.ts` + `MonitoringGrid.astro`).
   - blok w hubie: formularz GET, którego wartość pola to cały parametr `kraje`, więc działa bez skryptu; obok gotowe zestawy;
   - link pod każdym `kraje/CountryBars` w tekstach o krajach (`compareHref()`).
 - **Luki:** komórka bez liczby może mieć wyjaśnienie zamiast „brak danych” (`METRIC_GAPS`). Polska zawsze ma wartość albo wyjaśnienie.
+- **Grafika z wybranych punktów.** „Zrób grafikę z wybranych punktów” włącza pola wyboru przy wierszach (do 6 punktów, w poziomie do 4). Okno rysuje grafikę w przeglądarce tym samym Satori i w tej samej ramie co infografiki z `/media/`:
+  - `lib/infografiki/rama.ts` i `lib/og/atomy.ts` (bez Node, wspólne z buildem);
+  - układ i składanie treści: `lib/infografiki/porownanie.ts`;
+  - rysowanie i PNG: `porownanie-klient.ts`, ładowany dopiero kliknięciem;
+  - dane: `/kraje/porownaj/grafika.json` z buildu.
+  Tytuł, źródła i adres składają się same. Kod QR prowadzi do `?kraje=…&punkty=…`, a tabela pokazuje wtedy tylko te wiersze, z przyciskiem „Pokaż wszystkie punkty”.
+  - **Punkty w adresie to pojedyncze znaki** (`&punkty=39s`, `POINT_IDS` w `src/data/kraje-zasady.ts`). Krótszy adres i korekcja błędów L dają kod QR z 33 modułów, tak jak na grafikach z `/media/`, więc da się go odczytać z pomniejszonego obrazka. Znaków nie zmienia się ani nie używa ponownie: adresy z grafik są w obiegu. Nowy wiersz bez znaku przerywa build (`pointId`).
+  - Stopka źródeł zostaje w jednej linii: przy wielu źródłach dostaje mniejsze pismo (`sourcesSize` w ramie). Liczby z gwiazdką (spoza Eurostatu) mają własne źródło i rok, inne niż w podpisie wiersza, a stopka odsyła po nie na stronę.
+  Tylko ta strona ma w CSP `'wasm-unsafe-eval'` (WebAssembly Satori) i `blob:` w `img-src` (reguła `/kraje/porownaj/*` w `integrations/seo/headers.ts`).
 
 ## Integracje
 

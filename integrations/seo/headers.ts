@@ -21,8 +21,12 @@ import { SOR_DATA_ORIGIN } from '../../src/lib/sor/source';
  * HSTS celowo nie tutaj — ustawione strefowo w panelu Cloudflare (jedno źródło nagłówka).
  * Pułapka: `astro preview` nie nakłada `_headers` — CSP sprawdza `npm run preview:cf`.
  */
-/** `frames` = strona może być osadzana w ramce z tej domeny i sama osadza ramki z tej domeny (podprojekt /mobywatel/). */
-export function contentSecurityPolicy(frames = false): string {
+/**
+ * `frames` = strona może być osadzana w ramce z tej domeny i sama osadza ramki z tej domeny (podprojekt /mobywatel/).
+ * `graphics` = strona rysuje grafikę w przeglądarce Satori (porównywarka krajów, lib/infografiki/porownanie-klient.ts):
+ * WebAssembly układu (`'wasm-unsafe-eval'` — kompilacja WebAssembly, bez `eval` dla JS) i obrazki `blob:` (podgląd PNG, SVG do <canvas>).
+ */
+export function contentSecurityPolicy({ frames = false, graphics = false } = {}): string {
   const TURNSTILE = 'https://challenges.cloudflare.com';
   // Filmy z YouTube (blocks/YouTube): ramka ładuje się dopiero po kliknięciu, z domeny bez ciasteczek
   const YOUTUBE = 'https://www.youtube-nocookie.com';
@@ -36,8 +40,8 @@ export function contentSecurityPolicy(frames = false): string {
     "object-src 'none'",
     `frame-ancestors ${frames ? "'self'" : "'none'"}`,
     "form-action 'self'",
-    "img-src 'self' data:",
-    `script-src 'self' 'unsafe-inline' ${TURNSTILE} https://static.cloudflareinsights.com ${X}`,
+    `img-src 'self' data:${graphics ? ' blob:' : ''}`,
+    `script-src 'self' 'unsafe-inline'${graphics ? " 'wasm-unsafe-eval'" : ''} ${TURNSTILE} https://static.cloudflareinsights.com ${X}`,
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     `connect-src ${connect.join(' ')}`,
@@ -72,9 +76,12 @@ export function headersFile(files: Iterable<string>): string {
       '/mobywatel/*',
       '! Content-Security-Policy',
       '! X-Frame-Options',
-      `Content-Security-Policy: ${contentSecurityPolicy(true)}`,
+      `Content-Security-Policy: ${contentSecurityPolicy({ frames: true })}`,
       'X-Frame-Options: SAMEORIGIN',
     ],
+    // Porównywarka krajów rysuje grafikę w przeglądarce (Satori: WebAssembly, obrazki blob:) — tylko ta strona.
+    // Musi stać po regule /*: odpina jej CSP i podaje swój.
+    ['/kraje/porownaj/*', '! Content-Security-Policy', `Content-Security-Policy: ${contentSecurityPolicy({ graphics: true })}`],
     ...json.map((file) => [file, 'X-Robots-Tag: noindex']),
   ];
   if (rules.length > 100) throw new Error(`_headers: ${rules.length} reguł, limit Cloudflare to 100`);

@@ -13,24 +13,25 @@ import PageHeader from '@/components/layout/PageHeader.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Popover from '@/components/ui/Popover.astro';
 import Select, { type SelectGroup, type SelectOption } from '@/components/ui/Select.astro';
-import { COUNTRIES, METRICS, cellNote, formatMetric, metricValue, opennessOf, type Country, type CountryCode, type MetricKey } from '@/data/kraje';
-import { COMPARE_GROUPS, COMPARE_POINTS, RULES, RULE_CELLS, ruleCell, metricGap } from '@/data/kraje-zasady';
+import { METRICS, cellNote, formatMetric, metricValue, opennessOf, type Country, type CountryCode, type MetricKey } from '@/data/kraje';
+import { COMPARE_COUNTRIES, COMPARE_COUNTRY_GROUPS, COMPARE_GROUPS, COMPARE_POINTS, RULES, compareMetricLabel, compareName, pointId, ruleCell, ruleGap, metricGap } from '@/data/kraje-zasady';
 import { flagUrl } from '@/lib/flags';
+import { COMPARE_LIMIT } from '@/lib/infografiki/porownanie';
+import { FORMATS, THEMES, fileSize } from '@/lib/infografiki/rama';
 import { typo } from '@/lib/format';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
 const DEFAULT: CountryCode[] = ['PL', 'DE', 'CZ'];
 const MAX = 4;
-// Polska, potem kraje z opisem systemu (mają też zasady), pozostałe kraje Unii i na końcu średnia Unii
-const pl = COUNTRIES.find((c) => c.code === 'PL')!;
-const described = COUNTRIES.filter((c) => c.text && c.code !== 'EU' && c.code !== 'PL');
-const others = COUNTRIES.filter((c) => !c.text && c.code !== 'EU' && c.code !== 'PL').sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-const eu = COUNTRIES.find((c) => c.code === 'EU')!;
-const options = [pl, ...described, ...others, eu];
+// grafika z wybranych punktów (lib/infografiki/porownanie.ts): najwięcej w pionie i w poziomie
+const GRAPHIC_MAX = COMPARE_LIMIT.pion;
+const GRAPHIC_MAX_WIDE = COMPARE_LIMIT.poziom;
+const { pl, described, others, eu } = COMPARE_COUNTRY_GROUPS;
+const options = COMPARE_COUNTRIES;
 
 // nazwa w liście = podpis kraju przy komórce na telefonie (skrypt czyta ją z <option>), więc krótka
 const KEYWORDS: Partial<Record<CountryCode, string>> = { US: 'Stany Zjednoczone Ameryka', GB: 'Zjednoczone Królestwo UK Anglia', NL: 'Niderlandy', CZ: 'Czeska Republika', EU: 'Unia Europejska' };
-const label = (c: Country) => (c.code === 'EU' ? 'Średnia UE-27' : c.name);
+const label = compareName;
 const opt = (c: Country): SelectOption => ({ value: c.code, label: label(c), flag: c.flag, keywords: KEYWORDS[c.code] });
 const selectOptions: (SelectOption | SelectGroup)[] = [
   opt(pl),
@@ -67,12 +68,17 @@ const seo: SeoInput = {
     <PageHeader title={title} lead={lead} eyebrow="Polska na tle innych krajów" crumbs={crumbs} />
   </Section>
   <Section space="bottom" aria-label="Porównanie wybranych krajów">
-    <zl-compare class="cmpk" data-default={DEFAULT.join(',')} style={`--n:${DEFAULT.length}`}>
+    <zl-compare class="cmpk" data-default={DEFAULT.join(',')} data-graphic-max={GRAPHIC_MAX} data-graphic-wide={GRAPHIC_MAX_WIDE} style={`--n:${DEFAULT.length}`}>
       <div class="cmpk-tools">
         <p class="cmpk-how">Kliknij nazwę kraju, żeby wybrać inny. Porównasz do {MAX} krajów naraz.</p>
         <button type="button" class="cmpk-copy" data-copy><Icon name="link" size={16} /> Kopiuj link do tego porównania</button>
+        <button type="button" class="cmpk-copy" data-graphic><Icon name="format-pion" size={16} /> Zrób grafikę z wybranych punktów</button>
         <span class="cmpk-status" role="status" data-status></span>
       </div>
+      <p class="cmpk-filter" data-filter hidden>
+        <span>Widzisz <strong data-filter-n></strong> z {COMPARE_POINTS} punktów — te z grafiki.</span>
+        <button type="button" class="cmpk-copy" data-filter-clear>Pokaż wszystkie punkty</button>
+      </p>
 
       <div class="cmpk-head">
         <div class="cmpk-row">
@@ -102,9 +108,10 @@ const seo: SeoInput = {
                 const meta = METRICS[row.key];
                 const max = rowMax(row.key);
                 return (
-                  <div role="row" class="cmpk-row">
+                  <div role="row" class="cmpk-row" data-row={row.key}>
                     <div role="rowheader" class="cmpk-lab">
-                      <span class="cmpk-lab-t">{typo(meta.label.replace(/ \((OECD|STADA|Ipsos|Eurostat)[^)]*\)$/, ''))}</span>
+                      <label class="cmpk-pick"><input type="checkbox" value={row.key} data-id={pointId(row.key)} data-pick /><span class="cmpk-sr">Na grafikę: {compareMetricLabel(row.key)}</span></label>
+                      <span class="cmpk-lab-t">{typo(compareMetricLabel(row.key))}</span>
                       <span class="cmpk-lab-s">
                         <a href={meta.source.href} rel="noopener">{meta.source.label}</a>{meta.year && `, ${meta.year}`}
                         {meta.guardrail && <Popover variant="hint" label={`Co mierzy: ${meta.label}`}>{typo(meta.guardrail)}</Popover>}
@@ -143,8 +150,9 @@ const seo: SeoInput = {
               if (row.kind === 'rule') {
                 const meta = RULES[row.key];
                 return (
-                  <div role="row" class="cmpk-row">
+                  <div role="row" class="cmpk-row" data-row={row.key}>
                     <div role="rowheader" class="cmpk-lab">
+                      <label class="cmpk-pick"><input type="checkbox" value={row.key} data-id={pointId(row.key)} data-pick /><span class="cmpk-sr">Na grafikę: {meta.label}</span></label>
                       <span class="cmpk-lab-t">{meta.label}</span>
                       <span class="cmpk-lab-s">Opis z tekstów serwisu <Popover variant="hint" label={`Co porównujemy: ${meta.label}`}>{typo(meta.hint)}</Popover></span>
                     </div>
@@ -162,7 +170,7 @@ const seo: SeoInput = {
                               </span>
                             </>
                           ) : (
-                            <span class="cmpk-none">{RULE_CELLS[c.code] ? 'nie opisaliśmy' : 'brak opisu kraju'}</span>
+                            <span class="cmpk-none">{ruleGap(c.code)}</span>
                           )}
                         </div>
                       );
@@ -172,7 +180,7 @@ const seo: SeoInput = {
               }
               const label = row.key === 'model' ? 'Model w jednym zdaniu' : 'Co jest jawne';
               return (
-                <div role="row" class="cmpk-row">
+                <div role="row" class="cmpk-row" data-row={row.key}>
                   <div role="rowheader" class="cmpk-lab"><span class="cmpk-lab-t">{label}</span><span class="cmpk-lab-s">Ze strony <a href="/kraje/">Kraje</a></span></div>
                   {options.map((c) => {
                     const text = row.key === 'model' ? c.model : opennessOf(c.code);
@@ -192,14 +200,62 @@ const seo: SeoInput = {
       <p class="cmpk-note">
         {typo('* Wartość spoza Eurostatu (OECD, WHO albo urzędy krajowe); „ok.” — szacunek. Znak „?” przy liczbie mówi, skąd pochodzi. Pasek w komórce pokazuje wartość wobec największej w tym wierszu spośród wszystkich krajów z listy, więc długości można porównywać przy każdym wyborze. Kraje Unii, których systemu jeszcze nie opisaliśmy, mają w porównywarce same liczby.')}
       </p>
+
+      <div class="cmpk-pickbar" data-pickbar hidden>
+        <p class="cmpk-pickbar-t"><span>Na grafice: <strong data-pick-n>0</strong> z {GRAPHIC_MAX} punktów.</span> <span class="cmpk-pickbar-how">Zaznacz wiersze w tabeli — liczby albo zasady.</span></p>
+        <button type="button" class="cmpk-go" data-pick-go><Icon name="format-pion" size={16} /> Pokaż grafikę</button>
+        <button type="button" class="cmpk-copy" data-pick-end>Zakończ</button>
+      </div>
+
+      <dialog class="cmpk-dlg" aria-labelledby="cmpk-dlg-t" data-format="pion">
+        <div class="cmpk-dlg-bar">
+          <div class="cmpk-sw" role="group" aria-label="Format">
+            {(['pion', 'poziom'] as const).map((f) => (
+              <button type="button" class="cmpk-opt" data-format-key={f} aria-pressed={f === 'pion' ? 'true' : 'false'} title={FORMATS[f].use}>
+                <Icon name={`format-${f}`} size={18} />
+                <span>{f} <span class="cmpk-dim">{fileSize(f)}</span></span>
+              </button>
+            ))}
+          </div>
+          <div class="cmpk-sw" role="group" aria-label="Wersja">
+            {(['jasny', 'ciemny'] as const).map((t) => (
+              <button type="button" class="cmpk-opt" data-theme-key={t} aria-pressed={t === 'jasny' ? 'true' : 'false'}>
+                <Icon name={t === 'jasny' ? 'sun' : 'moon'} size={16} /><span>{THEMES[t].label}</span>
+              </button>
+            ))}
+          </div>
+          <a class="cmpk-go" download data-download aria-disabled="true"><Icon name="arrow" size={16} /> Pobierz PNG</a>
+          <button type="button" class="cmpk-copy" data-share hidden><Icon name="share" size={16} /> Udostępnij</button>
+          <button type="button" class="cmpk-close" data-close aria-label="Zamknij"><Icon name="close" size={20} /></button>
+        </div>
+        <figure class="cmpk-fig">
+          <div class="cmpk-fig-frame">
+            <img alt="" data-img hidden />
+            <div class="cmpk-fig-state">
+              <p role="status" data-state>Rysuję grafikę…</p>
+              <button type="button" class="cmpk-copy" data-retry hidden>Spróbuj jeszcze raz</button>
+            </div>
+          </div>
+          <figcaption class="cmpk-fig-cap">
+            <span class="cmpk-dlg-t" id="cmpk-dlg-t">Grafika z porównania</span>
+            <span>{typo(`Tytuł, źródła, adres i kod QR powstają same z wybranych krajów i punktów. Kod QR prowadzi do tego porównania. Grafikę rysuje Twoja przeglądarka — nic nie jest wysyłane. W poziomie mieszczą się ${GRAPHIC_MAX_WIDE} punkty.`)}</span>
+            <span><button type="button" class="cmpk-copy" data-link><Icon name="link" size={16} /> Kopiuj link do tego wyboru</button> <span class="cmpk-status" role="status" data-dlg-status></span></span>
+          </figcaption>
+        </figure>
+      </dialog>
     </zl-compare>
   </Section>
 </BaseLayout>
 
 <script>
+  import type { FormatKey, ThemeKey } from '@/lib/infografiki/rama';
+
   /**
    * Wybór krajów: lista w nagłówku każdej kolumny (ui/Select), „Dodaj kraj”, „×” przy kolumnie. Stan = lista kodów;
    * z niej reguła w <style id="cmpk-sel"> (jak selRule w części serwerowej) i parametr ?kraje= w adresie.
+   * Grafika: „Zrób grafikę” włącza zaznaczanie wierszy (pole wyboru przy nazwie miary, pasek u dołu), „Pokaż grafikę”
+   * otwiera okno, w którym grafikę rysuje lib/infografiki/porownanie-klient.ts (ładowany dopiero wtedy).
+   * Adres z grafiki (kod QR) ma też ?punkty= — tabela pokazuje wtedy tylko te wiersze, z przyciskiem „Pokaż wszystkie”.
    */
   class ZlCompare extends HTMLElement {
     connectedCallback() {
@@ -214,6 +270,18 @@ const seo: SeoInput = {
         return { name: o.textContent!.trim(), img: o.dataset.img ?? '' };
       };
 
+      const rows = [...this.querySelectorAll<HTMLElement>('[data-row]')];
+      const groups = [...this.querySelectorAll<HTMLElement>('.cmpk-group')];
+      const picks = [...this.querySelectorAll<HTMLInputElement>('[data-pick]')];
+      const filterBox = this.querySelector<HTMLElement>('[data-filter]')!;
+      const maxPoints = Number(this.dataset.graphicMax);
+      const maxWide = Number(this.dataset.graphicWide);
+      // punkty w adresie (?punkty=39s): po jednym znaku (POINT_IDS w src/data/kraje-zasady.ts), w kolejności tabeli,
+      // najwyżej tyle, ile mieści grafika — adres z kodu QR albo z „Kopiuj link do tego wyboru”
+      const idOf = new Map(picks.map((p) => [p.value, p.dataset.id!]));
+      const parsePoints = (s: string) => picks.filter((p) => s.includes(p.dataset.id!)).map((p) => p.value).slice(0, maxPoints);
+      let points = parsePoints(new URL(location.href).searchParams.get('punkty') ?? '');
+
       const parse = (s: string) => [...new Set(s.split(',').map((x) => x.trim().toUpperCase()).filter((c) => all.includes(c)))].slice(0, slots.length);
       let codes = parse(new URL(location.href).searchParams.get('kraje') ?? '');
       const fromUrl = codes.length > 0;
@@ -224,7 +292,7 @@ const seo: SeoInput = {
       const urlOf = () => {
         const url = new URL(location.href);
         url.hash = '';
-        url.search = `?kraje=${codes.map((c) => c.toLowerCase()).join(',')}`;
+        url.search = `?kraje=${codes.map((c) => c.toLowerCase()).join(',')}${points.length ? `&punkty=${points.map((k) => idOf.get(k)).join('')}` : ''}`;
         return url;
       };
       const rule = () =>
@@ -287,6 +355,172 @@ const seo: SeoInput = {
           status.textContent = 'Skopiuj adres z paska przeglądarki.';
         }
       });
+      /* ---------- Tylko punkty z grafiki ---------- */
+      const showPoints = (keys: string[]) => {
+        rows.forEach((r) => (r.hidden = keys.length > 0 && !keys.includes(r.dataset.row!)));
+        groups.forEach((g) => (g.hidden = keys.length > 0 && !g.querySelector('[data-row]:not([hidden])')));
+        filterBox.hidden = keys.length === 0;
+        filterBox.querySelector('[data-filter-n]')!.textContent = String(keys.length);
+      };
+      this.querySelector('[data-filter-clear]')!.addEventListener('click', () => {
+        points = [];
+        showPoints(points);
+        apply();
+      });
+
+      /* ---------- Zaznaczanie punktów na grafikę ---------- */
+      const pickbar = this.querySelector<HTMLElement>('[data-pickbar]')!;
+      const pickGo = this.querySelector<HTMLButtonElement>('[data-pick-go]')!;
+      const chosen = () => picks.filter((p) => p.checked).map((p) => p.value);
+      const syncPicks = () => {
+        const n = chosen().length;
+        picks.forEach((p) => (p.disabled = !p.checked && n >= maxPoints));
+        pickbar.querySelector('[data-pick-n]')!.textContent = String(n);
+        pickGo.disabled = n === 0;
+      };
+      // ostatni wybór w tej wizycie — kolejne „Zrób grafikę” zaczyna od niego
+      let lastPicks: string[] = [];
+      const startPicking = () => {
+        // na start: ostatni wybór, punkty z adresu albo cztery typowe — dwie liczby o pieniądzach, skierowanie i jawność płac
+        const start = lastPicks.length ? lastPicks : points.length ? points : ['healthGdp', 'oopShare', 'referral', 'payTransparency'];
+        picks.forEach((p) => (p.checked = start.includes(p.value)));
+        // zaznaczanie odbywa się na całej tabeli: filtr z adresu znika (i z adresu, żeby „Kopiuj link” nie niósł starych punktów)
+        if (points.length) {
+          points = [];
+          apply();
+        }
+        showPoints([]);
+        this.toggleAttribute('data-picking', true);
+        pickbar.hidden = false;
+        syncPicks();
+        picks.find((p) => p.checked)?.closest('.cmpk-group')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      const endPicking = () => {
+        lastPicks = chosen();
+        this.toggleAttribute('data-picking', false);
+        pickbar.hidden = true;
+      };
+      this.querySelector('[data-graphic]')!.addEventListener('click', startPicking);
+      this.querySelector('[data-pick-end]')!.addEventListener('click', endPicking);
+      picks.forEach((p) => p.addEventListener('change', syncPicks));
+      // w trybie zaznaczania cały wiersz przełącza pole wyboru (poza linkami i przyciskami „?”)
+      this.addEventListener('click', (e) => {
+        if (!this.hasAttribute('data-picking')) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('a, button, input, label, .popover')) return;
+        const box = target.closest('[data-row]')?.querySelector<HTMLInputElement>('[data-pick]');
+        if (!box || box.disabled) return;
+        box.checked = !box.checked;
+        syncPicks();
+      });
+
+      /* ---------- Okno z grafiką ---------- */
+      const dialog = this.querySelector<HTMLDialogElement>('dialog')!;
+      const img = dialog.querySelector<HTMLImageElement>('[data-img]')!;
+      const state = dialog.querySelector<HTMLElement>('[data-state]')!;
+      const download = dialog.querySelector<HTMLAnchorElement>('[data-download]')!;
+      const shareBtn = dialog.querySelector<HTMLButtonElement>('[data-share]')!;
+      const dlgStatus = dialog.querySelector<HTMLElement>('[data-dlg-status]')!;
+      const retry = dialog.querySelector<HTMLButtonElement>('[data-retry]')!;
+      const formatBtns = [...dialog.querySelectorAll<HTMLButtonElement>('[data-format-key]')];
+      const themeBtns = [...dialog.querySelectorAll<HTMLButtonElement>('[data-theme-key]')];
+      let format: FormatKey = 'pion';
+      let theme: ThemeKey = 'jasny';
+      let keys: string[] = [];
+      let current: { png: Blob; file: string; title: string; link: string } | undefined;
+      let objectUrl = '';
+      let seq = 0;
+      let renderer: Promise<typeof import('@/lib/infografiki/porownanie-klient')> | undefined;
+
+      // udostępnianie pliku: tylko gdzie przeglądarka to umie (głównie telefony); gdzie indziej — pobranie
+      const probe = new File([''], 'grafika.png', { type: 'image/png' });
+      shareBtn.hidden = !navigator.canShare?.({ files: [probe] });
+
+      const press = (btns: HTMLButtonElement[], attr: string, value: string) => btns.forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute(attr) === value)));
+      const draw = async () => {
+        const my = ++seq;
+        dialog.dataset.format = format;
+        press(formatBtns, 'data-format-key', format);
+        press(themeBtns, 'data-theme-key', theme);
+        formatBtns.forEach((b) => {
+          const wide = b.dataset.formatKey === 'poziom';
+          b.disabled = wide && keys.length > maxWide;
+          b.title = wide && keys.length > maxWide ? `W poziomie mieszczą się ${maxWide} punkty` : '';
+        });
+        state.hidden = false;
+        state.textContent = 'Rysuję grafikę…';
+        retry.hidden = true;
+        download.setAttribute('aria-disabled', 'true');
+        try {
+          // nieudane ładowanie modułu nie zostaje zapamiętane — następna próba pobiera go od nowa
+          const mod = await (renderer ??= import('@/lib/infografiki/porownanie-klient').catch((e) => {
+            renderer = undefined;
+            throw Object.assign(new Error('moduł grafiki'), { name: 'FetchError', cause: e });
+          }));
+          const { svg, title, qrUrl } = await mod.renderCompare(codes, keys, format, theme);
+          const png = await mod.toPng(svg, format);
+          if (my !== seq) return;
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = URL.createObjectURL(png);
+          const [w, hh] = format === 'pion' ? [1080, 1350] : [1200, 675];
+          const file = `zarobkilekarzy-porownanie-${codes.map((c) => c.toLowerCase()).join('-')}-${w}x${hh}${theme === 'ciemny' ? '-ciemny' : ''}.png`;
+          current = { png, file, title, link: qrUrl };
+          img.src = objectUrl;
+          img.alt = `${title} — ${keys.length} ${keys.length === 1 ? 'punkt' : keys.length < 5 ? 'punkty' : 'punktów'} z porównywarki krajów: ${picks.filter((p) => keys.includes(p.value)).map((p) => p.parentElement!.textContent!.replace(/^Na grafikę: /, '')).join(', ')}.`;
+          img.hidden = false;
+          state.hidden = true;
+          download.href = objectUrl;
+          download.download = file;
+          download.removeAttribute('aria-disabled');
+        } catch (err) {
+          if (my !== seq) return;
+          console.error(err);
+          img.hidden = true;
+          // błąd sieci można ponowić (moduł i pliki pobiorą się od nowa); inny błąd to zwykle przeglądarka, która nie
+          // umie narysować grafiki — np. Safari przed 16 nie uruchomi WebAssembly przy zasadach bezpieczeństwa strony
+          const network = (err as Error).name === 'FetchError';
+          state.textContent = network
+            ? 'Nie udało się pobrać grafiki — sprawdź połączenie.'
+            : 'Ta przeglądarka nie narysowała grafiki. Spróbuj w nowszej wersji przeglądarki.';
+          retry.hidden = !network;
+        }
+      };
+      retry.addEventListener('click', () => draw());
+      pickGo.addEventListener('click', () => {
+        keys = chosen();
+        if (!keys.length) return;
+        if (keys.length > maxWide) format = 'pion';
+        dlgStatus.textContent = '';
+        img.hidden = true;
+        dialog.showModal();
+        draw();
+      });
+      formatBtns.forEach((b) => b.addEventListener('click', () => { format = b.dataset.formatKey as FormatKey; draw(); }));
+      themeBtns.forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeKey as ThemeKey; draw(); }));
+      download.addEventListener('click', (e) => { if (download.hasAttribute('aria-disabled')) e.preventDefault(); });
+      shareBtn.addEventListener('click', async () => {
+        if (!current) return;
+        try {
+          // link w `text`, nie w `url`: część aplikacji przy `url` gubi plik; adres i kod QR są też na samej grafice
+          await navigator.share({ files: [new File([current.png], current.file, { type: 'image/png' })], title: current.title, text: current.link });
+        } catch (err) {
+          if ((err as Error).name !== 'AbortError') dlgStatus.textContent = 'Nie udało się udostępnić — pobierz plik.';
+        }
+      });
+      dialog.querySelector('[data-link]')!.addEventListener('click', async () => {
+        if (!current) return;
+        try {
+          await navigator.clipboard.writeText(current.link);
+          dlgStatus.textContent = 'Link skopiowany.';
+        } catch {
+          dlgStatus.textContent = current.link;
+        }
+      });
+      dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+      // kliknięcie w przyciemnione tło zamyka okno
+      dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+      showPoints(points);
       apply(fromUrl);
     }
   }
@@ -347,6 +581,86 @@ const seo: SeoInput = {
   .cmpk-src { font-size: 0.75rem; color: var(--muted); }
 
   .cmpk-note { margin-top: 28px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); max-width: 72ch; }
+
+  /* filtr z adresu (?punkty=) i ukryte wiersze */
+  .cmpk-row[hidden], .cmpk-group[hidden], .cmpk-filter[hidden], .cmpk-pickbar[hidden] { display: none; }
+  .cmpk-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 14px; font-size: 0.875rem; color: var(--ink); }
+
+  /* zaznaczanie punktów na grafikę: pole wyboru przy nazwie miary, cały wiersz klikalny, wybrany na jasnym tle */
+  .cmpk-pick { display: none; }
+  .cmpk-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+  .cmpk[data-picking] .cmpk-lab:has(.cmpk-pick) { grid-template-columns: 18px minmax(0, 1fr); column-gap: 10px; }
+  .cmpk[data-picking] .cmpk-lab:has(.cmpk-pick) > :not(.cmpk-pick) { grid-column: 2; }
+  .cmpk[data-picking] .cmpk-pick { display: block; grid-row: 1 / span 2; padding-top: 1px; }
+  .cmpk[data-picking] .cmpk-row[data-row] { padding-inline: 10px; margin-inline: -10px; }
+  .cmpk[data-picking] .cmpk-row:has([data-pick]) { cursor: pointer; }
+  .cmpk[data-picking] .cmpk-row:has([data-pick]:checked) { background: var(--blue-50); }
+  .cmpk[data-picking] .cmpk-row:has([data-pick]:disabled) { cursor: default; }
+  .cmpk[data-picking] .cmpk-row:has([data-pick]:disabled) .cmpk-lab-t { color: var(--muted); }
+  /* opisy (model, jawność) są za długie na grafikę */
+  .cmpk[data-picking] .cmpk-row[data-row]:not(:has([data-pick])) { opacity: .45; }
+
+  .cmpk-pickbar {
+    position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+    margin-top: 24px; padding: 12px 0; border-top: 1px solid var(--ink); background: var(--bg);
+    /* miejsce na przycisk „do góry” (site/ToTop) w prawym dolnym rogu okna */
+    padding-right: 60px;
+  }
+  .cmpk-pickbar-t { margin: 0 auto 0 0; font-size: 0.9375rem; color: var(--ink); }
+  .cmpk-pickbar-how { color: var(--muted); }
+  .cmpk-go {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 12px; border: 0;
+    background: var(--blue); color: var(--bg); font: 500 0.875rem/1.3 var(--f-body); text-decoration: none; cursor: pointer; transition: opacity .2s;
+  }
+  .cmpk-go:hover { opacity: .88; }
+  .cmpk-go:disabled, .cmpk-go[aria-disabled] { opacity: .4; cursor: default; }
+  .cmpk-go:focus-visible, .cmpk-filter .cmpk-copy:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* okno z grafiką — jak podgląd infografik (blocks/InfographicBrowser) */
+  .cmpk-dlg {
+    width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 16px 20px 20px; border: 1px solid var(--line-2);
+    background: var(--bg); color: var(--text); overflow: auto;
+  }
+  .cmpk-dlg::backdrop { background: rgb(4 11 27 / .72); } /* kolor-stały: przyciemnienie pod oknem */
+  .cmpk-dlg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font: 400 0.75rem/1.55 var(--f-mono); }
+  .cmpk-sw { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); }
+  .cmpk-opt {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; border: 0; background: none;
+    font: inherit; color: var(--text-strong); cursor: pointer; transition: color .2s, background-color .2s;
+  }
+  .cmpk-opt + .cmpk-opt { border-left: 1px solid var(--line-2); }
+  .cmpk-opt :global(.icon) { color: var(--muted); }
+  .cmpk-opt:hover { color: var(--blue); }
+  .cmpk-opt[aria-pressed='true'] { background: var(--blue-50); color: var(--blue); }
+  .cmpk-opt[aria-pressed='true'] :global(.icon) { color: var(--blue); }
+  .cmpk-opt:disabled { color: var(--muted); cursor: not-allowed; }
+  .cmpk-opt:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .cmpk-dim { color: var(--muted); }
+  .cmpk-dlg-bar .cmpk-go { font: inherit; }
+  .cmpk-dlg-bar .cmpk-go :global(.icon) { transform: rotate(90deg); }
+  .cmpk-close { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; border: 1px solid var(--line-2); background: none; color: var(--text-strong); cursor: pointer; }
+  .cmpk-close:hover { color: var(--blue); border-color: var(--blue); }
+  .cmpk-close:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .cmpk-fig { margin: 16px 0 0; }
+  /* ramka o proporcjach grafiki, żeby okno nie skakało, zanim grafika się narysuje */
+  .cmpk-fig-frame { display: grid; margin: 0 auto; border: 1px solid var(--line); }
+  /* pion: szerokość z wysokości okna (proporcje 4:5), ale nie szerzej niż okno */
+  .cmpk-dlg[data-format='pion'] .cmpk-fig-frame { width: min(100%, (100dvh - 250px) * 0.8); aspect-ratio: 1080 / 1350; }
+  .cmpk-dlg[data-format='poziom'] .cmpk-fig-frame { width: 100%; aspect-ratio: 1200 / 675; }
+  .cmpk-fig-frame > * { grid-area: 1 / 1; }
+  .cmpk-fig-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .cmpk-fig-state { display: grid; justify-items: center; gap: 10px; align-self: center; justify-self: center; padding: 16px; font-size: 0.875rem; color: var(--muted); text-align: center; }
+  .cmpk-fig-state p { margin: 0; }
+  .cmpk-fig-state:has([data-state][hidden]), .cmpk-fig-state [hidden], .cmpk-fig-frame img[hidden] { display: none; }
+  .cmpk-fig-cap { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
+  .cmpk-dlg-t { font: 500 1rem/1.35 var(--f-display); letter-spacing: -0.015em; color: var(--ink); }
+  :global(html:has(.cmpk-dlg[open])) { overflow: hidden; }
+  @media (max-width: 600px) {
+    /* na telefonie pasek w dwóch liniach: pola wyboru przy wierszach mówią same za siebie */
+    .cmpk-pickbar-how { display: none; }
+    .cmpk-dlg { padding: 12px; }
+    .cmpk-dlg[data-format='pion'] .cmpk-fig-frame { width: min(100%, (100dvh - 300px) * 0.8); }
+  }
 
   /* tablet i telefon (do 860 px — czterech krajów z opisami nie da się czytać obok siebie): */
   @container (max-width: 860px) {

@@ -4,7 +4,7 @@
  * serwisu albo akt prawny) i tekst serwisu, z którego pochodzi. Kraje z opisem systemu mają wszystkie komórki;
  * kraj bez opisu w serwisie (pozostałe kraje Unii) ma same liczby. Dowody do komórek: research/kraje/.
  */
-import type { CountryCode, MetricKey } from '@/data/kraje';
+import { COUNTRIES, METRICS, type Country, type CountryCode, type MetricKey } from '@/data/kraje';
 import cells from '@/data/kraje-zasady.json';
 
 export type RuleKey =
@@ -57,12 +57,61 @@ export const COMPARE_GROUPS: { id: string; title: string; rows: CompareRow[] }[]
 /** liczba wierszy porównywarki — „w 30 punktach” w hubie i pod wykresami w tekstach o krajach */
 export const COMPARE_POINTS = COMPARE_GROUPS.reduce((n, g) => n + g.rows.length, 0);
 
+/**
+ * Stały jednoznakowy identyfikator punktu (liczby albo zasady) w adresie porównania: `?kraje=pl,de&punkty=39s`.
+ * Kod QR na grafice z porównywarki prowadzi do wybranych punktów, a krótki adres to rzadszy kod, który da się
+ * zeskanować z pomniejszonego obrazka. Znaków nie zmieniamy ani nie używamy ponownie (adresy z grafik są w obiegu):
+ * nowy punkt dostaje nowy znak z [0-9a-z] (bez „l” i „o” — mylą się z 1 i 0), usunięty zostawia lukę.
+ */
+export const POINT_IDS: Partial<Record<MetricKey | RuleKey, string>> = {
+  payer: '1', funding: '2',
+  healthGdp: '3', perCapitaEur: '4', perCapitaPps: '5', publicShare: '6', oopShare: '7',
+  copayGp: '8', referral: '9', balanceBilling: 'a', unmet: 'b', unmetCost: 'c', unmetWait: 'd',
+  doctors: 'e', paySpecialistSalaried: 'f', paySpecialistSelf: 'g', payGpSelf: 'h', dualPractice: 'i', privateInsurance: 'j', privateProvidersPublicMoney: 'k',
+  lifeExp: 'm', treatable: 'n', satOecd: 'p', satStada: 'q', satIpsos: 'r',
+  payTransparency: 's', waitMeasured: 't', noFault: 'u',
+};
+{
+  const ids = Object.values(POINT_IDS);
+  if (new Set(ids).size !== ids.length || ids.some((id) => !/^[0-9a-km-np-z]$/.test(id))) throw new Error('POINT_IDS: znak powtórzony albo spoza [0-9a-z] bez „l” i „o”');
+}
+
+/** Identyfikator punktu w adresie; punkt bez znaku w POINT_IDS przerywa build (wiersz, którego nie da się dać na grafikę). */
+export function pointId(key: MetricKey | RuleKey): string {
+  const id = POINT_IDS[key];
+  if (!id) throw new Error(`POINT_IDS: brak znaku dla punktu „${key}” — dopisz nowy (nie używany wcześniej)`);
+  return id;
+}
+
+/**
+ * Kraje w porównywarce w kolejności listy wyboru: Polska, kraje z opisem systemu (mają też zasady), pozostałe kraje Unii
+ * alfabetycznie (same liczby) i na końcu średnia Unii.
+ */
+const plCountry = COUNTRIES.find((c) => c.code === 'PL')!;
+const euAverage = COUNTRIES.find((c) => c.code === 'EU')!;
+export const COMPARE_COUNTRY_GROUPS = {
+  pl: plCountry,
+  described: COUNTRIES.filter((c) => c.text && c.code !== 'EU' && c.code !== 'PL'),
+  others: COUNTRIES.filter((c) => !c.text && c.code !== 'EU' && c.code !== 'PL').sort((a, b) => a.name.localeCompare(b.name, 'pl')),
+  eu: euAverage,
+};
+export const COMPARE_COUNTRIES: Country[] = [plCountry, ...COMPARE_COUNTRY_GROUPS.described, ...COMPARE_COUNTRY_GROUPS.others, euAverage];
+
+/** Nazwa kraju w nagłówku kolumny, w podpisie komórki na telefonie i na grafice; średnia Unii — „Średnia UE-27”. */
+export const compareName = (c: Country) => (c.code === 'EU' ? 'Średnia UE-27' : c.name);
+
+/** Nazwa miary w porównywarce: bez dopisku o źródle w nawiasie (źródło stoi pod nazwą). */
+export const compareMetricLabel = (key: MetricKey) => METRICS[key].label.replace(/ \((OECD|STADA|Ipsos|Eurostat)[^)]*\)$/, '');
+
 /** adres porównania wybranych krajów (kody jak w src/data/kraje.ts; w adresie małymi literami) */
 export const compareHref = (codes: CountryCode[]) => `/kraje/porownaj/?kraje=${codes.map((c) => c.toLowerCase()).join(',')}`;
 
 export const RULE_CELLS = cells as Partial<Record<CountryCode, Partial<Record<RuleKey, RuleCell | null>>>>;
 
 export const ruleCell = (code: CountryCode, key: RuleKey): RuleCell | undefined => RULE_CELLS[code]?.[key] ?? undefined;
+
+/** Tekst pustej komórki zasady: średnia Unii nie ma zasad systemu, kraje Unii bez opisu — tylko liczby. */
+export const ruleGap = (code: CountryCode) => (code === 'EU' ? 'nie dotyczy' : RULE_CELLS[code] ? 'nie opisaliśmy' : 'brak opisu kraju');
 
 /**
  * Luki w miarach liczbowych, które da się wyjaśnić: zamiast „brak danych” komórka mówi, dlaczego liczby nie ma.

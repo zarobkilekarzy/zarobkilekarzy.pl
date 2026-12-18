@@ -75,7 +75,7 @@ publikacją).
 
 ## Środowisko lokalne
 
-Wymagany **Node 18+** (testowane na Node 22).
+Wymagany **Node 26** (dokładna wersja w `.nvmrc`).
 
 ```bash
 npm install

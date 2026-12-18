@@ -4,7 +4,7 @@ Strona główna portalu „Twój przewodnik po temacie lekarzy”, zbudowana na 
 
 ## Uruchomienie
 
-Wymaga Node ≥ 22.24 (zob. `.nvmrc`).
+Wymaga Node ≥ 26.15 (zob. `.nvmrc`).
 
 ```bash
 npm install
@@ -356,7 +356,7 @@ Bieżące kolejki na szpitalnych oddziałach ratunkowych zbiera osobny Worker z 
 - **Archiwum miesięcy (CSV):** plik `kolejki-sor-miesiecznie` na `/dane/do-pobrania/` — każdy numer TOPSOR miesiąc po miesiącu od 17.10.2026 (`lib/sor/archive.ts`, wpis w `lib/media/dane.ts`). Z tego samego odczytu co historia build dopisuje zamknięte dni do liczników w pliku statycznym `/prawa-pacjenta/sor/archiwum.json`, który następny build pobiera z produkcji — dzień raz dopisany się nie zmienia, a codzienny odczyt zostaje przy oknie 28 dni. Dłuższą przerwę odczyt zaczyna od pierwszego brakującego dnia; bez ważnego archiwum (pierwszy deploy, uszkodzony plik, zmiana listy `COUNTERS`) przebieg nocny czyta D1 raz od początku pomiarów (12.2026: ok. 40 tys. wierszy, po roku ok. 260 tys.). Build po pushu i lokalny archiwum nie zakładają — do pierwszej nocy pliku nie ma w spisie; `SOR_HISTORIA=<katalog>` liczy je z plików. Nieudany odczyt nocny zostawia historię i archiwum z produkcji. Historia zmian pliku dopisuje się sama (zamknięte miesiące z liczbą dni z pomiarami, ostatni dopisany dzień). Testy (bez sieci i D1): `node --test src/lib/sor/archive.test.mjs`.
 - **Wdrożenie (pierwsze, w trzech krokach):** tofu zakłada bazę (`apply -target=cloudflare_d1_database.sor`), jej ID z `tofu output d1_sor_database_id` trafia do `workers/sor/wrangler.jsonc`, potem `npx wrangler deploy -c workers/sor/wrangler.jsonc` z katalogu głównego, a na końcu pełne `apply` przypina domenę (Custom Domain wymaga istniejącego Workera). Kolejne wdrożenia: sam `wrangler deploy`.
 - **Włączenie odpytywania:** w `workers/sor/wrangler.jsonc` `triggers.crons` jest celowo puste — wdrożenie niczego nie uruchamia. Włączenie: `["*/2 * * * *"]` i ponowne wdrożenie (zmiana dociera w kilka minut); wyłączenie: z powrotem `[]`. Kod zakłada odstęp 2 minut (numer partii liczony z czasu crona).
-- **Testy (bez sieci):** `node --test workers/sor/test/sor.test.js` (Node 22 nie przyjmuje samego katalogu). Schemat tabel i plik migracji sprawdzają na prawdziwym SQLite z `node:sqlite` (wbudowany w Node, wypisuje ostrzeżenie „experimental”). Lokalne uruchomienie (`npx wrangler dev -c workers/sor/wrangler.jsonc --test-scheduled`, potem `curl "http://localhost:8787/cdn-cgi/local/scheduled"`) pisze do lokalnej bazy D1 (`.wrangler/state`), ale pyta prawdziwe pacjent.gov.pl — 49 zapytań na wywołanie.
+- **Testy (bez sieci):** `node --test workers/sor/test`. Schemat tabel i plik migracji sprawdzają na prawdziwym SQLite z `node:sqlite` (wbudowany w Node). Lokalne uruchomienie (`npx wrangler dev -c workers/sor/wrangler.jsonc --test-scheduled`, potem `curl "http://localhost:8787/cdn-cgi/local/scheduled"`) pisze do lokalnej bazy D1 (`.wrangler/state`), ale pyta prawdziwe pacjent.gov.pl — 49 zapytań na wywołanie.
 
 ### Archiwum list oczekujących do programów lekowych
 

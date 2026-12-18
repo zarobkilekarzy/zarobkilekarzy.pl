@@ -66,9 +66,11 @@ const id = `dc-${Math.random().toString(36).slice(2, 8)}`;
 const names = rows.map((r) => r.name).sort((a, b) => a.localeCompare(b, lang));
 const json = JSON.stringify({ rows, series, reference, state, t, lang }).replace(/</g, '\\u003c');
 const label = (row: DecileRow, d: readonly number[], n: number) => `${row.name}: ${num(lang, n)} ${t.people}, ${t.detail.median} ${money(lang, d[4])}`;
-const dots = (d: readonly number[], pct: (v: number) => string) => (
+// odniesienie: sama mediana — płace ogółu zajmują kilka procent skali, więc dziewięć kółek zlewało się w kłębek
+// (decyle pokazuje pas w tle); place() w skrypcie stawia wtedy jedyną kropkę na D5
+const dots = (d: readonly number[], pct: (v: number) => string, medianOnly = false) => (
   `<i class="dc__whisker" style="left:${pct(d[0])};width:${pct(d[8] - d[0])}"></i>` +
-  d.map((v, i) => `<i class="dc__dot${i === 4 ? ' is-med' : ''}" style="left:${pct(v)}"></i>`).join('')
+  d.map((v, i) => (medianOnly && i !== 4 ? '' : `<i class="dc__dot${i === 4 ? ' is-med' : ''}" style="left:${pct(v)}"></i>`)).join('')
 );
 ---
 
@@ -107,7 +109,7 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
     <ol class="dc__rows" data-dc-rows>
       <li class="dc__row is-ref" data-dc-ref aria-label={`${reference.label}: ${t.detail.median} ${money(lang, L.ref[4])}`}>
         <span class="dc__name">{reference.label}</span>
-        <span class="dc__plot" aria-hidden="true" set:html={dots(L.ref, L.pct)} />
+        <span class="dc__plot" aria-hidden="true" set:html={dots(L.ref, L.pct, true)} />
       </li>
       {L.rows.map(({ row, d, n }) => (
         <li class:list={['dc__row', { 'is-sel': row.name === state.selected }]} data-name={row.name}>
@@ -145,7 +147,7 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
   const place = (li: HTMLElement, d: readonly number[], L: DecileLayout) => {
     const w = li.querySelector<HTMLElement>('.dc__whisker');
     if (w) { w.style.left = L.pct(d[0]); w.style.width = L.pct(d[8] - d[0]); }
-    li.querySelectorAll<HTMLElement>('.dc__dot').forEach((dot, i) => { dot.style.left = L.pct(d[i]); });
+    li.querySelectorAll<HTMLElement>('.dc__dot').forEach((dot, i, all) => { dot.style.left = L.pct(d[all.length === 1 ? 4 : i]); });
   };
 
   class ZlDecileChart extends HTMLElement {

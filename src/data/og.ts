@@ -442,8 +442,8 @@ export const ogPages: Record<string, OgPage> = {
   },
   '/sklep/': {
     eyebrow: 'Działaj',
-    title: 'Sklep i grafiki\ndo druku',
-    lead: 'Koszulki, kubki, torba, body i podkładka. Wszystkie grafiki do pobrania i samodzielnego druku.',
+    title: 'Grafiki\ndo druku',
+    lead: 'Hasła serwisu na koszulkę, kubek, torbę, body i podkładkę. Pliki PNG do samodzielnego druku.',
     footer: { text: 'Licencja CC BY 4.0' },
   },
   '/prywatnosc/': {

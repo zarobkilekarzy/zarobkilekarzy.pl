@@ -92,7 +92,7 @@ export const footerNav: NavGroup[] = [
       { label: 'Wykop', href: 'https://wykop.pl/ludzie/zarobkilekarzy' },
       { label: 'Kod źródłowy (GitHub)', href: 'https://github.com/zarobkilekarzy/zarobkilekarzy.pl' },
       { label: 'Wesprzyj projekt na Suppi', href: 'https://suppi.pl/zarobkilekarzy' },
-      { label: 'Wesprzyj zakupem w sklepie', href: '/sklep/' },
+      { label: 'Grafiki do druku', href: '/sklep/' },
     ],
   },
 ];
@@ -239,7 +239,7 @@ export const searchExtras: SearchDoc[] = [
   { id: 'dane-do-pobrania', title: 'Dane do pobrania: pliki CSV', category: 'Dane', href: '/dane/do-pobrania/', keywords: ['CSV', 'Excel', 'dane', 'pliki', 'do pobrania', 'arkusz', 'otwarte dane'] },
   { id: 'podcasty', title: 'Podcasty: rozmowy o pieniądzach w ochronie zdrowia', category: 'O serwisie', href: podcastPage.href, keywords: ['podcast', 'odcinki', 'rozmowa', 'YouTube'] },
   ...episodes.map((ep) => ({ id: `podcast-${ep.slug}`, title: `Podcast: ${ep.title}`, category: 'O serwisie', href: episodeHref(ep), keywords: ['podcast', 'odcinek'], summary: ep.summary })),
-  { id: 'sklep', title: 'Sklep i grafiki do druku: koszulki, kubki, torba', category: 'O serwisie', href: '/sklep/', keywords: ['sklep', 'koszulka', 'kubek', 'torba', 'body', 'podkładka pod mysz', 'gadżety', 'CupSell', 'do druku', 'grafiki', 'marża'] },
+  { id: 'sklep', title: 'Grafiki do druku: koszulka, kubek, torba', category: 'O serwisie', href: '/sklep/', keywords: ['sklep', 'koszulka', 'kubek', 'torba', 'body', 'podkładka pod mysz', 'gadżety', 'do druku', 'grafiki'] },
   { id: 'znajdz-lekarza', title: 'Znajdź lekarza: skill dla asystenta AI', category: 'Przewodnik', href: '/znajdz-lekarza/', keywords: ['znajdź lekarza', 'dobry lekarz', 'specjalista', 'asystent AI', 'skill', 'Claude', 'Codex', 'terminy NFZ', 'kolejka do specjalisty', 'lekarz rodzinny', 'przychodnia POZ', 'SOR'] },
   { id: 'prywatnosc', title: 'Polityka prywatności', category: 'O serwisie', href: '/prywatnosc/', keywords: ['RODO', 'dane osobowe', 'ciasteczka', 'cookies', 'prywatność'] },
   { id: 'sad-lekarski', title: 'Czy orzekasz jak sąd lekarski? Gra na orzeczeniach', category: 'Przewodnik', href: '/sad-lekarski/', keywords: ['gra', 'quiz', 'sąd lekarski', 'kary', 'odpowiedzialność zawodowa', 'NSL'] },

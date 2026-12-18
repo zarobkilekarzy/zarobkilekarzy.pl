@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     `> ${identity.description}`,
     '',
-    'Zasady: każda liczba ma ogólnodostępne źródło podane przy tekście; opisujemy mechanizmy systemu, nie konkretne osoby. Treść na licencji CC BY 4.0.',
+    'Zasady: każda liczba ma ogólnodostępne źródło podane przy tekście; opisujemy mechanizmy systemu, nie konkretne osoby. Treść na licencji CC BY 4.0, chyba że strona podaje inną.',
     '',
     `Wersja Markdown: każda strona poniżej ma treść w Markdownie pod swoim adresem bez końcowego ukośnika z dopiskiem .md, np. ${url('/slownik.md')} (strona główna: ${url('/index.md')}).`,
     '',

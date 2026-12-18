@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 /**
  * Wersja angielska modułu src/data/dochody-w-pit.ts: te same liczby (importowane), angielskie nazwy
- * 59 specjalizacji. Kwoty dotyczą 2025 r. (zeznania PIT), więc euro po średnim kursie NBP z 2025 r.;
+ * 59 specjalizacji (tłumaczenie zbioru na CC BY-NC-SA 4.0, więc na tej samej licencji). Kwoty dotyczą 2025 r. (zeznania PIT), więc euro po średnim kursie NBP z 2025 r.;
  * płace GUS z maja 2026 r. — po kursie z buildu. Treść: src/content/en/articles/doctor-income-tax-returns.mdx.
  * Brak nazwy dla specjalizacji z modułu polskiego zatrzymuje build.
  */

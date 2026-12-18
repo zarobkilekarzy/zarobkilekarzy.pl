@@ -1,7 +1,8 @@
 # Licencja treści — Creative Commons Uznanie autorstwa 4.0 (CC BY 4.0)
 
 Treść redakcyjna tego projektu jest udostępniona na licencji
-**Creative Commons Uznanie autorstwa 4.0 Międzynarodowe (CC BY 4.0)**.
+**Creative Commons Uznanie autorstwa 4.0 Międzynarodowe (CC BY 4.0)**,
+chyba że przy danym materiale (na stronie albo w nagłówku pliku) podano inną licencję.
 
 Dotyczy to w szczególności:
 

@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: CC-BY-NC-SA-4.0
 /**
- * /dane/dochody-w-pit/ — dochody w PIT za 2025 r. według 59 specjalizacji (szkic).
+ * /dane/dochody-w-pit/ — dochody w PIT za 2025 r. według 59 specjalizacji.
  *
  * Źródło liczb: Ministerstwo Finansów, odpowiedź z 17.12.2026 na wniosek o informację publiczną,
  * znak BMI1.0123.4169.2026, załącznik „Tabele”, arkusze „decyle” i „liczebności”. Pismo nie jest

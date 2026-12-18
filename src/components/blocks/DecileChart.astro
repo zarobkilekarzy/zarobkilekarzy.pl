@@ -234,17 +234,31 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
   .dc__pick :global(.zsel) { min-width: 16rem; }
 
   /* panel wybranej grupy */
-  .dc__detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; background: var(--blue-50); border-left: 4px solid var(--blue); padding: 16px 20px; margin: 0 0 24px; }
+  .dc__detail { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; background: var(--blue-50); border-left: 4px solid var(--blue); padding: 16px 20px; margin: 0 0 24px; }
   .dc__detail :global(.dc__dmain), .dc__detail :global(.dc__dratio) { display: block; }
   .dc__detail :global(.dc__dname) { display: block; font: 600 1.25rem/1.2 var(--f-display); color: var(--ink); }
   .dc__detail :global(.dc__dmeta) { display: block; font: 400 0.8125rem/1.5 var(--f-mono); color: var(--muted); margin-top: 4px; }
   .dc__detail :global(.dc__dratio) { text-align: right; }
   .dc__detail :global(.dc__dbig) { display: block; font: 600 2rem/1 var(--f-display); color: var(--blue); }
   .dc__detail :global(.dc__dsmall) { display: block; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); margin: 4px 0 0 auto; max-width: 26ch; }
-  .dc__detail :global(.dc__ddec) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin-top: 8px; border-top: 1px solid var(--line); }
+  .dc__detail :global(.dc__ddec) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; border-top: 1px solid var(--line); }
   .dc__detail :global(.dc__ddec > span) { display: block; padding: 8px 6px 0 0; }
   .dc__detail :global(.dc__dk) { display: block; font: 400 0.6875rem/1 var(--f-mono); color: var(--muted); }
   .dc__detail :global(.dc__dv) { display: block; margin-top: 4px; font: 400 0.8125rem/1.2 var(--f-mono); color: var(--ink); white-space: nowrap; }
+  /* Progi D1–D9: jeden rząd (krój 12 px), gdy mieści się najdłuższa kwota i odstęp szerokości znaku — siedmiocyfrowa
+     „2 481 531 zł” to 12 znaków monospace (9 × 13 znaków × 0,45 rem ≈ 53 rem), „PLN 2,481,531” 13 znaków (≈ 57 rem);
+     inaczej 3 × 3. Liczy się szerokość panelu, nie okna. Najwęższy panel: kwota może przejść do drugiej linii. */
+  @container (min-width: 53rem) {
+    .dc:not(:lang(en)) .dc__detail :global(.dc__ddec) { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    .dc:not(:lang(en)) .dc__detail :global(.dc__dv) { font-size: 0.75rem; }
+  }
+  @container (min-width: 57rem) {
+    .dc:lang(en) .dc__detail :global(.dc__ddec) { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    .dc:lang(en) .dc__detail :global(.dc__dv) { font-size: 0.75rem; }
+  }
+  @container (max-width: 20.49rem) {
+    .dc__detail :global(.dc__dv) { white-space: normal; }
+  }
   .dc__detail :global(.is-med .dc__dv) { font-weight: 600; color: var(--blue); }
 
   /* wykres */
@@ -299,7 +313,6 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
     .dc__detail { grid-template-columns: 1fr; }
     .dc__detail :global(.dc__dratio) { text-align: left; }
     .dc__detail :global(.dc__dsmall) { margin-left: 0; }
-    .dc__detail :global(.dc__ddec) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) {
     .dc :global(*) { transition: none !important; }

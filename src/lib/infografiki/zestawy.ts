@@ -32,6 +32,7 @@ import { METRICS as KRAJE_METRICS, country as krajCountry, hubRanking, type Metr
 import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
+import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
 import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -1131,7 +1132,54 @@ const ustawaPodwyzkowa: InfographicSet = {
   ],
 };
 
+// Dochody w PIT (MF, 2025): mediana i próg górnych 10% (wybrane przez usera 18.12.2026 z trzech szkiców). Dane z opracowania KR Consulting na CC BY-NC-SA 4.0 — grafiki
+// to adaptacja, więc ta sama licencja w stopce. Osiem największych specjalizacji: progi nie zależą od pojedynczych osób.
+const pitBig = [...PIT_ROWS].sort((a, b) => b.count.total - a.count.total).slice(0, 8);
+const pitPeople = (n: number) => `${formatPL(n)} ${plural(n, ['osoba', 'osoby', 'osób'])}`;
+const pitByMedian = [...pitBig].sort((a, b) => b.d[4] - a.d[4]);
+const pitByD9 = [...pitBig].sort((a, b) => b.d[8] - a.d[8]);
+// na grafice nazwy zwyczajowe: w poziomie dwie linie nazwy wchodzą na następny wiersz (pełne nazwy w opisie alternatywnym)
+const PIT_SHORT: Record<string, string> = { 'Anestezjologia i intensywna terapia': 'Anestezjologia', 'Ortopedia i traumatologia narządu ruchu': 'Ortopedia i traumatologia' };
+const pitLabel = (name: string) => PIT_SHORT[name] ?? name;
+const pitK = (v: number) => formatPL(Math.round(v / 1000));
+const pitMln = (v: number) => formatPL(v / 1e6, 2);
+const pitOverMln = pitBig.filter((r) => r.d[8] > 1e6).length;
+const pitLow = pitByMedian[pitByMedian.length - 1];
+const pitHigh = pitByMedian[0];
+const PIT_SRC = `Źródło: Ministerstwo Finansów, pismo ${PIT_SOURCE.sign}, opracowanie © 2026 KR Consulting · grafika na licencji CC BY-NC-SA 4.0 · kwota: dochód ze skali i liniowego + przychód z ryczałtu przed kosztami · lista NIP od wnioskodawcy, z przewagą osób z własną firmą`;
+
+const dochodyWPit: InfographicSet = {
+  route: '/dane/dochody-w-pit/',
+  page: 'Dane: Dochody lekarzy w PIT według specjalizacji',
+  filePrefix: 'zarobkilekarzy-dochody-w-pit',
+  items: [
+    {
+      id: 'mediany-najwieksze-specjalizacje',
+      title: 'Mediana rocznej sumy w PIT',
+      titleAccent: `Od ${pitK(pitLow.d[4])} tys. zł do ${pitK(pitHigh.d[4])} tys. zł.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · osiem największych specjalizacji · tys. zł rocznie`,
+      unit: 'tys. zł',
+      rows: pitByMedian.map((r, k) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[4], display: pitK(r.d[4]), highlight: k === 0 })),
+      sources: PIT_SRC,
+      alt: `Infografika „Mediana rocznej sumy w PIT” za ${PIT_SOURCE.year} r. w ośmiu największych specjalizacjach: ${pitByMedian.map((r) => `${r.name.toLowerCase()} ${pitK(r.d[4])} tys. zł (${pitPeople(r.count.total)})`).join(', ')}. Kwota to suma dochodu ze skali i podatku liniowego oraz przychodu z ryczałtu przed kosztami. Źródło: Ministerstwo Finansów, opracowanie KR Consulting.`,
+    },
+    {
+      id: 'gorne-10-procent',
+      title: 'Próg górnych 10% w PIT',
+      titleAccent: `${pitOverMln} z 8 ponad 1 mln zł.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · osiem największych specjalizacji · D9 · mln zł rocznie`,
+      unit: 'mln zł',
+      rows: pitByD9.map((r) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[8], display: pitMln(r.d[8]), highlight: r.d[8] > 1e6 })),
+      sources: PIT_SRC,
+      alt: `Infografika „Próg górnych 10% w PIT” za ${PIT_SOURCE.year} r. w ośmiu największych specjalizacjach — kwota, powyżej której wykazała co dziesiąta osoba: ${pitByD9.map((r) => `${r.name.toLowerCase()} ${pitMln(r.d[8])} mln zł`).join(', ')}. Kwota to suma dochodu ze skali i podatku liniowego oraz przychodu z ryczałtu przed kosztami. Źródło: Ministerstwo Finansów, opracowanie KR Consulting.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
+  'dochody-w-pit': dochodyWPit,
   'zarobki-pielegniarek': zarobkiPielegniarek,
   'ustawa-podwyzkowa': ustawaPodwyzkowa,
   kraje,

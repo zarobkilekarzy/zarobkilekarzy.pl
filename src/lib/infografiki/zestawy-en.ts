@@ -36,6 +36,7 @@ import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEA
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
+import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/en/dochody-w-pit';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -1011,7 +1012,54 @@ const minimumPayAct: InfographicSet = {
   ],
 };
 
+/* ---------- Doctors’ income in tax returns: median and top-10% threshold in the eight largest specialties (key = Polish article id) ---------- */
+
+// data compiled by KR Consulting under CC BY-NC-SA 4.0 — the graphics are an adaptation, so the same licence is in the footer
+const pitBig = [...PIT_ROWS].sort((a, b) => b.count.total - a.count.total).slice(0, 8);
+const pitPeople = (n: number) => `${formatEN(n)} ${n === 1 ? 'person' : 'people'}`;
+const pitByMedian = [...pitBig].sort((a, b) => b.d[4] - a.d[4]);
+const pitByD9 = [...pitBig].sort((a, b) => b.d[8] - a.d[8]);
+// common names on the graphic: in landscape a two-line name runs into the next row (full names in the alt text)
+const PIT_SHORT: Record<string, string> = { 'Anaesthesiology and intensive care': 'Anaesthesiology', 'Orthopaedics and traumatology': 'Orthopaedics' };
+const pitLabel = (name: string) => PIT_SHORT[name] ?? name;
+const pitK = (v: number) => formatEN(Math.round(v / 1000));
+const pitMln = (v: number) => formatEN(v / 1e6, 2);
+const pitOverMln = pitBig.filter((r) => r.d[8] > 1e6).length;
+const PIT_SRC = `Source: Ministry of Finance, letter ${PIT_SOURCE.sign}, compilation © 2026 KR Consulting · graphic licensed under CC BY-NC-SA 4.0 · amount: income on the tax scale and flat tax + lump-sum revenue before costs · NIP list from the requester, mostly people with their own business`;
+
+const doctorIncomeTax: InfographicSet = {
+  route: '/en/data/doctor-income-tax-returns/',
+  page: 'Data: Doctors’ income in tax returns by specialty',
+  filePrefix: 'zarobkilekarzy-doctor-income-tax',
+  locale: 'en',
+  items: [
+    {
+      id: 'medians-largest-specialties',
+      title: 'Median annual PIT amount',
+      titleAccent: `From PLN ${pitK(pitByMedian[pitByMedian.length - 1].d[4])}k to PLN ${pitK(pitByMedian[0].d[4])}k.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · eight largest specialties · PLN thousand a year`,
+      unit: 'PLN thousand',
+      rows: pitByMedian.map((r, k) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[4], display: pitK(r.d[4]), highlight: k === 0 })),
+      sources: PIT_SRC,
+      alt: `Infographic “Median annual PIT amount” for ${PIT_SOURCE.year} in the eight largest specialties: ${pitByMedian.map((r) => `${r.name.toLowerCase()} PLN ${pitK(r.d[4])}k (${pitPeople(r.count.total)})`).join(', ')}. The amount is the sum of income on the tax scale and flat tax and lump-sum revenue before costs. Source: Ministry of Finance, compiled by KR Consulting.`,
+    },
+    {
+      id: 'top-10-percent',
+      title: 'Top 10% threshold in PIT',
+      titleAccent: `${pitOverMln} of 8 above PLN 1m.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · eight largest specialties · D9 · PLN m a year`,
+      unit: 'PLN m',
+      rows: pitByD9.map((r) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[8], display: pitMln(r.d[8]), highlight: r.d[8] > 1e6 })),
+      sources: PIT_SRC,
+      alt: `Infographic “Top 10% threshold in PIT” for ${PIT_SOURCE.year} in the eight largest specialties — the amount above which one person in ten reported: ${pitByD9.map((r) => `${r.name.toLowerCase()} PLN ${pitMln(r.d[8])}m`).join(', ')}. The amount is the sum of income on the tax scale and flat tax and lump-sum revenue before costs. Source: Ministry of Finance, compiled by KR Consulting.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
+  'dochody-w-pit': doctorIncomeTax,
   'zarobki-pielegniarek': nursesPay,
   'ustawa-podwyzkowa': minimumPayAct,
   kraje: countries,

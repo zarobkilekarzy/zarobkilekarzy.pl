@@ -1,6 +1,6 @@
 /**
  * Szerokości znaków Inter Tight 400 w tysięcznych em (podzbiory latin i latin-ext z @fontsource), do łamania tytułów
- * OG (render.ts → breakTitle). Odczytane z plików WOFF przez fontkit: `glyphForCodePoint(cp).advanceWidth / unitsPerEm`
+ * OG (render.ts → fitTitle). Odczytane z plików WOFF przez fontkit: `glyphForCodePoint(cp).advanceWidth / unitsPerEm`
  * dla `@fontsource/inter-tight/files/inter-tight-{latin,latin-ext}-400-normal.woff`. Po zmianie wersji fontu przelicz.
  * Znak spoza tabeli liczy się jak „n”.
  */

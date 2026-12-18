@@ -152,34 +152,65 @@ const wordWidth = (word: string, size: number) =>
   size * [...word].reduce((s, ch) => s + (INTER_TIGHT_400[ch] ?? INTER_TIGHT_400.n) / 1000 + TITLE_TRACKING, 0);
 
 /**
- * Podział tytułu bez ręcznych `\n` na wiersze według szerokości z metryk fontu. Sam flex-wrap łamie zachłannie,
- * a sklejona wdowa potrafiła zostawić krótkie słowo w osobnym wierszu („kolejki / do / programów lekowych.”).
- * Najpierw liczymy, jak złamie go flex-wrap: gdy żaden wiersz nie kończy się krótkim słowem, tytuł zostaje bez zmian.
- * W przeciwnym razie spośród podziałów mieszczących się w kolumnie wybieramy: najmniej wierszy, potem bez krótkiego słowa na końcu
- * wiersza, potem bez pojedynczego słowa w ostatnim wierszu, potem z podziałem po dwukropku albo myślniku, potem
- * najrówniej wypełnione wiersze. Metryki zgadzają się z Satori co do kilku pikseli, stąd zapas 1 px.
- * Gdy nic się nie mieści (bardzo długie słowo), zostaje zwykły flex-wrap.
+ * Podział tytułu bez ręcznych `\n` na wiersze według szerokości z metryk fontu, jak `text-wrap: balance` nagłówków strony
+ * (base.css). Sam flex-wrap łamie zachłannie: zostawiał krótki wiersz między dłuższymi („Dochody lekarzy / w PIT / według
+ * specjalizacji.”), krótkie słowo na końcu wiersza, a sklejone dwa ostatnie słowa (noWidow) wystawały poza kolumnę.
+ * Spośród podziałów, w których każdy wiersz mieści się w kolumnie, wybieramy: najmniej wierszy, potem bez krótkiego słowa
+ * na końcu wiersza, potem z podziałem po dwukropku albo myślniku, potem najrówniejsze wiersze z karą za wiersz krótszy
+ * od obu sąsiadów (zob. balancedBreaks). Gdy zmieszczenie w kolumnie wymaga więcej wierszy, niż dałoby łamanie zachłanne
+ * (sklejone słowa wystawały), krój maleje najwyżej o 10%, aż wierszy będzie tyle samo. Metryki zgadzają się z Satori 0.67
+ * co do kilku pikseli (średnio −0,6 px na słowo), stąd zapas 1 px. Gdy nic się nie mieści (bardzo długie słowo), zostaje
+ * zwykły flex-wrap.
  */
-function breakTitle(title: string, size: number, width: number): string {
+function fitTitle(title: string, size: number, width: number): { text: string; size: number } {
   const words = title.split(' ');
-  if (words.length < 3 || words.length > 18) return title;
-  const end = /[.?!…]$/.test(title) ? '' : '.'; // titleLines dopisuje kropkę
-  const w = words.map((word, i) => wordWidth(i === words.length - 1 ? word + end : word, size));
-  const gap = 0.2 * size; // marginRight słowa w titleLines
-  const max = width - 1;
-  // flex-wrap w titleLines: dwa ostatnie słowa sklejone (noWidow), margines liczy się do szerokości każdego słowa poza ostatnim
+  if (words.length < 3 || words.length > 18) return { text: title, size };
+  const best = balancedBreaks(words, size, width);
+  if (!best) return { text: title, size };
+  let pick = { ends: best, size };
+  const greedy = greedyLineCount(title, size, width);
+  if (best.length > greedy) {
+    for (let s = size - 1; s >= Math.ceil(size * 0.9); s--) {
+      const ends = balancedBreaks(words, s, width);
+      if (ends && ends.length <= greedy) {
+        pick = { ends, size: s };
+        break;
+      }
+    }
+  }
+  return { text: pick.ends.map((e, i) => words.slice(i ? pick.ends[i - 1] : 0, e).join(' ')).join('\n'), size: pick.size };
+}
+
+const titleEnd = (title: string) => (/[.?!…]$/.test(title) ? '' : '.'); // titleLines dopisuje kropkę
+
+/** Liczba wierszy, które dałby sam flex-wrap w titleLines: dwa ostatnie słowa sklejone (noWidow), margines słowa wlicza się do wiersza. */
+function greedyLineCount(title: string, size: number, width: number): number {
   const items = noWidow(title).split(' ');
+  const gap = 0.2 * size; // marginRight słowa w titleLines
   let x = 0;
-  const lineEnds: string[] = [];
+  let lines = 1;
   items.forEach((item, i) => {
-    const outer = wordWidth(i === items.length - 1 ? item + end : item, size) + (i < items.length - 1 ? gap : 0);
+    const outer = wordWidth(i === items.length - 1 ? item + titleEnd(title) : item, size) + (i < items.length - 1 ? gap : 0);
     if (x > 0 && x + outer > width) {
-      lineEnds.push(items[i - 1]);
+      lines++;
       x = 0;
     }
     x += outer;
   });
-  if (!lineEnds.some((item) => NO_LINE_END.has(bareWord(item)))) return title;
+  return lines;
+}
+
+/**
+ * Najlepszy podział słów na wiersze nie szersze niż kolumna (indeksy końców wierszy) albo nic, gdy słowo się nie mieści.
+ * Koszt porównywany po kolei: liczba wierszy, wiersze kończące się krótkim słowem, podziały po dwukropku albo myślniku
+ * (im więcej, tym lepiej), nierówność. Nierówność to suma kwadratów luzu wszystkich wierszy (przy stałej liczbie wierszy
+ * najmniejsza, gdy są równe) plus kwadrat tego, o ile wiersz środkowy jest krótszy od krótszego z sąsiadów.
+ */
+function balancedBreaks(words: string[], size: number, width: number): number[] | undefined {
+  const end = titleEnd(words.join(' '));
+  const w = words.map((word, i) => wordWidth(i === words.length - 1 ? word + end : word, size));
+  const gap = 0.2 * size;
+  const max = width - 1;
   const lineWidth = (a: number, b: number) => w.slice(a, b).reduce((s, x) => s + x, 0) + gap * (b - a - 1);
   let best: { cost: number[]; ends: number[] } | undefined;
   const better = (a: number[], b: number[]) => {
@@ -189,20 +220,19 @@ function breakTitle(title: string, size: number, width: number): string {
   const walk = (start: number, ends: number[]) => {
     if (start === words.length) {
       const starts = [0, ...ends.slice(0, -1)];
+      const widths = starts.map((a, i) => lineWidth(a, ends[i]));
       const shortEnds = ends.slice(0, -1).filter((e) => NO_LINE_END.has(bareWord(words[e - 1]))).length;
-      const widow = ends.length > 1 && ends.at(-1)! - starts.at(-1)! === 1 ? 1 : 0;
       const phrase = ends.slice(0, -1).filter((e) => /[:—–]$/.test(words[e - 1])).length;
-      const ragged = starts.slice(0, -1).reduce((s, a, i) => s + ((max - lineWidth(a, ends[i])) / size) ** 2, 0);
-      const cost = [ends.length, shortEnds, widow, -phrase, ragged];
+      const slack = widths.reduce((s, l) => s + ((max - l) / size) ** 2, 0);
+      const lonely = widths.slice(1, -1).reduce((s, l, i) => s + (Math.max(0, Math.min(widths[i], widths[i + 2]) - l) / size) ** 2, 0);
+      const cost = [ends.length, shortEnds, -phrase, slack + lonely];
       if (!best || better(cost, best.cost)) best = { cost, ends };
       return;
     }
     for (let e = start + 1; e <= words.length && lineWidth(start, e) <= max; e++) walk(e, [...ends, e]);
   };
   walk(0, []);
-  if (!best) return title;
-  const { ends } = best;
-  return ends.map((e, i) => words.slice(i ? ends[i - 1] : 0, e).join(' ')).join('\n');
+  return best?.ends;
 }
 
 /** Bez wdowy: dwa ostatnie słowa razem (gdy wierszy jest więcej niż dwa słowa, żeby nie zablokować łamania). */
@@ -638,7 +668,7 @@ function cover(c: OgCover, decorate?: CoverDecorator): Node {
 async function layout(spec: OgSpec, route: string): Promise<Node> {
   const wide = spec.media.kind === 'none';
   const title = typo(spec.title);
-  const size = titleSize(title, wide);
+  const fitted = title.includes('\n') ? { text: title, size: titleSize(title, wide) } : fitTitle(title, titleSize(title, wide), wide ? WIDE_W : TEXT_W);
   if (!wide && !title.includes('\n') && title.length > NARROW_TITLE_MAX) console.warn(`[og] ${route}: tytuł ma ${title.length} znaków — skróć go albo ustaw og.title`);
   // Lead tylko przy krótkim tytule, żeby całość mieściła się w kadrze (chyba że strona prosi o niego wprost)
   const showLead = spec.lead && (spec.leadAlways || (title.split('\n').length <= 3 && title.length <= (wide ? 48 : 34)));
@@ -648,8 +678,8 @@ async function layout(spec: OgSpec, route: string): Promise<Node> {
       logo(),
       h('div', { style: { flexDirection: 'column', marginTop: 'auto', marginBottom: 'auto', paddingTop: 24, paddingBottom: 24 } },
         spec.eyebrow && eyebrow(spec.eyebrow),
-        h('div', { style: { flexDirection: 'column', marginTop: spec.eyebrow ? 26 : 0, maxWidth: wide ? WIDE_W : '100%', fontFamily: DISPLAY, fontWeight: 400, fontSize: size, lineHeight: 1, letterSpacing: '-0.04em', color: C.ink } },
-          ...titleLines(title.includes('\n') ? title : breakTitle(title, size, wide ? WIDE_W : TEXT_W), spec.redact)),
+        h('div', { style: { flexDirection: 'column', marginTop: spec.eyebrow ? 26 : 0, maxWidth: wide ? WIDE_W : '100%', fontFamily: DISPLAY, fontWeight: 400, fontSize: fitted.size, lineHeight: 1, letterSpacing: '-0.04em', color: C.ink } },
+          ...titleLines(fitted.text, spec.redact)),
         showLead && h('div', { style: { marginTop: 24, maxWidth: wide ? 820 : '100%', fontSize: 21, lineHeight: 1.5 } }, noWidow(typo(spec.lead!)))),
       spec.footer && footer(spec.footer, wide, spec.locale)),
     spec.media.kind === 'photo' ? await photo(spec.media) : spec.media.kind === 'stat' ? stat(spec.media.stat, spec.locale) : spec.media.kind === 'map' ? map(spec.media) : spec.media.kind === 'bars' ? bars(spec.media) : spec.media.kind === 'panels' ? panels(spec.media) : spec.media.kind === 'logo' ? await partyLogo(spec.media) : spec.media.kind === 'dots' ? dots(spec.media) : spec.media.kind === 'stamps' ? stamps(spec.media) : spec.media.kind === 'flags' ? await flags(spec.media) : null);

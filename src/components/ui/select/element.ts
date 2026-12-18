@@ -322,6 +322,7 @@ class ZlSelect extends HTMLElement {
       const target = this.searchable && (typing || !coarse.matches) ? this.input : this.list;
       target.focus({ preventScroll: true });
       if (target === this.input) this.input.setSelectionRange(this.input.value.length, this.input.value.length);
+      this.fit();
       this.reveal();
       return;
     }
@@ -387,18 +388,42 @@ class ZlSelect extends HTMLElement {
     if (scroll) this.reveal();
   }
 
-  /** aktywna pozycja w polu widzenia listy (bez przewijania strony — lista stoi w warstwie popovera) */
+  /** wysokość listy = pełne pozycje w miejscu, które zostawia max-height okienka (mierzone, bo zależą od rozmiaru
+   *  tekstu i nagłówków grup); przy liście skróconej wyszukiwaniem — wielokrotność wiersza */
+  private fit() {
+    const l = this.list;
+    l.style.maxHeight = '';
+    const max = parseFloat(getComputedStyle(this.pop).maxHeight);
+    const items = [...l.querySelectorAll<HTMLElement>('.zsel__ghead, .zsel__opt')].filter((el) => el.offsetHeight > 0);
+    if (!Number.isFinite(max) || !items.length) return;
+    const room = max - (this.pop.offsetHeight - l.clientHeight); // bez pola szukania i ramek
+    let height = 0;
+    if (l.scrollHeight > room) {
+      for (const el of items) if (el.offsetTop + el.offsetHeight <= room) height = el.offsetTop + el.offsetHeight;
+    } else {
+      const row = Math.min(...items.filter((el) => el.classList.contains('zsel__opt')).map((el) => el.offsetHeight));
+      if (Number.isFinite(row)) height = Math.max(1, Math.floor(room / row)) * row;
+    }
+    if (height) l.style.maxHeight = `${height}px`;
+  }
+
+  /** aktywna pozycja w polu widzenia listy (bez przewijania strony — lista stoi w warstwie popovera);
+   *  przewija tylko do początków wierszy, zgodnie z przyciąganiem w CSS */
   private reveal() {
     const el = this.active;
     if (!el) return;
     const l = this.list;
-    const top = el.offsetTop;
-    const bottom = top + el.offsetHeight;
+    const bottom = el.offsetTop + el.offsetHeight;
     // pierwsza pozycja grupy odsłania też nagłówek grupy
     const head = el.previousElementSibling?.classList.contains('zsel__ghead') ? el.previousElementSibling as HTMLElement : null;
-    const from = head ? head.offsetTop : top;
-    if (from < l.scrollTop + 4) l.scrollTop = Math.max(0, from - 4);
-    else if (bottom > l.scrollTop + l.clientHeight - 4) l.scrollTop = bottom - l.clientHeight + 4;
+    const from = head ? head.offsetTop : el.offsetTop;
+    if (from < l.scrollTop) l.scrollTop = from;
+    else if (bottom > l.scrollTop + l.clientHeight) {
+      const min = bottom - l.clientHeight;
+      const stop = [...l.querySelectorAll<HTMLElement>('.zsel__ghead, .zsel__opt')]
+        .find((s) => s.offsetHeight > 0 && s.offsetTop >= min);
+      l.scrollTop = stop ? stop.offsetTop : min;
+    }
   }
 
   private enabled() {

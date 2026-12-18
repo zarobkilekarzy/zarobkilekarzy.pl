@@ -19,7 +19,7 @@ import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { globeOgBody } from '@/lib/swiat/og';
 import { newsIllustration } from '@/lib/news';
-import { controlPanels, dataUpdated, hemicyclePanel } from '@/data/og';
+import { controlPanels, dataUpdated, hemicyclePanel, PIT_MEDIANS, pitPanels } from '@/data/og';
 import { BUDGET } from '@/data/budzet-nfz';
 import { AOS_FIRST, AOS_LAST, WHC_2022, WHC_2024, pct as change } from '@/data/wizyty-prywatne-kolejka-cena';
 import { WINDOW, ratePer100k, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
@@ -131,6 +131,14 @@ export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | '
     },
   },
   '/analizy/limity-wynagrodzen-medykow/': { panels: VOTE_PANEL },
+  '/dane/dochody-w-pit/': {
+    panels: pitPanels({
+      head: 'PIT returns for 2025, PLN a year',
+      band: 'all employees', median: 'median', range: 'D1–D9',
+      tickLabels: ['0', '0.5m', '1m', '1.5m', 'PLN 2m'],
+      notes: [{ value: `PLN ${PIT_MEDIANS.low}–${PIT_MEDIANS.high}k`, text: 'medians in 59 specialties', tone: 'blue' }],
+    }),
+  },
   '/mechanizmy/fikcyjne-wizyty/': { panels: [{ head: 'Visit history in the IKP', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, visitList('Added visit', MEDIA_W)) }] },
   '/mechanizmy/kontrola-nfz/': {
     panels: controlPanels({

@@ -15,7 +15,9 @@ import { ui } from '@/i18n/ui';
 import { adresaci } from '@/data/adresaci';
 import { writeToolOn } from '@/data/dzialaj';
 import { helpline } from '@/data/prawa-pacjenta';
-import { MEDIANS } from '@/data/rozklad-wynagrodzen';
+import { GUS_MAY_2026, MEDIANS } from '@/data/rozklad-wynagrodzen';
+import { BOTTOM as PIT_BOTTOM, ROWS as PIT_ROWS, TOP as PIT_TOP } from '@/data/dochody-w-pit';
+import { decileStrip, type DecileStripText } from '@/lib/og/decyle';
 import sorOgSnapshot from '@/data/sor/migawka-og.json';
 import { frozenLayer } from '@/lib/sor/map';
 import { simulatorOgPanels } from '@/lib/podaz/og';
@@ -137,6 +139,24 @@ const CONTROL_PL = {
   legend: ['sprawdzonych przez kontrolę NFZ', 'niesprawdzonych — H52', 'niesprawdzonych — H53 po zmianie kodu'],
 };
 
+/* Dochody w PIT: 59 specjalizacji jak na wykresie strony — D1–D9 z kropką mediany, w tle pas płac ogółu (GUS, maj × 12).
+   Liczby z danych strony; wersja EN podaje własne podpisy (bez euro, jak wszystkie OG). */
+type PitText = DecileStripText & { head: string };
+export const PIT_MEDIANS = { low: Math.round(PIT_BOTTOM.d[4] / 1000), high: Math.round(PIT_TOP.d[4] / 1000) };
+const PIT_PL: PitText = {
+  head: 'Kwoty w PIT za 2025 r., zł rocznie',
+  band: 'płace ogółu', median: 'mediana', range: 'D1–D9',
+  tickLabels: ['0', '0,5 mln', '1 mln', '1,5 mln', '2 mln zł'],
+  notes: [
+    { value: `${PIT_MEDIANS.low}–${PIT_MEDIANS.high} tys. zł`, text: 'mediany w 59 specjalizacjach', tone: 'blue' },
+  ],
+};
+
+export function pitPanels({ head, ...text }: PitText = PIT_PL): OgPage['panels'] {
+  const body = decileStrip(PIT_ROWS.map((r) => r.d), GUS_MAY_2026.deciles.map((v) => v * 12), { max: 2.4e6, ticks: [0, 5e5, 1e6, 1.5e6, 2e6] }, text, MEDIA_W, PANEL_H);
+  return [{ head, height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, body) }];
+}
+
 export function controlPanels(text: typeof CONTROL_PL = CONTROL_PL): OgPage['panels'] {
   const { body, height } = monthGrid({
     ...CONTROL_GRID,
@@ -221,6 +241,7 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
       { head: 'Lekarze dziś według wieku', height: TWO_PANELS_H, svg: svg(MEDIA_W, TWO_PANELS_H, columnChart(ageCols, MEDIA_W, TWO_PANELS_H)) },
     ],
   },
+  '/dane/dochody-w-pit/': { panels: pitPanels() },
   '/dane/budzet-nfz/': {
     panels: [{ head: 'Koszty w planie NFZ, mld zł', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, columnChart(costCols, MEDIA_W, PANEL_H)) }],
   },

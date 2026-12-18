@@ -39,7 +39,7 @@ const TEXT: Record<Locale, DecileChartText> = {
     pick: 'Specjalizacja',
     people: 'osób',
     legend: { row: 'od D1 do D9, kropka co decyl, duża kropka: mediana', ref: 'ogół zatrudnionych', band: 'od D1 do D9 płac ogółu i ich mediana' },
-    detail: { people: 'osób', rank: '{rank}. miejsce z {n} według mediany', ratio: 'tyle razy mediana grupy przewyższa medianę odniesienia (porównanie orientacyjne)', median: 'mediana' },
+    detail: { people: 'osób', rank: '{rank}. miejsce z {n} według mediany', ratio: 'mediana grupy wobec mediany odniesienia (porównanie orientacyjne)', median: 'mediana' },
   },
   en: {
     series: 'Form of taxation',
@@ -194,7 +194,9 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
       const ref = this.querySelector<HTMLElement>('[data-dc-ref]')!;
       ref.setAttribute('aria-label', `${reference.label}: ${t.detail.median} ${money(lang, L.ref[4])}`);
       place(ref, L.ref, L);
-      const list = this.querySelector<HTMLElement>('[data-dc-rows]')!;
+      // wiersz przenosimy tylko, gdy stoi nie na swoim miejscu: przeniesienie w DOM zdejmuje fokus,
+      // a wybór z klawiatury (Enter na wierszu) nie zmienia kolejności
+      let prev: Element = ref;
       for (const { row, d, n } of L.rows) {
         const li = this.rowEls.get(row.name);
         if (!li) continue;
@@ -205,7 +207,8 @@ const dots = (d: readonly number[], pct: (v: number) => string) => (
         btn.setAttribute('aria-label', `${row.name}: ${num(lang, n)} ${t.people}, ${t.detail.median} ${money(lang, d[4])}`);
         li.querySelector('.dc__n')!.textContent = num(lang, n);
         place(li, d, L);
-        list.append(li);
+        if (prev.nextElementSibling !== li) prev.after(li);
+        prev = li;
       }
     }
   }

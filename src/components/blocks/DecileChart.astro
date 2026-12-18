@@ -1,0 +1,304 @@
+---
+/**
+ * Rozkład w wielu grupach naraz (np. 59 specjalizacji): w każdym wierszu włoskowa linia od D1 do D9, kropka
+ * co decyl i większa kropka mediany. Przełączniki: seria (np. forma opodatkowania), kwota roczna albo
+ * miesięczna (÷ 12), kolejność; lista wyboru i klik w wiersz wyróżniają grupę i pokazują panel z jej progami.
+ * Odniesienie (np. płace ogółu z GUS): przypięty pierwszy wiersz, pas D1–D9 w tle i pionowa linia mediany
+ * z podpisem w pasku osi (przykleja się pod nagłówkiem strony). Skala liniowa od zera, wspólna dla wierszy.
+ *
+ * Bez JS: stan początkowy z serwera, bez przełączników. Układ liczy `decile-chart.ts` — ten sam kod
+ * na serwerze i w przeglądarce. Kwoty w `rows` i `reference` są roczne. Język (zapis liczb, kwoty „zł”/„PLN”,
+ * domyślne teksty) wynika z adresu strony; `text` nadpisuje pojedyncze napisy.
+ *
+ *   <DecileChart rows={[{ name, counts: { total: 5507 }, deciles: { total: [...] } }, …]}
+ *     series={[{ key: 'total', label: 'Łącznie', measure: 'suma …' }, …]}
+ *     reference={{ label: 'Ogół zatrudnionych', medianLabel: 'Mediana płac w Polsce', deciles: [...] }}
+ *     selected="Kardiologia" />
+ */
+import Select from '@/components/ui/Select.astro';
+import { localeOf, type Locale } from '@/i18n/locales';
+import { axisHtml, detailHtml, layout, money, num, overlayHtml, type DecileChartText, type Deciles, type DecileRow, type DecileSeries, type DecileState } from './decile-chart';
+
+interface Props {
+  rows: DecileRow[];
+  series: DecileSeries[];
+  reference: { label: string; medianLabel: string; deciles: Deciles };
+  /** grupa wyróżniona na starcie (domyślnie: najwyższa mediana) */
+  selected?: string;
+  text?: Partial<DecileChartText>;
+}
+
+const TEXT: Record<Locale, DecileChartText> = {
+  pl: {
+    series: 'Forma opodatkowania',
+    unit: 'Kwota',
+    year: 'Rocznie',
+    month: 'Miesięcznie',
+    sort: 'Kolejność',
+    sorts: { median: 'Mediana', d1: 'D1', d9: 'D9', count: 'Osoby', az: 'A–Z' },
+    pick: 'Specjalizacja',
+    people: 'osób',
+    legend: { row: 'od D1 do D9, kropka co decyl, duża kropka: mediana', ref: 'ogół zatrudnionych', band: 'od D1 do D9 płac ogółu i ich mediana' },
+    detail: { people: 'osób', rank: '{rank}. miejsce z {n} według mediany', ratio: 'tyle razy mediana grupy przewyższa medianę odniesienia (porównanie orientacyjne)', median: 'mediana' },
+  },
+  en: {
+    series: 'Form of taxation',
+    unit: 'Amount',
+    year: 'Annual',
+    month: 'Monthly',
+    sort: 'Order',
+    sorts: { median: 'Median', d1: 'D1', d9: 'D9', count: 'People', az: 'A–Z' },
+    pick: 'Specialty',
+    people: 'people',
+    legend: { row: 'from D1 to D9, a dot for each decile, large dot: median', ref: 'all employees', band: 'D1 to D9 of all employees’ pay and its median' },
+    detail: { people: 'people', rank: 'rank {rank} of {n} by median', ratio: 'times the reference median (a rough comparison)', median: 'median' },
+  },
+};
+
+const { rows, series, reference, selected, text = {} } = Astro.props;
+const lang = localeOf(Astro.url.pathname);
+const base = TEXT[lang];
+const t: DecileChartText = { ...base, ...text, sorts: { ...base.sorts, ...text.sorts }, legend: { ...base.legend, ...text.legend }, detail: { ...base.detail, ...text.detail } };
+const state: DecileState = { series: series[0].key, month: false, sort: 'median', selected: selected ?? '' };
+const L = layout(rows, reference.deciles, state);
+state.selected = L.selected.row.name;
+const id = `dc-${Math.random().toString(36).slice(2, 8)}`;
+const names = rows.map((r) => r.name).sort((a, b) => a.localeCompare(b, lang));
+const json = JSON.stringify({ rows, series, reference, state, t, lang }).replace(/</g, '\\u003c');
+const label = (row: DecileRow, d: readonly number[], n: number) => `${row.name}: ${num(lang, n)} ${t.people}, ${t.detail.median} ${money(lang, d[4])}`;
+const dots = (d: readonly number[], pct: (v: number) => string) => (
+  `<i class="dc__whisker" style="left:${pct(d[0])};width:${pct(d[8] - d[0])}"></i>` +
+  d.map((v, i) => `<i class="dc__dot${i === 4 ? ' is-med' : ''}" style="left:${pct(v)}"></i>`).join('')
+);
+---
+
+<zl-decile-chart class="dc">
+  <div class="dc__controls" data-dc-controls hidden>
+    <div class="dc__ctl">
+      <span class="dc__lab" id={`${id}-series`}>{t.series}</span>
+      <div class="dc__seg" role="group" aria-labelledby={`${id}-series`} data-ctl="series">
+        {series.map((s) => <button type="button" data-v={s.key} aria-pressed={s.key === state.series ? 'true' : 'false'}>{s.label}</button>)}
+      </div>
+    </div>
+    <div class="dc__ctl">
+      <span class="dc__lab" id={`${id}-unit`}>{t.unit}</span>
+      <div class="dc__seg" role="group" aria-labelledby={`${id}-unit`} data-ctl="month">
+        <button type="button" data-v="" aria-pressed="true">{t.year}</button>
+        <button type="button" data-v="1" aria-pressed="false">{t.month}</button>
+      </div>
+    </div>
+    <div class="dc__ctl">
+      <span class="dc__lab" id={`${id}-sort`}>{t.sort}</span>
+      <div class="dc__seg" role="group" aria-labelledby={`${id}-sort`} data-ctl="sort">
+        {(Object.keys(t.sorts) as DecileState['sort'][]).map((k) => <button type="button" data-v={k} aria-pressed={k === state.sort ? 'true' : 'false'}>{t.sorts[k]}</button>)}
+      </div>
+    </div>
+    <label class="dc__ctl dc__pick">
+      <span class="dc__lab">{t.pick}</span>
+      <Select data-dc-pick size="sm" value={state.selected} options={names.map((n) => ({ value: n, label: n }))} />
+    </label>
+  </div>
+
+  <div class="dc__detail" data-dc-detail aria-live="polite" set:html={detailHtml(L, series, state.series, t.series, t.detail, lang)} />
+
+  <div class="dc__chart">
+    <div class="dc__axis" aria-hidden="true"><span></span><div class="dc__ticks" data-dc-axis set:html={axisHtml(L, reference.medianLabel, lang)} /></div>
+    <div class="dc__overlay" aria-hidden="true" data-dc-overlay set:html={overlayHtml(L)} />
+    <ol class="dc__rows" data-dc-rows>
+      <li class="dc__row is-ref" data-dc-ref aria-label={`${reference.label}: ${t.detail.median} ${money(lang, L.ref[4])}`}>
+        <span class="dc__name">{reference.label}</span>
+        <span class="dc__plot" aria-hidden="true" set:html={dots(L.ref, L.pct)} />
+      </li>
+      {L.rows.map(({ row, d, n }) => (
+        <li class:list={['dc__row', { 'is-sel': row.name === state.selected }]} data-name={row.name}>
+          <button type="button" class="dc__hit" aria-label={label(row, d, n)} aria-pressed={row.name === state.selected ? 'true' : 'false'}>
+            <span class="dc__name">{row.name}<span class="dc__n">{num(lang, n)}</span></span>
+            <span class="dc__plot" aria-hidden="true" set:html={dots(d, L.pct)} />
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <p class="dc__legend" aria-hidden="true">
+    <span><i class="dc__lg-row"></i>{t.legend.row}</span>
+    <span><i class="dc__lg-ref"></i>{t.legend.ref}</span>
+    <span><i class="dc__lg-band"></i>{t.legend.band}</span>
+  </p>
+
+  <script type="application/json" data-dc-data set:html={json} />
+</zl-decile-chart>
+
+<script>
+  import { axisHtml, detailHtml, layout, money, num, overlayHtml, type DecileChartText, type DecileLayout, type DecileRow, type DecileSeries, type DecileState } from './decile-chart';
+  import type { Locale } from '@/i18n/locales';
+
+  interface Data {
+    rows: DecileRow[];
+    series: DecileSeries[];
+    reference: { label: string; medianLabel: string; deciles: number[] };
+    state: DecileState;
+    t: DecileChartText;
+    lang: Locale;
+  }
+
+  const place = (li: HTMLElement, d: readonly number[], L: DecileLayout) => {
+    const w = li.querySelector<HTMLElement>('.dc__whisker');
+    if (w) { w.style.left = L.pct(d[0]); w.style.width = L.pct(d[8] - d[0]); }
+    li.querySelectorAll<HTMLElement>('.dc__dot').forEach((dot, i) => { dot.style.left = L.pct(d[i]); });
+  };
+
+  class ZlDecileChart extends HTMLElement {
+    data!: Data;
+    rowEls = new Map<string, HTMLElement>();
+
+    connectedCallback() {
+      const raw = this.querySelector('[data-dc-data]')?.textContent;
+      if (!raw) return;
+      this.data = JSON.parse(raw) as Data;
+      this.querySelectorAll<HTMLElement>('[data-dc-rows] > [data-name]').forEach((li) => this.rowEls.set(li.dataset.name ?? '', li));
+      this.querySelector<HTMLElement>('[data-dc-controls]')?.removeAttribute('hidden');
+
+      this.querySelectorAll<HTMLElement>('.dc__seg').forEach((seg) => seg.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest('button');
+        if (!b) return;
+        const s = this.data.state;
+        const v = b.dataset.v ?? '';
+        if (seg.dataset.ctl === 'series') s.series = v;
+        else if (seg.dataset.ctl === 'month') s.month = v === '1';
+        else s.sort = v as DecileState['sort'];
+        seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        this.render();
+      }));
+
+      const pick = this.querySelector<HTMLSelectElement>('select[data-dc-pick]');
+      pick?.addEventListener('change', () => this.select(pick.value));
+      this.rowEls.forEach((li, name) => li.querySelector('button')?.addEventListener('click', () => {
+        this.select(name);
+        if (pick) pick.value = name;
+      }));
+    }
+
+    select(name: string) {
+      if (this.data.state.selected === name) return;
+      this.data.state.selected = name;
+      this.render();
+    }
+
+    render() {
+      const { rows, series, reference, state, t, lang } = this.data;
+      const L = layout(rows, reference.deciles, state);
+      this.querySelector('[data-dc-axis]')!.innerHTML = axisHtml(L, reference.medianLabel, lang);
+      this.querySelector('[data-dc-overlay]')!.innerHTML = overlayHtml(L);
+      this.querySelector('[data-dc-detail]')!.innerHTML = detailHtml(L, series, state.series, t.series, t.detail, lang);
+      const ref = this.querySelector<HTMLElement>('[data-dc-ref]')!;
+      ref.setAttribute('aria-label', `${reference.label}: ${t.detail.median} ${money(lang, L.ref[4])}`);
+      place(ref, L.ref, L);
+      const list = this.querySelector<HTMLElement>('[data-dc-rows]')!;
+      for (const { row, d, n } of L.rows) {
+        const li = this.rowEls.get(row.name);
+        if (!li) continue;
+        const sel = row.name === state.selected;
+        li.classList.toggle('is-sel', sel);
+        const btn = li.querySelector('button')!;
+        btn.setAttribute('aria-pressed', String(sel));
+        btn.setAttribute('aria-label', `${row.name}: ${num(lang, n)} ${t.people}, ${t.detail.median} ${money(lang, d[4])}`);
+        li.querySelector('.dc__n')!.textContent = num(lang, n);
+        place(li, d, L);
+        list.append(li);
+      }
+    }
+  }
+
+  if (!customElements.get('zl-decile-chart')) customElements.define('zl-decile-chart', ZlDecileChart);
+</script>
+
+<style>
+  .dc { display: block; --dc-lab: 34%; --dc-axis: 56px; }
+
+  /* przełączniki — jak .pm-seg w mapie */
+  .dc__controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin: 0 0 20px; }
+  .dc__controls[hidden] { display: none; }
+  .dc__ctl { display: grid; gap: 6px; }
+  .dc__lab { font: 400 0.6875rem/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .dc__seg { display: inline-flex; border: 1px solid var(--line-2); background: var(--surface); }
+  .dc__seg button { padding: 10px 12px; border: 0; background: none; font: 400 0.875rem/1 var(--f-body); color: var(--text-strong); cursor: pointer; }
+  .dc__seg button + button { border-left: 1px solid var(--line-2); }
+  .dc__seg button:hover { background: var(--bg-soft); }
+  .dc__seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+  .dc__seg button:focus-visible, .dc__hit:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .dc__pick { --zsel-bg: var(--under, var(--bg)); }
+  .dc__pick :global(.zsel) { min-width: 16rem; }
+
+  /* panel wybranej grupy */
+  .dc__detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: end; background: var(--blue-50); border-left: 4px solid var(--blue); padding: 16px 20px; margin: 0 0 24px; }
+  .dc__detail :global(.dc__dmain), .dc__detail :global(.dc__dratio) { display: block; }
+  .dc__detail :global(.dc__dname) { display: block; font: 600 1.25rem/1.2 var(--f-display); color: var(--ink); }
+  .dc__detail :global(.dc__dmeta) { display: block; font: 400 0.8125rem/1.5 var(--f-mono); color: var(--muted); margin-top: 4px; }
+  .dc__detail :global(.dc__dratio) { text-align: right; }
+  .dc__detail :global(.dc__dbig) { display: block; font: 600 2rem/1 var(--f-display); color: var(--blue); }
+  .dc__detail :global(.dc__dsmall) { display: block; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); margin: 4px 0 0 auto; max-width: 26ch; }
+  .dc__detail :global(.dc__ddec) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin-top: 8px; border-top: 1px solid var(--line); }
+  .dc__detail :global(.dc__ddec > span) { display: block; padding: 8px 6px 0 0; }
+  .dc__detail :global(.dc__dk) { display: block; font: 400 0.6875rem/1 var(--f-mono); color: var(--muted); }
+  .dc__detail :global(.dc__dv) { display: block; margin-top: 4px; font: 400 0.8125rem/1.2 var(--f-mono); color: var(--ink); white-space: nowrap; }
+  .dc__detail :global(.is-med .dc__dv) { font-weight: 600; color: var(--blue); }
+
+  /* wykres */
+  .dc__chart { position: relative; }
+  .dc__axis, .dc__row, .dc__hit { display: grid; grid-template-columns: var(--dc-lab) 1fr; align-items: center; }
+  .dc__axis { position: sticky; top: var(--header-h); z-index: 2; height: var(--dc-axis); background: var(--under, var(--bg)); border-bottom: 1px solid var(--line); }
+  .dc__ticks { position: relative; height: 100%; }
+  .dc__ticks :global(.dc__tick) { position: absolute; bottom: 8px; transform: translateX(-50%); font: 400 0.6875rem/1 var(--f-mono); color: var(--muted); white-space: nowrap; }
+  .dc__ticks :global(.dc__tick:first-child) { transform: none; }
+  .dc__ticks :global(.dc__tick.is-end) { transform: translateX(-100%); }
+  .dc__ticks :global(.dc__refval::before) { content: ' · '; }
+  .dc__ticks :global(.dc__reflabel) { position: absolute; top: 6px; padding: 2px 4px 2px 6px; border-left: 1px solid var(--ink); background: var(--under, var(--bg)); font: 400 0.6875rem/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); white-space: nowrap; transition: left 0.45s ease; }
+  .dc__overlay { position: absolute; inset: var(--dc-axis) 0 0 var(--dc-lab); pointer-events: none; }
+  .dc__overlay :global(.dc__gl) { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .dc__overlay :global(.dc__band) { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--chart-soft) 45%, transparent); transition: left 0.45s ease, width 0.45s ease; }
+  .dc__overlay :global(.dc__refline) { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--ink); transition: left 0.45s ease; }
+
+  .dc__rows { position: relative; list-style: none; margin: 0; padding: 0; }
+  .dc__row { height: 26px; }
+  .dc__row:not(.is-ref) { display: block; }
+  .dc__hit { width: 100%; height: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+  .dc__hit:hover { background: color-mix(in srgb, var(--chart-soft) 25%, transparent); }
+  .dc__name { min-width: 0; padding-right: 12px; overflow: hidden; font: 400 0.8125rem/1.2 var(--f-body); color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+  .dc__n { margin-left: 6px; font: 400 0.6875rem/1 var(--f-mono); color: var(--muted); }
+  .dc__plot { position: relative; height: 100%; }
+  .dc__plot :global(.dc__whisker) { position: absolute; top: 50%; height: 1px; background: var(--chart); transition: left 0.45s ease, width 0.45s ease; }
+  .dc__plot :global(.dc__dot) { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--chart); transition: left 0.45s ease; }
+  .dc__plot :global(.dc__dot.is-med) { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--ink); }
+  .dc__row.is-sel { background: var(--blue-50); }
+  .dc__row.is-sel .dc__name { font-weight: 600; color: var(--blue); }
+  .dc__row.is-sel :global(.dc__whisker), .dc__row.is-sel :global(.dc__dot) { background: var(--blue); }
+  .dc__row.is-ref { height: 32px; border-bottom: 1px solid var(--line); }
+  .dc__row.is-ref .dc__name { font: 400 0.6875rem/1.2 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .dc__row.is-ref :global(.dc__whisker) { background: var(--ink); }
+  .dc__row.is-ref :global(.dc__dot) { background: var(--under, var(--bg)); border: 1.5px solid var(--ink); }
+
+  .dc__legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 14px 0 0; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); }
+  .dc__legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .dc__lg-row { position: relative; width: 28px; height: 1px; background: var(--chart); }
+  .dc__lg-row::after { content: ''; position: absolute; left: 50%; top: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ink); }
+  .dc__lg-ref { width: 9px; height: 9px; border: 1.5px solid var(--ink); border-radius: 50%; }
+  .dc__lg-band { width: 18px; height: 12px; border-left: 1px solid var(--ink); background: color-mix(in srgb, var(--chart-soft) 45%, transparent); }
+
+  @media (max-width: 640px) {
+    .dc { --dc-lab: 44%; }
+    .dc { --dc-axis: 64px; }
+    .dc__ticks :global(.dc__reflabel) { letter-spacing: 0.02em; line-height: 1.25; }
+    .dc__ticks :global(.dc__refval) { display: block; }
+    .dc__ticks :global(.dc__refval::before) { content: none; }
+    .dc__ticks :global(.dc__tick:nth-child(even)) { display: none; }
+    .dc__n { display: none; }
+    .dc__detail { grid-template-columns: 1fr; }
+    .dc__detail :global(.dc__dratio) { text-align: left; }
+    .dc__detail :global(.dc__dsmall) { margin-left: 0; }
+    .dc__detail :global(.dc__ddec) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dc :global(*) { transition: none !important; }
+  }
+</style>

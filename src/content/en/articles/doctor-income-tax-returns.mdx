@@ -1,0 +1,324 @@
+---
+title: "Doctors’ income in tax returns by specialty"
+seoTitle: "Doctors’ income tax data: 59 specialties"
+summary: "The Ministry of Finance added up personal income tax (PIT) amounts for 2025 for 85,340 people from a list of doctors and dentists. Medians in 59 specialties range from PLN 170,000 to 854,000 a year, but for most people the total includes lump-sum revenue before costs."
+description: "Medians from 2025 income tax returns in 59 medical and dental specialties: PLN 170,000 to 854,000 a year. Ministry of Finance data for 85,340 people."
+keyPoints:
+  - "On request, the Ministry of Finance calculated how much 85,340 people from a list of tax identification numbers (NIP) assigned to 59 specialties reported in personal income tax (PIT) returns for 2025. Each amount is one person’s total from all the examined sources at once: employment, contracts of mandate and a business."
+  - "Gynaecological endocrinology and reproductive medicine has the highest median, {{PLN 854,130|2025}} a year (103 people). Conservative dentistry with endodontics has the lowest, {{PLN 170,129|2025}}."
+  - "50,090 people, or 59%, paid the lump-sum tax on their business: from 23% in periodontology to 83% in anaesthesiology. For them the total includes revenue before costs, so the medians are higher than income alone would be."
+  - "43,964 people (51.5%) reported no amount at all on the tax scale, under which employment and contracts of mandate, among others, are taxed. The NIP list is not the whole profession but a group dominated by people with their own business."
+translation:
+  of: dochody-w-pit
+  files: [src/data/dochody-w-pit.ts, src/data/zarobki-ujawnione-listy.ts, src/data/rozklad-wynagrodzen.ts, src/data/postulat.ts]
+  hash: "341f66c99e9f"
+  date: 2026-12-18
+---
+import StatRow from '@/components/blocks/StatRow.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Collapse from '@/components/blocks/Collapse.astro';
+import Aside from '@/components/blocks/Aside.astro';
+import XProfile from '@/components/blocks/XProfile.astro';
+import ToolCard from '@/components/blocks/ToolCard.astro';
+import DecileChart from '@/components/blocks/DecileChart.astro';
+import Money from '@/components/ui/Money.astro';
+import postulatPhoto from '@/assets/img/postulat-jawne-kwoty.jpg';
+import { postulat } from '@/data/en/postulat';
+import rakocyAvatar from '@/assets/people/kamilrakocy.jpg';
+import { LINKS, SOURCE, ROWS, PEOPLE, BY_FORM, NO_SCALE, MULTI_FORM, SMALLEST, TOP, BOTTOM, SPREAD, flatShare, CHART_RATES, CHART_RATES_GUS } from '@/data/en/dochody-w-pit';
+import { DATA as WATCHDOG_DATA, LISTS as WATCHDOG_LISTS, POSITIONS as WATCHDOG_POSITIONS } from '@/data/zarobki-ujawnione-listy';
+import { GUS_MAY_2026 } from '@/data/rozklad-wynagrodzen';
+import { formatEN } from '@/lib/format';
+import { money } from '@/i18n/money';
+
+export const pln = (value) => money(Math.round(value), 'PLN'); // Tłumaczenie src/content/articles/dochody-w-pit.mdx; liczby z src/data/dochody-w-pit.ts, nazwy specjalizacji — src/data/en/dochody-w-pit.ts
+export const pct = (part, whole, decimals = 0) => `${formatEN((part / whole) * 100, decimals)}%`;
+export const times = (ratio) => `${formatEN(ratio, 1)} times`;
+
+export const SOURCE_LINE = {
+  label: `Ministry of Finance, letter ${SOURCE.sign}; compilation © 2026 KR Consulting, licence CC BY-NC-SA 4.0`,
+  href: LINKS.krc,
+};
+
+export const medianRows = ROWS.map((row) => ({
+  label: row.name,
+  note: `${formatEN(row.count.total)} people`,
+  value: row.d[4],
+  display: pln(row.d[4]),
+}));
+
+export const fullTable = {
+  caption: `Income in personal income tax (PIT) returns for ${SOURCE.year} by specialty: number of people, the bottom-10% threshold (D1), the median (D5) and the top-10% threshold (D9) of the annual total, in zloty`,
+  columns: ['', 'People', 'D1', 'Median', 'D9'],
+  hints: [
+    undefined,
+    'People to whom the requester assigned this specialty and who had income, revenue or a loss from the examined sources in their PIT return.',
+    '10% of people in this specialty reported less than this amount.',
+    'Half of the people reported less, half more.',
+    '10% of people reported more than this amount.',
+  ],
+  rows: ROWS.map((row) => ({
+    cells: [row.name, formatEN(row.count.total), pln(row.d[0]), pln(row.d[4]), pln(row.d[8])],
+  })),
+};
+
+export const formsTable = {
+  caption: `What the Ministry of Finance counts in each form of taxation and how many people in the compilation reported it (${SOURCE.year})`,
+  columns: ['', 'What went into the amount', 'People'],
+  rows: [
+    { cells: ['Tax scale', 'Income, that is, revenue minus costs: from employment, contracts of mandate and other personally performed activities, and from a business taxed on the scale. A business loss counts as zero.', formatEN(BY_FORM.scale)] },
+    { cells: ['Flat tax', 'Business income. A loss counts as zero.', formatEN(BY_FORM.linear)] },
+    { cells: ['Lump-sum tax', 'Business revenue, without deducting costs. Positive amounts only.', formatEN(BY_FORM.flat)] },
+    { cells: ['Total', 'The sum of the three amounts for each person. The ministry calculates the D1–D9 thresholds from this sum.', formatEN(PEOPLE)], marked: true },
+  ],
+};
+
+export const byShare = [...ROWS].sort((a, b) => flatShare(b) - flatShare(a)); // formy opodatkowania w specjalizacjach
+export const SHARE_MAX = byShare[0];
+export const SHARE_MIN = byShare[byShare.length - 1];
+export const shareRows = byShare.map((row) => ({
+  label: row.name,
+  note: `${formatEN(row.count.flat)} of ${formatEN(row.count.total)}`,
+  value: flatShare(row) * 100,
+  display: pct(row.count.flat, row.count.total),
+}));
+
+export const SHARE_R = (() => { // współczynnik korelacji Pearsona: udział ryczałtu a mediana łączna, 59 specjalizacji
+  const xs = ROWS.map(flatShare), ys = ROWS.map((r) => r.d[4]);
+  const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+  const mx = mean(xs), my = mean(ys);
+  const cov = xs.reduce((acc, x, i) => acc + (x - mx) * (ys[i] - my), 0);
+  const sx = Math.sqrt(xs.reduce((acc, x) => acc + (x - mx) ** 2, 0));
+  const sy = Math.sqrt(ys.reduce((acc, y) => acc + (y - my) ** 2, 0));
+  return cov / (sx * sy);
+})();
+
+export const FLAT_OVER_LINEAR = ROWS.filter((r) => r.forms.flat[4] > r.forms.linear[4]).length;
+export const SCALE_LOWEST = ROWS.filter((r) => r.forms.scale[4] < Math.min(r.forms.linear[4], r.forms.flat[4])).length;
+export const SMALLEST_FORM = Math.min(...ROWS.flatMap((r) => [r.count.scale, r.count.linear, r.count.flat]));
+
+export const FORMS = [
+  { key: 'scale', label: 'Tax scale' },
+  { key: 'linear', label: 'Flat tax' },
+  { key: 'flat', label: 'Lump-sum tax' },
+];
+export const largest = [...ROWS].sort((a, b) => b.count.total - a.count.total).slice(0, 5);
+export const scaleGap = largest.map((r) => r.d[4] / r.forms.scale[4]);
+export const formRows = largest.flatMap((row) => [
+  { group: row.name, label: 'Total', note: `${formatEN(row.count.total)} people`, value: row.d[4], display: pln(row.d[4]), highlight: true },
+  ...FORMS.map((f) => ({ label: f.label, note: `${formatEN(row.count[f.key])} people`, value: row.forms[f.key][4], display: pln(row.forms[f.key][4]) })),
+]);
+export const FORM_MAX = Math.max(...formRows.map((r) => r.value));
+
+export const formsFullTable = {
+  caption: `Share of people on the lump-sum tax and the median in each form of taxation, ${SOURCE.year}, in zloty a year (tax scale and flat tax: income; lump-sum tax: revenue)`,
+  columns: ['', 'On lump-sum tax', 'Total', 'Tax scale', 'Flat tax', 'Lump-sum tax'],
+  hints: [
+    undefined,
+    'The share of people in the specialty who had business revenue under the lump-sum tax.',
+    'The median of the sum of the three forms for one person, as in the chart above.',
+    'The median income on the tax scale among the people who reported it.',
+    'The median business income under the flat tax among the people who reported it.',
+    'The median business revenue under the lump-sum tax among the people who reported it.',
+  ],
+  rows: byShare.map((row) => ({
+    cells: [row.name, pct(row.count.flat, row.count.total), pln(row.d[4]), pln(row.forms.scale[4]), pln(row.forms.linear[4]), pln(row.forms.flat[4])],
+  })),
+};
+
+export const decileRows = ROWS.map((row) => ({ name: row.name, counts: row.count, deciles: { total: row.d, ...row.forms } })); // wykres decyli z przełącznikami
+export const DECILE_SERIES = [
+  { key: 'total', label: 'Total', measure: 'the sum of income on the tax scale and under the flat tax and of lump-sum revenue' },
+  { key: 'scale', label: 'Tax scale', measure: 'income on the tax scale' },
+  { key: 'linear', label: 'Flat tax', measure: 'business income under the flat tax' },
+  { key: 'flat', label: 'Lump-sum tax', measure: 'business revenue under the lump-sum tax, before costs' },
+];
+export const GUS_YEAR = GUS_MAY_2026.deciles.map((v) => v * 12);
+export const GUS_SOURCE = { label: 'Statistics Poland (GUS), Distribution of wages in the national economy in May 2026, table 15 (in Polish)', href: GUS_MAY_2026.href };
+
+export const versusTable = {
+  caption: 'Two sources of doctors’ pay amounts on this site',
+  columns: ['', 'Payroll lists from the monitoring', 'Tax returns (Ministry of Finance)'],
+  rows: [
+    { cells: ['What one amount describes', 'One payroll entry at one facility, not always one person', 'One person'] },
+    { cells: ['What the amount includes', 'The payment from that facility for the year', 'All the examined sources of that person: employment, contracts of mandate and a business, including outside medicine'] },
+    { cells: ['Scope', `${formatEN(WATCHDOG_LISTS)} facilities, ${formatEN(WATCHDOG_POSITIONS)} payroll entries`, `${formatEN(PEOPLE)} people, 59 specialties`] },
+    { cells: ['Who selected the group', 'Facilities that sent a full payroll list in reply to the Watchdog Polska request', 'The requester, who gave the ministry a list of NIP numbers'] },
+    { cells: ['Year', String(WATCHDOG_DATA.year), String(SOURCE.year)] },
+  ],
+};
+
+Amounts from the payroll lists that facilities sent in the monitoring by the Citizens Network Watchdog Poland (Sieć Obywatelska Watchdog Polska) show the payment from one facility. A doctor working in several places appears in them as several separate entries, and nobody publicly adds up their total earnings. The tax administration, however, sees one person’s income from all these sources in personal income tax (PIT) returns. In response to a request for access to public information, the Ministry of Finance used them to calculate the distribution of income for {SOURCE.year} for people on a list of doctors and dentists, separately for 59 specialties.[^mf]
+
+The ministry’s reply of 17 December 2026 was compiled and published by Kamil Rakocy (KR Consulting).[^mf] The Ministry of Finance letter is not available online, so we could not compare the figures with the original. We only checked that they are consistent: the thresholds rise in every specialty, and the numbers of people add up to the stated total.
+
+<XProfile
+  name="Kamil Rakocy"
+  handle="KamilRakocy"
+  avatar={rakocyAvatar}
+  width="md"
+  eyebrow="Author of the compilation"
+  link={{ label: 'Doctors’ earnings 2010–2025 (in Polish)', href: LINKS.krc }}
+>
+Compiled and described the Ministry of Finance reply, alongside data from the Social Insurance Institution (ZUS) and the Polish Economic Institute (PIE) on doctors’ earnings. This page presents the results of that work for 59 specialties.
+</XProfile>
+
+<StatRow
+  label={`PIT returns for ${SOURCE.year}`}
+  items={[
+    { value: PEOPLE, unit: 'people', desc: `Out of ${formatEN(SOURCE.nipSent)} tax identification numbers (NIP) sent to the ministry, in 59 specialties.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+    { value: BY_FORM.flat, unit: 'on lump-sum tax', desc: `${pct(BY_FORM.flat, PEOPLE)} of people. Under the lump-sum tax, the total includes revenue, not income.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+    { value: NO_SCALE, unit: 'without the tax scale', desc: `${pct(NO_SCALE, PEOPLE, 1)} of people with no amount on the tax scale, which covers employment and contracts of mandate, among others.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+  ]}
+/>
+
+## Median by specialty
+
+The median is the amount below which half of the people in a specialty reported. The highest is in **{TOP.name.toLowerCase()}: <Money value={TOP.d[4]} year={2025} /> a year**, with {formatEN(TOP.count.total)} people. The lowest is in **{BOTTOM.name.toLowerCase()}: <Money value={BOTTOM.d[4]} year={2025} />**. Four dental specialties are at the very bottom of the ranking.[^mf]
+
+<Figure
+  title="Median annual PIT totals differ fivefold between specialties"
+  note={`The median (D5) of the total for 2025: income on the tax scale and under the flat tax plus lump-sum revenue, before tax. The number of people is next to the name. Each person’s specialty was assigned by the requester; the ministry did not check it. Changes from the source: choice of measure, rounding to whole zloty, order, English names of specialties. ${CHART_RATES}`}
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={medianRows}
+    max={TOP.d[4]}
+    unit="PLN"
+    caption={`Bar chart, median annual PIT total for ${SOURCE.year}: ${medianRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+The median does not show how widely the amounts are spread. The top-10% threshold (D9) is from **{times(SPREAD.top.min.ratio)}** ({SPREAD.top.min.name.toLowerCase()}) to **{times(SPREAD.top.max.ratio)}** ({SPREAD.top.max.name.toLowerCase()}) the median. The median is from {times(SPREAD.bottom.min.ratio)} ({SPREAD.bottom.min.name.toLowerCase()}) to {times(SPREAD.bottom.max.ratio)} ({SPREAD.bottom.max.name.toLowerCase()}) the bottom-10% threshold (D1). The smallest group has {formatEN(SMALLEST)} people, so in small specialties individual people can move the thresholds.[^mf]
+
+<Collapse title="Full table: number of people, D1, median and D9" note="59 specialties">
+
+<Comparison table={fullTable} sortable style="--cmp-th: 40%" />
+
+Source: Ministry of Finance, letter {SOURCE.sign} of 17.12.2026, annex “<span lang="pl">Tabele</span>”, sheets “<span lang="pl">decyle</span>” and “<span lang="pl">liczebności</span>”, via [KR Consulting](https://krconsulting.pl/lekarze.html) (in Polish). Figures in the table: compilation © 2026 KR Consulting under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en) licence. Changes: choice of columns, rounding to whole zloty, English names of specialties. You may reuse the table under the same licence, that is, non-commercially and with attribution. {CHART_RATES}
+
+</Collapse>
+
+<ToolCard
+  layout="banner"
+  tool={{ icon: 'chart', label: 'Data source', title: 'Doctors’ earnings 2010–2025 · KR Consulting', desc: 'The author’s full compilation (in Polish): each form of taxation separately, annual and monthly amounts, plus medical practices in Ministry of Finance data and data from ZUS and PIE.', href: LINKS.krc }}
+  cta="Open the compilation"
+/>
+
+## Who the data cover
+
+The requester gave the ministry **{formatEN(SOURCE.nipSent)} tax identification numbers (NIP)**, each with the name of one specialty. The ministry matched **{formatEN(PEOPLE)}** of them ({pct(PEOPLE, SOURCE.nipSent, 1)}) to natural persons who in {SOURCE.year} had income, revenue or a loss from the examined sources. The remaining numbers belonged, among others, to companies and to people who had died.[^metoda]
+
+The publication does not say where the list comes from. The specialty was assigned by the requester, and the ministry did not check it. The “Cardiology” row therefore covers all the examined income of people with that label, including income earned outside cardiology and even outside medicine.[^metoda]
+
+The NIP list is not the whole profession. In the compilation, **{formatEN(NO_SCALE)} people ({pct(NO_SCALE, PEOPLE, 1)}) reported no amount at all on the tax scale**, under which income from employment and contracts of mandate, among others, is taxed.[^metoda] More than half of the group thus had, in the examined forms, only business income or revenue.
+
+## What the amount means
+
+The ministry calculated the amounts separately for three forms of taxation and for their sum. The ranking on this page shows the sum (“total”).[^metoda]
+
+<Figure title="The total includes income on the tax scale and under the flat tax, plus lump-sum revenue" source={SOURCE_LINE}>
+  <Comparison table={formsTable} style="--cmp-th: 22%" />
+</Figure>
+
+The numbers of people in the individual forms cannot be added up. One person may have, for example, a salaried job taxed on the scale and a business on the lump-sum tax. **From {formatEN(MULTI_FORM.min)} to {formatEN(MULTI_FORM.max)} people** were taxed in more than one form. The tables do not give the exact number; this range follows from the difference between the sum of the counts in each form and the number of people.
+
+<Aside variant="warn" title="A PIT total is not take-home pay">
+
+Under the lump-sum tax, the ministry adds revenue, that is, the full amount invoiced, before deducting the costs of running a practice, equipment or staff. {pct(BY_FORM.flat, PEOPLE)} of the people in the compilation chose the lump-sum tax, so in most specialties the median is higher than it would be from income alone. All amounts are also before tax. They do not include sources outside the examined forms, such as dividends from a limited liability company.
+
+</Aside>
+
+## Forms of taxation across specialties
+
+{pct(BY_FORM.flat, PEOPLE)} of the people in the compilation chose the lump-sum tax, but the share varies widely between specialties: from **{pct(SHARE_MIN.count.flat, SHARE_MIN.count.total)}** ({SHARE_MIN.name.toLowerCase()}) to **{pct(SHARE_MAX.count.flat, SHARE_MAX.count.total)}** ({SHARE_MAX.name.toLowerCase()}).[^mf]
+
+<Figure
+  title={`The share of people on the lump-sum tax ranges from ${pct(SHARE_MIN.count.flat, SHARE_MIN.count.total)} to ${pct(SHARE_MAX.count.flat, SHARE_MAX.count.total)} across specialties`}
+  note="People who in 2025 had business revenue under the lump-sum tax, against all people in the specialty. Next to the name: the number of people on the lump-sum tax and of all people. One person may also have other forms."
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={shareRows}
+    max={100}
+    unit="%"
+    caption={`Bar chart, share of people on the lump-sum tax: ${shareRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+Where the lump-sum tax is more common, the total median is usually higher: the correlation coefficient between the lump-sum share and the median across the 59 specialties is **{formatEN(SHARE_R, 2)}**. Part of this relationship comes from the measure itself, because under the lump-sum tax the total includes revenue before costs. How large that part is cannot be determined from the tables.
+
+The ministry also gave the thresholds separately for each form.[^mf] The median lump-sum revenue is higher than the median flat-tax income in **{FLAT_OVER_LINEAR} of 59** specialties, and the median income on the tax scale is the lowest of the three forms in {SCALE_LOWEST}. These are not parts of one amount: each form counts a different group of people, and the lump-sum tax applies to revenue, not income.
+
+<Figure
+  title={`In the five largest specialties the total median is ${times(Math.min(...scaleGap))} to ${times(Math.max(...scaleGap))} the median on the tax scale`}
+  note={`The median of the total and the median in each form among the people who reported it. Next to the form: the number of those people. Tax scale and flat tax: income; lump-sum tax: revenue before costs. ${CHART_RATES}`}
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={formRows}
+    max={FORM_MAX}
+    unit="PLN"
+    caption={`Bar chart, annual median in ${SOURCE.year}: ${largest.map((row) => `${row.name}: total ${pln(row.d[4])}, tax scale ${pln(row.forms.scale[4])}, flat tax ${pln(row.forms.linear[4])}, lump-sum tax ${pln(row.forms.flat[4])}`).join('; ')}.`}
+  />
+</Figure>
+
+<Collapse title="Table: lump-sum tax and the median in each form" note="59 specialties">
+
+<Comparison table={formsFullTable} sortable style="--cmp-th: 34%" />
+
+In some specialties one form has fewer than 50 people (the fewest: {SMALLEST_FORM}), so their median may depend on individual people. Source and licence as for the full table above: Ministry of Finance figures in the KR Consulting compilation, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en); changes: choice of columns, share calculated from the counts, rounding, English names of specialties. {CHART_RATES}
+
+</Collapse>
+
+## The whole distribution against the pay of all employees
+
+The chart below shows all nine thresholds, from D1 to D9, in each specialty, separately for the total and for each form of taxation.[^mf] The band in the background is the distribution of monthly gross wages in the national economy in May 2026 according to Statistics Poland (GUS), multiplied by 12 in the annual view.[^gus] This is a different measure from income in PIT returns for {SOURCE.year}, so the comparison is only rough. The lowest total median ({BOTTOM.name.toLowerCase()}) is **{times(BOTTOM.d[4] / GUS_YEAR[4])}** the median pay of all employees, and the highest ({TOP.name.toLowerCase()}) **{times(TOP.d[4] / GUS_YEAR[4])}**.
+
+<Figure
+  title="Income in PIT returns in each of the 59 specialties against the pay of all employees"
+  note={`Annual amounts for 2025 or monthly (divided by 12). Each form counts only the people who reported it; tax scale and flat tax: income, lump-sum tax: revenue before costs. First row and background band: gross pay in the national economy in May 2026 according to GUS, multiplied by 12 in the annual view. The specialty was assigned by the requester; the ministry did not check it. ${CHART_RATES_GUS}`}
+  source={[SOURCE_LINE, GUS_SOURCE]}
+>
+  <DecileChart
+    rows={decileRows}
+    series={DECILE_SERIES}
+    reference={{ label: 'All employees', medianLabel: 'Median pay in Poland', deciles: GUS_YEAR }}
+    selected="Anaesthesiology and intensive care"
+  />
+</Figure>
+
+## How these data differ from payroll lists
+
+These are two different measures that describe different groups, so we do not compare their medians.
+
+<Figure title="A payroll list shows one facility, a tax return shows one person">
+  <Comparison table={versusTable} style="--cmp-th: 22%" />
+</Figure>
+
+An amount from a [payroll list](/en/data/disclosed-hospital-pay-lists/) is a lower bound of a doctor’s earnings, because other workplaces are not visible. A PIT amount includes all the examined sources, but covers only people on the NIP list, and under the lump-sum tax it is revenue, not income. The Ministry of Finance compilation shows that one person’s total can be calculated from PIT returns: the ministry did so on request.
+
+## Limits of the data
+
+- **One year, nominal amounts.** The data concern returns for {SOURCE.year}. They do not show how income changed over time.
+- **No working time.** The tables give neither hours nor full-time equivalents, so an hourly rate cannot be calculated from the amounts.
+- **A group selected by the requester.** The results describe the people on the NIP list provided, not all doctors and dentists in Poland.
+- **Unverified specialty.** The assignment comes from the request. A person with two specialties is in one row.
+- **An indirect source.** The Ministry of Finance letter is not published, and the figures come from the KR Consulting publication. When the ministry or the requester makes the original available, we will compare the table with it.
+
+## Where to get complete data
+
+The Ministry of Finance compilation is a one-off reply to a request, for a group selected by the requester. Complete and reliable data would come from regular publication, which our [demand “Public amounts, protected names”](/en/demand/) calls for: the total pay of each person working in facilities with a National Health Fund (NFZ) contract, summed across all workplaces, every quarter, under a permanent identifier instead of a name. It would cover everyone, not only the people on one list, and would not depend on someone filing a request.
+
+<ToolCard
+  layout="banner"
+  tool={{ icon: 'chart', label: 'Our demand', title: postulat.title, desc: postulat.text, href: postulat.primary.href }}
+  cta={postulat.primary.label}
+  image={{ src: postulatPhoto, alt: '' }}
+/>
+
+[^mf]: Ministry of Finance, reply of 17 December 2026 to a request for access to public information, ref. BMI1.0123.4169.2026, annex “<span lang="pl">Tabele</span>” (“Tables”), sheets “<span lang="pl">decyle</span>” (“deciles”) and “<span lang="pl">liczebności</span>” (“counts”); the letter is unpublished, figures from: KR Consulting, [“<span lang="pl">Zarobki lekarzy 2010–2025</span>”](https://krconsulting.pl/lekarze.html) (“Doctors’ earnings 2010–2025”, in Polish), section “<span lang="pl">Specjalizacje · 2025</span>”, licence CC BY-NC-SA 4.0, accessed 18.12.2026.
+[^gus]: Statistics Poland (GUS), [“<span lang="pl">Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.</span>”](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html) (“Distribution of wages in the national economy in May 2026”, in Polish), 4.11.2026, table 15: upper limits of the deciles of monthly gross pay.
+[^metoda]: KR Consulting, [“<span lang="pl">Zarobki lekarzy 2010–2025</span>”](https://krconsulting.pl/lekarze.html) (in Polish), explanations to the section “<span lang="pl">Specjalizacje · 2025</span>” (“<span lang="pl">Kto trafia do rankingu i co zmieniają filtry?</span>”, “<span lang="pl">Kogo obejmuje analiza?</span>”), with a description of the ministry’s method based on letter BMI1.0123.4169.2026, pp. 1–2, accessed 18.12.2026.

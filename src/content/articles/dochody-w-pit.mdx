@@ -1,0 +1,330 @@
+---
+title: Dochody lekarzy w PIT według specjalizacji
+seoTitle: "Dochody lekarzy w PIT: 59 specjalizacji"
+category: Dane
+topic: wynagrodzenia
+order: 5
+format: Ranking
+stat: { value: "85 340", unit: "osób w zeznaniach PIT za 2025 r." }
+date: 2026-12-18
+summary: Ministerstwo Finansów zsumowało dochody z PIT za 2025 r. dla 85 340 osób z listy lekarzy i dentystów. Mediany w 59 specjalizacjach wynoszą od 170 tys. do 854 tys. zł rocznie, ale u większości osób w sumie jest przychód z ryczałtu przed odjęciem kosztów.
+description: "Mediany z PIT za 2025 r. w 59 specjalizacjach lekarskich i dentystycznych: od 170 tys. do 854 tys. zł rocznie. Dane Ministerstwa Finansów dla 85 340 osób."
+keyPoints:
+  - Ministerstwo Finansów policzyło na wniosek, ile w 2025 r. wykazało w PIT 85 340 osób z listy numerów NIP przypisanych do 59 specjalizacji. Każda kwota to suma jednej osoby ze wszystkich badanych źródeł naraz, czyli z etatu, zleceń i firmy.
+  - Najwyższą medianę ma endokrynologia ginekologiczna i rozrodczość, 854 130 zł rocznie (103 osoby). Najniższą ma stomatologia zachowawcza z endodoncją, 170 129 zł.
+  - "50 090 osób, czyli 59%, rozliczało firmę ryczałtem: od 23% w periodontologii do 83% w anestezjologii. U nich do sumy wszedł przychód przed odjęciem kosztów, więc mediany są wyższe niż sam dochód."
+  - 43 964 osoby (51,5%) nie wykazały żadnej kwoty na skali podatkowej, na której rozlicza się m.in. etat i umowy zlecenia. Lista NIP to nie cały zawód, tylko grupa z wyraźną przewagą osób z własną firmą.
+related:
+  - zarobki-ujawnione-listy
+  - rozklad-wynagrodzen
+dataset:
+  temporalCoverage: "2025"
+  spatialCoverage: Polska
+  license: https://creativecommons.org/licenses/by-nc-sa/4.0/
+---
+import StatRow from '@/components/blocks/StatRow.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Collapse from '@/components/blocks/Collapse.astro';
+import Aside from '@/components/blocks/Aside.astro';
+import XProfile from '@/components/blocks/XProfile.astro';
+import ToolCard from '@/components/blocks/ToolCard.astro';
+import DecileChart from '@/components/blocks/DecileChart.astro';
+import postulatPhoto from '@/assets/img/postulat-jawne-kwoty.jpg';
+import { postulat } from '@/data/postulat';
+import rakocyAvatar from '@/assets/people/kamilrakocy.jpg';
+import { LINKS, SOURCE, ROWS, PEOPLE, BY_FORM, NO_SCALE, MULTI_FORM, SMALLEST, TOP, BOTTOM, SPREAD, flatShare } from '@/data/dochody-w-pit';
+import { DATA as WATCHDOG_DATA, LISTS as WATCHDOG_LISTS, POSITIONS as WATCHDOG_POSITIONS } from '@/data/zarobki-ujawnione-listy';
+import { formatPL } from '@/lib/format';
+import { GUS_MAY_2026 } from '@/data/rozklad-wynagrodzen';
+
+export const zl = (value) => `${formatPL(Math.round(value))} zł`;
+export const pct = (part, whole, decimals = 0) => `${formatPL((part / whole) * 100, decimals)}%`;
+export const times = (ratio) => `${formatPL(ratio, 1)} raza`;
+
+export const SOURCE_LINE = {
+  label: `MF, pismo ${SOURCE.sign}; opracowanie © 2026 KR Consulting, licencja CC BY-NC-SA 4.0`,
+  href: LINKS.krc,
+};
+
+export const medianRows = ROWS.map((row) => ({
+  label: row.name,
+  note: `${formatPL(row.count.total)} os.`,
+  value: row.d[4],
+  display: zl(row.d[4]),
+}));
+
+export const fullTable = {
+  caption: `Dochody w PIT za ${SOURCE.year} r. według specjalizacji: liczba osób, próg dolnych 10% (D1), mediana (D5) i próg górnych 10% (D9) sumy rocznej, w złotych`,
+  columns: ['', 'Osoby', 'D1', 'Mediana', 'D9'],
+  hints: [
+    undefined,
+    'Osoby, którym wnioskodawca przypisał tę specjalizację i które miały w PIT dochód, przychód albo stratę z badanych źródeł.',
+    '10% osób w tej specjalizacji wykazało mniej niż ta kwota.',
+    'Połowa osób wykazała mniej, połowa więcej.',
+    '10% osób wykazało więcej niż ta kwota.',
+  ],
+  rows: ROWS.map((row) => ({
+    cells: [row.name, formatPL(row.count.total), zl(row.d[0]), zl(row.d[4]), zl(row.d[8])],
+  })),
+};
+
+export const formsTable = {
+  caption: `Co MF liczy w każdej formie opodatkowania i ile osób z zestawienia ją wykazało (${SOURCE.year} r.)`,
+  columns: ['', 'Co weszło do kwoty', 'Osoby'],
+  rows: [
+    { cells: ['Skala podatkowa', 'Dochód, czyli przychód po odjęciu kosztów: z etatu, umów zlecenia i innej działalności wykonywanej osobiście oraz z firmy rozliczanej na skali. Strata z firmy liczy się jako zero.', formatPL(BY_FORM.scale)] },
+    { cells: ['Podatek liniowy', 'Dochód z firmy. Strata liczy się jako zero.', formatPL(BY_FORM.linear)] },
+    { cells: ['Ryczałt', 'Przychód z firmy, bez odjęcia kosztów. Tylko kwoty dodatnie.', formatPL(BY_FORM.flat)] },
+    { cells: ['Łącznie', 'Suma trzech kwot dla każdej osoby. Z tej sumy MF liczy progi D1–D9.', formatPL(PEOPLE)], marked: true },
+  ],
+};
+
+export const byShare = [...ROWS].sort((a, b) => flatShare(b) - flatShare(a)); // formy opodatkowania w specjalizacjach
+export const SHARE_MAX = byShare[0];
+export const SHARE_MIN = byShare[byShare.length - 1];
+export const shareRows = byShare.map((row) => ({
+  label: row.name,
+  note: `${formatPL(row.count.flat)} z ${formatPL(row.count.total)}`,
+  value: flatShare(row) * 100,
+  display: pct(row.count.flat, row.count.total),
+}));
+
+export const SHARE_R = (() => { // współczynnik korelacji Pearsona: udział ryczałtu a mediana łączna, 59 specjalizacji
+  const xs = ROWS.map(flatShare), ys = ROWS.map((r) => r.d[4]);
+  const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+  const mx = mean(xs), my = mean(ys);
+  const cov = xs.reduce((acc, x, i) => acc + (x - mx) * (ys[i] - my), 0);
+  const sx = Math.sqrt(xs.reduce((acc, x) => acc + (x - mx) ** 2, 0));
+  const sy = Math.sqrt(ys.reduce((acc, y) => acc + (y - my) ** 2, 0));
+  return cov / (sx * sy);
+})();
+
+export const FLAT_OVER_LINEAR = ROWS.filter((r) => r.forms.flat[4] > r.forms.linear[4]).length;
+export const SCALE_LOWEST = ROWS.filter((r) => r.forms.scale[4] < Math.min(r.forms.linear[4], r.forms.flat[4])).length;
+export const SMALLEST_FORM = Math.min(...ROWS.flatMap((r) => [r.count.scale, r.count.linear, r.count.flat]));
+
+export const FORMS = [
+  { key: 'scale', label: 'Skala' },
+  { key: 'linear', label: 'Liniowy' },
+  { key: 'flat', label: 'Ryczałt' },
+];
+export const largest = [...ROWS].sort((a, b) => b.count.total - a.count.total).slice(0, 5);
+export const scaleGap = largest.map((r) => r.d[4] / r.forms.scale[4]);
+export const formRows = largest.flatMap((row) => [
+  { group: row.name, label: 'Łącznie', note: `${formatPL(row.count.total)} os.`, value: row.d[4], display: zl(row.d[4]), highlight: true },
+  ...FORMS.map((f) => ({ label: f.label, note: `${formatPL(row.count[f.key])} os.`, value: row.forms[f.key][4], display: zl(row.forms[f.key][4]) })),
+]);
+export const FORM_MAX = Math.max(...formRows.map((r) => r.value));
+
+export const formsFullTable = {
+  caption: `Udział osób z ryczałtem i mediana w każdej formie opodatkowania, ${SOURCE.year} r., w złotych rocznie (skala i liniowy: dochód; ryczałt: przychód)`,
+  columns: ['', 'Z ryczałtem', 'Łącznie', 'Skala', 'Liniowy', 'Ryczałt'],
+  hints: [
+    undefined,
+    'Odsetek osób w specjalizacji, które miały przychód z firmy na ryczałcie.',
+    'Mediana sumy trzech form dla jednej osoby, jak na wykresie wyżej.',
+    'Mediana dochodu na skali wśród osób, które go wykazały.',
+    'Mediana dochodu z firmy na podatku liniowym wśród osób, które go wykazały.',
+    'Mediana przychodu z firmy na ryczałcie wśród osób, które go wykazały.',
+  ],
+  rows: byShare.map((row) => ({
+    cells: [row.name, pct(row.count.flat, row.count.total), zl(row.d[4]), zl(row.forms.scale[4]), zl(row.forms.linear[4]), zl(row.forms.flat[4])],
+  })),
+};
+
+export const decileRows = ROWS.map((row) => ({ name: row.name, counts: row.count, deciles: { total: row.d, ...row.forms } })); // wykres decyli z przełącznikami
+export const DECILE_SERIES = [
+  { key: 'total', label: 'Łącznie', measure: 'suma dochodu ze skali i z liniowego oraz przychodu z ryczałtu' },
+  { key: 'scale', label: 'Skala', measure: 'dochód na skali podatkowej' },
+  { key: 'linear', label: 'Liniowy', measure: 'dochód z firmy na podatku liniowym' },
+  { key: 'flat', label: 'Ryczałt', measure: 'przychód z firmy na ryczałcie, przed kosztami' },
+];
+export const GUS_YEAR = GUS_MAY_2026.deciles.map((v) => v * 12);
+export const GUS_SOURCE = { label: 'GUS, Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r., tabl. 15', href: GUS_MAY_2026.href };
+
+export const versusTable = {
+  caption: 'Dwa źródła kwot zarobków lekarzy na tej stronie',
+  columns: ['', 'Listy płac z monitoringu', 'Zeznania PIT (MF)'],
+  rows: [
+    { cells: ['Co opisuje jedna kwota', 'Jedno rozliczenie w jednej placówce, nie zawsze jedną osobę', 'Jedną osobę'] },
+    { cells: ['Co jest w kwocie', 'Wypłata z tej placówki za rok', 'Wszystkie badane źródła tej osoby: etat, zlecenia i firma, także spoza medycyny'] },
+    { cells: ['Zakres', `${formatPL(WATCHDOG_LISTS)} placówek, ${formatPL(WATCHDOG_POSITIONS)} rozliczeń`, `${formatPL(PEOPLE)} osób, 59 specjalizacji`] },
+    { cells: ['Kto dobrał grupę', 'Placówki, które przysłały pełną listę płac w odpowiedzi na wniosek Watchdog Polska', 'Wnioskodawca, który przekazał MF listę numerów NIP'] },
+    { cells: ['Rok', String(WATCHDOG_DATA.year), String(SOURCE.year)] },
+  ],
+};
+
+Kwoty z list płac, które placówki przysłały w monitoringu Sieci Obywatelskiej Watchdog Polska, pokazują wypłatę jednej placówki. Lekarz pracujący w kilku miejscach jest w nich kilkoma osobnymi wpisami, a jego łącznych zarobków publicznie się nie sumuje. Administracja skarbowa widzi jednak w zeznaniach PIT dochody jednej osoby ze wszystkich tych źródeł. Ministerstwo Finansów policzyło z nich na wniosek o informację publiczną rozkład dochodów za {SOURCE.year} r. dla osób z listy lekarzy i dentystów, osobno dla 59 specjalizacji.[^mf]
+
+Odpowiedź ministerstwa z 17 grudnia 2026 r. opracował i opublikował Kamil Rakocy (KR Consulting).[^mf] Pisma MF nie ma w sieci, więc nie mogliśmy porównać liczb z oryginałem. Sprawdziliśmy tylko, że są spójne: progi rosną w każdej specjalizacji, a liczby osób sumują się do podanej łącznej.
+
+<XProfile
+  name="Kamil Rakocy"
+  handle="KamilRakocy"
+  avatar={rakocyAvatar}
+  width="md"
+  eyebrow="Autor opracowania"
+  link={{ label: 'Zarobki lekarzy 2010–2025', href: LINKS.krc }}
+>
+Opracował i opisał odpowiedź Ministerstwa Finansów, a obok niej dane ZUS i PIE o zarobkach lekarzy. Ta strona prezentuje wyniki jego pracy dla 59 specjalizacji.
+</XProfile>
+
+<StatRow
+  label={`Zeznania PIT za ${SOURCE.year} r.`}
+  items={[
+    { value: PEOPLE, unit: 'osób', desc: `Z ${formatPL(SOURCE.nipSent)} numerów NIP przekazanych ministerstwu, w 59 specjalizacjach.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+    { value: BY_FORM.flat, unit: 'z ryczałtem', desc: `${pct(BY_FORM.flat, PEOPLE)} osób. Przy ryczałcie do sumy wchodzi przychód, nie dochód.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+    { value: NO_SCALE, unit: 'bez skali', desc: `${pct(NO_SCALE, PEOPLE, 1)} osób bez kwoty na skali, na której liczy się m.in. etat i zlecenia.`, accuracy: 'exact', source: 'MF / KR Consulting', href: LINKS.krc },
+  ]}
+/>
+
+## Mediana według specjalizacji
+
+Mediana to kwota, poniżej której wykazała połowa osób w danej specjalizacji. Najwyższą ma **{TOP.name.toLowerCase()}: {zl(TOP.d[4])} rocznie**, przy {formatPL(TOP.count.total)} osobach. Najniższą ma **{BOTTOM.name.toLowerCase()}: {zl(BOTTOM.d[4])}**. Na samym końcu rankingu stoją cztery specjalizacje stomatologiczne.[^mf]
+
+<Figure
+  title="Mediany sumy rocznej w PIT różnią się między specjalizacjami pięciokrotnie"
+  note="Mediana (D5) sumy za 2025 r.: dochód ze skali i podatku liniowego oraz przychód z ryczałtu, przed podatkiem. Przy nazwie liczba osób. Specjalizację każdej osobie przypisał wnioskodawca, MF tego nie sprawdzało. Zmiany względem źródła: wybór miary, zaokrąglenie do złotych, kolejność."
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={medianRows}
+    max={TOP.d[4]}
+    unit="zł"
+    caption={`Wykres słupkowy, mediana sumy rocznej w PIT za ${SOURCE.year} r.: ${medianRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+Mediana nie mówi, jak szeroko rozkładają się kwoty. Próg górnych 10% (D9) jest od **{times(SPREAD.top.min.ratio)}** ({SPREAD.top.min.name.toLowerCase()}) do **{times(SPREAD.top.max.ratio)}** ({SPREAD.top.max.name.toLowerCase()}) wyższy niż mediana. Próg dolnych 10% (D1) jest od {times(SPREAD.bottom.min.ratio)} ({SPREAD.bottom.min.name.toLowerCase()}) do {times(SPREAD.bottom.max.ratio)} ({SPREAD.bottom.max.name.toLowerCase()}) niższy. Najmniejsza grupa liczy {formatPL(SMALLEST)} osób, więc progi w małych specjalizacjach mogą przesuwać pojedyncze osoby.[^mf]
+
+<Collapse title="Pełna tabela: liczba osób, D1, mediana i D9" note="59 specjalizacji">
+
+<Comparison table={fullTable} sortable style="--cmp-th: 40%" />
+
+Źródło: MF, pismo {SOURCE.sign} z 17.12.2026, załącznik „Tabele”, arkusze „decyle” i „liczebności”, za: [KR Consulting](https://krconsulting.pl/lekarze.html). Liczby w tabeli: opracowanie © 2026 KR Consulting na licencji [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pl). Zmiany: wybór kolumn i zaokrąglenie do złotych. Tabelę możesz wykorzystać na tej samej licencji, czyli niekomercyjnie i z podaniem źródła.
+
+</Collapse>
+
+<ToolCard
+  layout="banner"
+  tool={{ icon: 'chart', label: 'Źródło danych', title: 'Zarobki lekarzy 2010–2025 · KR Consulting', desc: 'Pełne opracowanie autora: każda forma opodatkowania osobno, kwoty roczne i miesięczne, a obok praktyki lekarskie w danych MF oraz dane ZUS i PIE.', href: LINKS.krc }}
+  cta="Otwórz opracowanie"
+/>
+
+## Kogo obejmują dane
+
+Wnioskodawca przekazał ministerstwu **{formatPL(SOURCE.nipSent)} numerów NIP**, każdy z nazwą jednej specjalizacji. MF dopasowało **{formatPL(PEOPLE)}** z nich ({pct(PEOPLE, SOURCE.nipSent, 1)}) do osób fizycznych, które w {SOURCE.year} r. miały dochód, przychód albo stratę z badanych źródeł. Pozostałe numery należały między innymi do spółek i do osób zmarłych.[^metoda]
+
+Skąd pochodzi lista, publikacja nie podaje. Specjalizację przypisał wnioskodawca, a ministerstwo tego nie sprawdzało. Wiersz „Kardiologia” obejmuje więc wszystkie badane dochody osób z tą etykietą, także te zarobione poza kardiologią, a nawet poza medycyną.[^metoda]
+
+Lista NIP to nie cały zawód. W zestawieniu **{formatPL(NO_SCALE)} osób ({pct(NO_SCALE, PEOPLE, 1)}) nie wykazało żadnej kwoty na skali podatkowej**, na której rozlicza się m.in. dochód z etatu i umów zlecenia.[^metoda] Ponad połowa grupy miała więc w badanych formach wyłącznie dochód albo przychód z firmy.
+
+## Co znaczy kwota
+
+MF policzyło kwoty osobno dla trzech form opodatkowania i dla ich sumy. Ranking na tej stronie pokazuje sumę („łącznie”).[^metoda]
+
+<Figure title="Do sumy wchodzi dochód ze skali i z podatku liniowego oraz przychód z ryczałtu" source={SOURCE_LINE}>
+  <Comparison table={formsTable} style="--cmp-th: 22%" />
+</Figure>
+
+Liczb osób w poszczególnych formach nie można dodawać. Jedna osoba może mieć na przykład etat na skali i firmę na ryczałcie. W kilku formach naraz rozliczało się **od {formatPL(MULTI_FORM.min)} do {formatPL(MULTI_FORM.max)} osób**. Dokładnej liczby tabele nie podają, a ten przedział wynika z różnicy między sumą liczebności form a liczbą osób.
+
+<Aside variant="warn" title="Suma z PIT to nie dochód na rękę">
+
+Przy ryczałcie MF dolicza przychód, czyli całą kwotę z faktur, przed odjęciem kosztów prowadzenia gabinetu, sprzętu czy personelu. Ryczałt wybrało {pct(BY_FORM.flat, PEOPLE)} osób z zestawienia, więc w większości specjalizacji mediana jest wyższa, niż byłaby z samego dochodu. Wszystkie kwoty są też przed podatkiem. Nie obejmują natomiast źródeł spoza badanych form, na przykład dywidend ze spółki z o.o.
+
+</Aside>
+
+## Formy opodatkowania w specjalizacjach
+
+Ryczałt wybrało {pct(BY_FORM.flat, PEOPLE)} osób z zestawienia, ale między specjalizacjami ten udział bardzo się różni: od **{pct(SHARE_MIN.count.flat, SHARE_MIN.count.total)}** ({SHARE_MIN.name.toLowerCase()}) do **{pct(SHARE_MAX.count.flat, SHARE_MAX.count.total)}** ({SHARE_MAX.name.toLowerCase()}).[^mf]
+
+<Figure
+  title={`Odsetek osób z ryczałtem waha się między specjalizacjami od ${pct(SHARE_MIN.count.flat, SHARE_MIN.count.total)} do ${pct(SHARE_MAX.count.flat, SHARE_MAX.count.total)}`}
+  note="Osoby, które w 2025 r. miały przychód z firmy na ryczałcie, wobec wszystkich osób w specjalizacji. Przy nazwie: liczba osób z ryczałtem i wszystkich osób. Jedna osoba może mieć też inne formy."
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={shareRows}
+    max={100}
+    unit="%"
+    caption={`Wykres słupkowy, odsetek osób z ryczałtem: ${shareRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+Gdzie ryczałt jest częstszy, tam zwykle wyższa jest mediana łączna: współczynnik korelacji między udziałem ryczałtu a medianą w 59 specjalizacjach wynosi **{formatPL(SHARE_R, 2)}**. Część tej zależności wynika z samej miary, bo przy ryczałcie do sumy wchodzi przychód przed odjęciem kosztów. Jak duża to część, z tabel nie da się ustalić.
+
+MF podało też progi osobno dla każdej formy.[^mf] Mediana przychodu z ryczałtu jest wyższa niż mediana dochodu z podatku liniowego w **{FLAT_OVER_LINEAR} z 59** specjalizacji, a mediana dochodu na skali jest najniższa z trzech form w {SCALE_LOWEST}. To nie są części jednej kwoty: w każdej formie liczy się inna grupa osób, a ryczałt to przychód, nie dochód.
+
+<Figure
+  title={`W pięciu najliczniejszych specjalizacjach mediana na skali jest od ${times(Math.min(...scaleGap))} do ${times(Math.max(...scaleGap))} niższa niż łączna`}
+  note="Mediana sumy („łącznie”) i mediana w każdej formie wśród osób, które ją wykazały. Przy formie liczba tych osób. Skala i liniowy: dochód; ryczałt: przychód przed kosztami."
+  source={SOURCE_LINE}
+>
+  <BarChart
+    rows={formRows}
+    max={FORM_MAX}
+    unit="zł"
+    caption={`Wykres słupkowy, mediana roczna w ${SOURCE.year} r.: ${largest.map((row) => `${row.name}: łącznie ${zl(row.d[4])}, skala ${zl(row.forms.scale[4])}, liniowy ${zl(row.forms.linear[4])}, ryczałt ${zl(row.forms.flat[4])}`).join('; ')}.`}
+  />
+</Figure>
+
+<Collapse title="Tabela: ryczałt i mediana w każdej formie" note="59 specjalizacji">
+
+<Comparison table={formsFullTable} sortable style="--cmp-th: 34%" />
+
+W części specjalizacji w jednej formie jest mniej niż 50 osób (najmniej {SMALLEST_FORM}), więc ich mediana może zależeć od pojedynczych osób. Źródło i licencja jak przy pełnej tabeli wyżej: liczby MF w opracowaniu KR Consulting, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pl); zmiany: wybór kolumn, odsetek policzony z liczebności, zaokrąglenie.
+
+</Collapse>
+
+## Cały rozkład na tle płac ogółu
+
+Wykres niżej pokazuje w każdej specjalizacji wszystkie dziewięć progów, od D1 do D9, osobno dla sumy i dla każdej formy opodatkowania.[^mf] Pas w tle to rozkład miesięcznych wynagrodzeń brutto w gospodarce narodowej w maju 2026 r. według GUS, w widoku rocznym pomnożonych przez 12.[^gus] To inna miara niż dochód z zeznań PIT za {SOURCE.year} r., więc porównanie jest orientacyjne. Najniższa mediana łączna ({BOTTOM.name.toLowerCase()}) jest **{times(BOTTOM.d[4] / GUS_YEAR[4])}** wyższa od mediany płac ogółu, najwyższa ({TOP.name.toLowerCase()}) **{times(TOP.d[4] / GUS_YEAR[4])}**.
+
+<Figure
+  title="Dochody w PIT w każdej z 59 specjalizacji na tle płac ogółu zatrudnionych"
+  note="Kwoty roczne za 2025 r. albo miesięczne (podzielone przez 12). W każdej formie liczy się tylko osoby, które ją wykazały; skala i liniowy: dochód, ryczałt: przychód przed kosztami. Pierwszy wiersz i pas w tle: wynagrodzenie brutto w gospodarce narodowej w maju 2026 r. według GUS, w widoku rocznym razy 12. Specjalizację przypisał wnioskodawca, MF tego nie sprawdzało."
+  source={[SOURCE_LINE, GUS_SOURCE]}
+>
+  <DecileChart
+    rows={decileRows}
+    series={DECILE_SERIES}
+    reference={{ label: 'Ogół zatrudnionych', medianLabel: 'Mediana płac w Polsce', deciles: GUS_YEAR }}
+    selected="Anestezjologia i intensywna terapia"
+  />
+</Figure>
+
+## Czym te dane różnią się od list płac
+
+To dwie różne miary, które opisują różne grupy, więc nie zestawiamy ich median.
+
+<Figure title="Lista płac pokazuje jedną placówkę, zeznanie PIT pokazuje jedną osobę">
+  <Comparison table={versusTable} style="--cmp-th: 22%" />
+</Figure>
+
+Kwota z [listy płac](/dane/zarobki-ujawnione-listy/) to dolna granica zarobków lekarza, bo nie widać innych miejsc pracy. Kwota z PIT zawiera wszystkie badane źródła, ale obejmuje tylko osoby z listy NIP i przy ryczałcie jest przychodem, nie dochodem. Zestawienie MF pokazuje, że łączną kwotę jednej osoby da się policzyć z zeznań PIT: ministerstwo zrobiło to na wniosek.
+
+## Granice danych
+
+- **Jeden rok, kwoty nominalne.** Dane dotyczą zeznań za {SOURCE.year} r. Nie pokazują, jak dochody zmieniały się w czasie.
+- **Bez czasu pracy.** Tabele nie podają liczby godzin ani etatów, więc z kwot nie da się policzyć stawki godzinowej.
+- **Grupa dobrana przez wnioskodawcę.** Wyniki opisują osoby z przekazanej listy NIP, a nie wszystkich lekarzy i dentystów w Polsce.
+- **Specjalizacja bez weryfikacji.** Przypisanie pochodzi z wniosku. Osoba z dwiema specjalizacjami jest w jednym wierszu.
+- **Źródło pośrednie.** Pismo MF nie jest opublikowane, a liczby pochodzą z publikacji KR Consulting. Gdy ministerstwo albo wnioskodawca udostępni oryginał, porównamy z nim tabelę.
+
+## Skąd wziąć pełne dane
+
+Zestawienie MF to jednorazowa odpowiedź na wniosek, dla grupy dobranej przez wnioskodawcę. Pełne i wiarygodne dane dałaby stała publikacja, o którą apeluje [postulat „Jawne kwoty, chronione nazwiska”](/postulat/): łączne wynagrodzenie każdej osoby pracującej w placówkach z umową z NFZ, zsumowane ze wszystkich miejsc pracy, co kwartał, pod stałym identyfikatorem zamiast imienia i nazwiska. Objęłaby wszystkich, a nie tylko osoby z jednej listy, i nie zależałaby od tego, czy ktoś złoży wniosek.
+
+<ToolCard
+  layout="banner"
+  tool={{ icon: 'chart', label: 'Postulat', title: postulat.title, desc: postulat.text, href: postulat.primary.href }}
+  cta={postulat.primary.label}
+  image={{ src: postulatPhoto, alt: '' }}
+/>
+
+[^mf]: Ministerstwo Finansów, odpowiedź z 17 grudnia 2026 r. na wniosek o udostępnienie informacji publicznej, znak BMI1.0123.4169.2026, załącznik „Tabele”, arkusze „decyle” i „liczebności”; pismo nieopublikowane, liczby za: KR Consulting, [Zarobki lekarzy 2010–2025](https://krconsulting.pl/lekarze.html), sekcja „Specjalizacje · 2025”, licencja CC BY-NC-SA 4.0, dostęp 18.12.2026.
+[^gus]: GUS, [Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html), 4.11.2026, tabl. 15: górne granice decyli miesięcznego wynagrodzenia brutto.
+[^metoda]: KR Consulting, [Zarobki lekarzy 2010–2025](https://krconsulting.pl/lekarze.html), objaśnienia do sekcji „Specjalizacje · 2025” („Kto trafia do rankingu i co zmieniają filtry?”, „Kogo obejmuje analiza?”), z opisem metody MF według pisma BMI1.0123.4169.2026, s. 1–2, dostęp 18.12.2026.

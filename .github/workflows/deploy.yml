@@ -51,6 +51,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Restore build cache
+        # Obrazki z poprzedniego buildu: PNG obrazków OG i infografik (src/lib/svg-png.ts, pod skrótem SVG z Satori)
+        # i warianty zdjęć astro:assets. Bez tego build rasteryzuje od nowa ok. 630 PNG, czyli większość swojego czasu.
+        # Każdy przebieg zapisuje własny klucz, a odtwarzany jest najnowszy.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules/.cache/zl-png
+            node_modules/.astro/assets
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: build-
+
       - name: Typecheck
         # `tsconfig.json` dziedziczy po `astro/tsconfigs/strict`, ale typecheck nigdy nie
         # był uruchamiany — narosło 234 błędów. Wyzerowane 30.08.2026, więc trzymamy
@@ -73,7 +85,21 @@ jobs:
           CF_WEB_ANALYTICS_TOKEN: 41998160098a4fd3965151cf1b67f440
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npm run build:release
+        run: |
+          touch "$RUNNER_TEMP/build-start"
+          npm run build:release
+          # w pamięci PNG zostaje to, czego użył ten build (trafienie odświeża datę pliku)
+          if [ -d node_modules/.cache/zl-png ]; then
+            find node_modules/.cache/zl-png -type f ! -newer "$RUNNER_TEMP/build-start" -delete
+          fi
+
+      - name: Save build cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            node_modules/.cache/zl-png
+            node_modules/.astro/assets
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy to Cloudflare Workers
         if: github.ref == 'refs/heads/main'

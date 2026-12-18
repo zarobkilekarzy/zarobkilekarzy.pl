@@ -40,7 +40,6 @@
  * (zob. spreadLayout; na stronie blocks/SpreadRows).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
-import sharp from 'sharp';
 import satori from 'satori';
 import { formatNumber, formatPL, typo } from '@/lib/format';
 import type { Locale } from '@/i18n/locales';
@@ -51,6 +50,7 @@ import { regionTones, renderMapSvg, staticColors } from '@/lib/mapa/svg';
 import { GEOMETRY } from '@/lib/siatka';
 import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
 import { site } from '@/data/navigation';
+import { svgToPng } from '@/lib/svg-png';
 import { FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
 
 export { FORMATS, SCALE, THEMES, fileSize, type FormatKey, type Palette, type ThemeKey } from './rama';
@@ -1871,5 +1871,5 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze
-  return sharp(Buffer.from(svg), { density: 72 * SCALE }).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
+  return svgToPng(svg, { density: 72 * SCALE });
 }

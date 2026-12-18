@@ -12,12 +12,13 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { ImageMetadata } from 'astro';
 import satori, { type Font } from 'satori';
-import sharp, { type Sharp } from 'sharp';
+import sharp from 'sharp';
 import tokensCss from '@/styles/tokens.css?raw';
 import { BODY, DISPLAY, MONO, followX as followXAtom, h, iconUri, logo as logoAtom, type Child, type Node, type Style } from './atomy';
 import { site } from '@/data/navigation';
 import { formatPL, typo } from '@/lib/format';
 import { raw } from '@/lib/images';
+import { svgToPng } from '@/lib/svg-png';
 import { geo } from '@/lib/mapa/geo';
 import { toneOfClass } from '@/lib/mapa/layout';
 import { renderMapSvg, staticColors } from '@/lib/mapa/svg';
@@ -656,15 +657,12 @@ async function layout(spec: OgSpec, route: string): Promise<Node> {
 
 /** PNG 1200×630 z paletą 8-bit: zdjęcia B&W + kolory marki mieszczą się w niej bez widocznej straty. */
 export async function renderOg(entry: OgEntry): Promise<Buffer> {
-  const png = (img: Sharp) => img.png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
-  if (entry.file) return png(sharp(sourceFile(entry.file)).resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }));
+  if (entry.file) return sharp(sourceFile(entry.file)).resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
 
   const spec = entry.spec!;
   // ozdoba z nakładki sezonowej: szukana po id wśród wszystkich nakładek (datę sprawdził już preset)
   const decor = spec.decor ? overlays.find((o) => o.og?.id === spec.decor)?.og : undefined;
   const tree = spec.cover ? cover(spec.cover, decor?.cover) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: OG_WIDTH, height: OG_HEIGHT, fonts: await loadFonts() });
-  const image = sharp(Buffer.from(svg));
-  if (!spec.cover && decor?.page) image.composite([{ input: Buffer.from(decor.page(OG_WIDTH, OG_HEIGHT)), left: 0, top: 0 }]);
-  return png(image);
+  return svgToPng(svg, { overlay: !spec.cover && decor?.page ? decor.page(OG_WIDTH, OG_HEIGHT) : undefined });
 }

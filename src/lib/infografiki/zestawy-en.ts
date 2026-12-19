@@ -36,7 +36,7 @@ import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEA
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
-import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/en/dochody-w-pit';
+import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/data/en/dochody-w-pit';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -1026,6 +1026,44 @@ const pitK = (v: number) => formatEN(Math.round(v / 1000));
 const pitMln = (v: number) => formatEN(v / 1e6, 2);
 const pitOverMln = pitBig.filter((r) => r.d[8] > 1e6).length;
 const PIT_SRC = `Source: Ministry of Finance, letter ${PIT_SOURCE.sign}, compilation © 2026 KR Consulting · graphic licensed under CC BY-NC-SA 4.0 · amount: income on the tax scale and flat tax + lump-sum revenue before costs · NIP list from the requester, mostly people with their own business`;
+// three chart infographics (chosen 19.12.2026): over a million in PIT, lump sum vs tax scale, lump-sum share vs median — each with
+// the median pay in Poland (GUS, May 2026 × 12) in amber for comparison; a different measure from the PIT amount (gross pay from employment)
+const pitByD9All = [...PIT_ROWS].sort((a, b) => b.d[8] - a.d[8]);
+const pitMillion = pitByD9All.filter((r) => r.d[8] > 1e6);
+const pitRow = (pl: string) => PIT_ROWS.find((r) => r.name === pitNameEn(pl))!;
+const pitIndex = (pl: string) => pitByD9All.findIndex((r) => r.name === pitNameEn(pl));
+const PIT_DENTAL = new Set(['Ortodoncja', 'Chirurgia stomatologiczna', 'Periodontologia', 'Protetyka stomatologiczna', 'Stomatologia dziecięca', 'Stomatologia zachowawcza z endodoncją'].map(pitNameEn));
+const pitShare = (r: (typeof PIT_ROWS)[number]) => r.count.flat / r.count.total;
+const pitByShare = [...PIT_ROWS].sort((a, b) => pitShare(a) - pitShare(b));
+/** Pearson correlation: share of people on the lump-sum tax vs the median annual amount */
+function pitCorr(rows: readonly (typeof PIT_ROWS)[number][]) {
+  const xs = rows.map(pitShare);
+  const ys = rows.map((r) => r.d[4]);
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const [mx, my] = [mean(xs), mean(ys)];
+  const cov = xs.reduce((s, x, k) => s + (x - mx) * (ys[k] - my), 0);
+  return cov / Math.sqrt(xs.reduce((s, x) => s + (x - mx) ** 2, 0) * ys.reduce((s, y) => s + (y - my) ** 2, 0));
+}
+const pitFormRatio = (r: (typeof PIT_ROWS)[number]) => r.forms.flat[4] / r.forms.scale[4];
+const pitByRatio = [...pitBig].sort((a, b) => pitFormRatio(b) - pitFormRatio(a));
+const pitRatioRange = `${formatEN(pitFormRatio(pitByRatio[pitByRatio.length - 1]), 1)}–${formatEN(pitFormRatio(pitByRatio[0]), 1)}`;
+const pitPay = `PLN ${pitK(POLES_MEDIAN_YEARLY)}k`;
+const PIT_FORMS_SRC = `Sources: Ministry of Finance, letter ${PIT_SOURCE.sign}, compilation © 2026 KR Consulting; GUS, gross pay, May 2026 × 12 · graphic: CC BY-NC-SA 4.0 · median in each form among people who reported it · NIP list from the requester`;
+const PIT_GUS_SRC = `Sources: Ministry of Finance, letter ${PIT_SOURCE.sign}, compilation © 2026 KR Consulting; median pay: GUS, gross, May 2026 × 12 · graphic: CC BY-NC-SA 4.0 · PIT: income on the tax scale and flat tax + lump-sum revenue before costs · NIP list from the requester, mostly people with their own business`;
+const PIT_ALT_PAY = `Median pay is gross pay for May 2026 times 12. Sources: Ministry of Finance, compiled by KR Consulting; GUS.`;
+type PitLabel = { text: string; side?: 'left' | 'right' | 'above' | 'below'; labelAt?: [number, number] };
+// podpisy jak w wersji polskiej, klucz = nazwa angielska
+const PIT_SCATTER: Record<string, PitLabel> = Object.fromEntries(
+  Object.entries<PitLabel>({
+    Neurochirurgia: { text: 'Neurosurgery', side: 'right' },
+    'Endokrynologia ginekologiczna i rozrodczość': { text: 'Gynaecological endocrinology', side: 'left' },
+    'Anestezjologia i intensywna terapia': { text: 'Anaesthesiology', labelAt: [76, 440] },
+    'Medycyna rodzinna': { text: 'Family medicine', labelAt: [36, 228] },
+    Pediatria: { text: 'Paediatrics', side: 'below' },
+    Ortodoncja: { text: 'Orthodontics', side: 'above' },
+    'Stomatologia zachowawcza z endodoncją': { text: 'Conservative dentistry', side: 'right' },
+  }).map(([pl, v]) => [pitNameEn(pl), v]),
+);
 
 const doctorIncomeTax: InfographicSet = {
   route: '/en/data/doctor-income-tax-returns/',
@@ -1054,6 +1092,79 @@ const doctorIncomeTax: InfographicSet = {
       rows: pitByD9.map((r) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[8], display: pitMln(r.d[8]), highlight: r.d[8] > 1e6 })),
       sources: PIT_SRC,
       alt: `Infographic “Top 10% threshold in PIT” for ${PIT_SOURCE.year} in the eight largest specialties — the amount above which one person in ten reported: ${pitByD9.map((r) => `${r.name.toLowerCase()} PLN ${pitMln(r.d[8])}m`).join(', ')}. The amount is the sum of income on the tax scale and flat tax and lump-sum revenue before costs. Source: Ministry of Finance, compiled by KR Consulting.`,
+    },
+    {
+      id: 'over-a-million',
+      title: 'One in ten reported over PLN 1 million',
+      titleAccent: `That is the case in ${pitMillion.length} of ${PIT_ROWS.length} specialties.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · top-10% threshold (D9) of the annual PIT amount · PLN m`,
+      columns: {
+        bars: pitByD9All.map((r) => ({ label: r.name, value: r.d[8] / 1e6, highlight: r.d[8] > 1e6 })),
+        yMax: 2.5,
+        yTicks: [0, 0.5, 1, 1.5, 2, 2.5].map((v) => ({ v, label: formatEN(v, v % 1 ? 1 : 0) })),
+        threshold: { v: 1, label: 'PLN 1m' },
+        reference: { v: POLES_MEDIAN_YEARLY / 1e6, label: `Median pay in Poland: ${pitPay}` },
+        legend: [`over PLN 1m · ${pitMillion.length} specialties`, `below · ${PIT_ROWS.length - pitMillion.length}`],
+        callouts: [
+          { index: 0, text: `${pitByD9All[0].name} PLN ${pitMln(pitByD9All[0].d[8])}m` },
+          { index: pitIndex('Anestezjologia i intensywna terapia'), text: `Anaesthesiology ${pitMln(pitRow('Anestezjologia i intensywna terapia').d[8])}`, at: 1.45 },
+          { index: pitIndex('Medycyna rodzinna'), text: `Family medicine ${pitMln(pitRow('Medycyna rodzinna').d[8])}`, at: 1.45, align: 'start' },
+        ],
+        list: { head: 'Over PLN 1m, from the highest threshold', items: pitMillion.map((r) => pitLabel(r.name)) },
+      },
+      sources: PIT_GUS_SRC,
+      alt: `Infographic “One in ten reported over PLN 1 million” for ${PIT_SOURCE.year}: a bar chart of the top-10% threshold (D9) of the annual PIT amount in ${PIT_ROWS.length} specialties, from the highest. The threshold exceeds PLN 1 million in ${pitMillion.length} specialties: ${pitMillion.map((r) => `${r.name.toLowerCase()} PLN ${pitMln(r.d[8])}m`).join(', ')}. The lowest threshold is in ${pitByD9All[pitByD9All.length - 1].name.toLowerCase()}, PLN ${pitMln(pitByD9All[pitByD9All.length - 1].d[8])}m. For comparison, an amber line: the median pay in Poland, ${pitPay} a year. The PIT amount is income on the tax scale and flat tax plus lump-sum revenue before costs. ${PIT_ALT_PAY}`,
+    },
+    {
+      id: 'lump-sum-and-tax-scale',
+      title: 'Same specialty, two medians',
+      titleAccent: `On the lump-sum tax ${pitRatioRange} times higher.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · 8 largest specialties · PLN thousand · lump sum: revenue, scale: income`,
+      pairs: {
+        legend: ['business on the lump-sum tax', 'tax scale: e.g. employment and contracts'],
+        ratioHead: 'times',
+        reference: { value: POLES_MEDIAN_YEARLY, label: `Median pay in Poland: ${pitPay}` },
+        rows: pitByRatio.map((r) => ({
+          label: pitLabel(r.name),
+          sub: `${formatEN(r.count.flat)} on lump sum · ${formatEN(r.count.scale)} on scale`,
+          a: r.forms.flat[4],
+          aDisplay: pitK(r.forms.flat[4]),
+          b: r.forms.scale[4],
+          bDisplay: pitK(r.forms.scale[4]),
+          ratio: `${formatEN(pitFormRatio(r), 1)}×`,
+        })),
+      },
+      sources: PIT_FORMS_SRC,
+      alt: `Infographic “Same specialty, two medians” for ${PIT_SOURCE.year} in the eight largest specialties: the median annual amount among people with a business on the lump-sum tax and among people taxed on the tax scale (e.g. employment and contracts of mandate). ${pitByRatio.map((r) => `${r.name}: lump sum PLN ${pitK(r.forms.flat[4])}k (${pitPeople(r.count.flat)}), tax scale PLN ${pitK(r.forms.scale[4])}k (${pitPeople(r.count.scale)}), ${formatEN(pitFormRatio(r), 1)} times more.`).join(' ')} An amber band reaches the median pay in Poland, ${pitPay} a year: the tax-scale medians lie just past it, the lump-sum medians far beyond it. The lump sum counts revenue before costs, the tax scale counts income; the median in each form covers the people who reported it. Sources: Ministry of Finance, compiled by KR Consulting; GUS.`,
+    },
+    {
+      id: 'lump-sum-share-and-median',
+      title: 'More lump-sum tax, higher median',
+      titleAccent: `Correlation ${formatEN(pitCorr(PIT_ROWS), 2)} across ${PIT_ROWS.length} specialties.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · share of people on the lump-sum tax and median annual PIT amount`,
+      scatter: {
+        xMin: 20,
+        xMax: 90,
+        yMin: 0,
+        yMax: 900,
+        xTicks: [20, 30, 40, 50, 60, 70, 80, 90].map((v) => ({ v, label: `${v}%` })),
+        yTicks: [0, 300, 600, 900].map((v) => ({ v, label: String(v) })),
+        reference: { v: POLES_MEDIAN_YEARLY / 1000, label: `Median pay in Poland: ${pitPay}` },
+        xTitle: 'share on the lump-sum tax',
+        yTitle: 'median in PIT, PLN thousand',
+        points: PIT_ROWS.map((r) => ({ x: pitShare(r) * 100, y: r.d[4] / 1000, tone: PIT_DENTAL.has(r.name) ? ('slate' as const) : ('blue' as const), label: PIT_SCATTER[r.name]?.text, side: PIT_SCATTER[r.name]?.side, labelAt: PIT_SCATTER[r.name]?.labelAt })),
+        legend: [
+          { tone: 'blue', label: `medical specialties · ${PIT_ROWS.length - PIT_DENTAL.size}` },
+          { tone: 'slate', label: `dental · ${PIT_DENTAL.size}` },
+        ],
+        trend: true,
+        note: `Without the dental specialties the correlation is ${formatEN(pitCorr(PIT_ROWS.filter((r) => !PIT_DENTAL.has(r.name))), 2)}. Part of the link comes from the measure itself: for the lump-sum tax the total includes revenue before costs.`,
+      },
+      sources: PIT_GUS_SRC,
+      alt: `Infographic “More lump-sum tax, higher median” for ${PIT_SOURCE.year}: a scatter plot of ${PIT_ROWS.length} specialties. The horizontal axis shows the share of people who paid the lump-sum tax on their business, from ${formatEN(pitShare(pitByShare[0]) * 100, 0)}% (${pitByShare[0].name.toLowerCase()}) to ${formatEN(pitShare(pitByShare[pitByShare.length - 1]) * 100, 0)}% (${pitByShare[pitByShare.length - 1].name.toLowerCase()}); the vertical axis shows the median annual PIT amount. The points follow a rising trend line: correlation ${formatEN(pitCorr(PIT_ROWS), 2)}, and ${formatEN(pitCorr(PIT_ROWS.filter((r) => !PIT_DENTAL.has(r.name))), 2)} without the ${PIT_DENTAL.size} dental specialties. All medians lie above the amber line of the median pay in Poland, ${pitPay} a year. Part of the link comes from the measure itself: for the lump-sum tax the total includes revenue before costs. ${PIT_ALT_PAY}`,
     },
   ],
 };

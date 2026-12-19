@@ -1147,6 +1147,40 @@ const pitOverMln = pitBig.filter((r) => r.d[8] > 1e6).length;
 const pitLow = pitByMedian[pitByMedian.length - 1];
 const pitHigh = pitByMedian[0];
 const PIT_SRC = `Źródło: Ministerstwo Finansów, pismo ${PIT_SOURCE.sign}, opracowanie © 2026 KR Consulting · grafika na licencji CC BY-NC-SA 4.0 · kwota: dochód ze skali i liniowego + przychód z ryczałtu przed kosztami · lista NIP od wnioskodawcy, z przewagą osób z własną firmą`;
+// Trzy infografiki z wykresami (wybrane przez usera 19.12.2026): milion w PIT, ryczałt i skala, ryczałt a mediana. Każda ma
+// medianę płac w Polsce (GUS, maj 2026 × 12) bursztynem — dla porównania, to inna miara niż suma w PIT (płaca brutto z umowy o pracę).
+const pitByD9All = [...PIT_ROWS].sort((a, b) => b.d[8] - a.d[8]);
+const pitMillion = pitByD9All.filter((r) => r.d[8] > 1e6);
+const pitRow = (name: string) => PIT_ROWS.find((r) => r.name === name)!;
+const pitIndex = (name: string) => pitByD9All.findIndex((r) => r.name === name);
+const PIT_DENTAL = new Set(['Ortodoncja', 'Chirurgia stomatologiczna', 'Periodontologia', 'Protetyka stomatologiczna', 'Stomatologia dziecięca', 'Stomatologia zachowawcza z endodoncją']);
+const pitShare = (r: (typeof PIT_ROWS)[number]) => r.count.flat / r.count.total;
+const pitByShare = [...PIT_ROWS].sort((a, b) => pitShare(a) - pitShare(b));
+/** korelacja Pearsona: odsetek osób z ryczałtem a mediana rocznej sumy */
+function pitCorr(rows: readonly (typeof PIT_ROWS)[number][]) {
+  const xs = rows.map(pitShare);
+  const ys = rows.map((r) => r.d[4]);
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const [mx, my] = [mean(xs), mean(ys)];
+  const cov = xs.reduce((s, x, k) => s + (x - mx) * (ys[k] - my), 0);
+  return cov / Math.sqrt(xs.reduce((s, x) => s + (x - mx) ** 2, 0) * ys.reduce((s, y) => s + (y - my) ** 2, 0));
+}
+const pitFormRatio = (r: (typeof PIT_ROWS)[number]) => r.forms.flat[4] / r.forms.scale[4];
+const pitByRatio = [...pitBig].sort((a, b) => pitFormRatio(b) - pitFormRatio(a));
+const pitRatioRange = `${formatPL(pitFormRatio(pitByRatio[pitByRatio.length - 1]), 1)}–${formatPL(pitFormRatio(pitByRatio[0]), 1)}`;
+const pitPay = `${pitK(POLES_MEDIAN_YEARLY)} tys. zł`;
+const PIT_FORMS_SRC = `Źródła: MF, pismo ${PIT_SOURCE.sign}, opracowanie © 2026 KR Consulting; GUS, płaca brutto, maj 2026 × 12 · grafika: CC BY-NC-SA 4.0 · mediana w każdej formie wśród osób, które ją wykazały · lista NIP od wnioskodawcy`;
+const PIT_GUS_SRC = `Źródła: MF, pismo ${PIT_SOURCE.sign}, opracowanie © 2026 KR Consulting; mediana płac: GUS, brutto, maj 2026 × 12 · grafika: CC BY-NC-SA 4.0 · PIT: dochód ze skali i liniowego + przychód z ryczałtu przed kosztami · lista NIP od wnioskodawcy, z przewagą osób z własną firmą`;
+const PIT_ALT_END = `Mediana płac to płaca brutto z maja 2026 r. razy 12, a w PIT liczy się dochód ze skali i podatku liniowego oraz przychód z ryczałtu przed kosztami. Źródła: Ministerstwo Finansów, opracowanie KR Consulting; GUS.`;
+const PIT_SCATTER: Record<string, { text: string; side?: 'left' | 'right' | 'above' | 'below'; labelAt?: [number, number] }> = {
+  Neurochirurgia: { text: 'Neurochirurgia', side: 'right' },
+  'Endokrynologia ginekologiczna i rozrodczość': { text: 'Endokrynologia ginekologiczna', side: 'left' },
+  'Anestezjologia i intensywna terapia': { text: 'Anestezjologia', labelAt: [76, 440] },
+  'Medycyna rodzinna': { text: 'Medycyna rodzinna', labelAt: [36, 228] },
+  Pediatria: { text: 'Pediatria', side: 'below' },
+  Ortodoncja: { text: 'Ortodoncja', side: 'above' },
+  'Stomatologia zachowawcza z endodoncją': { text: 'Stomatologia zachowawcza', side: 'right' },
+};
 
 const dochodyWPit: InfographicSet = {
   route: '/dane/dochody-w-pit/',
@@ -1174,6 +1208,79 @@ const dochodyWPit: InfographicSet = {
       rows: pitByD9.map((r) => ({ label: pitLabel(r.name), sub: pitPeople(r.count.total), value: r.d[8], display: pitMln(r.d[8]), highlight: r.d[8] > 1e6 })),
       sources: PIT_SRC,
       alt: `Infografika „Próg górnych 10% w PIT” za ${PIT_SOURCE.year} r. w ośmiu największych specjalizacjach — kwota, powyżej której wykazała co dziesiąta osoba: ${pitByD9.map((r) => `${r.name.toLowerCase()} ${pitMln(r.d[8])} mln zł`).join(', ')}. Kwota to suma dochodu ze skali i podatku liniowego oraz przychodu z ryczałtu przed kosztami. Źródło: Ministerstwo Finansów, opracowanie KR Consulting.`,
+    },
+    {
+      id: 'milion-w-pit',
+      title: 'Co dziesiąta osoba wykazała ponad milion zł',
+      titleAccent: `Tak jest w ${pitMillion.length} z ${PIT_ROWS.length} specjalizacji.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · próg górnych 10% (D9) rocznej sumy w PIT · mln zł`,
+      columns: {
+        bars: pitByD9All.map((r) => ({ label: r.name, value: r.d[8] / 1e6, highlight: r.d[8] > 1e6 })),
+        yMax: 2.5,
+        yTicks: [0, 0.5, 1, 1.5, 2, 2.5].map((v) => ({ v, label: formatPL(v, v % 1 ? 1 : 0) })),
+        threshold: { v: 1, label: '1 mln zł' },
+        reference: { v: POLES_MEDIAN_YEARLY / 1e6, label: `Mediana płac w Polsce: ${pitPay}` },
+        legend: [`ponad 1 mln zł · ${pitMillion.length} specjalizacji`, `poniżej · ${PIT_ROWS.length - pitMillion.length}`],
+        callouts: [
+          { index: 0, text: `${pitByD9All[0].name} ${pitMln(pitByD9All[0].d[8])} mln` },
+          { index: pitIndex('Anestezjologia i intensywna terapia'), text: `Anestezjologia ${pitMln(pitRow('Anestezjologia i intensywna terapia').d[8])}`, at: 1.45 },
+          { index: pitIndex('Medycyna rodzinna'), text: `Medycyna rodzinna ${pitMln(pitRow('Medycyna rodzinna').d[8])}`, at: 1.45, align: 'start' },
+        ],
+        list: { head: 'Ponad 1 mln zł, od najwyższego progu', items: pitMillion.map((r) => pitLabel(r.name)) },
+      },
+      sources: PIT_GUS_SRC,
+      alt: `Infografika „Co dziesiąta osoba wykazała ponad milion zł” za ${PIT_SOURCE.year} r.: wykres słupkowy progu górnych 10% (D9) rocznej sumy w PIT w ${PIT_ROWS.length} specjalizacjach, od najwyższego. Próg przekracza 1 mln zł w ${pitMillion.length} specjalizacjach: ${pitMillion.map((r) => `${r.name.toLowerCase()} ${pitMln(r.d[8])} mln zł`).join(', ')}. Najniższy próg ma ${pitByD9All[pitByD9All.length - 1].name.toLowerCase()}, ${pitMln(pitByD9All[pitByD9All.length - 1].d[8])} mln zł. Dla porównania bursztynowa linia: mediana płac w Polsce, ${pitPay} rocznie. ${PIT_ALT_END}`,
+    },
+    {
+      id: 'ryczalt-i-skala',
+      title: 'Ta sama specjalizacja, dwie mediany',
+      titleAccent: `Na ryczałcie ${pitRatioRange} raza wyższa.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · 8 największych specjalizacji · tys. zł · ryczałt: przychód, skala: dochód`,
+      pairs: {
+        legend: ['firma na ryczałcie', 'skala: m.in. etat i zlecenia'],
+        ratioHead: 'ile razy',
+        reference: { value: POLES_MEDIAN_YEARLY, label: `Mediana płac w Polsce: ${pitPay}` },
+        rows: pitByRatio.map((r) => ({
+          label: pitLabel(r.name),
+          sub: `${formatPL(r.count.flat)} na ryczałcie · ${formatPL(r.count.scale)} na skali`,
+          a: r.forms.flat[4],
+          aDisplay: pitK(r.forms.flat[4]),
+          b: r.forms.scale[4],
+          bDisplay: pitK(r.forms.scale[4]),
+          ratio: `${formatPL(pitFormRatio(r), 1)}×`,
+        })),
+      },
+      sources: PIT_FORMS_SRC,
+      alt: `Infografika „Ta sama specjalizacja, dwie mediany” za ${PIT_SOURCE.year} r. w ośmiu największych specjalizacjach: mediana rocznej sumy u osób z firmą na ryczałcie i u osób rozliczanych według skali podatkowej (m.in. etat i umowy zlecenia). ${pitByRatio.map((r) => `${r.name}: ryczałt ${pitK(r.forms.flat[4])} tys. zł (${pitPeople(r.count.flat)}), skala ${pitK(r.forms.scale[4])} tys. zł (${pitPeople(r.count.scale)}), ${formatPL(pitFormRatio(r), 1)} raza więcej.`).join(' ')} Bursztynowy pas sięga mediany płac w Polsce, ${pitPay} rocznie: mediany na skali leżą tuż za nim, mediany na ryczałcie daleko poza nim. Na ryczałcie liczy się przychód przed kosztami, na skali dochód; mediana w każdej formie dotyczy osób, które ją wykazały. Źródła: Ministerstwo Finansów, opracowanie KR Consulting; GUS.`,
+    },
+    {
+      id: 'ryczalt-a-mediana',
+      title: 'Więcej ryczałtu, wyższa mediana',
+      titleAccent: `Korelacja ${formatPL(pitCorr(PIT_ROWS), 2)} w ${PIT_ROWS.length} specjalizacjach.`,
+      titleAccentTone: 'blue',
+      measure: `${PIT_SOURCE.year} · odsetek osób z ryczałtem i mediana rocznej sumy w PIT`,
+      scatter: {
+        xMin: 20,
+        xMax: 90,
+        yMin: 0,
+        yMax: 900,
+        xTicks: [20, 30, 40, 50, 60, 70, 80, 90].map((v) => ({ v, label: `${v}%` })),
+        yTicks: [0, 300, 600, 900].map((v) => ({ v, label: String(v) })),
+        reference: { v: POLES_MEDIAN_YEARLY / 1000, label: `Mediana płac w Polsce: ${pitPay}` },
+        xTitle: 'odsetek osób z ryczałtem',
+        yTitle: 'mediana w PIT, tys. zł',
+        points: PIT_ROWS.map((r) => ({ x: pitShare(r) * 100, y: r.d[4] / 1000, tone: PIT_DENTAL.has(r.name) ? ('slate' as const) : ('blue' as const), label: PIT_SCATTER[r.name]?.text, side: PIT_SCATTER[r.name]?.side, labelAt: PIT_SCATTER[r.name]?.labelAt })),
+        legend: [
+          { tone: 'blue', label: `specjalizacje lekarskie · ${PIT_ROWS.length - PIT_DENTAL.size}` },
+          { tone: 'slate', label: `stomatologiczne · ${PIT_DENTAL.size}` },
+        ],
+        trend: true,
+        note: `Bez specjalizacji stomatologicznych korelacja wynosi ${formatPL(pitCorr(PIT_ROWS.filter((r) => !PIT_DENTAL.has(r.name))), 2)}. Część zależności wynika z samej miary: przy ryczałcie do sumy wchodzi przychód przed kosztami.`,
+      },
+      sources: PIT_GUS_SRC,
+      alt: `Infografika „Więcej ryczałtu, wyższa mediana” za ${PIT_SOURCE.year} r.: wykres punktowy ${PIT_ROWS.length} specjalizacji. Na osi poziomej odsetek osób rozliczających firmę ryczałtem, od ${formatPL(pitShare(pitByShare[0]) * 100, 0)}% (${pitByShare[0].name.toLowerCase()}) do ${formatPL(pitShare(pitByShare[pitByShare.length - 1]) * 100, 0)}% (${pitByShare[pitByShare.length - 1].name.toLowerCase()}); na osi pionowej mediana rocznej sumy w PIT. Punkty układają się wzdłuż rosnącej linii trendu: korelacja ${formatPL(pitCorr(PIT_ROWS), 2)}, a bez ${PIT_DENTAL.size} specjalizacji stomatologicznych ${formatPL(pitCorr(PIT_ROWS.filter((r) => !PIT_DENTAL.has(r.name))), 2)}. Wszystkie mediany leżą nad bursztynową linią mediany płac w Polsce, ${pitPay} rocznie. Część zależności wynika z samej miary: przy ryczałcie do sumy wchodzi przychód przed kosztami. Mediana płac to płaca brutto z maja 2026 r. razy 12. Źródła: Ministerstwo Finansów, opracowanie KR Consulting; GUS.`,
     },
   ],
 };

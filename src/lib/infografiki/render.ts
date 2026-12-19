@@ -400,6 +400,12 @@ export interface Infographic {
   solo?: Solo;
   /** zamiast wierszy: ile razy jedna kwota mieści się w drugiej — klocek jednostki i ściana klocków */
   blocks?: Blocks;
+  /** zamiast wierszy: jedna miara dla wielu podmiotów jako słupki, próg i lista wyróżnionych */
+  columns?: Columns;
+  /** zamiast wierszy: dwie miary w każdym wierszu (para pasków) i ich iloraz */
+  pairs?: Pairs;
+  /** zamiast wierszy: wykres punktowy dwóch miar z linią trendu */
+  scatter?: Scatter;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -1836,6 +1842,299 @@ function blocksLayout(set: InfographicSet, i: Infographic, b: Blocks, f: FormatK
         wall)));
 }
 
+/* ---------- wspólne dla „kolumn”, „par” i „punktów” ---------- */
+
+/** Przybliżona szerokość tekstu w Plex Mono (stała szerokość znaku) i w kroju tekstu (Inter). */
+const monoWidth = (text: string, size: number, spacing = 0) => [...text].length * (0.6 + spacing) * size;
+const bodyWidth = (text: string, size: number) => [...text].length * 0.54 * size;
+const svgData = (svg: string, w: number, hh: number) =>
+  h('img', { src: `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}">${svg}</svg>`).toString('base64')}`, width: w, height: hh, style: { position: 'absolute', left: 0, top: 0 } });
+const round1 = (n: number) => Math.round(n * 10) / 10;
+/** Opis koloru: kwadracik i tekst w wersalikach (mono). */
+const swatchLabel = (color: string, text: string, size: number, sw: number, C: Palette, round = false) =>
+  h('div', { style: { alignItems: 'center', marginRight: size * 2 } },
+    h('div', { style: { width: sw, height: sw, borderRadius: round ? sw : 2, background: color, marginRight: Math.round(sw * 0.7), flexShrink: 0 } }),
+    h('span', { style: { fontFamily: MONO, fontSize: size, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.ink } }, typo(text)));
+
+/**
+ * Linia odniesienia (mediana płac) ma własny kolor — bursztyn, jedyny ciepły kolor palety (czerwieni
+ * infografiki nie używają) — i etykietę w bursztynowym polu, żeby nie ginęła wśród słupków i kropek.
+ */
+const refStroke = (C: Palette, pion: boolean) => `stroke="${C.amber}" stroke-width="${pion ? 4 : 3}"`;
+const badgeH = (size: number) => Math.round(size * 1.2) + 2 * Math.round(size * 0.3);
+const refBadge = (text: string, size: number, C: Palette, style: Record<string, string | number>) =>
+  h('div', { style: { position: 'absolute', height: badgeH(size), alignItems: 'center', padding: `0 ${Math.round(size * 0.55)}px`, background: C.amber, borderRadius: 3, fontFamily: BODY, fontWeight: 600, fontSize: size, lineHeight: 1.2, color: C.bg, whiteSpace: 'nowrap', ...style } }, typo(text));
+
+/* ---------- „kolumny” — jedna miara dla wielu podmiotów: słupki od najwyższego, próg i lista wyróżnionych ---------- */
+
+export interface Columns {
+  /** słupki w kolejności rysowania (zwykle od najwyższego); `highlight` — kobalt, reszta łupek */
+  bars: { label: string; value: number; highlight?: boolean }[];
+  yMax: number;
+  yTicks: { v: number; label: string }[];
+  /** próg: przerywana linia przez wykres, podpis nad nią przy prawej krawędzi */
+  threshold: { v: number; label: string };
+  /** opis kolorów nad wykresem: [kobalt, łupek] */
+  legend: [string, string];
+  /** linia odniesienia (np. mediana płac): bursztynowa, na słupkach; etykieta na niej przy prawej krawędzi */
+  reference?: { v: number; label: string };
+  /**
+   * podpisy wybranych słupków (indeks w `bars`): nad słupkiem i jego sąsiadami, kreska do słupka;
+   * `at` — wysokość podpisu w jednostkach osi (gdy nad sąsiadami nie ma miejsca)
+   */
+  callouts?: { index: number; text: string; at?: number; /** start — tekst od słupka w prawo, end — w lewo; domyślnie od środka wykresu na zewnątrz */ align?: 'start' | 'end' }[];
+  /** nazwy wyróżnionych pod wykresem (pion) albo obok niego (poziom) */
+  list?: { head: string; items: string[] };
+}
+
+const COLS_G = {
+  pion: { chartH: 430, gutter: 52, tick: 15, legend: 15, swatch: 14, gap: 26, call: 16, listHead: 14, list: 19, listW: 0, listGap: 30 },
+  poziom: { chartH: 286, gutter: 38, tick: 11, legend: 11, swatch: 10, gap: 14, call: 12, listHead: 10, list: 13, listW: 380, listGap: 36 },
+};
+
+function columnsLayout(set: InfographicSet, i: Infographic, c: Columns, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const g = G[f];
+  const cg = COLS_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * g.padX;
+  const W = pion ? inner : inner - cg.listW - cg.listGap;
+  const H = cg.chartH;
+  const top = 8;
+  const left = cg.gutter;
+  const plotW = W - left;
+  const plotH = H - top - 2;
+  const n = c.bars.length;
+  const pitch = plotW / n;
+  const bw = Math.max(2, pitch * 0.7);
+  const sy = (v: number) => top + (1 - v / c.yMax) * plotH;
+  const cx = (k: number) => left + pitch * (k + 0.5);
+
+  const svg: string[] = [];
+  for (const t of c.yTicks) svg.push(`<line x1="${left}" x2="${W}" y1="${round1(sy(t.v))}" y2="${round1(sy(t.v))}" stroke="${C.line}" stroke-width="1"/>`);
+  c.bars.forEach((b, k) => {
+    const y = sy(b.value);
+    svg.push(`<rect x="${round1(cx(k) - bw / 2)}" y="${round1(y)}" width="${round1(bw)}" height="${round1(sy(0) - y)}" rx="${round1(Math.min(2, bw / 4))}" fill="${b.highlight ? C.blue : C.bar}"/>`);
+  });
+  // linia odniesienia leży na słupkach; etykieta stoi na niej przy prawej krawędzi
+  const refY = c.reference && round1(sy(c.reference.v));
+  if (c.reference) svg.push(`<line x1="${left}" x2="${W}" y1="${refY}" y2="${refY}" ${refStroke(C, pion)}/>`);
+  const ty = round1(sy(c.threshold.v));
+  svg.push(`<line x1="${left}" x2="${W}" y1="${ty}" y2="${ty}" stroke="${C.ink}" stroke-width="${pion ? 2 : 1.5}" stroke-dasharray="${pion ? '8 6' : '6 4'}"/>`);
+
+  // podpis słupka stoi nad najwyższym słupkiem, który zasłania; kreska prowadzi do szczytu wskazanego słupka
+  const callouts = (c.callouts ?? []).map(({ index, text, at, align }) => {
+    const w = bodyWidth(text, cg.call);
+    const startLeft = align ? align === 'start' : index < n / 2;
+    const x0 = startLeft ? cx(index) - bw / 2 : cx(index) + bw / 2 - w;
+    const covered = c.bars.filter((_, k) => cx(k) + bw / 2 >= x0 && cx(k) - bw / 2 <= x0 + w);
+    const textTop = sy(at ?? Math.max(...covered.map((b) => b.value))) - cg.call * 1.3 - (pion ? 14 : 9);
+    const lineTop = textTop + cg.call * 1.3 + 2;
+    svg.push(`<line x1="${round1(cx(index))}" x2="${round1(cx(index))}" y1="${round1(lineTop)}" y2="${round1(sy(c.bars[index].value) - 3)}" stroke="${C.ink}" stroke-width="1"/>`);
+    return h('div', { style: { position: 'absolute', left: Math.round(Math.max(left, Math.min(x0, W - w))), top: Math.round(textTop), fontFamily: BODY, fontSize: cg.call, lineHeight: 1.3, color: C.ink, whiteSpace: 'nowrap' } }, typo(text));
+  });
+
+  const tick = (text: string, y: number) =>
+    h('div', { style: { position: 'absolute', left: 0, width: left - 10, top: Math.round(y - cg.tick / 2), justifyContent: 'flex-end', fontFamily: MONO, fontSize: cg.tick, lineHeight: 1, color: C.muted } }, text);
+  const chart = h('div', { style: { position: 'relative', width: W, height: H, flexShrink: 0 } },
+    svgData(svg.join(''), W, H),
+    ...c.yTicks.map((t) => tick(t.label, sy(t.v))),
+    h('div', { style: { position: 'absolute', right: 0, top: Math.round(ty - cg.call * 1.3 - 6), fontFamily: BODY, fontSize: cg.call, lineHeight: 1.3, color: C.ink, paddingLeft: 8, background: C.bg } }, typo(c.threshold.label)),
+    ...callouts,
+    c.reference && refBadge(c.reference.label, Math.round(cg.call * 1.15), C, { right: 0, top: Math.round(refY! - badgeH(Math.round(cg.call * 1.15)) - (pion ? 2 : 1)) }));
+
+  const legend = h('div', { style: { flexWrap: 'wrap', marginBottom: cg.gap } },
+    swatchLabel(C.blue, c.legend[0], cg.legend, cg.swatch, C),
+    swatchLabel(C.bar, c.legend[1], cg.legend, cg.swatch, C));
+  const list = c.list && h('div', { style: { flexDirection: 'column', ...(pion ? { marginTop: cg.listGap } : { width: cg.listW, marginLeft: cg.listGap, flexShrink: 0 }) } },
+    h('span', { style: { fontFamily: MONO, fontSize: cg.listHead, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue } }, typo(c.list.head)),
+    h('div', { style: { marginTop: pion ? 10 : 6, fontFamily: BODY, fontSize: cg.list, lineHeight: 1.45, color: C.ink } }, typo(c.list.items.join(' · '))));
+
+  return frame(set, i, f, theme,
+    pion
+      ? h('div', { style: { flexDirection: 'column' } }, legend, chart, list)
+      : h('div', { style: { alignItems: 'flex-start' } }, h('div', { style: { flexDirection: 'column' } }, legend, chart), list));
+}
+
+/* ---------- „pary” — dwie miary w każdym wierszu (para pasków we wspólnej skali) i ich iloraz po prawej ---------- */
+
+export interface Pairs {
+  /** podpisy pasków: [kobalt, górny; łupek, dolny] */
+  legend: [string, string];
+  rows: { label: string; sub?: string; a: number; aDisplay: string; b: number; bDisplay: string; ratio: string }[];
+  /** podpis nad kolumną ilorazów */
+  ratioHead: string;
+  /**
+   * wartość odniesienia (np. mediana płac), bursztynem: pas od zera do wartości za paskami, linia na jego krawędzi
+   * i etykieta pod ostatnim wierszem. W poziomie pas jest ciągły; w pionie idzie wierszami, bo nazwy stoją nad paskami.
+   */
+  reference?: { value: number; label: string };
+}
+
+const PAIRS_G = {
+  pion: { bodyH: 780, legend: 15, swatch: 14, legendH: 58, label: 22, sub: 12, bar: 15, barGap: 6, num: 19, ratio: 46, ratioW: 150, labelW: 0 },
+  poziom: { bodyH: 356, legend: 11, swatch: 10, legendH: 30, label: 15, sub: 9, bar: 9, barGap: 4, num: 12, ratio: 28, ratioW: 96, labelW: 270 },
+};
+
+function pairsLayout(set: InfographicSet, i: Infographic, p: Pairs, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const g = G[f];
+  const pg = PAIRS_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * g.padX;
+  // pas odniesienia: miejsce na etykietę pod wierszami
+  const badgeSize = Math.round(pg.label * 0.8);
+  const extraH = p.reference ? badgeH(badgeSize) + 10 : 0;
+  const rowH = Math.floor((pg.bodyH - pg.legendH - extraH) / p.rows.length);
+  const max = Math.max(...p.rows.map((r) => Math.max(r.a, r.b)));
+  const barsW = inner - pg.ratioW - pg.labelW - 16;
+  const numW = monoWidth('0000', pg.num) + 12;
+  const barsH = 2 * (pg.bar + pg.barGap);
+  const refX = p.reference ? round1((p.reference.value / max) * (barsW - numW)) : 0;
+  const refOffset = pion ? 6 : 4;
+  const barLine = (v: number, display: string, color: string, numColor: string) =>
+    // position: Satori maluje elementy pozycjonowane nad zwykłymi — pasek ma leżeć nad pasem odniesienia
+    h('div', { style: { position: 'relative', alignItems: 'center', height: pg.bar + pg.barGap } },
+      h('div', { style: { width: Math.max(4, (v / max) * (barsW - numW)), height: pg.bar, background: color, borderRadius: 2 } }),
+      h('span', { style: { marginLeft: 10, fontFamily: MONO, fontSize: pg.num, lineHeight: 1, color: numColor } }, display));
+  const name = (r: Pairs['rows'][number]) => h('div', { style: { flexDirection: pion ? 'row' : 'column', alignItems: pion ? 'baseline' : 'flex-start', ...(pion ? { marginBottom: 8 } : { width: pg.labelW, flexShrink: 0, paddingRight: 12 }) } },
+    h('span', { style: { fontFamily: BODY, fontSize: pg.label, lineHeight: 1.15, color: C.ink } }, typo(r.label)),
+    r.sub && h('span', { style: { ...(pion ? { marginLeft: 12 } : { marginTop: 3 }), fontFamily: MONO, fontSize: pg.sub, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted } }, typo(r.sub)));
+  // pas w pionie idzie wierszami (nazwy stoją nad paskami, ciągła linia by je przecinała); w poziomie — ciągły, niżej
+  const bandRow = p.reference && pion;
+  const segH = barsH + 2 * refOffset - pg.barGap;
+  const bars = (r: Pairs['rows'][number]) => h('div', { style: { position: 'relative', flexDirection: 'column', width: barsW } },
+    bandRow && h('div', { style: { position: 'absolute', left: 0, top: -refOffset, width: refX, height: segH, background: C.amber, opacity: 0.16 } }),
+    barLine(r.a, r.aDisplay, C.blue, C.blue), barLine(r.b, r.bDisplay, C.bar, C.muted),
+    bandRow && h('div', { style: { position: 'absolute', left: refX - 2, top: -refOffset, width: 4, height: segH, background: C.amber } }));
+  const ratio = (r: Pairs['rows'][number]) => h('div', { style: { width: pg.ratioW, flexShrink: 0, justifyContent: 'flex-end', fontFamily: DISPLAY, fontWeight: 300, fontSize: pg.ratio, lineHeight: 1, letterSpacing: '-0.04em', color: C.blue } }, r.ratio);
+  const row = (r: Pairs['rows'][number]) =>
+    h('div', { style: { position: 'relative', alignItems: 'center', height: rowH, borderTop: `1px solid ${C.line}` } },
+      pion ? h('div', { style: { flexDirection: 'column', flexGrow: 1 } }, name(r), bars(r)) : h('div', { style: { alignItems: 'center', flexGrow: 1 } }, name(r), bars(r)),
+      ratio(r));
+  const legend = h('div', { style: { alignItems: 'center', justifyContent: 'space-between', height: pg.legendH } },
+    h('div', { style: { flexWrap: 'wrap' } }, swatchLabel(C.blue, p.legend[0], pg.legend, pg.swatch, C), swatchLabel(C.bar, p.legend[1], pg.legend, pg.swatch, C)),
+    h('span', { style: { fontFamily: MONO, fontSize: pg.legend, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue, flexShrink: 0 } }, typo(p.ratioHead)));
+
+  if (p.reference) {
+    // pas za wierszami (wiersze nie mają tła), linia na wierzchu, etykieta pod ostatnim wierszem
+    const rowsH = rowH * p.rows.length;
+    const x0 = pion ? 0 : pg.labelW;
+    const rowsBox = h('div', { style: { position: 'relative', flexDirection: 'column', height: rowsH + extraH } },
+      !pion && h('div', { style: { position: 'absolute', left: x0, top: 0, width: refX, height: rowsH, background: C.amber, opacity: 0.16 } }),
+      ...p.rows.map(row),
+      // w pionie: łącznik od paska ostatniego wiersza do etykiety
+      h('div', { style: { position: 'absolute', left: x0 + refX - (pion ? 2 : 1.5), top: pion ? rowsH - 16 : 0, width: pion ? 4 : 3, height: pion ? 24 : rowsH + 8, background: C.amber } }),
+      refBadge(p.reference.label, badgeSize, C, { left: x0 + refX - (pion ? 2 : 1.5), top: rowsH + 8 }));
+    return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, legend, rowsBox));
+  }
+  return frame(set, i, f, theme, h('div', { style: { flexDirection: 'column' } }, legend, ...p.rows.map(row)));
+}
+
+/* ---------- „punkty” — wykres punktowy: podmiot = kropka w dwóch miarach, linia trendu, podpisy wybranych ---------- */
+
+export interface Scatter {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  xTicks: { v: number; label: string }[];
+  yTicks: { v: number; label: string }[];
+  /** podpisy osi: x pod podziałką (do prawej), y nad podziałką (do lewej) */
+  xTitle: string;
+  yTitle: string;
+  /** `labelAt` — podpis w wolnym polu (współrzędne osi, lewy brzeg tekstu) z kreską do kropki */
+  points: { x: number; y: number; tone: 'blue' | 'slate'; label?: string; side?: 'left' | 'right' | 'above' | 'below'; labelAt?: [number, number] }[];
+  legend: { tone: 'blue' | 'slate'; label: string }[];
+  /** linia trendu: najmniejsze kwadraty po wszystkich punktach */
+  trend?: boolean;
+  /** poziom odniesienia na osi y (np. mediana płac): bursztynowa linia, etykieta na niej przy prawej krawędzi */
+  reference?: { v: number; label: string };
+  /** zdanie pod wykresem (pion) albo w kolumnie obok (poziom) */
+  note?: string;
+}
+
+const SCATTER_G = {
+  pion: { chartH: 610, gutter: 56, xLab: 58, tick: 15, axisTitle: 13, dot: 9, label: 16, legend: 15, swatch: 14, gap: 22, note: 19, sideW: 0 },
+  poziom: { chartH: 344, gutter: 42, xLab: 40, tick: 11, axisTitle: 10, dot: 6, label: 12, legend: 11, swatch: 10, gap: 12, note: 14, sideW: 300 },
+};
+
+function scatterLayout(set: InfographicSet, i: Infographic, s: Scatter, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const g = G[f];
+  const sg = SCATTER_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * g.padX;
+  const W = pion ? inner : inner - sg.sideW - 32;
+  const H = sg.chartH;
+  const top = sg.axisTitle * 2 + 8;
+  const left = sg.gutter;
+  const plotW = W - left - 12;
+  const plotH = H - top - sg.xLab;
+  const sx = (x: number) => left + ((x - s.xMin) / (s.xMax - s.xMin)) * plotW;
+  const sy = (y: number) => top + ((s.yMax - y) / (s.yMax - s.yMin)) * plotH;
+  const tone = (t: 'blue' | 'slate') => (t === 'blue' ? C.blue : C.muted);
+
+  const svg: string[] = [];
+  for (const t of s.yTicks) svg.push(`<line x1="${left}" x2="${left + plotW}" y1="${round1(sy(t.v))}" y2="${round1(sy(t.v))}" stroke="${C.line}" stroke-width="1"/>`);
+  for (const t of s.xTicks) svg.push(`<line x1="${round1(sx(t.v))}" x2="${round1(sx(t.v))}" y1="${top}" y2="${round1(top + plotH)}" stroke="${C.line}" stroke-width="1"/>`);
+  if (s.trend) {
+    const n = s.points.length;
+    const mx = s.points.reduce((a, p) => a + p.x, 0) / n;
+    const my = s.points.reduce((a, p) => a + p.y, 0) / n;
+    const slope = s.points.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0) / s.points.reduce((a, p) => a + (p.x - mx) ** 2, 0);
+    const at = (x: number) => my + slope * (x - mx);
+    // odcinek w polu wykresu: od xMin do xMax, przycięty do yMin–yMax
+    const xs = [s.xMin, s.xMax].map((x) => Math.min(Math.max(x, mx + (s.yMin - my) / slope), mx + (s.yMax - my) / slope));
+    svg.push(`<line x1="${round1(sx(xs[0]))}" y1="${round1(sy(at(xs[0])))}" x2="${round1(sx(xs[1]))}" y2="${round1(sy(at(xs[1])))}" stroke="${C.ink}" stroke-width="${pion ? 2 : 1.5}" stroke-dasharray="${pion ? '8 6' : '6 4'}"/>`);
+  }
+  if (s.reference) svg.push(`<line x1="${left}" x2="${left + plotW}" y1="${round1(sy(s.reference.v))}" y2="${round1(sy(s.reference.v))}" ${refStroke(C, pion)}/>`);
+  // łupek pod kobaltem
+  for (const p of [...s.points].sort((a, b) => Number(a.tone === 'blue') - Number(b.tone === 'blue')))
+    svg.push(`<circle cx="${round1(sx(p.x))}" cy="${round1(sy(p.y))}" r="${sg.dot}" fill="${tone(p.tone)}" fill-opacity="${p.tone === 'blue' ? 0.85 : 0.8}" stroke="${C.bg}" stroke-width="${pion ? 2 : 1.5}"/>`);
+
+  const svgLabels: string[] = [];
+  const labels = s.points.filter((p) => p.label).map((p) => {
+    const w = bodyWidth(p.label!, sg.label);
+    const x = sx(p.x);
+    const y = sy(p.y);
+    const lh = sg.label * 1.25;
+    const off = sg.dot + 5;
+    const pos = p.labelAt
+      ? { left: sx(p.labelAt[0]), top: sy(p.labelAt[1]) - lh / 2 }
+      : { right: { left: x + off, top: y - lh / 2 }, left: { left: x - off - w, top: y - lh / 2 }, above: { left: x - w / 2, top: y - off - lh }, below: { left: x - w / 2, top: y + off } }[p.side ?? 'right'];
+    if (p.labelAt) {
+      // kreska od kropki do bliższego końca podpisu
+      const tx = p.labelAt[0] > p.x ? pos.left - 4 : pos.left + w + 4;
+      const ty = sy(p.labelAt[1]);
+      const len = Math.hypot(tx - x, ty - y);
+      svgLabels.push(`<line x1="${round1(x + ((tx - x) / len) * (sg.dot + 2))}" y1="${round1(y + ((ty - y) / len) * (sg.dot + 2))}" x2="${round1(tx)}" y2="${round1(ty)}" stroke="${C.ink}" stroke-width="1"/>`);
+    }
+    return h('div', { style: { position: 'absolute', left: Math.round(pos.left), top: Math.round(pos.top), fontFamily: BODY, fontSize: sg.label, lineHeight: 1.25, color: p.tone === 'blue' ? C.ink : C.muted, whiteSpace: 'nowrap' } }, typo(p.label!));
+  });
+  const tick = (text: string, style: Record<string, string | number>) =>
+    h('div', { style: { position: 'absolute', fontFamily: MONO, fontSize: sg.tick, lineHeight: 1, color: C.muted, ...style } }, text);
+  const axisTitle = (text: string, style: Record<string, string | number>) =>
+    h('div', { style: { position: 'absolute', fontFamily: MONO, fontSize: sg.axisTitle, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.muted, ...style } }, typo(text));
+  const chart = h('div', { style: { position: 'relative', width: W, height: H, flexShrink: 0 } },
+    svgData(svg.join('') + svgLabels.join(''), W, H),
+    ...s.yTicks.map((t) => tick(t.label, { left: 0, width: left - 10, top: Math.round(sy(t.v) - sg.tick / 2), justifyContent: 'flex-end' })),
+    ...s.xTicks.map((t) => tick(t.label, { left: Math.round(sx(t.v) - 40), width: 80, top: Math.round(top + plotH + 10), justifyContent: 'center' })),
+    axisTitle(s.yTitle, { left: 0, top: 0 }),
+    s.reference && refBadge(s.reference.label, sg.label, C, { right: 12, top: Math.round(sy(s.reference.v) - badgeH(sg.label) - (pion ? 2 : 1)) }),
+    axisTitle(s.xTitle, { right: 12, top: Math.round(top + plotH + 10 + sg.tick + (pion ? 12 : 7)) }),
+    ...labels);
+
+  const legend = h('div', { style: { flexWrap: 'wrap', ...(pion ? { marginBottom: sg.gap } : { flexDirection: 'column' }) } },
+    ...s.legend.map((l) => h('div', { style: { marginBottom: pion ? 0 : 10 } }, swatchLabel(tone(l.tone), l.label, sg.legend, sg.swatch, C, true))));
+  const note = s.note && h('div', { style: { marginTop: pion ? sg.gap : 18, fontFamily: BODY, fontSize: sg.note, lineHeight: 1.4, color: C.ink } }, typo(s.note));
+
+  return frame(set, i, f, theme,
+    pion
+      ? h('div', { style: { flexDirection: 'column' } }, legend, chart, note)
+      : h('div', { style: { alignItems: 'flex-start' } }, h('div', { style: { flexDirection: 'column', width: sg.sideW, marginRight: 32, flexShrink: 0, paddingTop: 8 } }, legend, note), chart));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -1868,6 +2167,12 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? soloLayout(set, i, i.solo, f, theme)
               : i.blocks
               ? blocksLayout(set, i, i.blocks, f, theme)
+              : i.columns
+              ? columnsLayout(set, i, i.columns, f, theme)
+              : i.pairs
+              ? pairsLayout(set, i, i.pairs, f, theme)
+              : i.scatter
+              ? scatterLayout(set, i, i.scatter, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

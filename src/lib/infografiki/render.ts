@@ -406,6 +406,8 @@ export interface Infographic {
   pairs?: Pairs;
   /** zamiast wierszy: wykres punktowy dwóch miar z linią trendu */
   scatter?: Scatter;
+  /** zamiast wierszy: kalendarz tydzień po tygodniu, pod nim cytat i trzy liczby */
+  calendar?: Calendar;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -2135,6 +2137,105 @@ function scatterLayout(set: InfographicSet, i: Infographic, s: Scatter, f: Forma
       : h('div', { style: { alignItems: 'flex-start' } }, h('div', { style: { flexDirection: 'column', width: sg.sideW, marginRight: 32, flexShrink: 0, paddingTop: 8 } }, legend, note), chart));
 }
 
+/* ---------- „kalendarz” — tydzień po tygodniu: dni z wydarzeniem w kobalcie, dni wolne w ramce ---------- */
+
+export interface CalendarCell {
+  /** dzień miesiąca albo zakres dni („5–7”) */
+  date: string;
+  /** etykieta w rogu komórki, np. „szpital A” */
+  tag?: string;
+  /** co się dzieje tego dnia; komórka bez `what` to dzień wolny (ramka, szary napis `tag` na dole) */
+  what?: string;
+  /** kwota na dole komórki */
+  amount?: string;
+}
+
+export interface CalendarFigure {
+  display: string;
+  /** jednostka za liczbą, mniejszym stopniem */
+  unit?: string;
+  label: string;
+  /** liczba w kobalcie */
+  accent?: boolean;
+}
+
+/**
+ * Styl „kalendarz”: plan kilku tygodni jednej osoby (np. objazd po szpitalach). Kolumna, w której żadna komórka nie ma
+ * `what`, jest wąska (np. „Pt–Nd”). Pod kalendarzem opcjonalny cytat i trzy liczby — w pionie w rzędzie pod kreską,
+ * w poziomie w kolumnie obok kalendarza.
+ */
+export interface Calendar {
+  /** nagłówki kolumn */
+  head: string[];
+  /** tygodnie; każdy ma tyle komórek, ile jest nagłówków */
+  weeks: CalendarCell[][];
+  quote?: { text: string; by: string };
+  figures: CalendarFigure[];
+}
+
+const CAL_G = {
+  pion: { gap: 8, restW: 104, cellH: 106, pad: 10, radius: 6, head: 30, day: 15, tag: 12, what: 15, amount: 19, quote: 20, by: 13, num: 60, unit: 30, label: 16, sideW: 0 },
+  poziom: { gap: 5, restW: 64, cellH: 63, pad: 6, radius: 4, head: 18, day: 10, tag: 8, what: 10, amount: 12, quote: 13, by: 9, num: 40, unit: 20, label: 12, sideW: 240 },
+};
+
+function calendarLayout(set: InfographicSet, i: Infographic, c: Calendar, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const cg = CAL_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * G[f].padX;
+  const divide = 30;
+  const calW = pion ? inner : inner - cg.sideW - 2 * divide - 1;
+  const onBlue = theme === 'ciemny' ? C.bg : '#fff';
+
+  const busy = c.head.map((_, k) => c.weeks.some((w) => w[k]?.what));
+  const wide = busy.filter(Boolean).length;
+  const cw = (calW - (busy.length - wide) * cg.restW - (busy.length - 1) * cg.gap) / wide;
+  const colW = (k: number) => (busy[k] ? cw : cg.restW);
+  const mono = (size: number, color: string, extra: Record<string, string | number> = {}) =>
+    ({ fontFamily: MONO, fontSize: size, letterSpacing: '0.06em', textTransform: 'uppercase', color, ...extra });
+
+  const cell = (x: CalendarCell, k: number) => {
+    const box = { width: colW(k), height: cg.cellH, padding: cg.pad, flexDirection: 'column', justifyContent: 'space-between', borderRadius: cg.radius, flexShrink: 0 };
+    if (!x.what) {
+      return h('div', { style: { ...box, border: `1px solid ${C.line}` } },
+        h('span', { style: { fontFamily: MONO, fontWeight: 500, fontSize: cg.day, color: C.muted } }, x.date),
+        x.tag && h('span', { style: { fontFamily: MONO, fontSize: cg.tag, lineHeight: 1.3, color: C.muted } }, typo(x.tag)));
+    }
+    return h('div', { style: { ...box, background: C.blue, color: onBlue } },
+      h('div', { style: { justifyContent: 'space-between', alignItems: 'baseline' } },
+        h('span', { style: { fontFamily: MONO, fontWeight: 500, fontSize: cg.day } }, x.date),
+        x.tag && h('span', { style: mono(cg.tag, onBlue) }, typo(x.tag))),
+      h('span', { style: { fontFamily: BODY, fontSize: cg.what, lineHeight: 1.2 } }, typo(x.what)),
+      x.amount && h('span', { style: { fontFamily: BODY, fontWeight: 600, fontSize: cg.amount, lineHeight: 1.1 } }, typo(x.amount)));
+  };
+
+  const head = h('div', { style: { height: cg.head, alignItems: 'flex-end', paddingBottom: pion ? 6 : 3, marginBottom: pion ? 10 : 5, borderBottom: `1px solid ${C.ink}` } },
+    ...c.head.map((d, k) => h('span', { style: { width: colW(k), marginRight: k < c.head.length - 1 ? cg.gap : 0, ...mono(cg.day, busy[k] ? C.ink : C.muted) } }, typo(d))));
+  const weeks = c.weeks.map((w, n) => h('div', { style: { justifyContent: 'space-between', marginTop: n ? cg.gap : 0 } }, ...w.map(cell)));
+  const quote = c.quote && h('div', { style: { flexDirection: 'column', marginTop: pion ? 22 : 10 } },
+    h('span', { style: { fontFamily: DISPLAY, fontWeight: 400, fontSize: cg.quote, lineHeight: 1.3, letterSpacing: '-0.01em', color: C.ink } }, typo(c.quote.text)),
+    h('span', { style: { marginTop: pion ? 6 : 3, ...mono(cg.by, C.muted, { letterSpacing: '0.04em', textTransform: 'none' }) } }, typo(c.quote.by)));
+  const calendar = h('div', { style: { flexDirection: 'column', width: calW } }, head, ...weeks, quote);
+
+  const figW = pion ? (inner - (c.figures.length - 1) * 28) / c.figures.length : cg.sideW;
+  const figure = (x: CalendarFigure, n: number) =>
+    h('div', { style: { flexDirection: 'column', width: figW, marginTop: !pion && n ? 14 : 0 } },
+      h('div', { style: { alignItems: 'baseline', fontFamily: DISPLAY, fontWeight: 300, fontSize: cg.num, lineHeight: 1, letterSpacing: '-0.05em', color: x.accent ? C.blue : C.ink } },
+        x.display,
+        x.unit && h('span', { style: { marginLeft: pion ? 8 : 5, fontSize: cg.unit, letterSpacing: '-0.02em' } }, typo(x.unit))),
+      h('span', { style: { marginTop: pion ? 10 : 5, fontFamily: BODY, fontSize: cg.label, lineHeight: 1.3, color: C.ink } }, typo(x.label)));
+  const figures = h('div', { style: { flexDirection: pion ? 'row' : 'column', justifyContent: 'space-between', width: pion ? inner : cg.sideW } }, ...c.figures.map(figure));
+
+  return frame(set, i, f, theme, pion
+    ? h('div', { style: { flexDirection: 'column', width: inner } },
+        calendar,
+        h('div', { style: { marginTop: 24, paddingTop: 22, borderTop: `1px solid ${C.line}` } }, figures))
+    : h('div', { style: { width: inner, alignItems: 'flex-end' } },
+        calendar,
+        h('div', { style: { width: 1, alignSelf: 'stretch', background: C.line, marginLeft: divide, marginRight: divide } }),
+        figures));
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -2173,6 +2274,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? pairsLayout(set, i, i.pairs, f, theme)
               : i.scatter
               ? scatterLayout(set, i, i.scatter, f, theme)
+              : i.calendar
+              ? calendarLayout(set, i, i.calendar, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

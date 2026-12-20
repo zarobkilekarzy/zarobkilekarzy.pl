@@ -37,8 +37,9 @@ import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek'
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/data/en/dochody-w-pit';
+import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue, type Visit } from '@/data/lekarze-walizkowi';
 import { formatDateIn, formatEN } from '@/lib/format';
-import type { ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
+import type { CalendarCell, ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
 /** Tłumaczenie z polskiej etykiety z modułu danych; brak tłumaczenia wywraca build (nowy wiersz po polsku = tłumaczenie tutaj). */
 const translate = (map: Record<string, string>, pl: string, what: string) => {
@@ -1169,6 +1170,51 @@ const doctorIncomeTax: InfographicSet = {
   ],
 };
 
+/* ---------- Multiple jobs: the suitcase doctor's calendar ---------- */
+
+const SUITCASE_NAMES: Record<Visit['jgp'], string> = {
+  H22: 'therapeutic arthroscopy',
+  H33: 'medium lower-limb procedure',
+  H21: 'arthroscopic reconstruction',
+  H23: 'diagnostic and therapeutic arthroscopy',
+};
+const suitcaseDate = formatDateIn(new Date(`${NOTICE_DATE.split('.').reverse().join('-')}T00:00:00Z`), 'en');
+const suitcaseVisit = (v: Visit) => formatEN(Math.round(visitValue(v) / 100) * 100);
+const suitcaseWeeks: CalendarCell[][] = Array.from({ length: WEEKS }, (_, w) => [
+  ...VISITS.map((v, k) => ({ date: String(w * 7 + k + 1), tag: `hospital ${v.hospital}`, what: `${PER_VISIT} × ${SUITCASE_NAMES[v.jgp]}`, amount: `about PLN ${suitcaseVisit(v)}` })),
+  { date: `${w * 7 + VISITS.length + 1}–${w * 7 + 7}`, tag: 'no procedures' },
+]);
+const suitcaseTotal = Math.round(MONTH_VALUE / 1e4) * 10;
+const suitcasePoint = formatEN(POINT_PRICE, 2);
+
+const multipleJobs: InfographicSet = {
+  route: '/en/mechanisms/multiple-jobs-parallel-contracts/',
+  page: 'Mechanism: Multiple jobs and parallel contracts',
+  filePrefix: 'zarobkilekarzy-multiple-jobs',
+  locale: 'en',
+  items: [
+    {
+      id: 'suitcase-doctor',
+      title: 'The suitcase doctor arrives, operates and leaves.',
+      titleAccent: 'Aftercare stays behind.',
+      titleAccentTone: 'blue',
+      measure: `Model example · orthopaedic surgeon · four county hospitals · ${WEEKS} weeks`,
+      calendar: {
+        head: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri–Sun'],
+        weeks: suitcaseWeeks,
+        quote: { text: '“I wouldn’t choose a facility where the surgeon turns up once a week”', by: '— president of the Association of Polish Surgeons in an NFZ notice' },
+        figures: [
+          { display: String(PROCEDURES), unit: 'procedures', label: 'in four hospitals, each once a week' },
+          { display: String(suitcaseTotal), unit: 'PLN thousand', label: 'roughly their value in the NFZ tariff: hospitals’ revenue, not the doctor’s pay', accent: true },
+          { display: '0', unit: 'on-call shifts', label: 'aftercare and complications are left to the ward staff' },
+        ],
+      },
+      sources: `Model: ${PER_VISIT} procedures per visit · values from the NFZ JGP catalogue (order ${JGP_ORDER}), 1 point is about PLN ${suitcasePoint} · NFZ notice of ${suitcaseDate}`,
+      alt: `Infographic in the form of a calendar: “The suitcase doctor arrives, operates and leaves. Aftercare stays behind.” A model example, not a specific case: over ${WEEKS} weeks an orthopaedic surgeon tours four county hospitals, visiting each once a week and performing ${PER_VISIT} procedures: ${VISITS.map((v) => `hospital ${v.hospital} — ${SUITCASE_NAMES[v.jgp]} (group ${v.jgp}, ${formatEN(v.points)} points), about PLN ${suitcaseVisit(v)} per visit`).join('; ')}. No procedures from Friday to Sunday. In total ${PROCEDURES} procedures, ${formatEN(MONTH_POINTS)} points, or about PLN ${suitcaseTotal} thousand in the NFZ tariff — hospitals’ revenue, not the doctor’s pay. Zero on-call shifts: aftercare and complications are left to the ward staff. Quote from the president of the Association of Polish Surgeons in an NFZ notice: “I wouldn’t choose a facility where the surgeon turns up once a week”. Point values from the JGP catalogue (order of the NFZ President ${JGP_ORDER}); the conversion at about PLN ${suitcasePoint} per point is an estimate, because the point price depends on the hospital’s contract. Definition of a suitcase doctor: NFZ notice of ${suitcaseDate}.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
   'dochody-w-pit': doctorIncomeTax,
   'zarobki-pielegniarek': nursesPay,
@@ -1192,4 +1238,5 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'dlaczego-brakuje-lekarzy': shortOfDoctors,
   'zadowolenie-z-ochrony-zdrowia': satisfaction,
   'rozklad-wynagrodzen': rozklad,
+  wieloetatowosc: multipleJobs,
 };

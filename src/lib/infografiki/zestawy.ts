@@ -33,10 +33,11 @@ import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEA
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
+import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue } from '@/data/lekarze-walizkowi';
 import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
-import type { ComparisonRow, DataTable, InfographicSet, RosterMember, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
+import type { CalendarCell, ComparisonRow, DataTable, InfographicSet, RosterMember, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
 const span = `${WINDOW.from}–${WINDOW.to}`;
 // na grafice liczby całkowite: to porównanie rzędu wielkości, nie co do przecinka
@@ -1285,6 +1286,46 @@ const dochodyWPit: InfographicSet = {
   ],
 };
 
+/* ---------- Wieloetatowość: lekarz walizkowy w kalendarzu ---------- */
+
+const NBSP = '\u00a0';
+/** kwota w tysiącach z jednym miejscem po przecinku, bez „,0” */
+const walizkaK = (zl: number) => formatPL(Math.round(zl / 100) / 10, 1).replace(/,0$/, '');
+const WALIZKA_DAYS = ['Pn', 'Wt', 'Śr', 'Cz'];
+const walizkaWeeks: CalendarCell[][] = Array.from({ length: WEEKS }, (_, w) => [
+  ...VISITS.map((v, k) => ({ date: String(w * 7 + k + 1), tag: `szpital ${v.hospital}`, what: `${PER_VISIT} × ${v.name}`, amount: `ok. ${walizkaK(visitValue(v))} tys. zł` })),
+  { date: `${w * 7 + VISITS.length + 1}–${w * 7 + 7}`, tag: 'bez zabiegów' },
+]);
+const walizkaTotal = Math.round(MONTH_VALUE / 1e4) * 10;
+const walizkaPoint = formatPL(POINT_PRICE, 2);
+
+const wieloetatowosc: InfographicSet = {
+  route: '/mechanizmy/wieloetatowosc/',
+  page: 'Mechanizm: Wieloetatowość i równoległe kontrakty',
+  filePrefix: 'zarobkilekarzy-wieloetatowosc',
+  items: [
+    {
+      id: 'lekarz-walizkowy',
+      title: 'Lekarz walizkowy przyjeżdża, operuje i wyjeżdża.',
+      titleAccent: 'Dalsza opieka zostaje na miejscu.',
+      titleAccentTone: 'blue',
+      measure: `Przykład modelowy · ortopeda · cztery szpitale powiatowe · ${WEEKS} tygodnie`,
+      calendar: {
+        head: [...WALIZKA_DAYS, 'Pt–Nd'],
+        weeks: walizkaWeeks,
+        quote: { text: '„Nie wybrałbym placówki, w której chirurg pojawia się raz w tygodniu”', by: '— prezes Towarzystwa Chirurgów Polskich w komunikacie NFZ' },
+        figures: [
+          { display: String(PROCEDURES), unit: plural(PROCEDURES, ['zabieg', 'zabiegi', 'zabiegów']), label: 'w czterech szpitalach, w każdym raz w tygodniu' },
+          { display: String(walizkaTotal), unit: 'tys. zł', label: 'ok. tyle wynosi ich wycena w NFZ: przychód szpitali, nie pensja lekarza', accent: true },
+          { display: '0', unit: 'dyżurów', label: 'opiekę po zabiegu i powikłania przejmuje personel oddziału' },
+        ],
+      },
+      sources: `Model: ${PER_VISIT} zabiegi na wizytę · wyceny z katalogu JGP NFZ (zarządzenie ${JGP_ORDER}), 1 pkt to ok.${NBSP}${walizkaPoint}${NBSP}zł · NFZ, komunikat z ${NOTICE_DATE}`,
+      alt: `Infografika w formie kalendarza „Lekarz walizkowy przyjeżdża, operuje i wyjeżdża. Dalsza opieka zostaje na miejscu.” Przykład modelowy, nie konkretny przypadek: ortopeda przez ${WEEKS} tygodnie objeżdża cztery szpitale powiatowe, w każdym bywa raz w tygodniu i wykonuje ${PER_VISIT} zabiegi: ${VISITS.map((v) => `szpital ${v.hospital} — ${v.name} (grupa ${v.jgp}, ${formatPL(v.points)} pkt), ok. ${walizkaK(visitValue(v))} tys. zł za wizytę`).join('; ')}. Od piątku do niedzieli bez zabiegów. Razem ${PROCEDURES} zabiegów, ${formatPL(MONTH_POINTS)} pkt, czyli ok. ${walizkaTotal} tys. zł wyceny w NFZ — to przychód szpitali, nie pensja lekarza. Zero dyżurów: opiekę po zabiegu i powikłania przejmuje personel oddziału. Cytat prezesa Towarzystwa Chirurgów Polskich z komunikatu NFZ: „Nie wybrałbym placówki, w której chirurg pojawia się raz w tygodniu”. Wartości punktowe z katalogu JGP (zarządzenie Prezesa NFZ ${JGP_ORDER}); przeliczenie po ok. ${walizkaPoint} zł za punkt to szacunek, bo cena punktu zależy od umowy szpitala. Definicja lekarza walizkowego: NFZ, komunikat z ${NOTICE_DATE}.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
   'dochody-w-pit': dochodyWPit,
   'zarobki-pielegniarek': zarobkiPielegniarek,
@@ -1312,4 +1353,5 @@ export const infographicSets: Record<string, InfographicSet> = {
   'dlaczego-brakuje-lekarzy': brakujeLekarzy,
   'zadowolenie-z-ochrony-zdrowia': zadowolenie,
   'rozklad-wynagrodzen': rozklad,
+  wieloetatowosc,
 };

@@ -20,6 +20,7 @@ import { BOTTOM as PIT_BOTTOM, ROWS as PIT_ROWS, TOP as PIT_TOP } from '@/data/d
 import { decileStrip, type DecileStripText } from '@/lib/og/decyle';
 import sorOgSnapshot from '@/data/sor/migawka-og.json';
 import { frozenLayer } from '@/lib/sor/map';
+import { pusteMiejscaMap } from '@/lib/puste-miejsca/map';
 import { simulatorOgPanels } from '@/lib/podaz/og';
 import { nurseSimulatorOgPanels } from '@/lib/podaz/pielegniarki/og';
 import { columnChart, FAULT_CARD_H, faultCard, label, magnifier, monthGrid, stageTrack, svg, virus, visitList } from '@/lib/og/charts';
@@ -201,7 +202,7 @@ export function hemicyclePanel(text: typeof HEMICYCLE_PL = HEMICYCLE_PL): string
     + legend.join(''));
 }
 
-export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'illustration' | 'photo' | 'position' | 'overhang'>> = {
+export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'map' | 'illustration' | 'photo' | 'position' | 'overhang'>> = {
   // opisy krajów z hubu /kraje/: jedna duża flaga; wpis niżej ma pierwszeństwo
   ...Object.fromEntries(HUB_COUNTRIES.filter((c) => c.text && !c.text.draft).map((c) => [c.text!.href, { flags: [c.flag] }])),
   '/mechanizmy/kontrola-nfz/': { panels: controlPanels() },
@@ -234,6 +235,10 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
         { code: 'j', label: 'Kolumbia Brytyjska i Nowy Brunszwik — jawne płatności' },
       ],
     },
+  },
+  // obsada rezydentur w województwach po jesiennym naborze 2026 (zamknięty nabór — obrazek się nie zmienia); ciemna mapa jak SOR
+  '/analizy/puste-miejsca-specjalizacyjne/': {
+    map: { layer: pusteMiejscaMap.layers[0], theme: 'ciemny', legend: [[0, 'poniżej 50% obsadzonych'], [1, '50–70%'], [2, '70–90%']] },
   },
   '/analizy/ciecie-limitow-na-medycyne/': {
     panels: [

@@ -12,7 +12,7 @@ export const mechanizmyPage = {
   docTitle: 'Mechanisms: how doctors are paid in Poland',
   eyebrow: 'How the system works',
   lead: 'We describe systemic mechanisms, not individuals: how the design of the system allows a narrow group to accumulate income from public funds — at the expense of patients and honest doctors.',
-  description: 'How the NFZ pays hospitals, who sets prices, how contracts and multiple jobs work, where fictitious visits come from, who regulates access to the profession.',
+  description: 'How the NFZ pays, who sets prices, how contracts and multiple jobs work, where fictitious visits come from, who controls access and who judges doctors.',
   common: {
     title: 'The common denominator: no transparency',
     text: 'All these mechanisms have one thing in common: there is no register that adds up the public payments to one doctor. That is why our demand concerns transparency, not individuals. Every claim on the subpages has a publicly available source.',
@@ -37,7 +37,7 @@ export const mechanismTopics: Record<(typeof MECHANISM_TOPICS)[number], Question
     ...topicsPl.jawnosc,
     label: 'Transparency and oversight',
     question: 'Who checks what we pay for?',
-    lead: 'Visits that never happened, and no register that would catch them.',
+    lead: 'Visits that never happened, selective NFZ inspections, and no register that would catch it.',
     answer:
       'Almost nobody. NFZ inspections are selective, and nobody publishes the total of public payments to one doctor — since 2026 the state can calculate it, but does not disclose it. The only witness from outside the facility–Fund relationship is the patient: from the start of 2024 to August patients filed almost 3,500 objections to entries in their Internet Patient Account (IKP), and more than 1,600 of them were found justified.',
   },
@@ -64,5 +64,13 @@ export const mechanismTopics: Record<(typeof MECHANISM_TOPICS)[number], Question
     lead: 'Limits on places in medical school and in specialist training, and the role of the medical self-government.',
     answer:
       'The Minister of Health sets the number of places in medical school and the pool of residencies, the CMKP (Centre of Postgraduate Medical Education) accredits training facilities, and one supervisor may train at most three doctors. The medical self-government gives opinions on the limits and opposes new programmes; whether restricting entry raises rates is, in Poland, a hypothesis.',
+  },
+  odpowiedzialnosc: {
+    ...topicsPl.odpowiedzialnosc,
+    label: 'Professional liability',
+    question: 'Who holds a doctor to account for a mistake?',
+    lead: 'Medical courts, penalties, no-fault compensation and the self-government that oversees the profession.',
+    answer:
+      'Above all the medical self-government: a disciplinary prosecutor brings the charges, and regional medical courts and the Supreme Medical Court rule. A warning, a reprimand and a fine make up 86% of the penalties imposed at first instance in 2020–2025, and 20 doctors lost the right to practise in 2010–2025. The Medical Events Compensation Fund pays benefits without establishing fault and refers no cases to anyone.',
   },
 };

@@ -18,7 +18,7 @@ export type Category = (typeof CATEGORIES)[number];
  * materiał jest wymieniony (niezależnie od kategorii), więc id są unikalne w całym serwisie.
  */
 export const DATA_TOPICS = ['wynagrodzenia', 'finanse', 'zawod', 'kadry'] as const;
-export const MECHANISM_TOPICS = ['jawnosc', 'platnik', 'zatrudnienie', 'dostep'] as const;
+export const MECHANISM_TOPICS = ['jawnosc', 'platnik', 'zatrudnienie', 'dostep', 'odpowiedzialnosc'] as const;
 export const ANALYSIS_TOPICS = ['rejestr', 'pieniadz', 'ksztalcenie', 'porownania'] as const;
 export const TOPICS = [...DATA_TOPICS, ...MECHANISM_TOPICS, ...ANALYSIS_TOPICS] as const;
 export type TopicId = (typeof TOPICS)[number];

@@ -15,12 +15,14 @@ import SectionHead from '@/components/layout/SectionHead.astro';
 import { hubTiles } from '@/data/narzedzia';
 import { mechanizmyPage, mechanismTopics } from '@/data/mechanizmy';
 import { countArticles, getTopicGroups } from '@/lib/content';
-import { typo } from '@/lib/format';
+import { plural, typo } from '@/lib/format';
 import { MECHANISM_TOPICS } from '@/types';
 
 const groups = await getTopicGroups(MECHANISM_TOPICS, mechanismTopics);
 // materiały w spisie — z nich też data „Aktualizacja” (najświeższy wpis historii zmian albo publikacja)
 const listed = groups.flatMap((g) => g.articles);
+/** „Pięć pytań” — tytuł spisu pytań nad działami */
+const questionsTitle = (n: number) => `${['Zero', 'Jedno', 'Dwa', 'Trzy', 'Cztery', 'Pięć', 'Sześć', 'Siedem'][n] ?? n} ${plural(n, ['pytanie', 'pytania', 'pytań'])}`;
 ---
 <IndexLayout
   title={mechanizmyPage.title}
@@ -33,7 +35,7 @@ const listed = groups.flatMap((g) => g.articles);
     { label: 'Pytania', value: groups.length },
     { label: 'Aktualizacja', value: lastUpdated(listed) },
   ]}
-  jump={{ title: 'Cztery pytania', items: groups.map((g) => ({ label: g.info.question, href: `#${g.topic}`, count: g.articles.length })) }}
+  jump={{ title: questionsTitle(groups.length), items: groups.map((g) => ({ label: g.info.question, href: `#${g.topic}`, count: g.articles.length })) }}
   articles={listed}
   translations={[{ locale: 'en', path: '/en/mechanisms/', indexable: true }]}
 >

@@ -101,7 +101,7 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
             <span class="mnav__label" data-label={s.label}>{s.label}</span><span class="mnav__chev" aria-hidden="true" />
           </button>
           <div class="mnav__panel" id={`mnav-${s.id}`} hidden data-mnav-panel>
-            <div class="wrap mnav__inner mnav__cols">
+            <div class:list={['wrap mnav__inner mnav__cols', { 'mnav__cols--top': s.groups.length > 4 }]} style={`--groups: ${s.groups.length}`}>
               <div class="mnav__intro">
                 <p class="mnav__eyebrow">{s.label}</p>
                 <p class="mnav__text">{s.intro}</p>
@@ -110,11 +110,13 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
               {s.groups.map((g) => (
                 <div class="mnav__group">
                   <a class="mnav__group-head" href={g.href}>{g.label}<span class="mnav__count">{g.count}</span></a>
-                  <p class="mnav__lead">{g.lead}</p>
-                  <ul class="mnav__items">
-                    {g.items.map((i) => <li><a href={i.href}>{i.title}</a></li>)}
-                    {g.more > 0 && <li><a class="mnav__more" href={g.href}>i {g.more} więcej</a></li>}
-                  </ul>
+                  <div>
+                    <p class="mnav__lead">{g.lead}</p>
+                    <ul class="mnav__items">
+                      {g.items.map((i) => <li><a href={i.href}>{i.title}</a></li>)}
+                      {g.more > 0 && <li><a class="mnav__more" href={g.href}>i {g.more} więcej</a></li>}
+                    </ul>
+                  </div>
                 </div>
               ))}
             </div>
@@ -253,8 +255,15 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
   .mnav__theme :global(.mnav__arrow) { flex-shrink: 0; opacity: 0; translate: -4px 0; transition: opacity .2s, translate .2s var(--ease); }
   .mnav__theme:hover :global(.mnav__arrow) { opacity: 1; translate: 0 0; }
 
-  .mnav__cols { display: grid; grid-template-columns: 1.15fr repeat(4, 1fr); gap: 32px; }
-  .mnav__intro { display: flex; flex-direction: column; gap: 12px; padding-right: 24px; border-right: 1px solid var(--line-2); }
+  /* opis sekcji w pierwszej kolumnie, działy obok; od pięciu działów opis nad nimi (inaczej kolumny są za wąskie) */
+  .mnav__cols { display: grid; grid-template-columns: 1.15fr repeat(var(--groups), 1fr); gap: 32px; }
+  .mnav__cols--top { grid-template-columns: repeat(var(--groups), 1fr); }
+  .mnav__cols--top .mnav__intro { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: baseline; gap: 24px; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .mnav__cols--top .mnav__intro .mnav__text { flex: 1; }
+  .mnav__intro { display: flex; flex-direction: column; gap: 12px; grid-row: span 2; padding-right: 24px; border-right: 1px solid var(--line-2); }
+  /* nagłówki działów we wspólnym wierszu (subgrid): dwuwierszowy nagłówek nie rozjeżdża kresek w sąsiednich kolumnach;
+     opis i lista płyną pod nim, bez wspólnej wysokości */
+  .mnav__group { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 0; }
   .mnav__all { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; font: 600 0.875rem/1.3 var(--f-body); color: var(--blue); }
   .mnav__all:hover { text-decoration: underline; text-underline-offset: 3px; }
   .mnav__group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid var(--line-2); font: 600 1rem/1.3 var(--f-body); color: var(--ink); }
@@ -277,14 +286,15 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
   @media (max-width: 1240px) {
     .mnav__btn, .mnav__link { padding-inline: 9px; }
     .mnav__btn::after, .mnav__link::after { left: 9px; right: 9px; }
-    .mnav__cols { grid-template-columns: repeat(4, 1fr); }
-    .mnav__intro { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 24px; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .mnav__cols { grid-template-columns: repeat(var(--groups), 1fr); }
+    .mnav__intro { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: baseline; gap: 24px; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
     .mnav__intro .mnav__text { flex: 1; }
     .mnav__themes { grid-template-columns: repeat(3, 1fr); }
   }
   /* Siedem pozycji z daszkami: poniżej 1140 px ciaśniej, żeby od 1025 px (niżej menu mobilne) zmieściły się
      logo i wszystkie przyciski nagłówka (przy 1025 px pasek wychodził 34 px za krawędź) */
   @media (max-width: 1140px) {
+    .mnav__cols { gap: 24px; }
     .mnav__list { gap: 0; }
     .mnav__btn, .mnav__link { padding-inline: 6px; gap: 4px; }
     .mnav__btn::after, .mnav__link::after { left: 6px; right: 6px; }

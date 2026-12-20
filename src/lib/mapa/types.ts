@@ -71,6 +71,8 @@ interface LayerBase {
   id: string;
   /** napis na przełączniku trybów */
   label: string;
+  /** grupa na liście wyboru (PolandMap `picker`); warstwy bez grupy stoją na początku listy */
+  group?: string;
   /** opis dla czytników ekranu: co widać i gdzie są te same dane tekstem */
   alt: string;
   scale: ClassScale;

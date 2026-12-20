@@ -1990,7 +1990,8 @@ function pairsLayout(set: InfographicSet, i: Infographic, p: Pairs, f: FormatKey
   const rowH = Math.floor((pg.bodyH - pg.legendH - extraH) / p.rows.length);
   const max = Math.max(...p.rows.map((r) => Math.max(r.a, r.b)));
   const barsW = inner - pg.ratioW - pg.labelW - 16;
-  const numW = monoWidth('0000', pg.num) + 12;
+  // szerokość liczby z najdłuższego zapisu (co najmniej 4 znaki) — „16 173” nie może łamać się w pionie
+  const numW = monoWidth('0'.repeat(Math.max(4, ...p.rows.flatMap((r) => [r.aDisplay.length, r.bDisplay.length]))), pg.num) + 12;
   const barsH = 2 * (pg.bar + pg.barGap);
   const refX = p.reference ? round1((p.reference.value / max) * (barsW - numW)) : 0;
   const refOffset = pion ? 6 : 4;

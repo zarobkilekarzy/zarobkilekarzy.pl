@@ -24,6 +24,7 @@ import { SELF_GOVERNMENT_STANCES, SURPLUS_YEAR } from '@/data/reglamentacja-dost
 import { DOBA_MODEL } from '@/data/film';
 import { uwQueueRows } from '@/data/studia-lekarskie';
 import { OVER_60_GROUPS, REGISTER_BY_AGE, over60Share } from '@/data/dlaczego-brakuje-lekarzy';
+import { SESSIONS as SPEC_SESSIONS, RES_TOTAL as SPEC_RES_TOTAL } from '@/data/puste-miejsca-specjalizacyjne';
 import { STUDIES } from '@/data/zadowolenie-z-ochrony-zdrowia';
 import { GUS_MAY_2026, INTERN_FLOOR, MODEL_RATIO, PAY_MODEL, POLES_MEDIAN_YEARLY, doctorsModelDensity, polesDensity } from '@/data/rozklad-wynagrodzen';
 import { BASE } from '@/data/personel-medyczny';
@@ -881,6 +882,37 @@ const brakujeLekarzy: InfographicSet = {
   ],
 };
 
+// puste rezydentury w sesjach jesiennych: przyjęte i wszystkie, miejsca pozarezydenckie w podpisie sesji
+const specPct = (a: number, b: number) => Math.round((100 * a) / b);
+const specEmpty = SPEC_RES_TOTAL.offered - SPEC_RES_TOTAL.filled;
+const specRows = SPEC_SESSIONS.map((x) => ({
+  label: x.label,
+  sub: `pozarezydenckie: ${formatPL(x.nonResidency.filled)} z ${formatPL(x.nonResidency.offered)} (${specPct(x.nonResidency.filled, x.nonResidency.offered)}%)`,
+  a: x.residency.filled,
+  aDisplay: formatPL(x.residency.filled),
+  b: x.residency.offered,
+  bDisplay: formatPL(x.residency.offered),
+  ratio: `${specPct(x.residency.filled, x.residency.offered)}%`,
+}));
+
+const pusteMiejsca: InfographicSet = {
+  route: '/analizy/puste-miejsca-specjalizacyjne/',
+  page: 'Analiza: Dlaczego miejsca na specjalizacjach zostają puste',
+  filePrefix: 'zarobkilekarzy',
+  items: [
+    {
+      id: 'puste-rezydentury',
+      title: 'Co trzecia rezydentura zostaje pusta',
+      titleAccent: `W pięciu naborach ${formatPL(specEmpty)} z ${formatPL(SPEC_RES_TOTAL.offered)}.`,
+      titleAccentTone: 'blue',
+      measure: 'sesje jesienne · miejsca rezydenckie i przyjęte (po dwóch etapach)',
+      pairs: { legend: ['przyjęte rezydentury', 'wszystkie rezydentury'], ratioHead: 'obsadzone', rows: specRows },
+      sources: 'Źródła: CMKP (2025–2026), Rynek Zdrowia (2022), Puls Medycyny (2023–2024) · obliczenia własne · bez etapu dodatkowego',
+      alt: `Infografika „Co trzecia rezydentura zostaje pusta”: w pięciu jesiennych naborach na specjalizacje (2022–2026) pustych zostało ${formatPL(specEmpty)} z ${formatPL(SPEC_RES_TOTAL.offered)} rezydentur. ${SPEC_SESSIONS.map((x) => `${x.label}: przyjęto ${formatPL(x.residency.filled)} z ${formatPL(x.residency.offered)} rezydentur (${specPct(x.residency.filled, x.residency.offered)}%), miejsc pozarezydenckich ${formatPL(x.nonResidency.filled)} z ${formatPL(x.nonResidency.offered)} (${specPct(x.nonResidency.filled, x.nonResidency.offered)}%).`).join(' ')} Liczby po dwóch etapach naboru, bez etapu dodatkowego. Źródła: CMKP, Rynek Zdrowia, Puls Medycyny; obliczenia własne.`,
+    },
+  ],
+};
+
 // wynik Polski w każdym z czterech badań; paski w skali 0–100%, żeby 38% nie wyglądało jak całość
 const satisfactionNote = (s: (typeof STUDIES)[number]) =>
   s.average !== undefined ? `średnia ${s.average}%` : s.rank ? `${s.rank.place}. z ${s.rank.of} krajów` : 'tylko Polska';
@@ -1351,6 +1383,7 @@ export const infographicSets: Record<string, InfographicSet> = {
   'ai-w-medycynie-2026': ai,
   'reglamentacja-dostepu': reglamentacja,
   'dlaczego-brakuje-lekarzy': brakujeLekarzy,
+  'puste-miejsca-specjalizacyjne': pusteMiejsca,
   'zadowolenie-z-ochrony-zdrowia': zadowolenie,
   'rozklad-wynagrodzen': rozklad,
   wieloetatowosc,

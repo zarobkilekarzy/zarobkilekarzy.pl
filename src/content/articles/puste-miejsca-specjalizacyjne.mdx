@@ -1,0 +1,290 @@
+---
+title: "Dlaczego miejsca na specjalizacjach zostają puste"
+seoTitle: "Dlaczego rezydentury zostają puste"
+category: Analiza
+topic: ksztalcenie
+order: 6.5
+stat: { value: "32%", unit: "rezydentur pustych po jesiennym naborze 2026 r." }
+date: 2026-12-20
+summary: "Co roku pusta zostaje mniej więcej co trzecia rezydentura, choć tysiące lekarzy nie dostają żadnego miejsca. Zestawiamy, co o przyczynach wiadomo, co jest domysłem, i dokładamy kilka luźnych pomysłów."
+description: "Puste rezydentury i miejsca pozarezydenckie w naborach 2022–2026: województwa, dziedziny, dodatek priorytetowy, warunki pracy. Fakty, domysły i pomysły."
+keyPoints:
+  - "W pięciu jesiennych naborach 2022–2026 pustych zostało 10 432 z 30 314 rezydentur, czyli co trzecia."
+  - "Jesienią 2026 r. w lubuskim obsadzono 44% rezydentur, a w mazowieckim 83%. Skład dziedzin tłumaczy z tej różnicy niewiele."
+  - "W medycynie ratunkowej obsadzono 22% rezydentur, w urologii 98%."
+  - "W dziedzinach priorytetowych, gdzie rezydent zarabia więcej, obsadzono 63% rezydentur, w pozostałych 78%."
+related:
+  - specjalizacja-lekarska
+  - wedlug-specjalizacji
+  - dlaczego-brakuje-lekarzy
+---
+import StatRow from '@/components/blocks/StatRow.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import ColumnChart from '@/components/blocks/ColumnChart.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import ScatterChart from '@/components/blocks/ScatterChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import NumberedList from '@/components/blocks/NumberedList.astro';
+import Aside from '@/components/blocks/Aside.astro';
+import PolandMap from '@/components/mapa/PolandMap.astro';
+import { formatPL } from '@/lib/format';
+import { LINKS, SESSIONS, AUTUMN_2026, THIRD_STAGE_2026, NOT_QUALIFIED_2025, RES_TOTAL, PRIORITY_2026, PRIORITY_2025, fieldsByFill, field, FIELDS_2026, REGIONS, regionFill, EXPECTED_RANGE, PIT_POINTS, PIT_CORR, pct, PLACES_PER_SPEC, PLACES_PIT, PLACES_PIT_RHO, PIT_MEDIAN_OF_FIELDS, placesPerSpec, GEO_EXCESS_2026, EMPTY_IN_FULL_FIELDS, regionSpread } from '@/data/puste-miejsca-specjalizacyjne';
+import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
+import { BUDGET } from '@/data/specjalizacja-lekarska';
+import { AUTUMN } from '@/data/dlaczego-brakuje-lekarzy';
+
+{/* Liczby do tekstu: wszystkie liczone z modułu danych, żeby tekst i wykresy się nie rozjechały */}
+export const s26 = AUTUMN_2026;
+export const per100 = (name) => placesPerSpec(name).per100.toFixed(1).replace('.', ',');
+export const thousands = (v) => formatPL(Math.round(v / 1000));
+export const spread = (name) => { const s = regionSpread(name); const loc = (r) => r.replace(/ie$/, 'im'); return { lo: formatPL(Math.round(s.lo.fill)), hi: formatPL(Math.round(s.hi.fill)), loIn: loc(s.lo.region), hiIn: loc(s.hi.region) }; };
+export const rho = PLACES_PIT_RHO.toFixed(2).replace('.', ',').replace('-', '−');
+export const emptyRez26 = s26.residency.offered - s26.residency.filled;
+export const emptyNon26 = s26.nonResidency.offered - s26.nonResidency.filled;
+export const noPlace26 = s26.applications - s26.residency.filled - s26.nonResidency.filled;
+export const s25 = AUTUMN.find((s) => s.label === 'Jesień 2025');
+export const emptyRez25 = s25.residency.offered - s25.residency.filled;
+export const emptyNon25 = s25.nonResidency.offered - s25.nonResidency.filled;
+export const emptyPcts = SESSIONS.map((s) => pct(s.residency.offered - s.residency.filled, s.residency.offered));
+export const sessionColumns = SESSIONS.map((s) => ({
+  label: s.label.replace('Jesień ', ''),
+  value: s.residency.offered,
+  display: formatPL(s.residency.offered),
+  pair: { value: s.residency.offered - s.residency.filled, display: formatPL(s.residency.offered - s.residency.filled) },
+}));
+export const region = (name) => REGIONS.find((r) => r.name === name);
+export const byFill = fieldsByFill(30);
+export const fillRow = (f, group) => ({ label: f.name, note: `${formatPL(f.rezFilled)} z ${formatPL(f.rez)}`, value: pct(f.rezFilled, f.rez, 1), display: `${formatPL(pct(f.rezFilled, f.rez))}%`, highlight: f.priority, group });
+export const fillRows = [...byFill.slice(0, 8).map((f, i) => fillRow(f, i === 0 ? 'Najsłabiej obsadzone' : undefined)), ...byFill.slice(-8).reverse().map((f, i) => fillRow(f, i === 0 ? 'Najlepiej obsadzone' : undefined))];
+export const topEmpty = [...FIELDS_2026].sort((a, b) => b.rez - b.rezFilled - (a.rez - a.rezFilled)).slice(0, 10);
+export const topEmptySum = topEmpty.reduce((s, f) => s + f.rez - f.rezFilled, 0);
+export const prio26 = pct(PRIORITY_2026.priority.filled, PRIORITY_2026.priority.rez);
+export const other26 = pct(PRIORITY_2026.other.filled, PRIORITY_2026.other.rez);
+export const prio26third = pct(PRIORITY_2026.priority.filled + THIRD_STAGE_2026.rez, PRIORITY_2026.priority.rez);
+export const prio25 = pct(PRIORITY_2025.priority.filled, PRIORITY_2025.priority.rez);
+export const other25 = pct(PRIORITY_2025.other.filled, PRIORITY_2025.other.rez);
+export const er = field('Medycyna ratunkowa');
+export const im = field('Choroby wewnętrzne');
+export const derm = field('Dermatologia i wenerologia');
+export const pitOf = (name) => PIT_POINTS.find((p) => p.name === name);
+export const k = (zl) => formatPL(Math.round(zl / 1000));
+export const corr = formatPL(PIT_CORR, 2).replace('-', '−');
+export const SCATTER_LABELS = { 'Medycyna ratunkowa': 'right', 'Dermatologia i wenerologia': 'left', 'Choroby wewnętrzne': 'right', 'Anestezjologia i intensywna terapia': 'left', 'Rehabilitacja medyczna': 'right' };
+
+[Lekarzy specjalistów brakuje](/analizy/dlaczego-brakuje-lekarzy/), a miejsc, na których mogliby się szkolić, co roku zostaje więcej niż obsadzonych. Jesienią 2026 r. pustych zostało **{formatPL(emptyRez26)}** z {formatPL(s26.residency.offered)} rezydentur i **{formatPL(emptyNon26)}** z {formatPL(s26.nonResidency.offered)} miejsc pozarezydenckich. Jednocześnie {formatPL(noPlace26)} wnioskodawców nie przyjęło żadnego miejsca.[^cmkp26] Ten tekst zbiera, co o przyczynach wiadomo z danych i dokumentów, co mówią sami zainteresowani, a co jest tylko domysłem.
+
+<StatRow
+  label="Jesienny nabór 2026 r. po dwóch etapach"
+  items={[
+    { value: pct(emptyRez26, s26.residency.offered), unit: '% rezydentur', desc: `zostało pustych: ${formatPL(emptyRez26)} z ${formatPL(s26.residency.offered)}`, accuracy: 'exact', source: 'CMKP · obliczenia własne', href: LINKS.results2026 },
+    { value: pct(emptyNon26, s26.nonResidency.offered), unit: '% miejsc pozarezydenckich', desc: `zostało pustych: ${formatPL(emptyNon26)} z ${formatPL(s26.nonResidency.offered)}`, accuracy: 'exact', source: 'CMKP · obliczenia własne', href: LINKS.results2026 },
+    { value: noPlace26, unit: 'wnioskodawców', desc: `z ${formatPL(s26.applications)} nie przyjęło żadnego miejsca`, accuracy: 'exact', source: 'CMKP · obliczenia własne', href: LINKS.results2026 },
+  ]}
+/>
+
+<Aside variant="warn" label="Jak czytać ten tekst" title="Fakty i domysły są oddzielone">
+Liczby pochodzą z wykazów i list CMKP, a obsadę według dziedzin i województw policzyliśmy sami. Wypowiedzi lekarzy podajemy jako opinie, z nazwiskiem i źródłem. Zdania, które zaczynają się od **„Domysł:”**, to nasze przypuszczenia: pasują do danych, ale nikt ich nie zbadał. Na końcu jest kilka pomysłów redakcji. To propozycje do dyskusji, nie rekomendacje ekspertów.
+</Aside>
+
+## Co trzecia rezydentura zostaje pusta
+
+Miejsca specjalizacyjne są dwojakie. Rezydentury przyznaje w poszczególnych dziedzinach minister zdrowia, który płaci pensję rezydenta. Miejsca pozarezydenckie to pozostałe wolne miejsca w placówkach uprawnionych do szkolenia; wynagrodzenie ustala wtedy umowa z placówką.[^art16c] Szerzej oba tryby opisuje analiza [Specjalizacja lekarska](/analizy/specjalizacja-lekarska/#tryb-rezydencki-i-pozarezydencki).
+
+Puste zostają nie tylko miejsca bez pensji z budżetu. W pięciu jesiennych naborach od 2022 do 2026 r. pustych zostało **{formatPL(RES_TOTAL.offered - RES_TOTAL.filled)}** z {formatPL(RES_TOTAL.offered)} rezydentur, czyli {formatPL(pct(RES_TOTAL.offered - RES_TOTAL.filled, RES_TOTAL.offered))}%.[^cmkp26][^jesien]
+
+<Figure
+  title={`W każdym jesiennym naborze pusta zostawała co czwarta do co trzeciej rezydentury (${Math.min(...emptyPcts)}–${Math.max(...emptyPcts)}%)`}
+  note="Sesje jesienne, lekarze i lekarze dentyści, po dwóch etapach naboru. Puste = rezydentury, których przyjęcia nikt nie potwierdził na liście ostatecznej. Bez dodatkowego, trzeciego etapu."
+  source={[{ label: 'Rynek Zdrowia (2022), Puls Medycyny (2023–2024), CMKP (2025–2026) · obliczenia własne', href: LINKS.results2026 }]}
+>
+  <ColumnChart
+    columns={sessionColumns}
+    max={7000}
+    series={['rezydentury w wykazie', 'puste po naborze']}
+    caption={`Wykres kolumnowy: rezydentury w wykazie i puste po naborze, sesje jesienne. ${SESSIONS.map((s) => `${s.label}: ${formatPL(s.residency.offered)} rezydentur, pustych ${formatPL(s.residency.offered - s.residency.filled)}`).join('; ')}.`}
+  />
+</Figure>
+
+Po naborze minister może ogłosić trzeci, dodatkowy etap — tylko na wolne rezydentury w dziedzinach priorytetowych.[^art16c] Jesienią 2026 r. przyjęło w nim miejsce jeszcze **{THIRD_STAGE_2026.rez}** lekarzy. Po trzech etapach obsadzono {formatPL(THIRD_STAGE_2026.rezAfter)} rezydentur, a puste zostały {formatPL(s26.residency.offered - THIRD_STAGE_2026.rezAfter)}.[^etap3]
+
+Miejsc pozarezydenckich w kolejnych jesiennych naborach zostawało pustych od 82 do 91%.[^cmkp26][^jesien] Ta liczba mówi jednak mniej, niż się wydaje. Miejsce pozarezydenckie to wolne miejsce w limicie, który CMKP przyznaje placówce przy akredytacji na pięć lat — to pojemność szkoleniowa, nie etat z pensją.[^akredytacja-limit] Liczba takich miejsc w chorobach wewnętrznych wynosiła jesienią 2026 r. {formatPL(im.non)}, a obsadzono {im.nonFilled}.[^listy26]
+
+## Gdzie: ta sama dziedzina, różne województwa
+
+Lista zakwalifikowanych podaje dziedzinę, województwo i tryb, ale nie podaje szpitala. Najdokładniej da się więc policzyć obsadę w województwach. Jesienią 2026 r. obsadzono od **{formatPL(regionFill(region('lubuskie')))}%** rezydentur w lubuskim do **{formatPL(regionFill(region('mazowieckie')))}%** w mazowieckim.[^listy26] Na mapie można wybrać dziedzinę: dymek i ranking podają przy każdym województwie liczbę rezydentur, przyjętych i miejsc pozarezydenckich.
+
+<PolandMap set="puste-miejsca" picker={{ label: 'Specjalizacja' }} />
+
+Część różnicy mogłaby wynikać z tego, że województwa mają różne dziedziny: w jednym więcej interny, w drugim więcej okulistyki. Sprawdziliśmy to. Gdyby każda dziedzina obsadzała się w każdym województwie tak jak w całym kraju, obsada wyniosłaby wszędzie od {formatPL(EXPECTED_RANGE.min)} do {formatPL(EXPECTED_RANGE.max)}%. Faktycznie wyniosła od {formatPL(regionFill(region('lubuskie')))} do {formatPL(regionFill(region('mazowieckie')))}%.[^listy26] Skład dziedzin tłumaczy więc kilka punktów procentowych, reszta to wybór miejsca. Jesienią 2025 r. układ był podobny: najsłabiej warmińsko-mazurskie, opolskie i lubuskie (41–45%), najlepiej dolnośląskie, wielkopolskie i mazowieckie (74–76%).[^listy25]
+
+Najwyraźniej widać to w tej samej dziedzinie. W chorobach wewnętrznych jesienią 2026 r. w mazowieckim obsadzono 51 z 60 rezydentur, w pomorskim 52 z 60, a w świętokrzyskim 10 z 60, w lubuskim 8 z 25 i w opolskim 6 z 24. W medycynie ratunkowej w wielkopolskim 11 z 18, a w warmińsko-mazurskim 1 z 20 i w lubelskim 1 z 15.[^listy26]
+
+Czy puste miejsca to więc głównie problem geograficzny: w jednym województwie komplet, w drugim pustki? Tylko częściowo. Policzyliśmy, ile pustych rezydentur jest ponad to, co dałaby w województwie krajowa obsada tej samej dziedziny. Wyszło ok. **{formatPL(Math.round(GEO_EXCESS_2026))}** z {formatPL(emptyRez26)}, czyli mniej więcej co czwarta ({pct(GEO_EXCESS_2026, emptyRez26)}%).[^listy26] Pozostałe trzy czwarte zostałyby puste nawet wtedy, gdyby każda dziedzina obsadzała się wszędzie tak samo. W dziedzinach obsadzonych w kraju co najmniej w 90% liczba pustych rezydentur wyniosła tylko {formatPL(EMPTY_IN_FULL_FIELDS)}. Geografia waży najwięcej w dziedzinach obsadzonych w połowie albo w trzech czwartych: w pediatrii obsadzono od {spread('Pediatria').lo}% rezydentur w {spread('Pediatria').loIn} do {spread('Pediatria').hi}% w {spread('Pediatria').hiIn}, w neurologii od {spread('Neurologia').lo}% w {spread('Neurologia').loIn} do {spread('Neurologia').hi}% w {spread('Neurologia').hiIn}.
+
+## W których dziedzinach
+
+Obsada zależy też od dziedziny. W medycynie ratunkowej obsadzono **{formatPL(pct(er.rezFilled, er.rez))}%** rezydentur ({er.rezFilled} z {er.rez}), w chorobach wewnętrznych {formatPL(pct(im.rezFilled, im.rez))}%, a w dermatologii wszystkie {derm.rez}.[^listy26]
+
+<Figure
+  title={`Obsada rezydentur w dziedzinach: od ${fillRows[0].display} do ${fillRows[8].display}`}
+  note="Jesień 2026, po dwóch etapach, dziedziny z co najmniej 30 rezydenturami (38 z 83). Kobaltem — dziedziny z listy priorytetowej. Liczby obok nazw: obsadzone z ogłoszonych."
+  source={{ label: 'CMKP, wykaz miejsc i lista zakwalifikowanych, jesień 2026 · liczenie własne', href: LINKS.qualified2026 }}
+>
+  <BarChart
+    rows={fillRows}
+    max={100}
+    unit="%"
+    caption={`Wykres słupkowy: odsetek obsadzonych rezydentur jesienią 2026 r. ${fillRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+Odsetki to jedno, a skala to drugie. Dziesięć dziedzin z największą liczbą pustych rezydentur — {topEmpty.map((f) => `${f.name.toLowerCase()} (${f.rez - f.rezFilled})`).join(', ')} — to razem **{formatPL(topEmptySum)}** z {formatPL(emptyRez26)} pustych rezydentur, czyli {formatPL(pct(topEmptySum, emptyRez26))}%.[^listy26]
+
+## Dlaczego tak mało miejsc
+
+W sumie miejsc nie brakuje: jesienią 2026 r. było ich {formatPL(s26.residency.offered + s26.nonResidency.offered)}, a wniosków {formatPL(s26.applications)}.[^cmkp26] Brakuje ich w dziedzinach, do których chętnych jest najwięcej. Jesienią 2025 r. o jedno miejsce w chirurgii plastycznej ubiegało się 7,47 kandydata, w dermatologii 6,94, a w endokrynologii 5,88.[^konkurencja] W dermatologii było jesienią 2026 r. w całym kraju {derm.rez} rezydentur i {derm.non} miejsc pozarezydenckich.[^listy26]
+
+Liczbę miejsc wyznaczają trzy limity, które szerzej opisuje analiza [Reglamentacja dostępu do zawodu](/mechanizmy/reglamentacja-dostepu/#specjalizacja-trzy-limity-na-jedno-miejsce). Rezydentury rozdziela minister zdrowia na podstawie zapotrzebowania zgłaszanego przez wojewodów, ale nie w całości: w latach 2019–2022 uwzględniał od 37,7 do 71,4% tego zapotrzebowania.[^nik] Większość puli trafia do dziedzin priorytetowych — jesienią 2026 r. {formatPL(PRIORITY_2026.priority.rez)} z {formatPL(s26.residency.offered)} rezydentur ({pct(PRIORITY_2026.priority.rez, s26.residency.offered)}%), a dermatologii, chirurgii plastycznej ani endokrynologii na tej liście nie ma.[^listy26][^priorytety] Miejsca pozarezydenckie zależą od tego, ile miejsc CMKP przyznało placówce przy akredytacji, i od liczby kierowników specjalizacji: jeden może prowadzić naraz najwyżej trzech lekarzy, wyjątkowo czterech.[^akredytacja-limit][^kierownik]
+
+**Domysł:** akredytację dostaje jednostka, która zapewni cały program specjalizacji: świadczenia i procedury w wymaganej liczbie, a gdy program tego wymaga, także dyżury.[^zespol] W dziedzinach takich jak dermatologia czy endokrynologia wielu specjalistów pracuje głównie w poradniach i gabinetach, więc takich jednostek i chętnych kierowników może być niewiele. Pula rezydentur idzie zaś tam, gdzie brakuje specjalistów, więc w dziedzinach, do których lekarze zgłaszają się sami, rezydentur jest niewiele. Nie policzyliśmy, ile jednostek ma akredytację w każdej dziedzinie i ilu jest w nich kierowników.
+
+### Czy miejsca ogranicza się, żeby chronić zarobki
+
+Nasuwa się podejrzenie, że specjaliści z obleganych dziedzin ograniczają liczbę miejsc, żeby nie wykształcić sobie konkurencji. Mechanizm, który by na to pozwalał, istnieje. Czy placówka może szkolić, opiniuje pięciu specjalistów z tej samej albo pokrewnej dziedziny: przewodniczącego i jednego członka proponuje konsultant krajowy, po jednym towarzystwo naukowe tej dziedziny i Naczelna Rada Lekarska, a piąty jest przedstawicielem konsultanta. Na podstawie ich opinii dyrektor CMKP wpisuje placówkę na listę i ustala jej limit miejsc.[^zespol] Pulę rezydentur rozdziela jednak minister zdrowia, nie specjaliści danej dziedziny.
+
+Dane pasują do tej hipotezy tylko częściowo. Wśród {PLACES_PER_SPEC.length} dziedzin, w których zawód wykonuje co najmniej 300 specjalistów, najmniej miejsc na 100 specjalistów miały jesienią 2026 r. endokrynologia ({per100('Endokrynologia')}) i dermatologia ({per100('Dermatologia i wenerologia')}), czyli dwie z trzech najbardziej obleganych.[^listy26][^konkurencja][^nil-spec] Zaraz za nimi są jednak alergologia ({per100('Alergologia')}) i reumatologia ({per100('Reumatologia')}), których specjaliści mają medianę dochodów w PIT niższą od typowej dla dziedzin lekarskich ({thousands(PIT_MEDIAN_OF_FIELDS)} tys. zł). Niższa jest też mediana dermatologów: {thousands(placesPerSpec('Dermatologia i wenerologia').median)} tys. zł.[^pit] W {PLACES_PIT.length} dziedzinach z medianą w PIT liczba miejsc na 100 specjalistów nie ma związku z dochodami: współczynnik korelacji rang wynosi {rho}.
+
+Publiczne dane nie pokazują więc, że miejsc jest najmniej tam, gdzie specjaliści najwięcej zarabiają. Nie wykluczają też, że w pojedynczych dziedzinach zespoły zaniżają limity. Żeby to sprawdzić, trzeba by zestawić wnioski placówek o akredytację z przyznanymi limitami miejsc, a takich zestawień CMKP nie publikuje.
+
+## Dlaczego: co wiadomo, a co jest domysłem
+
+### Ministerstwo ogłasza więcej rezydentur, niż chce sfinansować
+
+Część pustych rezydentur była zaplanowana. Najwyższa Izba Kontroli opisała w 2023 r., że w latach 2018–2022 minister zdrowia przyznawał „nadmiarowe” rezydentury: więcej, niż zaplanował sfinansować. Robił to, żeby dać więcej miejsc w dziedzinach, w których chętnych jest za mało, bo — jak zauważyło ministerstwo — lekarze chętniej wybierają dziedziny z dużą liczbą miejsc, gdzie łatwiej się dostać. Liczbę rezydentur szacowano tak, by ostatecznie zakwalifikowanych nie było więcej niż rezydentur w budżecie. Podstawą było zalecenie departamentu budżetu ministerstwa z 1 lutego 2017 r.[^nik]
+
+Czy ta praktyka trwa, nie wiadomo. W 2025 r. ministerstwo wydało na rezydentury i staże {formatPL(BUDGET.spent / 1e6, 2)} mld zł z zaplanowanych {formatPL(BUDGET.planned / 1e6, 2)} mld zł, czyli {formatPL(pct(BUDGET.spent, BUDGET.planned, 1), 1)}%.[^nik26] Przed sejmową komisją zdrowia tłumaczyło, że planuje wydatki tak, jakby wszystkie ogłoszone miejsca były obsadzone, a niewydane pieniądze przesunęło do NFZ.[^zdr149]
+
+### Wyższa pensja w dziedzinach priorytetowych nie zapełnia rezydentur
+
+W 23 dziedzinach priorytetowych rezydent dostaje wyższą pensję: {formatPL(RESIDENT_PAY.priority.first, 2)} zł zamiast {formatPL(RESIDENT_PAY.other.first, 2)} zł w pierwszych dwóch latach, a później {formatPL(RESIDENT_PAY.priority.later, 2)} zł zamiast {formatPL(RESIDENT_PAY.other.later, 2)} zł.[^rozp-2026][^priorytety] Mimo to te rezydentury obsadzają się gorzej. Jesienią 2026 r. po dwóch etapach obsadzono **{prio26}%** rezydentur priorytetowych i **{other26}%** pozostałych, jesienią 2025 r. — {prio25}% i {other25}%.[^listy26][^listy25] Nawet z trzecim etapem, otwartym tylko dla dziedzin priorytetowych, obsada priorytetowych rezydentur jesienią 2026 r. sięgnęła {prio26third}%.[^etap3]
+
+Lista priorytetów nie jest jednak listą dziedzin niechcianych. Psychiatrię obsadzono w {formatPL(pct(field('Psychiatria').rezFilled, field('Psychiatria').rez))}%, anestezjologię w {formatPL(pct(field('Anestezjologia i intensywna terapia').rezFilled, field('Anestezjologia i intensywna terapia').rez))}%, a psychiatrię dzieci i młodzieży w całości.[^listy26] Słabo obsadzają się konkretne dziedziny z listy, nie lista jako całość.
+
+### Późniejsze zarobki też nie tłumaczą obsady
+
+Skoro dodatek w trakcie szkolenia nie wystarcza, może liczą się zarobki po nim? Zestawiliśmy obsadę rezydentur z medianą rocznych dochodów specjalistów w PIT za 2025 r. Związku nie widać: współczynnik korelacji wynosi **{corr}**, czyli praktycznie zero. Medycyna ratunkowa ma jedną z wyższych median ({k(pitOf('Medycyna ratunkowa').median)} tys. zł) i najniższą obsadę wśród dużych dziedzin, a dermatologia — niższą medianę ({k(pitOf('Dermatologia i wenerologia').median)} tys. zł) i pełną obsadę.[^listy26][^pit]
+
+<Figure
+  title={`Mediana dochodów specjalistów nie idzie w parze z obsadą rezydentur (korelacja ${corr})`}
+  note={`Kropka = dziedzina z co najmniej 20 rezydenturami jesienią 2026 r., która ma dane w PIT (${PIT_POINTS.length}). Mediana rocznej sumy w PIT za 2025 r. u wszystkich specjalistów danej dziedziny: dochód ze skali i podatku liniowego plus przychód z ryczałtu. Mediany: Ministerstwo Finansów w opracowaniu KR Consulting, licencja CC BY-NC-SA 4.0.`}
+  source={[{ label: 'CMKP, jesień 2026 · liczenie własne', href: LINKS.qualified2026 }, { label: 'Dochody lekarzy w PIT', href: '/dane/dochody-w-pit/' }]}
+>
+  <ScatterChart
+    points={PIT_POINTS.map((p) => ({ x: p.median / 1000, y: p.fill, highlight: p.name in SCATTER_LABELS, label: p.name in SCATTER_LABELS ? p.name.replace(' i intensywna terapia', '').replace(' i wenerologia', '') : undefined, side: SCATTER_LABELS[p.name], tip: { heading: p.name, text: `obsada ${formatPL(p.fill, 1)}% (${p.filled} z ${p.rez}), mediana ${k(p.median)} tys. zł` } }))}
+    x={{ max: 900, ticks: [0, 300, 600, 900].map((v) => ({ value: v, label: v === 900 ? '900 tys. zł' : String(v) })), title: 'mediana rocznej sumy w PIT' }}
+    y={{ max: 100, ticks: [0, 25, 50, 75, 100].map((v) => ({ value: v, label: `${v}%` })), title: 'obsadzone rezydentury' }}
+    caption={`Wykres rozrzutu: mediana rocznej sumy w PIT i odsetek obsadzonych rezydentur w ${PIT_POINTS.length} dziedzinach. ${PIT_POINTS.map((p) => `${p.name}: ${k(p.median)} tys. zł, ${formatPL(p.fill, 1)}%`).join('; ')}.`}
+  />
+</Figure>
+
+To nie dowodzi, że pieniądze nie mają znaczenia. Mediana z PIT obejmuje wszystkich specjalistów, także tych po trzydziestu latach pracy na kilku etatach, a absolwent wybiera według tego, jak wyobraża sobie własną pracę. Pokazuje tylko, że ranking zarobków nie układa się w ranking obsady.
+
+### Lekarze wolą czekać, niż brać to, co zostało
+
+Wniosek o specjalizację może zawierać do piętnastu wariantów: dziedzina, województwo i tryb w kolejności preferencji.[^art16c] Jesienią 2025 r. na liście niezakwalifikowanych było **{formatPL(NOT_QUALIFIED_2025)}** wniosków, a wolnych zostało {formatPL(emptyRez25)} rezydentur i {formatPL(emptyNon25)} miejsc pozarezydenckich.[^niezakw][^jesien] Ci lekarze nie wpisali więc żadnego z wariantów, które zostały wolne — albo wpisali je za mało, by się zakwalifikować.
+
+**Domysł:** część z nich woli poczekać pół roku na kolejny nabór i w tym czasie pracować bez specjalizacji, niż zacząć kilkuletnie szkolenie w dziedzinie albo mieście, których nie chce. Co robią niezakwalifikowani, nikt nie publikuje: lista podaje same numery wniosków, bez wybranych dziedzin.[^niezakw]
+
+### Interna jako druga opcja
+
+Choroby wewnętrzne mają największą pulę rezydentur i najwięcej pustych.[^listy26] Prezes Towarzystwa Internistów Polskich prof. Michał Holecki mówi, że internę wybiera się rzadko jako pierwszą, „zwykle niestety jako kolejną”, gdy kandydat nie dostał się do dziedziny specjalistycznej. Kilka lat temu chętnych było według niego 800–900 rocznie, bo egzamin z interny otwierał drogę do specjalizacji szczegółowej. Dziś wąską specjalizację, np. kardiologię, można zacząć od razu. Holecki przypomina też, że w ciągu dziesięciu lat liczba łóżek internistycznych spadła z 23 do 17 tys.[^holecki]
+
+**Domysł:** gdy interna przestała być obowiązkowym etapem, została dziedziną, którą wybiera się samą dla siebie. A wtedy przegrywa z dziedzinami, w których lekarz pracuje w poradni, wykonuje zabiegi albo prowadzi praktykę.
+
+### Warunki pracy i szkolenia
+
+W ankiecie 698 absolwentów z 2023 r. o wyborze specjalizacji decydowały przede wszystkim zarobki, równowaga między pracą a życiem prywatnym, zainteresowania i możliwość prywatnej praktyki.[^kupis] Przewodniczący Porozumienia Rezydentów Sebastian Goncerz mówi, że „największym problemem młodych lekarzy nie są dziś wynagrodzenia, lecz jakość szkolenia specjalizacyjnego i organizacja pracy”.[^goncerz]
+
+**Domysł:** najsłabiej obsadzone dziedziny — medycyna ratunkowa, choroby zakaźne, geriatria, neonatologia, interna — łączy praca w szpitalu, na dyżurach, przy ciężko chorych i z małą szansą na własny gabinet. Pełne są dziedziny z pracą w poradni i praktyką prywatną: dermatologia, okulistyka, urologia, psychiatria. Wyjątkiem jest anestezjologia: szpitalna i dyżurowa, a obsadzona w {formatPL(pct(field('Anestezjologia i intensywna terapia').rezFilled, field('Anestezjologia i intensywna terapia').rez))}%. Ten podział to nasza klasyfikacja, nie wynik badania.
+
+### Duże miasta przyciągają
+
+**Domysł:** absolwenci zostają tam, gdzie studiowali, mają mieszkanie, partnera i kliniki z mocną kadrą. To tłumaczyłoby, dlaczego mazowieckie, wielkopolskie i pomorskie obsadzają się lepiej, niż wynika ze składu dziedzin, a województwa bez dużej uczelni medycznej albo z jedną młodą uczelnią — gorzej. Nie sprawdziliśmy tego: nie ma publicznych danych o tym, gdzie studiował lekarz, który wybiera specjalizację.
+
+### Miejsca pozarezydenckie: pojemność bez pieniędzy
+
+Placówka może mieć wolne miejsce w limicie, ale nie mieć pieniędzy ani chęci, by zatrudnić na nim lekarza. Gdy nie przyjmie skierowanego lekarza, wojewoda występuje o zmniejszenie jej limitu.[^akredytacja-limit] Ile miejsc pozarezydenckich ma za sobą pieniądze na pensję, nikt nie podaje. Według przewodniczącego Porozumienia Rezydentów w tym trybie szkoli się ok. 5 tys. lekarzy i „zazwyczaj zarabiają mniej niż rezydenci”.[^goncerz]
+
+Liczba miejsc pozarezydenckich spadła z {formatPL(AUTUMN.find((s) => s.label === 'Jesień 2023').nonResidency.offered)} jesienią 2023 r. do {formatPL(AUTUMN.find((s) => s.label === 'Jesień 2024').nonResidency.offered)} jesienią 2024 r.[^jesien] W tym samym czasie placówki musiały na nowo uzyskać akredytację, żeby szkolić według nowych programów; we wrześniu 2024 r. CMKP podało, że ponownie akredytowano ponad 4600 jednostek.[^akredytacja] **Domysł:** spadek wynika z tego, że część jednostek akredytacji nie odnowiła. Urzędowej liczby nie znaleźliśmy.
+
+### Powody w skrócie
+
+<Comparison
+  style="--cmp-th: 34%"
+  table={{
+    caption: 'Możliwe przyczyny pustych miejsc i to, na czym je opieramy',
+    columns: ['', 'Na czym się opieramy', 'Pewność'],
+    rows: [
+      { cells: ['Różnice między województwami', 'Lista zakwalifikowanych CMKP, liczenie własne', 'dane'] },
+      { cells: ['Różnice między dziedzinami', 'Lista zakwalifikowanych CMKP, liczenie własne', 'dane'] },
+      { cells: ['Celowy nadmiar rezydentur', 'Raport NIK, lata 2018–2022', 'dokument; dziś niepewne'] },
+      { cells: ['Dodatek priorytetowy nie wystarcza', 'Lista CMKP i rozporządzenie o pensjach', 'dane'] },
+      { cells: ['Późniejsze zarobki nie tłumaczą obsady', 'Lista CMKP i mediany z PIT', 'dane, z zastrzeżeniami'] },
+      { cells: ['Czekanie na lepszy wariant', 'Lista niezakwalifikowanych, przepis o 15 wariantach', 'częściowo dane, częściowo domysł'] },
+      { cells: ['Interna przestała być etapem', 'Wypowiedź prezesa Towarzystwa Internistów Polskich', 'opinia'] },
+      { cells: ['Warunki pracy i jakość szkolenia', 'Ankieta absolwentów, wypowiedź Porozumienia Rezydentów', 'opinia; podział dziedzin to domysł'] },
+      { cells: ['Duże miasta przyciągają', '—', 'domysł'] },
+      { cells: ['Miejsca pozarezydenckie bez pieniędzy', 'Ustawa, wypowiedź Porozumienia Rezydentów', 'częściowo'] },
+    ],
+  }}
+/>
+
+## Czego nie wiadomo
+
+Większość pytań z tego tekstu dałoby się rozstrzygnąć danymi, które już istnieją w Systemie Monitorowania Kształcenia, ale nie są publikowane:
+
+- w których szpitalach zostają puste rezydentury — lista podaje tylko województwo;
+- jakie warianty wpisali lekarze, którzy się nie zakwalifikowali, i co robią potem;
+- ile miejsc pozarezydenckich ma za sobą etat i pensję, a ile istnieje tylko w limicie akredytacji;
+- ilu lekarzy rezygnuje ze szkolenia w trakcie i w których dziedzinach.
+
+## Pomysły: jak zamienić puste miejsca w szkolenia
+
+<Aside variant="editorial" title="To luźne propozycje, nie rekomendacje ekspertów">
+Nie jesteśmy ekspertami od kształcenia lekarzy. Poniższe pomysły wynikają z liczb w tym tekście. Każdy ma koszt albo skutek uboczny, który opisujemy, i każdy wymagałby sprawdzenia przez ludzi, którzy znają system od środka.
+</Aside>
+
+<NumberedList
+  layout="rows"
+  items={[
+    { title: 'Jawne wyniki naboru.', text: 'CMKP mogłoby publikować po każdym naborze obsadę w każdej jednostce szkolącej i zanonimizowane warianty z wniosków. Wtedy dałoby się sprawdzić, czy puste miejsca to problem dziedziny, szpitala czy miasta. Koszt jest niewielki, bo dane są już w systemie.' },
+    { title: 'Zapytać tych, którzy nie wybrali.', text: 'Krótka, dobrowolna ankieta przy wniosku albo po wynikach: dlaczego lekarz nie wpisał wariantów, które zostały wolne. Dziś decyzje o liczbie i rozdziale rezydentur zapadają bez tej wiedzy.' },
+    { title: 'Wolne rezydentury dla dziedzin z kolejką chętnych.', text: 'Trzeci etap jest dziś otwarty tylko dla dziedzin priorytetowych. Można by w nim oddać część wolnych rezydentur dziedzinom, w których chętnych jest więcej niż miejsc. Pusta rezydentura nie szkoli nikogo. Skutek uboczny: mniej nacisku na dziedziny deficytowe.' },
+    { title: 'Dodatek za miejsce, nie tylko za dziedzinę.', text: 'Różnice między województwami są większe niż między składem dziedzin, a dodatek priorytetowy dotyczy tylko dziedziny. Wsparcie mieszkaniowe albo dodatek w województwach z najniższą obsadą mógłby działać tam, gdzie problemem jest miejsce. Ryzyko: wyższa pensja priorytetowa nie zapełniła dotąd priorytetowych rezydentur, więc pieniądze mogą nie wystarczyć.' },
+    { title: 'Pensja w trybie pozarezydenckim.', text: 'Część pieniędzy zaplanowanych na rezydentury co roku zostaje niewydana. Można by z nich dopłacać placówkom do pensji lekarzy w trybie pozarezydenckim w dziedzinach deficytowych, tak by nie zarabiali mniej niż rezydenci. Ryzyko: placówki mogą zamienić w ten sposób etaty, które i tak by sfinansowały.' },
+    { title: 'Interna znów jako droga, nie ślepa uliczka.', text: 'Skoro internę wybiera się jako drugą opcję, można by uczynić ją lepszym startem: pełniej zaliczać lata interny przy późniejszej specjalizacji szczegółowej. Jak to zrobić bez wydłużania szkolenia innych lekarzy, powinni ocenić konsultanci krajowi.' },
+  ]}
+/>
+
+[^cmkp26]: CMKP, [ostateczne wyniki rekrutacji na specjalizacje w sesji jesień 2026](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026), 19.11.2026 — 6 530 miejsc rezydenckich i 7 752 pozarezydenckie, 8 486 wniosków, po dwóch etapach 5 591 potwierdzeń przyjęcia miejsca (4 428 i 1 163); liczby i odsetki pustych miejsc — obliczenia własne.
+[^etap3]: CMKP, [ostateczne wyniki jesiennego naboru na specjalizacje](https://www.cmkp.edu.pl/aktualnosci/ostateczne-wyniki-jesiennego-naboru-na-specjalizacje), grudzień 2026 — po trzech etapach 5 940 potwierdzeń, w tym 4 777 na rezydenturach; w trzecim etapie 349 lekarzy przyjęło rezydentury w dziedzinach priorytetowych.
+[^jesien]: Wyniki sesji jesiennych: 2022 — [Rynek Zdrowia](https://www.rynekzdrowia.pl/Nauka/Sa-wyniki-kwalifikacji-na-specjalizacje-W-TOP10-az-piec-specjalizacji-priorytetowych,239780,9.html), 29.11.2022; 2023 — [Puls Medycyny](https://pulsmedycyny.pl/kadry/lekarze/jesienne-rezydentury-przyznane-ktore-specjalizacje-byly-najbardziej-popularne/); 2024 — [Puls Medycyny](https://pulsmedycyny.pl/system-ochrony-zdrowia/ksztalcenie/rezydentury-jesien-2024-opublikowano-ostateczne-wyniki-rekrutacji/); 2025 — [CMKP](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesiennej-2025). Za każdym razem miejsca rezydenckie i pozarezydenckie oraz potwierdzenia w obu trybach; sumy i odsetki — obliczenia własne.
+[^listy26]: CMKP, [wykaz miejsc na postępowanie jesień 2026](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) i [ostateczna lista lekarzy zakwalifikowanych, jesień 2026](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) — obsada według dziedzin i województw policzona przez redakcję; sumy zgodne z komunikatem CMKP (4 428 rezydentur, 1 163 miejsca pozarezydenckie). Obsada „przy krajowym składzie” — średnia krajowych odsetków obsady dziedzin ważona liczbą rezydentur w województwie.
+[^listy25]: CMKP, [wykaz miejsc szkoleniowych, jesień 2025](https://www.cmkp.edu.pl/wp-content/uploads/2025/08/Liczba-miejsc-szkoleniowych-jesien-2025.pdf) i [lista rankingowa zakwalifikowanych po postępowaniu jesień 2025](https://www.cmkp.edu.pl/wp-content/uploads/2025/11/Lista-rankingowa-lekarzy-i-lekarzy-dentystow-ZAKWALIFIKOWANYCH-po-postepowaniu-jesien-2025.pdf) — liczenie własne.
+[^niezakw]: CMKP, [lista lekarzy i lekarzy dentystów niezakwalifikowanych do szkolenia specjalizacyjnego po postępowaniu jesień 2025](https://www.cmkp.edu.pl/wp-content/uploads/2025/11/Lista-lekarzy-i-lekarzy-dentystow-NIEZAKWALIFIKOWANYCH-do-szkolenia-specjalizacyjnego-po-postepowaniu-jesien-2025.pdf) — numery wniosków bez dziedzin; liczba wniosków policzona przez redakcję.
+[^art16c]: [Ustawa z 5 grudnia 1996 r. o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (t.j. Dz.U. 2026 poz. 37), art. 16c (wniosek na miejsca rezydenckie albo pozarezydenckie; ust. 1d — nie więcej niż piętnaście wariantów wyboru z dziedziną, województwem i trybem) i art. 16ca (dodatkowy etap — wyłącznie miejsca rezydenckie w dziedzinach priorytetowych).
+[^akredytacja-limit]: Ustawa o zawodach lekarza i lekarza dentysty, [art. 19f](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — ust. 7: akredytacja i limit miejsc szkoleniowych na pięć lat; ust. 13: gdy jednostka nie przyjmie skierowanego lekarza, wojewoda występuje do dyrektora CMKP o zmniejszenie limitu.
+[^zespol]: Ustawa o zawodach lekarza i lekarza dentysty, [art. 19f](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — ust. 2: warunki akredytacji (m.in. świadczenia i procedury w liczbie umożliwiającej realizację programu, dyżury, jeżeli wynika to z programu); ust. 5: skład zespołu ekspertów; ust. 7: wpis na listę i maksymalna liczba miejsc szkoleniowych.
+[^nil-spec]: Naczelna Izba Lekarska, [zestawienie nr 4: lekarze według dziedzin i stopni specjalizacji](https://nil.org.pl/uploaded_files/1796115637_30112026-zestawienie-nr-4.pdf), stan na 30.11.2026 — lekarze z tytułem specjalisty albo II stopniem, wykonujący zawód. Miejsca na 100 specjalistów (rezydenckie i pozarezydenckie z jesieni 2026 r.) — obliczenia własne.
+[^kierownik]: Ustawa o zawodach lekarza i lekarza dentysty, [art. 16m ust. 4](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — kierownik specjalizacji może prowadzić jednocześnie szkolenie nie więcej niż trzech lekarzy, a w uzasadnionych potrzebami kadrowymi przypadkach, za zgodą konsultanta krajowego, czterech.
+[^konkurencja]: beautyrazem.pl, [zestawienie dyrektora CMKP z rekrutacji jesiennej 2025](https://beautyrazem.pl/chirurgia-plastyczna-i-dermatologia-na-czele-najbardziej-obleganych-specjalizacji-lekarskich/), 10.12.2025 — kandydaci na jedno miejsce, rezydenckie i pozarezydenckie łącznie, w dziedzinach z ponad 10 miejscami. Źródło wtórne.
+[^akredytacja]: CMKP, [Nadal można uzyskać akredytację na szkolenia specjalizacyjne lekarzy](https://www.cmkp.edu.pl/aktualnosci/nadal-mozna-uzyskac-akredytacje-na-szkolenia-specjalizacyjne-lekarzy), 11.09.2024 — ponad 6000 wniosków, ponad 4600 jednostek z ponowną akredytacją; bez niej jednostka nie może kształcić według nowych programów.
+[^nik]: Najwyższa Izba Kontroli, [„Zasoby kadry medycznej”](https://www.nik.gov.pl/plik/id,28020,vp,30841.pdf), 2023, s. 41–42, przypisy 75 i 77 — okres kontroli w Ministerstwie Zdrowia: lata 2018–2022; zapotrzebowanie wojewodów uwzględnione w sesjach wiosennych od 37,7% (2019) do 42,9% (2022), w jesiennych od 71,4% (2019) do 58,7% (2022).
+[^nik26]: NIK, [„Wykonanie budżetu państwa w 2025 r. w części 46 – Zdrowie oraz wykonanie planu finansowego Funduszu Medycznego”](https://www.nik.gov.pl/plik/id,32220.pdf#page=44), P/26/001, 2026, s. 44 — rozdział 85157 „Staże i specjalizacje medyczne”: ustawa budżetowa 5 786 000,0 tys. zł, wykonanie 3 973 963,7 tys. zł (68,7%).
+[^zdr149]: Komisja Zdrowia Sejmu, [pełny zapis przebiegu posiedzenia nr 149](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/149/pdf), 18.06.2026, s. 6 i 14 — wypowiedzi przedstawicieli Ministerstwa Zdrowia o sprawozdaniu z wykonania budżetu za 2025 r.
+[^rozp-2026]: Rozporządzenie Ministra Zdrowia z 25 czerwca 2026 r. w sprawie wysokości zasadniczego wynagrodzenia miesięcznego lekarzy i lekarzy dentystów odbywających specjalizacje w ramach rezydentury, [Dz.U. 2026 poz. 856](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20260000856) — § 1 (23 dziedziny priorytetowe i ich stawki), § 2 (pozostałe dziedziny); obowiązuje od 1 lipca 2026 r.
+[^priorytety]: Rozporządzenie Ministra Zdrowia z 27 grudnia 2022 r. w sprawie określenia priorytetowych dziedzin medycyny, tekst jednolity [Dz.U. 2024 poz. 791](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20240000791).
+[^pit]: Mediany rocznej sumy w PIT za 2025 r. według specjalizacji: Ministerstwo Finansów, odpowiedź na wniosek o informację publiczną z 17.12.2026, w opracowaniu [KR Consulting](https://krconsulting.pl/lekarze.html) (CC BY-NC-SA 4.0); opis danych i zastrzeżeń — [Dochody lekarzy w PIT](/dane/dochody-w-pit/). Korelacja (Pearsona) — obliczenia własne.
+[^holecki]: Gazeta Lekarska, [Prof. Michał Holecki: Interna wymaga gruntownych zmian](https://gazetalekarska.pl/prof-michal-holecki-interna-wymaga-gruntownych-zmian/), 12.11.2026.
+[^goncerz]: PAP / Bankier.pl, [Szef Porozumienia Rezydentów: młodzi lekarze chcą lepszego szkolenia, nie podwyżek](https://www.bankier.pl/wiadomosc/Szef-Porozumienia-Rezydentow-Mlodzi-lekarze-chca-lepszego-szkolenia-nie-podwyzek-9170122.html), 20.07.2026.
+[^kupis]: Kupis i in., [badanie preferencji specjalizacyjnych absolwentów medycyny w Polsce](https://doi.org/10.1038/s41598-024-79079-7), „Scientific Reports”, 2024 — ankieta 698 absolwentów, maj–sierpień 2023.

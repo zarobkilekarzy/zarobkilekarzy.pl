@@ -11,11 +11,15 @@
  * przy pierwszym ruchu nad mapą. Warstwa na żywo (PointLayer.live) startuje z szarymi punktami
  * i „Wczytuję…”, a skrypt sam wczytuje dane, barwi koła i wypełnia panel.
  * `interactive={false}`: pierwsza wybrana warstwa z legendą, bez przełącznika, dymków i danych
- * w stronie. Ten sam renderer (lib/mapa/svg) robi grafiki do pobrania.
+ * w stronie. `picker={{ label }}`: lista wyboru (ui/Select, z wyszukiwaniem od 15 pozycji) zamiast
+ * przycisków — przy wielu warstwach, np. jednej na dziedzinę; grupy listy z `layer.group`. Wtedy panel
+ * (liczba, ranking, legenda, uwaga) jest w HTML tylko dla warstwy startowej, a panele pozostałych warstw
+ * województw skrypt składa z danych w stronie przy pierwszym wyborze. Wspólne źródła i podpis — raz. Ten sam renderer (lib/mapa/svg) robi grafiki do pobrania.
  */
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
+import Select, { type SelectGroup, type SelectOption } from '@/components/ui/Select.astro';
 import { localeOf } from '@/i18n/locales';
 import { uiOf } from '@/i18n/ui';
 import { formatNumber, typo } from '@/lib/format';
@@ -34,10 +38,12 @@ interface Props {
   /** nagłówek w jednym wierszu z przełącznikiem; bez niego nad mapą jest sam przełącznik */
   heading?: { eyebrow: string; title: string; id: string };
   interactive?: boolean;
+  /** lista wyboru zamiast przycisków przełącznika; `label` — podpis pola */
+  picker?: { label: string };
   class?: string;
 }
 
-const { set, layers: pick, initial, heading, interactive = true, class: className } = Astro.props;
+const { set, layers: pick, initial, heading, interactive = true, picker, class: className } = Astro.props;
 const all = mapSets[set].layers;
 const chosen: MapLayer[] = (pick ?? all.map((l) => l.id)).map((id) => {
   const layer = all.find((l) => l.id === id);
@@ -49,6 +55,16 @@ const active = activeLayer(layers, initial ?? layers[0].id);
 const descId = uid('mapa');
 const svg = renderMapSvg(layers, { theme: 'css', active: active.id, descId });
 const toggle = interactive && layers.length > 1;
+const pickerId = uid('mapa-warstwa');
+// lista wyboru: warstwy bez grupy na początku, potem grupy w kolejności pierwszego wystąpienia
+const pickerOptions: (SelectOption | SelectGroup)[] = [];
+for (const l of layers) {
+  const opt = { value: l.id, label: l.label };
+  if (!l.group) { pickerOptions.push(opt); continue; }
+  const g = pickerOptions.find((o): o is SelectGroup => 'group' in o && o.group === l.group);
+  if (g) g.options.push(opt);
+  else pickerOptions.push({ group: l.group, options: [opt] });
+}
 // wyszukiwarka: pierwsza warstwa punktowa, która jej chce (szuka w punktach tej warstwy)
 const searchLayer = interactive ? layers.find((l): l is PointLayer => l.kind === 'points' && !!l.search) : undefined;
 const searchId = uid('mapa-szukaj');
@@ -66,6 +82,28 @@ function anchors(l: PointLayer) {
   return out;
 }
 
+/** panel składany w przeglądarce (lista wyboru): każda warstwa województw poza startową */
+const lazy = (l: MapLayer) => interactive && !!picker && l.kind === 'regions' && l.id !== active.id;
+/** ten sam podpis i źródła we wszystkich warstwach → jedna stopka zamiast kopii na warstwę */
+const footKey = (l: MapLayer) => JSON.stringify([l.caption ?? '', l.sources]);
+const sharedFoot = layers.length > 1 && layers.every((l) => footKey(l) === footKey(layers[0]));
+/** treść panelu dla skryptu (client.ts, fillPanel) — te same elementy co w HTML niżej */
+function panelData(l: MapLayer) {
+  if (l.kind !== 'regions') return undefined;
+  return {
+    summary: l.summary,
+    ranking: l.ranking && {
+      title: l.ranking.title,
+      rows: rankedOf(l).map((r) => [r.teryt, r.tip.title, toneOf(r.value, l.scale), `${((r.value / l.ranking!.max) * 100).toFixed(1)}%`, r.exact ?? r.display, r.detail ?? '']),
+    },
+    legend: { title: l.scale.title, items: l.scale.labels.map((label, i) => [toneOfClass(i, l.scale), label, l.scale.counts ? num(l.scale.counts[i]) : null]) },
+    note: l.note,
+  };
+}
+function rankedOf(l: MapLayer) {
+  return l.kind === 'regions' ? [...l.regions].sort((a, b) => b.value - a.value) : [];
+}
+
 // dane dla skryptu: barwy i podpisy województw każdej warstwy (do przełączania), a dla warstw na
 // żywo adres danych, skala i miejsca punktów; dymki w osobnym pliku
 const data = interactive
@@ -75,6 +113,7 @@ const data = interactive
         kind: l.kind,
         alt: l.alt,
         ...(l.kind === 'regions' && { regions: Object.fromEntries([...regionTones(l)].map(([t, v]) => [t, [v.tone, v.display]])) }),
+        ...(lazy(l) && { panel: panelData(l) }),
         ...(l.kind === 'points' && l.live && {
           live: { url: l.live.url, adapter: l.live.adapter, ...(l.live.text && { text: l.live.text }) },
           scale: { edges: l.scale.edges, tones: l.scale.tones },
@@ -86,7 +125,7 @@ const data = interactive
     }).replace(/</g, '\\u003c')
   : null;
 
-const ranked = (l: MapLayer) => (l.kind === 'regions' ? [...l.regions].sort((a, b) => b.value - a.value) : []);
+const ranked = rankedOf;
 const regionName = (teryt: string, l: MapLayer) => (l.kind === 'regions' ? l.regions.find((r) => r.teryt === teryt)!.tip.title : '');
 const sizeMax = (l: MapLayer) => (l.kind === 'points' && l.size ? radius(Math.max(...l.size.samples), l.size.radius) : 0);
 const isLive = (l: MapLayer) => l.kind === 'points' && !!l.live;
@@ -100,7 +139,13 @@ const isLive = (l: MapLayer) => l.kind === 'points' && !!l.live;
           <Heading id={heading.id}>{typo(heading.title)}</Heading>
         </div>
       )}
-      {toggle && (
+      {toggle && picker && (
+        <div class="pm-pick">
+          <label class="pm-search__label" for={pickerId}>{picker.label}</label>
+          <Select id={pickerId} class="pm-pick__select" options={pickerOptions} value={active.id} />
+        </div>
+      )}
+      {toggle && !picker && (
         <div class="pm-seg" role="group" aria-label={t.layers}>
           {layers.map((l) => <button type="button" data-layer={l.id} aria-pressed={l.id === active.id ? 'true' : 'false'}>{l.label}</button>)}
         </div>
@@ -137,7 +182,7 @@ const isLive = (l: MapLayer) => l.kind === 'points' && !!l.live;
     </figure>
 
     <div class="pm-side">
-      {layers.map((l) => (
+      {layers.map((l) => lazy(l) ? <div class="pm-panel" data-layer={l.id} data-lazy hidden /> : (
         <div class="pm-panel" data-layer={l.id} hidden={l.id !== active.id}>
           {l.summary && <p class="pm-big"><b>{l.summary.value}</b><span>{l.summary.text}</span></p>}
           {l.kind === 'points' && l.live && <p class="pm-stamp" aria-live="polite">{l.live.pending}</p>}
@@ -200,8 +245,8 @@ const isLive = (l: MapLayer) => l.kind === 'points' && !!l.live;
     </div>
   </div>
 
-  {layers.map((l) => (
-    <div class="pm-foot" data-layer={l.id} hidden={l.id !== active.id}>
+  {(sharedFoot ? [active] : layers).map((l) => (
+    <div class="pm-foot" data-layer={sharedFoot ? undefined : l.id} hidden={!sharedFoot && l.id !== active.id}>
       {l.caption && <p class="pm-caption">{l.caption}</p>}
       {l.sources.map((s) => (
         <p class="pm-src">{s.label}: {s.href ? <a href={s.href} target="_blank" rel="noopener">{s.name}</a> : s.name}{s.detail && `, ${s.detail}`}.</p>
@@ -236,6 +281,7 @@ const isLive = (l: MapLayer) => l.kind === 'points' && !!l.live;
   .pm-search__name { font-size: 0.875rem; line-height: 1.35; color: var(--text-strong); }
   .pm-search__meta { font-size: 0.8125rem; line-height: 1.35; color: var(--muted); }
   .pm-search__empty { cursor: default !important; font-size: 0.875rem; color: var(--muted); }
+  .pm-pick { width: min(360px, 100%); }
   .pm-seg { display: inline-flex; border: 1px solid var(--line-2); background: var(--surface); }
   .pm-seg button { padding: 12px 22px; border: 0; background: none; font: 500 0.9375rem/1 var(--f-body); color: var(--text-strong); cursor: pointer; }
   .pm-seg button + button { border-left: 1px solid var(--line-2); }

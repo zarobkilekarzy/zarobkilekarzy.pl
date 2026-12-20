@@ -26,6 +26,18 @@ interface LayerData {
   keys?: (string | null)[];
   /** miejsca punktów przed rozsunięciem (po indeksie); null = punkt bez położenia */
   anchors?: ([number, number] | null)[];
+  /** panel składany przy pierwszym wyborze (lista wyboru, PolandMap `picker`) */
+  panel?: PanelData;
+}
+
+interface PanelData {
+  summary?: { value: string; text: string };
+  /** wiersze: [TERYT, nazwa, klasa, szerokość paska, wartość, dopisek] */
+  ranking?: { title: string; rows: [string, string, number, string, string, string][] };
+  /** pozycje: [klasa, podpis, liczba województw albo null] */
+  legend: { title: string; items: [number, string, string | null][] };
+  /** HTML z samym <b> — składany z węzłów tekstowych */
+  note?: string;
 }
 
 /** warstwa → dymki punktów (po indeksie punktu) albo województw (po kodzie TERYT) */
@@ -77,6 +89,8 @@ class PolandMap extends HTMLElement {
     this.fig = this.querySelector('.pm-map')!;
 
     this.querySelectorAll<HTMLButtonElement>('.pm-seg button').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.layer!)));
+    const pick = this.querySelector<HTMLSelectElement>('.pm-pick select');
+    pick?.addEventListener('change', () => this.show(pick.value));
     this.addEventListener('pointerenter', () => this.load(), { once: true });
 
     this.svg.addEventListener('pointermove', (e) => {
@@ -95,13 +109,72 @@ class PolandMap extends HTMLElement {
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(true); });
 
-    this.querySelectorAll<HTMLElement>('.pm-rank li').forEach((li) => {
-      li.addEventListener('pointerenter', () => { if (!this.pinned) this.open({ region: li.dataset.r! }); });
-      li.addEventListener('pointerleave', () => this.close());
-    });
+    this.bindRank(this);
 
     this.setupSearch();
     for (const l of this.layers.values()) if (l.live) void this.live(l);
+  }
+
+  /** Najechany wiersz rankingu podświetla województwo i otwiera jego dymek. */
+  private bindRank(root: ParentNode) {
+    root.querySelectorAll<HTMLElement>('.pm-rank li').forEach((li) => {
+      li.addEventListener('pointerenter', () => { if (!this.pinned) this.open({ region: li.dataset.r! }); });
+      li.addEventListener('pointerleave', () => this.close());
+    });
+  }
+
+  /** Składa panel warstwy z danych (te same elementy co PolandMap.astro). */
+  private fillPanel(panel: HTMLElement, d: PanelData) {
+    if (d.summary) {
+      const big = el('p', '', 'pm-big');
+      big.append(el('b', d.summary.value), el('span', d.summary.text));
+      panel.append(big);
+    }
+    if (d.ranking) {
+      const ol = el('ol', '', 'pm-rank');
+      ol.setAttribute('aria-label', d.ranking.title);
+      for (const [teryt, name, tone, width, value, detail] of d.ranking.rows) {
+        const li = el('li');
+        li.dataset.r = teryt;
+        const bar = el('span', '', 'pm-rank__bar');
+        bar.setAttribute('aria-hidden', 'true');
+        const fill = el('i');
+        fill.dataset.tone = String(tone);
+        fill.style.width = width;
+        bar.append(fill);
+        li.append(el('span', name, 'pm-rank__name'), bar, el('span', value, 'pm-rank__val'));
+        if (detail) li.append(el('span', detail, 'pm-rank__n'));
+        ol.append(li);
+      }
+      panel.append(ol);
+      this.bindRank(ol);
+    }
+    const box = el('div');
+    const ul = el('ul', '', 'pm-lg pm-lg--sq');
+    d.legend.items.forEach(([tone, label, count], k) => {
+      const li = el('li');
+      const sw = el('span', '', 'pm-sw');
+      sw.dataset.tone = String(tone);
+      li.append(sw, label);
+      if (count !== null) {
+        const n = el('span', count, 'pm-lg__n');
+        n.dataset.c = String(k);
+        li.append(n);
+      }
+      ul.append(li);
+    });
+    box.append(el('p', d.legend.title, 'pm-lg-title'), ul);
+    panel.append(box);
+    if (d.note) {
+      const note = el('p', '', 'pm-note');
+      for (const part of d.note.split(/(<b>.*?<\/b>)/)) {
+        const b = /^<b>(.*)<\/b>$/.exec(part);
+        if (b) note.append(el('b', b[1]));
+        else if (part) note.append(part);
+      }
+      panel.append(note);
+    }
+    panel.removeAttribute('data-lazy');
   }
 
   private get active() {
@@ -116,7 +189,9 @@ class PolandMap extends HTMLElement {
     this.dataset.active = id;
     this.dataset.kind = layer.kind;
     this.querySelectorAll<HTMLButtonElement>('.pm-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === id)));
-    this.querySelectorAll<HTMLElement>('.pm-panel, .pm-foot').forEach((el) => { el.hidden = el.dataset.layer !== id; });
+    const panel = this.querySelector<HTMLElement>(`.pm-panel[data-layer="${id}"][data-lazy]`);
+    if (panel && layer.panel) this.fillPanel(panel, layer.panel);
+    this.querySelectorAll<HTMLElement>('.pm-panel[data-layer], .pm-foot[data-layer]').forEach((el) => { el.hidden = el.dataset.layer !== id; });
     this.querySelectorAll('.pm-pts').forEach((g) => g.classList.toggle('is-off', g.getAttribute('data-layer') !== id));
     this.querySelectorAll('.pm-reg').forEach((p) => p.setAttribute('data-tone', String(layer.regions?.[p.getAttribute('data-r')!]?.[0] ?? '')));
     this.querySelectorAll('.pm-val').forEach((t) => {

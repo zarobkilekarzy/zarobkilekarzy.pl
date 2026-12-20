@@ -26,8 +26,8 @@ export const usedRates: Rates[] = [rates, r2023];
 const f2 = (n: number) => formatEN(n, 2);
 
 export const pathPage = {
-  title: 'The road to the profession',
-  docTitle: 'The road to becoming a doctor in Poland',
+  title: 'Medical education',
+  docTitle: 'Medical education in Poland',
   eyebrow: 'Path · from the matura to specialist',
   description: 'It takes 11 to 13 years from admission to medical school to the specialist title. Admissions, studies, the LEK with the internship, and specialist training.',
   lead: 'It takes 11 to 13 years from admission to medical school to the specialist title, not counting breaks and waiting for a place. Four stops: admissions, studies, the LEK with the internship, and specialist training.',

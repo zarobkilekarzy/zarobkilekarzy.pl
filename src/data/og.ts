@@ -568,7 +568,7 @@ export const ogPages: Record<string, OgPage> = {
   },
   '/droga-do-zawodu/': {
     eyebrow: 'Ścieżka · od matury do specjalisty',
-    title: 'Droga\ndo zawodu lekarza',
+    title: 'Kształcenie\nlekarzy',
     lead: 'Rekrutacja, studia, LEK ze stażem i specjalizacja: od 11 do 13 lat od przyjęcia na studia do tytułu specjalisty.',
     footer: { text: 'Każda liczba ze źródłem' },
     pictogram: 'torba',

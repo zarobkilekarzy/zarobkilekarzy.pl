@@ -11,8 +11,8 @@ import { AUTUMN_2025, LINKS as SPEC_LINKS, PRIORITY_FIELDS, RESIDENT_PAY, SPECIA
 import { formatPL, plural } from '@/lib/format';
 
 export const pathPage = {
-  title: 'Droga do zawodu',
-  docTitle: 'Droga do zawodu lekarza: od matury do specjalisty',
+  title: 'Kształcenie lekarzy',
+  docTitle: 'Kształcenie lekarzy: od matury do specjalisty',
   eyebrow: 'Ścieżka · od matury do specjalisty',
   description: 'Od przyjęcia na studia do tytułu specjalisty mija od 11 do 13 lat. Rekrutacja, studia, LEK ze stażem i specjalizacja: co czeka na każdym etapie.',
   lead: 'Od przyjęcia na studia do tytułu specjalisty mija od 11 do 13 lat, nie licząc przerw i czekania na miejsce. Cztery przystanki: rekrutacja, studia, LEK ze stażem i specjalizacja.',
@@ -128,7 +128,8 @@ const startedPl = FIRST_YEAR.find((r) => r.year === '2018/19')!.pl.first;
 const finishedPl = GRADUATES_PL['2023/24'];
 const placesAll = AUTUMN_2025.rez + AUTUMN_2025.nonRez;
 const placesTaken = AUTUMN_2025.takenRez + AUTUMN_2025.takenNonRez;
-const emptyShare = Math.round(((placesAll - placesTaken) / placesAll) * 100);
+/** puste miejsca wszystkich trybów w sesji jesiennej 2025 r., % — przystanek 4 i opis mapy pod przystankami */
+export const emptyShare = Math.round(((placesAll - placesTaken) / placesAll) * 100);
 const pes2025 = formatPL(pesYear(PES_2025_ALL).rate, 1);
 const universities = OLD_NEW.old + OLD_NEW.new;
 /** Uczelnie, które publikują próg (studia-lekarskie.mdx, sekcja „Matura i rekrutacja”). */
@@ -270,7 +271,7 @@ export const links: Record<string, { label: string; items: RoadLink[] }[]> = {
       { ref: 'specjalizacja-lekarska' },
       { ref: 'wedlug-specjalizacji' },
       { ref: studies, anchor: '#specjalizacja', label: 'Specjalizacja: moduły, tryby i ranking', text: 'Jak działa moduł podstawowy, czym różni się rezydentura od miejsca pozarezydenckiego i jak liczy się ranking.' },
-      { ref: 'dlaczego-brakuje-lekarzy', anchor: '#miejsca-specjalizacyjne-wiecej-pustych-niz-obsadzonych', label: 'Miejsca specjalizacyjne: więcej pustych niż obsadzonych', text: 'Dlaczego obok pustych miejsc są lekarze, którzy nie zakwalifikowali się nigdzie, i co NIK ustaliła o przyznawaniu rezydentur.' },
+      { ref: 'puste-miejsca-specjalizacyjne' },
       { ref: 'reglamentacja-dostepu', anchor: '#specjalizacja-trzy-limity-na-jedno-miejsce', label: 'Specjalizacja: trzy limity na jedno miejsce', text: 'Pula rezydentur, akredytacja placówki i limit lekarzy u jednego kierownika: kto ustala każdy z nich.' },
     ],
   }],

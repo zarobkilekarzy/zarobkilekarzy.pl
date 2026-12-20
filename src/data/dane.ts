@@ -24,7 +24,7 @@ export const dataTopics: Record<(typeof DATA_TOPICS)[number], TopicInfo> = {
     lead: 'Budżet NFZ, długi szpitali i to, co z tych pieniędzy ma pacjent w kolejce.',
   },
   zawod: {
-    label: 'Droga do zawodu',
+    label: 'Kształcenie lekarzy',
     lead: 'Egzamin LEK, rezydentura i 29 specjalizacji — pensje, miejsca i konkurencja.',
   },
   kadry: {

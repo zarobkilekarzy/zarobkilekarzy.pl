@@ -29,7 +29,7 @@ export const footerNav: NavGroup[] = [
       { label: 'Analysis', href: '/en/analysis/' },
       { label: 'For patients', href: '/en/for-patients/' },
       { label: 'How much we pay', href: '/en/how-much-we-pay/' },
-      { label: 'The road to the profession', href: '/en/road-to-the-profession/' },
+      { label: 'Medical education', href: '/en/road-to-the-profession/' },
       { label: 'Patient rights', href: '/en/patient-rights/' },
       { label: 'Emergency department queues', href: '/en/patient-rights/emergency-department/' },
       { label: 'Glossary', href: '/en/glossary/' },
@@ -95,7 +95,7 @@ export const searchExtras: SearchDoc[] = [
   },
   {
     id: 'droga-do-zawodu',
-    title: 'The road to becoming a doctor in Poland',
+    title: 'Medical education in Poland',
     category: 'Analysis',
     href: '/en/road-to-the-profession/',
     summary: 'It takes 11 to 13 years from admission to medical school to the specialist title. Admissions, studies, the LEK with the internship, and specialist training.',

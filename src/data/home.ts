@@ -75,7 +75,7 @@ export const paths: PathCard[] = [
   },
   {
     kicker: 'Idę na medycynę',
-    title: 'Droga do zawodu krok po kroku',
+    title: 'Kształcenie lekarzy krok po kroku',
     desc: 'Rekrutacja, studia, LEK ze stażem i specjalizacja: co Cię czeka na każdym etapie i ile to trwa.',
     tags: ['Progi', 'LEK', 'Specjalizacja'],
     href: '/droga-do-zawodu/',

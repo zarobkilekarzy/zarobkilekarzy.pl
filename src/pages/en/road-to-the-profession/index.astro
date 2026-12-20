@@ -26,6 +26,11 @@ import { after, links, pathPage, stops, usedRates } from '@/data/en/droga-do-zaw
 import { pathEntryResolver, type PathLinkEn } from '@/data/en/sciezki';
 import { LINKS as STUDY_LINKS, PLAN_TOTAL, examRows, examSources, lekRate } from '@/data/en/studia-lekarskie';
 import { pagePairOf } from '@/i18n/pages';
+import { dataTopics } from '@/data/en/dane';
+import { mechanismTopics } from '@/data/en/mechanizmy';
+import { analysisTopics } from '@/data/en/analizy';
+import { englishEntries, englishGroups } from '@/data/en/spis';
+import { getTopicGroups } from '@/lib/content';
 import { getRates } from '@/i18n/rates';
 import { ratesNoteFor } from '@/i18n/money';
 import type { Crumb, SeoInput } from '@/lib/seo';
@@ -41,6 +46,14 @@ const afterLists = await Promise.all(after.map(async (a) => ({ ...a, links: awai
 const textCount = new Set([...[rekrutacja, studia, staz, specjalizacja].flat().flatMap((l) => l.items), ...afterLists.flatMap((a) => a.links)].map((l) => l.href)).size;
 
 const total = stops.length;
+// Hub kształcenia: teksty z działów o kształceniu w trzech sekcjach — tylko te z tłumaczeniem (jak spisy sekcji EN)
+const toEntry = await englishEntries();
+const hubGroups = [
+  ...englishGroups(await getTopicGroups(['zawod'] as const, dataTopics), dataTopics, toEntry).map((g) => ({ ...g, section: 'Data', href: '/en/data/#zawod' })),
+  ...englishGroups(await getTopicGroups(['dostep'] as const, mechanismTopics), mechanismTopics, toEntry).map((g) => ({ ...g, section: 'Mechanisms', href: '/en/mechanisms/#dostep' })),
+  ...englishGroups(await getTopicGroups(['ksztalcenie'] as const, analysisTopics), analysisTopics, toEntry).map((g) => ({ ...g, section: 'Analysis', href: '/en/analysis/#ksztalcenie' })),
+];
+const hubCount = new Set(hubGroups.flatMap((g) => g.articles.map((a) => a.id))).size;
 const rates = await getRates();
 // linijka o kursach: średnia roczna NBP dla stawek z 2023 r., kurs z buildu dla reszty
 const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rates.date), 'en'), periods: usedRates.filter((r) => r.period) });
@@ -88,9 +101,26 @@ const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rate
       <Stop stop={stops[3]} n={4} total={total}>
         <Fragment slot="texts">{specjalizacja.map((l) => <Links label={l.label} items={l.items} start />)}</Fragment>
         <FieldPicker />
-        <EmptyPlaces />
+        {/* polska strona ma tu mapę z analizy o pustych miejscach (bez tłumaczenia) — po angielsku zostaje wykres sesji */}
+        <div data-i18n-skip><EmptyPlaces /></div>
       </Stop>
     </Road>
+  </Section>
+
+  <Section id="all" aria-labelledby="all-title">
+    <Heading id="all-title" class="dz-after__title">All texts on medical education</Heading>
+    <p class="dz-hub__lead" data-i18n-skip>{hubCount} {hubCount === 1 ? 'text' : 'texts'} from three sections of the site: data on exams, places and pay in training, the mechanisms that set the limits, and workforce analysis. Only texts available in English are listed here.</p>
+    <div class="dz-hub" data-i18n-skip>
+      {hubGroups.map((g) => (
+        <div class="dz-hub__col">
+          <p class="dz-hub__section">{g.section} · {g.articles.length}</p>
+          <p class="dz-hub__name"><a href={g.href}>{g.info.label}</a></p>
+          <ul class="dz-hub__list">
+            {g.articles.map((a) => <li><a href={a.href}>{typo(a.title)}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
   </Section>
 
   <Section id="next" tone="soft" aria-labelledby="next-title">
@@ -122,9 +152,18 @@ const ratesLine = ratesNoteFor({ day: rates, dayDate: formatDateIn(new Date(rate
   .dz-after__row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px clamp(40px, 6vw, 88px); align-items: start; }
   .dz-after__name { font: 400 clamp(1.375rem, 2.2vw, 1.75rem)/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
   .dz-after__lead { margin-top: 10px; max-width: 34em; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); }
+  .dz-hub__lead { margin-top: 14px; max-width: 46em; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); }
+  .dz-hub__section { margin-bottom: 8px; font: 500 0.75rem/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .dz-hub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(32px, 4vw, 56px); margin-top: 36px; }
+  .dz-hub__col { padding-top: 18px; border-top: 1px solid var(--ink); }
+  .dz-hub__name { font: 400 1.375rem/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
+  .dz-hub__name a:hover, .dz-hub__list a:hover { color: var(--blue); }
+  .dz-hub__list { margin-top: 14px; list-style: none; padding: 0; }
+  .dz-hub__list li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.45; color: var(--text-strong); }
   .dz-rates { max-width: 52em; margin-top: 32px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
 
   @media (max-width: 1024px) {
     .dz-after__row { grid-template-columns: minmax(0, 1fr); }
+    .dz-hub { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

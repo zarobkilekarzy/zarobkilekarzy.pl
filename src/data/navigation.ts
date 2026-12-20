@@ -22,15 +22,22 @@ const x: Link = { label: 'X @ZarobkiLekarzy', href: 'https://x.com/ZarobkiLekarz
 const youtube: Link = { label: 'YouTube @ZarobkiLekarzy', href: 'https://www.youtube.com/@ZarobkiLekarzy' };
 const tiktok: Link = { label: 'TikTok @zarobkilekarzy.pl', href: 'https://www.tiktok.com/@zarobkilekarzy.pl' };
 
+const support: Link = { label: 'Wesprzyj', href: 'https://suppi.pl/zarobkilekarzy', tip: 'Dobrowolna wpłata przez Suppi: BLIK, karta lub przelew, bez zakładania konta, także anonimowo.' };
+const postulat: Link = { label: 'Postulat', href: '/postulat/', match: '/postulat/' };
+
+/** Pozycje sekcji: okruszki artykułów i menu na stronach angielskich. Polski nagłówek pokazuje jumbo menu (site/MegaNav). */
 export const mainNav: Link[] = [
   { label: 'Dane', href: '/dane/', match: '/dane/' },
   { label: 'Mechanizmy', href: '/mechanizmy/', match: '/mechanizmy/' },
   { label: 'Analizy', href: '/analizy/', match: '/analizy/' },
   { label: 'Kraje', href: '/kraje/', match: '/kraje/' },
   { label: 'Dla pacjenta', href: '/dla-pacjenta/', match: '/dla-pacjenta/', also: '/prawa-pacjenta/' },
-  { label: 'Wesprzyj', href: 'https://suppi.pl/zarobkilekarzy', tip: 'Dobrowolna wpłata przez Suppi: BLIK, karta lub przelew, bez zakładania konta, także anonimowo.' },
-  { label: 'Postulat', href: '/postulat/', match: '/postulat/' },
+  support,
+  postulat,
 ];
+
+/** Zwykłe linki jumbo menu za pozycjami z panelami — te same obiekty co w mainNav (adres, dymek). */
+export const megaLinks: Link[] = [postulat, support];
 
 /** Wybrane zestawienia danych (spis na stronie głównej) — adresy i tytuły z kolekcji artykułów. */
 export const dataSections: IndexRef[] = [
@@ -62,7 +69,7 @@ export const footerNav: NavGroup[] = [
       { label: 'Analizy', href: '/analizy/' },
       { label: 'Dla pacjenta', href: '/dla-pacjenta/' },
       { label: 'Ile i za co płacimy', href: '/ile-placimy/' },
-      { label: 'Droga do zawodu', href: '/droga-do-zawodu/' },
+      { label: 'Kształcenie lekarzy', href: '/droga-do-zawodu/' },
       { label: 'Inne kraje', href: '/kraje/' },
       { label: 'Słownik pojęć', href: '/slownik/' },
     ],
@@ -132,11 +139,11 @@ export const searchExtras: SearchDoc[] = [
   },
   {
     id: 'droga-do-zawodu',
-    title: 'Droga do zawodu lekarza: od matury do specjalisty',
+    title: 'Kształcenie lekarzy: od matury do specjalisty',
     category: 'Przewodnik',
     href: '/droga-do-zawodu/',
     summary: 'Od przyjęcia na studia do tytułu specjalisty mija od 11 do 13 lat. Rekrutacja, studia, LEK ze stażem i specjalizacja.',
-    keywords: ['medycyna', 'progi', 'rekrutacja', 'matura', 'staż', 'rezydentura', 'ile trwa specjalizacja', 'PES'],
+    keywords: ['medycyna', 'progi', 'rekrutacja', 'matura', 'staż', 'rezydentura', 'ile trwa specjalizacja', 'PES', 'droga do zawodu'],
     sections: [
       { title: 'Jak się dostać?', anchor: 'rekrutacja' },
       { title: 'Co czeka na studiach?', anchor: 'studia' },

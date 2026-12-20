@@ -71,7 +71,7 @@ export const paths: PathCard[] = aligned('paths', pathsPl, [
   },
   {
     kicker: 'I am going to study medicine',
-    title: 'The road to the profession, step by step',
+    title: 'Medical education, step by step',
     desc: 'Admissions, studies, the LEK with the internship, and specialist training: what awaits you at each stage and how long it takes.',
     tags: ['Thresholds', 'LEK', 'Specialist training'],
     href: '/en/road-to-the-profession/',

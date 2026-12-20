@@ -46,7 +46,7 @@ export const dataTopics: Record<(typeof DATA_TOPICS)[number], TopicInfo> = {
     lead: 'The NFZ budget, hospital debt and what the patient in the queue gets for that money.',
   },
   zawod: {
-    label: 'The road to the profession',
+    label: 'Medical education',
     lead: 'The LEK exam, residency and 29 specialties — pay, places and competition.',
   },
   kadry: {

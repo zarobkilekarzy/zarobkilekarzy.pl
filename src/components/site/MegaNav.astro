@@ -1,0 +1,320 @@
+---
+/**
+ * Jumbo menu polskiego nagłówka. Pięć pozycji z panelami (Tematy, Dane, Mechanizmy, Analizy, Narzędzia)
+ * i zwykłe linki z `megaLinks` (Postulat, Wesprzyj z dymkiem). Panele działów sekcji biorą działy i teksty
+ * z tych samych spisów co strony sekcji (getTopicGroups); okruszki artykułów dalej liczy mainNav.
+ * `variant="desktop"` — pasek z panelami pod nagłówkiem; `variant="mobile"` — lista rozwijana w menu mobilnym.
+ * Każdy panel stoi w DOM zaraz za swoim przyciskiem (Tab z przycisku wchodzi w panel).
+ * Bez własnego <script>: obsługa w scripts/mega-nav.ts, dołączana w BaseLayout na końcu <body>
+ * (Safari maluje pierwszą klatkę na pierwszym <script>, skrypt w środku nagłówka urywał go w połowie).
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { articleHref, getTopicGroups, type Article } from '@/lib/content';
+import { outsideHub } from '@/lib/hubs';
+import { isCurrent, isExternal, linkAttrs } from '@/lib/links';
+import { megaLinks } from '@/data/navigation';
+import { danePage, dataTopics } from '@/data/dane';
+import { mechanizmyPage, mechanismTopics } from '@/data/mechanizmy';
+import { analizyPage, analysisTopics } from '@/data/analizy';
+import { ANALYSIS_TOPICS, DATA_TOPICS, MECHANISM_TOPICS, type TopicId } from '@/types';
+import { monitoring } from '@/lib/monitoring';
+import { formatPL, plural } from '@/lib/format';
+
+interface Props {
+  variant: 'desktop' | 'mobile';
+}
+const { variant } = Astro.props;
+const { pathname } = Astro.url;
+
+/** krótki tytuł do menu: część przed dwukropkiem albo myślnikiem, bez cudzysłowów */
+const short = (a: Article) => a.data.title.replace(/^„|”$/g, '').split(/: | — /)[0];
+const texts = (n: number) => `${n} ${plural(n, ['tekst', 'teksty', 'tekstów'])}`;
+
+const themes = [
+  { href: '/dla-pacjenta/', eyebrow: 'Ścieżka · 6 sytuacji', title: 'Dla pacjenta', text: 'Prawa pacjenta, kolejka na SOR, konto w IKP, profilaktyka i dokąd iść, gdy coś poszło nie tak.', also: '/prawa-pacjenta/' },
+  { href: '/ile-placimy/', eyebrow: 'Ścieżka · 4 przystanki', title: 'Ile i za co płacimy', text: 'Od Twojej składki do wypłaty lekarza: gdzie widać sumy, a gdzie nikt ich nie sumuje.' },
+  { href: '/droga-do-zawodu/', eyebrow: 'Ścieżka · 4 przystanki', title: 'Kształcenie lekarzy', text: 'Rekrutacja, studia, LEK ze stażem i specjalizacja: progi, odsiew, egzaminy i puste rezydentury.' },
+  { href: '/kraje/', eyebrow: 'Porównania', title: 'Inne kraje', text: 'Jak inne kraje płacą za leczenie i ile zarabiają lekarze, każdy kraj według tego samego schematu.' },
+  { href: '/ustawy/', eyebrow: 'Prawo', title: 'Ustawy', text: 'Od obowiązujących ustaw przez projekty w Sejmie po projekt obywatelski tej strony.' },
+];
+
+const tools = [
+  { href: '/prawa-pacjenta/sor/', title: 'Kolejki na SOR', text: 'Ile osób czeka teraz w każdym SOR i czy czas mieści się w normie.', badge: 'na żywo' },
+  { href: '/dane/monitoring-watchdog/', title: 'Monitoring płac', text: `${formatPL(monitoring.facilities.length)} placówek: które ujawniły wynagrodzenia lekarzy, a które odmówiły.` },
+  { href: '/egzamin/', title: 'Egzamin LEK', text: '200 pytań z jawnej bazy CEM, 4 godziny, próg 56%. Sprawdź się.' },
+  { href: '/analizy/symulator-podazy-lekarzy/', title: 'Symulator: lekarze', text: 'Zmieniaj limity przyjęć i zobacz, ilu lekarzy będzie za 10, 20 i 30 lat.' },
+  { href: '/analizy/symulator-podazy-pielegniarek/', title: 'Symulator: pielęgniarki', text: 'Dopływ do zawodu i wiek odejścia a liczba pielęgniarek do 2060 r.' },
+  { href: '/kraje/porownaj/', title: 'Porównaj kraje', text: 'Polska i inne kraje obok siebie: koszt, dopłaty, lekarze, wyniki, jawność.' },
+];
+
+async function section<T extends TopicId>(id: string, href: string, label: string, intro: string, all: string, topics: readonly T[], info: Record<T, { label: string; lead: string }>) {
+  const groups = await getTopicGroups(topics, info, outsideHub);
+  const count = new Set(groups.flatMap((g) => g.articles.map((a) => a.id))).size;
+  return {
+    id, href, label, intro, all: `${all} (${count})`,
+    groups: groups.filter((g) => g.articles.length).map((g) => ({
+      label: g.info.label, lead: g.info.lead, href: `${href}#${g.topic}`, count: g.articles.length,
+      items: g.articles.slice(0, 4).map((a) => ({ title: short(a), href: articleHref(a) })),
+      more: g.articles.length - 4,
+    })),
+  };
+}
+const sections = [
+  await section('dane', '/dane/', 'Dane', danePage.description, 'Wszystkie zestawienia', DATA_TOPICS, dataTopics),
+  await section('mechanizmy', '/mechanizmy/', 'Mechanizmy', mechanizmyPage.description, 'Wszystkie mechanizmy', MECHANISM_TOPICS, mechanismTopics),
+  await section('analizy', '/analizy/', 'Analizy', analizyPage.description, 'Wszystkie analizy', ANALYSIS_TOPICS, analysisTopics),
+];
+
+// Bieżąca pozycja: jedna naraz. Narzędzie wygrywa z sekcją i tematem, w którym leży (SOR w prawach pacjenta,
+// symulatory w analizach, porównywarka w krajach), temat — z sekcją.
+const under = (p: string) => pathname.startsWith(p);
+const narzedzia = tools.some((t) => under(t.href));
+const tematy = !narzedzia && themes.some((t) => under(t.href) || (t.also && under(t.also)));
+const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id === 'narzedzia' ? narzedzia : !narzedzia && !tematy && !!href && under(href));
+---
+{variant === 'desktop' ? (
+  <nav class="mnav" aria-label="Menu główne" data-mnav data-nav>
+    <ul class="mnav__list">
+      <li>
+        <button class:list={['mnav__btn', { 'is-active': isActive('tematy') }]} type="button" aria-expanded="false" aria-controls="mnav-tematy" aria-current={isActive('tematy') ? 'true' : undefined} data-mnav-btn>
+          <span class="mnav__label" data-label="Tematy">Tematy</span><span class="mnav__chev" aria-hidden="true" />
+        </button>
+        <div class="mnav__panel" id="mnav-tematy" hidden data-mnav-panel>
+          <div class="wrap mnav__inner">
+            <p class="mnav__eyebrow">Tematy — wszystko o jednej sprawie w jednym miejscu</p>
+            <ul class="mnav__themes">
+              {themes.map((t) => (
+                <li><a href={t.href} class="mnav__theme">
+                  <span class="mnav__eyebrow">{t.eyebrow}</span>
+                  <span class="mnav__theme-title">{t.title}<Icon name="arrow" size={16} class="mnav__arrow" /></span>
+                  <span class="mnav__text">{t.text}</span>
+                </a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </li>
+
+      {sections.map((s) => (
+        <li>
+          <button class:list={['mnav__btn', { 'is-active': isActive(s.id, s.href) }]} type="button" aria-expanded="false" aria-controls={`mnav-${s.id}`} aria-current={isActive(s.id, s.href) ? 'true' : undefined} data-mnav-btn>
+            <span class="mnav__label" data-label={s.label}>{s.label}</span><span class="mnav__chev" aria-hidden="true" />
+          </button>
+          <div class="mnav__panel" id={`mnav-${s.id}`} hidden data-mnav-panel>
+            <div class="wrap mnav__inner mnav__cols">
+              <div class="mnav__intro">
+                <p class="mnav__eyebrow">{s.label}</p>
+                <p class="mnav__text">{s.intro}</p>
+                <a class="mnav__all" href={s.href}>{s.all}<Icon name="arrow" size={16} /></a>
+              </div>
+              {s.groups.map((g) => (
+                <div class="mnav__group">
+                  <a class="mnav__group-head" href={g.href}>{g.label}<span class="mnav__count">{g.count}</span></a>
+                  <p class="mnav__lead">{g.lead}</p>
+                  <ul class="mnav__items">
+                    {g.items.map((i) => <li><a href={i.href}>{i.title}</a></li>)}
+                    {g.more > 0 && <li><a class="mnav__more" href={g.href}>i {g.more} więcej</a></li>}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </li>
+      ))}
+
+      <li>
+        <button class:list={['mnav__btn', { 'is-active': isActive('narzedzia') }]} type="button" aria-expanded="false" aria-controls="mnav-narzedzia" aria-current={isActive('narzedzia') ? 'true' : undefined} data-mnav-btn>
+          <span class="mnav__label" data-label="Narzędzia">Narzędzia</span><span class="mnav__chev" aria-hidden="true" />
+        </button>
+        <div class="mnav__panel" id="mnav-narzedzia" hidden data-mnav-panel>
+          <div class="wrap mnav__inner">
+            <p class="mnav__eyebrow">Narzędzia — sprawdź sam, na danych ze źródłami</p>
+            <ul class="mnav__tools">
+              {tools.map((t) => (
+                <li><a href={t.href} class="mnav__tool">
+                  <span class="mnav__tool-title">{t.title}{t.badge && <span class="mnav__badge">{t.badge}</span>}</span>
+                  <span class="mnav__text">{t.text}</span>
+                </a></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </li>
+
+      {megaLinks.map((link, i) => {
+        const current = isCurrent(link, pathname);
+        const tipId = link.tip ? `mnav-tip-${i}` : undefined;
+        return <li class="mnav__item">
+          <a class:list={['mnav__link', { 'is-active': current }]} aria-current={current ? 'page' : undefined} {...linkAttrs(link.href)} aria-describedby={tipId}>
+            <span class="mnav__label" data-label={link.label}>{link.label}</span>{isExternal(link.href) && <Icon name="arrow-ne" size={14} class="mnav__ext" />}
+          </a>
+          {link.tip && <span class="mnav__tip" id={tipId} role="tooltip">{link.tip}</span>}
+        </li>;
+      })}
+    </ul>
+
+    <div class="mnav__scrim" hidden data-mnav-scrim></div>
+  </nav>
+) : (
+  <nav class="mmob" aria-label="Menu główne">
+    <details class="mmob__group" open>
+      <summary>Tematy</summary>
+      <ul>{themes.map((t) => <li><a href={t.href}><span>{t.title}</span><small>{t.text}</small></a></li>)}</ul>
+    </details>
+    {sections.map((s) => (
+      <details class="mmob__group">
+        <summary>{s.label}</summary>
+        <ul>
+          {s.groups.map((g) => <li><a href={g.href}><span>{g.label}</span><small>{texts(g.count)}</small></a></li>)}
+          <li><a class="mmob__all" href={s.href}><span>{s.all}</span></a></li>
+        </ul>
+      </details>
+    ))}
+    <details class="mmob__group">
+      <summary>Narzędzia</summary>
+      <ul>{tools.map((t) => <li><a href={t.href}><span>{t.title}</span><small>{t.text}</small></a></li>)}</ul>
+    </details>
+    {megaLinks.map((link) => (
+      <a class="mmob__link" {...linkAttrs(link.href)} aria-current={isCurrent(link, pathname) ? 'page' : undefined}>
+        {link.label}{isExternal(link.href) && <Icon name="arrow-ne" size={20} />}
+      </a>
+    ))}
+  </nav>
+)}
+
+<style>
+  /* najechanie jak w reszcie serwisu: tytuł kobaltowy (ArticleTable), w kafelkach także kobaltowa górna kreska (Path, Road), bez tła */
+  .mnav__list { display: flex; align-items: center; gap: 2px; }
+  .mnav__btn, .mnav__link {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 12px; font: 400 0.90625rem/1 var(--f-body); color: var(--ink-2); white-space: nowrap;
+    transition: color .2s;
+  }
+  /* Miejsce na pogrubioną etykietę (jak w Header): aktywna pozycja nie poszerza się, więc menu nie drga przy zmianie sekcji */
+  .mnav__label { display: inline-flex; flex-direction: column; }
+  .mnav__label::before {
+    content: attr(data-label); content: attr(data-label) / "";
+    height: 0; overflow: hidden; visibility: hidden; font-weight: 600;
+  }
+  .mnav__btn:hover, .mnav__link:hover, .mnav__btn[aria-expanded="true"] { color: var(--blue); }
+  .mnav__btn::after, .mnav__link::after {
+    content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 1px;
+    background: var(--blue); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease);
+  }
+  .mnav__btn[aria-expanded="true"]::after, .mnav__link:hover::after { transform: scaleX(1); }
+  .mnav__btn.is-active, .mnav__link.is-active { font-weight: 600; color: var(--ink); }
+  .mnav__btn.is-active::after, .mnav__link.is-active::after { transform: scaleX(1); background: var(--ink); }
+  .mnav__chev { width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; opacity: .6; transition: rotate .2s; }
+  .mnav__btn[aria-expanded="true"] .mnav__chev { rotate: 225deg; margin-top: 3px; }
+  .mnav__list :global(.mnav__ext) { opacity: .55; }
+
+  /* Dymek zwykłego linku (Wesprzyj): wygląd i zachowanie jak .nav__tip w Header — po najechaniu kursorem i po fokusie
+     z klawiatury, Esc chowa (klasę is-tips-off na [data-nav] przełącza skrypt nagłówka) */
+  .mnav__item { position: relative; }
+  .mnav__tip {
+    position: absolute; top: 100%; left: 50%; z-index: 2;
+    width: max-content; max-width: 260px; margin-top: 8px; padding: 12px 14px;
+    background: var(--float-bg); box-shadow: var(--shadow-float);
+    color: light-dark(var(--text-strong), rgba(255, 255, 255, .82)); /* kolor-stały: w nocy tekst na granatowym dymku, jak w ui/Popover */
+    font: 400 0.84375rem/1.55 var(--f-body); text-align: left; white-space: normal;
+    translate: -50% -4px; opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .15s, translate .15s var(--ease), visibility 0s .15s;
+  }
+  /* most nad 8-px przerwą: kursor przechodzi z linku na dymek, a dymek nie znika */
+  .mnav__tip::before { content: ""; position: absolute; inset: -8px 0 100%; }
+  @media (hover: hover) {
+    .mnav:not(.is-tips-off) .mnav__item:hover > .mnav__tip { translate: -50% 0; opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  }
+  .mnav:not(.is-tips-off) .mnav__link:focus-visible + .mnav__tip { translate: -50% 0; opacity: 1; visibility: visible; transition-delay: 0s; }
+  @media (prefers-reduced-motion: reduce) { .mnav__tip { translate: -50% 0; } }
+
+  /* przyciemnienie strony pod otwartym panelem (backdrop-filter nagłówka nie pozwala na fixed ani rozmycie) */
+  .mnav__scrim {
+    position: absolute; left: 0; right: 0; top: 100%; height: 100dvh; z-index: 0;
+    background: light-dark(rgb(4 11 27 / .38), rgb(0 0 0 / .62)); /* kolor-stały: przyciemnienie jak pod wyszukiwarką */
+  }
+  /* panel w <li> przycisku, ale pozycjonowany względem nagłówka (żaden przodek pomiędzy nie ma position) */
+  .mnav__panel {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 1;
+    background: var(--surface); border-top: 1px solid var(--line-2);
+    box-shadow: 0 24px 40px -24px light-dark(rgb(4 11 27 / .35), rgb(0 0 0 / .8)); /* kolor-stały: cień panelu */
+    max-height: calc(100dvh - var(--header-h)); overflow-y: auto;
+  }
+  .mnav__inner { padding-block: 32px 40px; }
+  .mnav__eyebrow { display: block; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .mnav__inner > .mnav__eyebrow { margin-bottom: 18px; }
+  .mnav__text { display: block; font: 400 0.875rem/1.5 var(--f-body); color: var(--text); }
+
+  .mnav__themes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; }
+  .mnav__theme { display: flex; flex-direction: column; gap: 8px; height: 100%; padding-top: 16px; border-top: 2px solid var(--line-2); transition: border-color .2s; }
+  .mnav__theme-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 400 1.3125rem/1.15 var(--f-display); letter-spacing: -0.02em; color: var(--ink); transition: color .2s; }
+  .mnav__theme:hover { border-top-color: var(--blue); }
+  .mnav__theme:hover .mnav__theme-title { color: var(--blue); }
+  .mnav__theme :global(.mnav__arrow) { flex-shrink: 0; opacity: 0; translate: -4px 0; transition: opacity .2s, translate .2s var(--ease); }
+  .mnav__theme:hover :global(.mnav__arrow) { opacity: 1; translate: 0 0; }
+
+  .mnav__cols { display: grid; grid-template-columns: 1.15fr repeat(4, 1fr); gap: 32px; }
+  .mnav__intro { display: flex; flex-direction: column; gap: 12px; padding-right: 24px; border-right: 1px solid var(--line-2); }
+  .mnav__all { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; font: 600 0.875rem/1.3 var(--f-body); color: var(--blue); }
+  .mnav__all:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .mnav__group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid var(--line-2); font: 600 1rem/1.3 var(--f-body); color: var(--ink); }
+  .mnav__group-head:hover { color: var(--blue); }
+  .mnav__count { font: 500 0.75rem/1 var(--f-mono); color: var(--muted); }
+  .mnav__lead { margin: 10px 0 10px; font: 400 0.84375rem/1.45 var(--f-body); color: var(--text); }
+  .mnav__items { display: grid; gap: 2px; }
+  .mnav__items a { display: block; padding: 5px 0; font: 500 0.90625rem/1.35 var(--f-body); color: var(--ink-2); transition: color .2s; }
+  .mnav__items a:hover { color: var(--blue); }
+  .mnav__items .mnav__more { font-weight: 400; color: var(--blue); font-size: 0.84375rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color .2s; }
+  .mnav__items .mnav__more:hover { text-decoration-color: currentColor; }
+
+  .mnav__tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; }
+  .mnav__tool { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line-2); transition: border-color .2s; }
+  .mnav__tool:hover { border-top-color: var(--blue); }
+  .mnav__tool-title { display: flex; align-items: center; gap: 10px; font: 600 0.9375rem/1.3 var(--f-body); color: var(--ink); transition: color .2s; }
+  .mnav__tool:hover .mnav__tool-title { color: var(--blue); }
+  .mnav__badge { padding: 3px 6px; font: 500 0.625rem/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); border: 1px solid currentColor; }
+
+  @media (max-width: 1240px) {
+    .mnav__btn, .mnav__link { padding-inline: 9px; }
+    .mnav__btn::after, .mnav__link::after { left: 9px; right: 9px; }
+    .mnav__cols { grid-template-columns: repeat(4, 1fr); }
+    .mnav__intro { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 24px; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .mnav__intro .mnav__text { flex: 1; }
+    .mnav__themes { grid-template-columns: repeat(3, 1fr); }
+  }
+  /* Siedem pozycji z daszkami: poniżej 1140 px ciaśniej, żeby od 1025 px (niżej menu mobilne) zmieściły się
+     logo i wszystkie przyciski nagłówka (przy 1025 px pasek wychodził 34 px za krawędź) */
+  @media (max-width: 1140px) {
+    .mnav__list { gap: 0; }
+    .mnav__btn, .mnav__link { padding-inline: 6px; gap: 4px; }
+    .mnav__btn::after, .mnav__link::after { left: 6px; right: 6px; }
+  }
+
+  /* większy tekst: do 1240 px najciaśniejsze odstępy (poniżej 1160 px menu mobilne — Header) */
+  @media (max-width: 1240px) {
+    :global(:root[data-text-size="lg"]) .mnav__list { gap: 0; }
+    :global(:root[data-text-size="lg"]) .mnav__btn, :global(:root[data-text-size="lg"]) .mnav__link { padding-inline: 6px; gap: 4px; }
+    :global(:root[data-text-size="lg"]) .mnav__btn::after, :global(:root[data-text-size="lg"]) .mnav__link::after { left: 6px; right: 6px; }
+  }
+
+  /* telefon i tablet: lista rozwijana w menu mobilnym */
+  .mmob { width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; padding: 8px 0 20px; max-height: calc(100dvh - var(--header-h) - 80px); overflow-y: auto; overscroll-behavior: contain; }
+  .mmob__group { border-bottom: 1px solid var(--line); }
+  .mmob__group summary {
+    display: flex; justify-content: space-between; align-items: center; padding: 16px 0; cursor: pointer; list-style: none;
+    font: 400 1.375rem/1.1 var(--f-display); letter-spacing: -0.02em; color: var(--ink);
+  }
+  .mmob__group summary::-webkit-details-marker { display: none; }
+  .mmob__group summary::after { content: ""; width: 9px; height: 9px; margin-right: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: 45deg; translate: 0 -3px; transition: rotate .2s; }
+  .mmob__group[open] summary::after { rotate: 225deg; translate: 0 3px; }
+  .mmob__group ul { display: grid; gap: 2px; padding: 0 0 16px; }
+  .mmob__group a { display: flex; flex-direction: column; gap: 3px; padding: 10px 0 10px 14px; border-left: 1px solid var(--line-2); }
+  .mmob__group a span { font: 500 1rem/1.3 var(--f-body); color: var(--ink); }
+  .mmob__group a small { font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); }
+  .mmob__group .mmob__all span { color: var(--blue); font-weight: 600; }
+  .mmob__link {
+    display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line);
+    font: 400 1.375rem/1.1 var(--f-display); letter-spacing: -0.02em; color: var(--ink);
+  }
+  .mmob__link[aria-current="page"] { font-weight: 500; }
+</style>

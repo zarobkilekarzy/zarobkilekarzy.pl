@@ -268,7 +268,7 @@ export const ogPagesEn: Record<string, OgPage> = {
   },
   '/en/road-to-the-profession/': {
     eyebrow: 'Path · from the matura to specialist',
-    title: 'The road to becoming\na doctor in Poland',
+    title: 'Medical education\nin Poland',
     lead: 'Admissions, studies, the LEK with the internship, and specialist training: 11 to 13 years from admission to the specialist title.',
     footer: { text: 'Every figure with a source' },
     pictogram: 'torba',

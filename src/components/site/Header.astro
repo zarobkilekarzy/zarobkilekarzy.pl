@@ -3,6 +3,7 @@ import Logo from '@/components/ui/Logo.astro';
 import Icon from '@/components/ui/Icon.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import TextSizeToggle from './TextSizeToggle.astro';
+import MegaNav from './MegaNav.astro';
 import type { Link } from '@/types';
 import { isCurrent, isExternal, linkAttrs } from '@/lib/links';
 import { LOCALE_META, type Locale } from '@/i18n/locales';
@@ -14,19 +15,21 @@ interface Props {
   mobileExtras?: Link[];
   /** ta sama strona w innym języku (albo strona startowa drugiej wersji) — przełącznik „EN”/„PL” obok wyszukiwarki */
   translation?: { locale: Locale; path: string };
+  /** jumbo menu (site/MegaNav) zamiast listy `nav` — na stronach polskich; `nav` zostaje dla okruszków i stron angielskich */
+  mega?: boolean;
 }
 
-const { nav, mobileExtras = [], translation } = Astro.props;
+const { nav, mobileExtras = [], translation, mega = false } = Astro.props;
 const { pathname } = Astro.url;
 const t = uiOf(Astro.url);
 // bez pozycji w menu (strony angielskie na start) nie ma czego rozwijać
 const menu = nav.length + mobileExtras.length > 0;
 ---
-<header class:list={['header', { 'header--no-menu': !menu }]} data-header>
+<header class:list={['header', { 'header--no-menu': !menu, 'header--mega': mega }]} data-header>
   <div class="wrap header__inner">
     <Logo />
 
-    <nav class="nav" aria-label={t.nav.main} data-nav>
+    {mega ? <div class="nav nav--mega"><MegaNav variant="desktop" /></div> : <nav class="nav" aria-label={t.nav.main} data-nav>
       <ul class="nav__list">
         {nav.map((link, i) => {
           const current = isCurrent(link, pathname);
@@ -39,7 +42,7 @@ const menu = nav.length + mobileExtras.length > 0;
           </li>;
         })}
       </ul>
-    </nav>
+    </nav>}
 
     <div class="header__tools">
       <button class="search-trigger" type="button" data-search-open aria-label={t.nav.search}>
@@ -66,11 +69,11 @@ const menu = nav.length + mobileExtras.length > 0;
   </div>
 
   {menu && <div class="mobile-menu" id="mobile-menu" data-mobile-menu hidden>
-    <nav aria-label={t.nav.main}>
+    {mega ? <MegaNav variant="mobile" /> : <nav aria-label={t.nav.main}>
       <ul>
         {[...nav, ...mobileExtras].map((link) => <li><a {...linkAttrs(link.href)}>{link.label}{isExternal(link.href) && <Icon name="arrow-ne" size={20} class="mobile-menu__ext" />}</a></li>)}
       </ul>
-    </nav>
+    </nav>}
     {/* Na telefonie nagłówek mieści tylko tryb nocny — „Większy tekst” jest tu, z podpisem */}
     <div class="mobile-menu__prefs">
       <TextSizeToggle labelled />
@@ -243,6 +246,14 @@ const menu = nav.length + mobileExtras.length > 0;
     :global(:root[data-text-size="lg"]) .nav { display: none; }
     :global(:root[data-text-size="lg"]) .menu-toggle { display: grid; }
   }
+
+  /* Jumbo menu przy większym tekście jest szersze od listy (pięć daszków): lupa bez napisu i węższy odstęp na każdej
+     szerokości — z pełną lupą pasek nie mieścił się w 1240 px, wychodził za krawędź, a logo traciło ikonę. Poniżej 1160 px
+     menu mobilne jak wyżej; ciaśniejsze pozycje do 1240 px w site/MegaNav */
+  :global(:root[data-text-size="lg"]) .header--mega .header__inner { gap: 20px; }
+  :global(:root[data-text-size="lg"]) .header--mega .search-trigger__label,
+  :global(:root[data-text-size="lg"]) .header--mega .search-trigger kbd { display: none; }
+  :global(:root[data-text-size="lg"]) .header--mega .search-trigger { width: auto; padding: 0 11px; }
 
   /* Telefon: logo i cztery przyciski (lupa, język, tryb nocny, menu) mieszczą się od 375 px tylko z mniejszymi odstępami */
   @media (max-width: 420px) {

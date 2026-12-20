@@ -12,7 +12,6 @@ import ArticleTable from '@/components/blocks/ArticleTable.astro';
 import Figure from '@/components/blocks/Figure.astro';
 import Heading from '@/components/ui/Heading.astro';
 import PostulatCta from '@/components/site/PostulatCta.astro';
-import EmptyPlaces from '@/components/dlaczego-brakuje-lekarzy/EmptyPlaces.astro';
 import QuestionTeaser from '@/components/egzamin/QuestionTeaser.astro';
 import StudyPlan from '@/components/studia-lekarskie/StudyPlan.astro';
 import Links from '@/components/ile-placimy/Links.astro';
@@ -21,13 +20,18 @@ import Planner from '@/components/droga-do-zawodu/Planner.astro';
 import Road from '@/components/droga-do-zawodu/Road.astro';
 import ScoreCheck from '@/components/droga-do-zawodu/ScoreCheck.astro';
 import Stop from '@/components/droga-do-zawodu/Stop.astro';
-import { after, links, pathPage, stops, type RoadLink } from '@/data/droga-do-zawodu';
+import PolandMap from '@/components/mapa/PolandMap.astro';
+import { articleHref, getTopicGroups } from '@/lib/content';
+import { dataTopics } from '@/data/dane';
+import { mechanismTopics } from '@/data/mechanizmy';
+import { analysisTopics } from '@/data/analizy';
+import { after, emptyShare, links, pathPage, stops, type RoadLink } from '@/data/droga-do-zawodu';
 import { EXAMS, FIELDS, RULES, SESSIONS, sampleQuestion } from '@/data/egzamin';
 import { LINKS as STUDY_LINKS, PLAN_TOTAL } from '@/data/studia-lekarskie';
 import { getArticle } from '@/lib/content';
 import type { Crumb, SeoInput } from '@/lib/seo';
 import { entryOf, type Entry } from '@/i18n/entries';
-import { formatPL, typo } from '@/lib/format';
+import { formatPL, plural, typo } from '@/lib/format';
 
 const crumbs: Crumb[] = [{ label: 'Start', href: '/' }, { label: pathPage.title }];
 const seo: SeoInput = { title: pathPage.docTitle, description: pathPage.description, breadcrumbs: crumbs };
@@ -45,6 +49,13 @@ const afterLists = await Promise.all(after.map(async (a) => ({ ...a, links: awai
 const textCount = new Set([...[rekrutacja, studia, staz, specjalizacja].flat().flatMap((l) => l.items), ...afterLists.flatMap((a) => a.links)].map((l) => l.href)).size;
 
 const total = stops.length;
+// Hub kształcenia: wszystkie teksty z działów o kształceniu w trzech sekcjach, w jednym miejscu
+const hubGroups = [
+  { section: 'Dane', href: '/dane/#zawod', ...(await getTopicGroups(['zawod'] as const, dataTopics))[0] },
+  { section: 'Mechanizmy', href: '/mechanizmy/#dostep', ...(await getTopicGroups(['dostep'] as const, mechanismTopics))[0] },
+  { section: 'Analizy', href: '/analizy/#ksztalcenie', ...(await getTopicGroups(['ksztalcenie'] as const, analysisTopics))[0] },
+];
+const hubCount = new Set(hubGroups.flatMap((g) => g.articles.map((a) => a.id))).size;
 const fieldLabel = FIELDS[sampleQuestion.exam].find((f) => f.id === sampleQuestion.field)?.label ?? sampleQuestion.field;
 const sampleSource = `${EXAMS.find((e) => e.id === sampleQuestion.exam)?.label ?? ''} ${SESSIONS.find((s) => s.id === sampleQuestion.session)?.label ?? sampleQuestion.session} · nr ${sampleQuestion.nr}`;
 const examFacts = [
@@ -98,9 +109,33 @@ const examFacts = [
       <Stop stop={stops[3]} n={4} total={total}>
         <Fragment slot="texts">{specjalizacja.map((l) => <Links label={l.label} items={l.items} start />)}</Fragment>
         <FieldPicker />
-        <EmptyPlaces />
       </Stop>
     </Road>
+    {/* Mapa z analizy o pustych miejscach, pod ostatnim przystankiem na całą szerokość (w kolumnie przystanku ranking
+        się nie mieści). Tylko po polsku: analiza i jej warstwy mapy nie mają jeszcze tłumaczenia, strona EN zostaje przy wykresie sesji. */}
+    <div class="dz-map" data-i18n-skip>
+      <p class="dz-hub__section">Przystanek 4 · miejsca w województwach</p>
+      <h3 class="dz-map__title">Gdzie zostają puste rezydentury</h3>
+      <p class="dz-map__lead">{typo(`Mapa pokazuje same rezydentury, po naborze jesienią 2026 r. Liczba ${emptyShare}% przy przystanku dotyczy wszystkich miejsc z sesji jesiennej 2025 r., także pozarezydenckich.`)}</p>
+      <PolandMap set="puste-miejsca" picker={{ label: 'Specjalizacja' }} />
+    </div>
+  </Section>
+
+  <Section id="wszystkie" aria-labelledby="wszystkie-title">
+    <Heading id="wszystkie-title" class="dz-after__title">Wszystkie teksty o kształceniu</Heading>
+    {/* lista celowo inna niż po angielsku (tam tylko teksty z tłumaczeniem) — poza kontrolą tłumaczeń, jak „Co dalej” */}
+    <p class="dz-hub__lead" data-i18n-skip>{hubCount} {plural(hubCount, ['tekst', 'teksty', 'tekstów'])} z trzech działów serwisu: dane o egzaminach, miejscach i pensjach w szkoleniu, mechanizmy, które ustalają limity, i analizy kadr.</p>
+    <div class="dz-hub" data-i18n-skip>
+      {hubGroups.map((g) => (
+        <div class="dz-hub__col">
+          <p class="dz-hub__section">{g.section} · {g.articles.length}</p>
+          <p class="dz-hub__name"><a href={g.href}>{g.info.label}</a></p>
+          <ul class="dz-hub__list">
+            {g.articles.map((a) => <li><a href={articleHref(a)}>{typo(a.data.title)}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </div>
   </Section>
 
   <Section id="dalej" tone="soft" aria-labelledby="dalej-title">
@@ -127,6 +162,18 @@ const examFacts = [
   .dz-top { padding-top: clamp(32px, 4vw, 56px); }
 
   .dz-after { display: grid; gap: 64px; margin-top: 32px; }
+  .dz-map { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .dz-map__lead { max-width: 46em; margin: -12px 0 24px; font-size: 1rem; line-height: 1.6; color: var(--text); }
+  .dz-map__title { margin-bottom: 24px; font: 400 clamp(1.375rem, 2.2vw, 1.75rem)/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
+  .dz-hub__lead { margin-top: 14px; max-width: 46em; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); }
+  .dz-hub__section { margin-bottom: 8px; font: 500 0.75rem/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .dz-hub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(32px, 4vw, 56px); margin-top: 36px; }
+  .dz-hub__col { padding-top: 18px; border-top: 1px solid var(--ink); }
+  .dz-hub__name { font: 400 1.375rem/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
+  .dz-hub__name a:hover, .dz-hub__list a:hover { color: var(--blue); }
+  .dz-hub__list { margin-top: 14px; list-style: none; padding: 0; }
+  .dz-hub__list li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.45; color: var(--text-strong); }
+  @media (max-width: 1024px) { .dz-hub { grid-template-columns: minmax(0, 1fr); } }
   .dz-after__row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px clamp(40px, 6vw, 88px); align-items: start; }
   .dz-after__name { font: 400 clamp(1.375rem, 2.2vw, 1.75rem)/1.2 var(--f-display); letter-spacing: -0.02em; color: var(--ink); }
   .dz-after__lead { margin-top: 10px; max-width: 34em; font-size: 1.0625rem; line-height: 1.6; color: var(--ink-2); }

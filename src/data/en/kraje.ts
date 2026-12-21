@@ -54,6 +54,8 @@ interface CountryText {
   note?: string;
   /** nazwy źródeł `alt.sources` po angielsku, w tej samej kolejności */
   sources?: string[];
+  /** zdanie `alt.scope` (kraj częściowo spoza Eurostatu) */
+  scope?: string;
 }
 
 const OECD_SHA_EN = 'OECD, System of Health Accounts (2024)';
@@ -145,6 +147,14 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
     name: 'Switzerland',
     model: 'A compulsory policy with one of 34 insurers; the premium is per person, not per income, and the cantons subsidise premiums and cover at least 55% of the cost of inpatient treatment.',
     openness: 'The register shows the licences of every doctor, and the costs and outcomes of every hospital are published by law. The incomes of individual doctors and the reasons for disciplinary penalties are not visible.',
+  },
+  NO: {
+    name: 'Norway',
+    model: 'No funds: the state owns hospitals through four regional health authorities, and municipalities and national insurance pay GPs; patients pay per visit up to an annual cap.',
+    openness: 'Every taxpayer’s net income, doctors included, is public on the tax list, and waiting times and the share treated after the deadline are published for the country, the regions and the hospital trusts. How much of a doctor’s income is public money is not visible.',
+    sources: [OECD_SHA_EN, 'Statistics Norway (SSB), health accounts, table 10812'],
+    note: 'Norway: doctors, unmet need, life expectancy and deaths from treatable causes from Eurostat, as for EU countries. Eurostat has Norway’s spending only up to 2022, so the % of GDP and the share of public sources come from the OECD health accounts for 2024 (an OECD estimate), and the share of out-of-pocket spending from Statistics Norway’s health accounts for 2023.',
+    scope: 'Norway: spending according to the OECD and Statistics Norway, because Eurostat has it only up to 2022.',
   },
   CA: {
     name: 'Canada',
@@ -244,6 +254,9 @@ const CELL_NOTES_EN: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
   'TW:doctors': 'Data from Taiwan’s Ministry of Health and Welfare for 2024: licensed doctors of Western medicine.',
   'TW:lifeExp': 'Data from Taiwan’s Ministry of the Interior for 2025 — one year more recent than for the other countries.',
   'CH:unmet': 'Eurostat does not yet have Switzerland’s result for 2025. In 2024, 1.4% of Swiss residents went without an examination for these reasons (3.8% in Poland).',
+  'NO:healthGdp': 'According to the OECD health accounts for 2024 — an OECD estimate, compiled with the same method as Eurostat’s, which has Norway’s spending only up to 2022. The share of GDP is held down by Norway’s large GDP: per inhabitant, Norway spent more on health in 2023 than any other European country (OECD and European Observatory country profile).',
+  'NO:publicShare': 'According to the OECD health accounts for 2024 — an OECD estimate, compiled with the same method as Eurostat’s, which has Norway’s spending only up to 2022.',
+  'NO:oopShare': 'According to the health accounts of Statistics Norway (SSB) for 2023 — one year earlier than for the other countries; neither SSB nor the OECD gives more recent data. Same method as Eurostat’s.',
   'JP:doctors': 'According to the OECD Health Statistics database for 2024: 2.70 practising doctors per 1,000 inhabitants. Poland has 3.86 in that database — the same as in Eurostat.',
   'JP:lifeExp': 'OECD estimate for 2024 for both sexes combined. Poland has 78.5 years in that database — the same as in Eurostat.',
   'JP:treatable': 'According to the OECD Health Statistics database for 2023. The OECD calculates this measure on a different standard population from Eurostat: Poland has 108 there and 132.71 in Eurostat.',

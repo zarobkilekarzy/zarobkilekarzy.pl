@@ -32,7 +32,7 @@ export const KRAJE_PUBLISHED = true;
 
 export type CountryCode = 'PL' | 'BE' | 'FR' | 'CZ' | 'DE' | 'AT' | 'SE' | 'DK' | 'NL' | 'HU' | 'IT' | 'ES'
   | 'BG' | 'HR' | 'CY' | 'EE' | 'FI' | 'GR' | 'IE' | 'LT' | 'LU' | 'LV' | 'MT' | 'PT' | 'RO' | 'SK' | 'SI'
-  | 'GB' | 'CH' | 'CA' | 'US' | 'TW' | 'JP' | 'SG' | 'EU';
+  | 'GB' | 'CH' | 'NO' | 'CA' | 'US' | 'TW' | 'JP' | 'SG' | 'EU';
 
 export type MetricKey =
   | 'healthGdp' | 'perCapitaPps' | 'perCapitaEur' | 'publicShare' | 'oopShare'
@@ -113,7 +113,11 @@ export interface Country {
    * życia, zgony uleczalne, rezygnacja z wizyty: noty krajowe OECD (lekarze ×100, bo OECD podaje na 1000 mieszkańców).
    * Tajwan: dane tajwańskich urzędów.
    */
-  alt?: { sources: { label: string; href: string }[]; values: Partial<Record<EurostatKey, number>>; estimates?: EurostatKey[]; note: string };
+  alt?: {
+    sources: { label: string; href: string }[]; values: Partial<Record<EurostatKey, number>>; estimates?: EurostatKey[]; note: string;
+    /** kraj, któremu w Eurostacie brakuje tylko części miar (Norwegia): jedno zdanie do noty wykresu w hubie — które miary i skąd */
+    scope?: string;
+  };
   facts?: Fact[];
 }
 
@@ -123,12 +127,15 @@ export const OECD_NOTE_PL = { href: OECD_NOTE('poland_c3917772-en.html'), health
 /** dokładność not OECD (miejsca po przecinku) */
 const ALT_DECIMALS: Partial<Record<EurostatKey, number>> = { healthGdp: 2, publicShare: 1, oopShare: 1, doctors: 0, unmet: 1, lifeExp: 1, treatable: 0 };
 /** OECD, System of Health Accounts (API SDMX): % PKB oraz udział schematów finansowania w bieżących wydatkach, 2024 r. */
-const OECD_SHA = { label: 'OECD, System of Health Accounts (2024)', href: 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_SHA@DF_SHA/GBR+CAN+USA+JPN+POL.A.EXP_HEALTH.PT_B1GQ+PT_EXP_HLTH.HF1+HF11+HF121+HF122+HF3+_T._Z._T._T._T._Z._Z._Z?startPeriod=2024&endPeriod=2024&format=csvfile' };
+const OECD_SHA = { label: 'OECD, System of Health Accounts (2024)', href: 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_SHA@DF_SHA/GBR+CAN+USA+JPN+NOR+POL.A.EXP_HEALTH.PT_B1GQ+PT_EXP_HLTH.HF1+HF11+HF121+HF122+HF3+_T._Z._T._T._T._Z._Z._Z?startPeriod=2024&endPeriod=2024&format=csvfile' };
 
 /** OECD Health Statistics w API SDMX — lekarze praktykujący (Japonia; noty krajowe Health at a Glance otwierają się tylko po weryfikacji przeglądarki). */
 const OECD_HS = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_EMP_REAC@DF_PHYS/all?startPeriod=2022&format=csvfilewithlabels';
 const OECD_LE = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_STAT@DF_LE/JPN+POL.A.LFEXP.Y.Y0._T.......?startPeriod=2024&endPeriod=2024&format=csvfilewithlabels';
 const OECD_AM = 'https://sdmx.oecd.org/public/rest/data/OECD.ELS.HD,DSD_HEALTH_STAT@DF_AM/JPN+POL.A.TRTM.DT_10P5HB._T._T...STANDARD.....?startPeriod=2022&endPeriod=2023&format=csvfilewithlabels';
+
+/** SSB, tabela 10812: wydatki na zdrowie według źródeł finansowania (helseregnskap; ostatni rok 2023, aktualizacja 30.04.2026). */
+const SSB_HEALTH_ACCOUNTS = 'https://www.ssb.no/statbank/table/10812/';
 
 const HPR = (file: string) => `https://www.belgiqueenbonnesante.be/images/INAMI/Rapports/HealthcareProviders/HPR2024-${file}.pdf`;
 const HCAAM = 'https://www.strategie-plan.gouv.fr/files/files/Publications/2025/2025-10-02%20-%20HCAAM%20-%20D%C3%A9passement%20d%27honoraires/Annexe%202%20Evolution%20secteur%202%20Rapport%20Hcaam.pdf';
@@ -320,6 +327,22 @@ export const COUNTRIES: Country[] = [
     eurostat: { healthGdp: 11.38, perCapitaPps: 6231.95, perCapitaEur: 11329.19, publicShare: 68.33, oopShare: 21.51, doctors: 465.53, unmet: null, unmetCost: null, unmetWait: null, lifeExp: 84.2, treatable: 42.94 },
   },
   {
+    // w Eurostacie, choć poza Unią (`outsideEu`): lekarze, rezygnacja z wizyty, długość życia i zgony uleczalne. Wydatki Eurostat ma
+    // tylko do 2022 r. — % PKB i udział publiczny z rachunków zdrowia OECD za 2024 r. (szacunek OECD, flaga E), udział z kieszeni
+    // z norweskiego urzędu statystycznego (SSB, tab. 10812) za 2023 r. Odczyt 21.12.2026 — research/kraje/norwegia.md
+    code: 'NO', iso: '578', name: 'Norwegia', flag: 'no', locative: 'w Norwegii', outsideEu: true,
+    model: 'Bez kas: szpitale należą do państwa przez cztery regionalne spółki, lekarzy rodzinnych opłacają gminy i państwowe ubezpieczenie; pacjent płaci za wizytę do rocznego limitu.',
+    openness: 'Dochód netto każdego podatnika, także lekarza, jest jawny na liście podatkowej, a czas oczekiwania i odsetek leczonych po terminie publikuje się dla kraju, regionów i spółek szpitalnych. Nie widać, ile z dochodu lekarza to pieniądze publiczne.',
+    text: { href: '/analizy/norwegia-ochrona-zdrowia/', label: 'Jak działa norweska ochrona zdrowia', kind: 'profil' },
+    eurostat: { healthGdp: null, perCapitaPps: null, perCapitaEur: null, publicShare: null, oopShare: null, doctors: 507.35, unmet: 1.9, unmetCost: 0.9, unmetWait: 0.9, lifeExp: 83.2, treatable: 54.64 },
+    alt: {
+      sources: [OECD_SHA, { label: 'Urząd statystyczny Norwegii (SSB), rachunki zdrowia, tab. 10812', href: SSB_HEALTH_ACCOUNTS }],
+      values: { healthGdp: 9.25, publicShare: 86.1, oopShare: 13.6 },
+      note: 'Norwegia: lekarze, rezygnacja z wizyty, długość życia i zgony z przyczyn uleczalnych z Eurostatu, jak dla krajów Unii. Wydatki Eurostat ma dla Norwegii tylko do 2022 r., dlatego % PKB i udział źródeł publicznych pochodzą z rachunków zdrowia OECD za 2024 r. (szacunek OECD), a udział wydatków z kieszeni pacjenta — z rachunków zdrowia norweskiego urzędu statystycznego za 2023 r.',
+      scope: 'Norwegia: wydatki według OECD i norweskiego urzędu statystycznego, bo Eurostat ma je tylko do 2022 r.',
+    },
+  },
+  {
     code: 'CA', iso: '124', name: 'Kanada', flag: 'ca', locative: 'w Kanadzie',
     model: 'Trzynaście publicznych planów prowincji i terytoriów; wizyta u lekarza i szpital bez opłat, lekarze rozliczani za usługę.',
     openness: 'Kolumbia Brytyjska publikuje płatności z planu imiennie, a czas oczekiwania na operacje cały kraj mierzy według jednej definicji. Sumy z różnych źródeł publicznych nikt nie zestawia.',
@@ -465,6 +488,9 @@ const CELL_NOTES: Partial<Record<`${CountryCode}:${MetricKey}`, string>> = {
   'TW:doctors': 'Dane ministerstwa zdrowia Tajwanu za 2024 r.: lekarze medycyny zachodniej z prawem praktyki.',
   'TW:lifeExp': 'Dane ministerstwa spraw wewnętrznych Tajwanu za 2025 r. — o rok nowsze niż dla pozostałych krajów.',
   'CH:unmet': 'Eurostat nie ma jeszcze wyniku Szwajcarii za 2025 r. W 2024 r. z tych powodów z wizyty zrezygnowało 1,4% mieszkańców Szwajcarii (w Polsce 3,8%).',
+  'NO:healthGdp': 'Według rachunków zdrowia OECD za 2024 r. — szacunek OECD, liczony tą samą metodą co w Eurostacie, który ma wydatki Norwegii tylko do 2022 r. Udział w PKB zaniża duży norweski PKB: na mieszkańca Norwegia wydała na zdrowie w 2023 r. najwięcej w Europie (profil kraju OECD i Europejskiego Obserwatorium).',
+  'NO:publicShare': 'Według rachunków zdrowia OECD za 2024 r. — szacunek OECD, liczony tą samą metodą co w Eurostacie, który ma wydatki Norwegii tylko do 2022 r.',
+  'NO:oopShare': 'Według rachunków zdrowia norweskiego urzędu statystycznego (SSB) za 2023 r. — rok wcześniej niż dla pozostałych krajów; nowszych danych nie podaje ani SSB, ani OECD. Ta sama metoda co w Eurostacie.',
   'JP:doctors': 'Według bazy OECD Health Statistics za 2024 r.: 2,70 lekarza praktykującego na 1000 mieszkańców. Polska ma w tej bazie 3,86, czyli tyle samo co w Eurostacie.',
   'JP:lifeExp': 'Szacunek OECD za 2024 r. dla obu płci łącznie. Polska ma w tej bazie 78,5 roku, tyle samo co w Eurostacie.',
   'JP:treatable': 'Według bazy OECD Health Statistics za 2023 r. OECD liczy tę miarę na innej populacji wzorcowej niż Eurostat: Polska ma w niej 108, a w Eurostacie 132,71.',

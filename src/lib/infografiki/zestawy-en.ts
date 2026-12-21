@@ -38,6 +38,8 @@ import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/data/en/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue, type Visit } from '@/data/lekarze-walizkowi';
+import { SESSIONS as SPEC_SESSIONS, RES_TOTAL as SPEC_RES_TOTAL } from '@/data/puste-miejsca-specjalizacyjne';
+import { sessionEn } from '@/data/en/puste-miejsca-specjalizacyjne';
 import { formatDateIn, formatEN } from '@/lib/format';
 import type { CalendarCell, ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -1215,7 +1217,42 @@ const multipleJobs: InfographicSet = {
   ],
 };
 
+// puste rezydentury w sesjach jesiennych — jak po polsku: przyjęte i wszystkie, miejsca pozarezydenckie w podpisie sesji
+const specPct = (a: number, b: number) => Math.round((100 * a) / b);
+const specEmpty = SPEC_RES_TOTAL.offered - SPEC_RES_TOTAL.filled;
+const emptyPlaces: InfographicSet = {
+  route: '/en/analysis/empty-specialist-training-places/',
+  page: 'Analysis: Why specialist training places remain empty',
+  filePrefix: 'zarobkilekarzy-en',
+  locale: 'en',
+  items: [
+    {
+      id: 'empty-residency-places',
+      title: 'One in three residency places stays empty',
+      titleAccent: `In five rounds, ${formatEN(specEmpty)} of ${formatEN(SPEC_RES_TOTAL.offered)}.`,
+      titleAccentTone: 'blue',
+      measure: 'autumn sessions · residency places and admissions (after two stages)',
+      pairs: {
+        legend: ['residency places taken', 'all residency places'],
+        ratioHead: 'filled',
+        rows: SPEC_SESSIONS.map((x) => ({
+          label: sessionEn(x.label),
+          sub: `non-residency: ${formatEN(x.nonResidency.filled)} of ${formatEN(x.nonResidency.offered)} (${specPct(x.nonResidency.filled, x.nonResidency.offered)}%)`,
+          a: x.residency.filled,
+          aDisplay: formatEN(x.residency.filled),
+          b: x.residency.offered,
+          bDisplay: formatEN(x.residency.offered),
+          ratio: `${specPct(x.residency.filled, x.residency.offered)}%`,
+        })),
+      },
+      sources: 'Sources: CMKP (2025–2026), Rynek Zdrowia (2022), Puls Medycyny (2023–2024) · our calculations · without the additional stage',
+      alt: `Infographic “One in three residency places stays empty”: in five autumn recruitment rounds for specialist training (2022–2026), ${formatEN(specEmpty)} of ${formatEN(SPEC_RES_TOTAL.offered)} residency places remained empty. ${SPEC_SESSIONS.map((x) => `${sessionEn(x.label)}: ${formatEN(x.residency.filled)} of ${formatEN(x.residency.offered)} residency places taken (${specPct(x.residency.filled, x.residency.offered)}%), non-residency places ${formatEN(x.nonResidency.filled)} of ${formatEN(x.nonResidency.offered)} (${specPct(x.nonResidency.filled, x.nonResidency.offered)}%).`).join(' ')} Figures after two stages of recruitment, without the additional stage. Sources: CMKP, Rynek Zdrowia, Puls Medycyny; our calculations.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
+  'puste-miejsca-specjalizacyjne': emptyPlaces,
   'dochody-w-pit': doctorIncomeTax,
   'zarobki-pielegniarek': nursesPay,
   'ustawa-podwyzkowa': minimumPayAct,

@@ -13,6 +13,7 @@ import { MEDIANS } from '@/data/rozklad-wynagrodzen';
 import { pseudonymDemo } from '@/data/en/postulat';
 import sorOgSnapshot from '@/data/sor/migawka-og.json';
 import { frozenLayer } from '@/lib/sor/map';
+import { pusteMiejscaMapEn } from '@/lib/puste-miejsca/map';
 import { columnChart, FAULT_CARD_H, faultCard, svg, visitList } from '@/lib/og/charts';
 import { gradeTwo } from '@/lib/og/ocena';
 import { speedSign } from '@/lib/og/znak';
@@ -86,12 +87,17 @@ const aosCost = change(AOS_FIRST.cost, AOS_LAST.cost);
 const aosServices = change(AOS_FIRST.services, AOS_LAST.services);
 const queueGrowth = change(WHC_2022.single, WHC_2024.single);
 
-export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'illustration' | 'position'>> = {
+// obsada rezydentur w województwach po jesiennym naborze 2026 (zamknięty nabór); ta sama ciemna mapa co po polsku — artykuł i wpis aktualności
+const EMPTY_PLACES_MAP: NonNullable<OgPage['map']> = { layer: pusteMiejscaMapEn.layers[0], theme: 'ciemny', legend: [[0, 'below 50% filled'], [1, '50–70%'], [2, '70–90%']] };
+
+export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'map' | 'illustration' | 'position'>> = {
   // aktualności
   '/aktualnosci/gra-i-katalog-orzeczen/': { stamps: COURT_STAMPS },
   '/aktualnosci/limity-plac-medykow-w-sejmie/': { bars: LIMITY_BARS },
   '/aktualnosci/sejm-uchwalil-limity-plac-medykow/': { panels: VOTE_PANEL },
+  '/aktualnosci/puste-miejsca-specjalizacyjne/': { map: EMPTY_PLACES_MAP },
   // artykuły
+  '/analizy/puste-miejsca-specjalizacyjne/': { map: EMPTY_PLACES_MAP },
   '/mechanizmy/no-fault/': { panels: [{ head: 'A system that does not rule on fault', height: FAULT_CARD_H, svg: svg(MEDIA_W, FAULT_CARD_H, faultCard([['Harm', 'established'], ['Money', 'paid to the patient']], ['Fault', 'not determined'], MEDIA_W)) }] },
   '/analizy/kanada-lekarze-ustawa-specjalna/': {
     dots: {

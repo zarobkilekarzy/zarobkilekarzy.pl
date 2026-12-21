@@ -1,0 +1,293 @@
+---
+title: "Why specialist training places remain empty"
+seoTitle: "Why Polish residency places stay empty"
+summary: "Every year roughly one in three residency places remains empty, even though thousands of doctors get no place at all. We set out what is known about the causes, what is conjecture, and add a few loose ideas."
+description: "Empty residency and non-residency places in the 2022–2026 rounds: voivodeships, fields, the priority bonus, working conditions. Facts, conjecture, ideas."
+keyPoints:
+  - "In five autumn rounds in 2022–2026, 10,432 of 30,314 residency places remained empty — one in three."
+  - "In autumn 2026, 44% of residency places were filled in Lubuskie and 83% in Mazowieckie. The mix of fields explains little of this difference."
+  - "In emergency medicine 22% of residency places were filled, in urology 98%."
+  - "In priority fields, where a resident earns more, 63% of residency places were filled; in the other fields, 78%."
+translation:
+  of: puste-miejsca-specjalizacyjne
+  files: [src/data/puste-miejsca-specjalizacyjne.ts]
+  hash: "bafae3e7b165"
+  date: 2026-12-21
+---
+import StatRow from '@/components/blocks/StatRow.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import ColumnChart from '@/components/blocks/ColumnChart.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import ScatterChart from '@/components/blocks/ScatterChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import NumberedList from '@/components/blocks/NumberedList.astro';
+import Aside from '@/components/blocks/Aside.astro';
+import PolandMap from '@/components/mapa/PolandMap.astro';
+import Money from '@/components/ui/Money.astro';
+import { formatEN } from '@/lib/format';
+import { LINKS, SESSIONS, AUTUMN_2026, THIRD_STAGE_2026, NOT_QUALIFIED_2025, RES_TOTAL, PRIORITY_2026, PRIORITY_2025, fieldsByFill, field, FIELDS_2026, REGIONS, regionFill, EXPECTED_RANGE, PIT_POINTS, PIT_CORR, pct, PLACES_PER_SPEC, PLACES_PIT, PLACES_PIT_RHO, PIT_MEDIAN_OF_FIELDS, placesPerSpec, GEO_EXCESS_2026, EMPTY_IN_FULL_FIELDS, regionSpread } from '@/data/puste-miejsca-specjalizacyjne';
+import { fieldEn, regionEn } from '@/data/en/puste-miejsca-specjalizacyjne';
+import { CHART_RATES } from '@/data/en/dochody-w-pit';
+import { RESIDENT_PAY } from '@/data/wedlug-specjalizacji';
+import { BUDGET } from '@/data/specjalizacja-lekarska';
+import { AUTUMN } from '@/data/dlaczego-brakuje-lekarzy';
+
+export const s26 = AUTUMN_2026;
+
+{/* Tłumaczenie src/content/articles/puste-miejsca-specjalizacyjne.mdx; liczby z tego samego modułu danych, nazwy dziedzin z data/en/puste-miejsca-specjalizacyjne.ts, mapa: zestaw puste-miejsca-en */}
+
+export const per100 = (name) => placesPerSpec(name).per100.toFixed(1);
+export const thou = (zl) => Math.round(zl / 1000) * 1000;
+export const spread = (name) => { const s = regionSpread(name); return { lo: formatEN(Math.round(s.lo.fill)), hi: formatEN(Math.round(s.hi.fill)), loIn: regionEn(s.lo.region), hiIn: regionEn(s.hi.region) }; };
+export const rho = PLACES_PIT_RHO.toFixed(2).replace('-', '−');
+export const emptyRez26 = s26.residency.offered - s26.residency.filled;
+export const emptyNon26 = s26.nonResidency.offered - s26.nonResidency.filled;
+export const noPlace26 = s26.applications - s26.residency.filled - s26.nonResidency.filled;
+export const s25 = AUTUMN.find((s) => s.label === 'Jesień 2025');
+export const emptyRez25 = s25.residency.offered - s25.residency.filled;
+export const emptyNon25 = s25.nonResidency.offered - s25.nonResidency.filled;
+export const emptyPcts = SESSIONS.map((s) => pct(s.residency.offered - s.residency.filled, s.residency.offered));
+export const sessionColumns = SESSIONS.map((s) => ({
+  label: s.label.replace('Jesień ', ''),
+  value: s.residency.offered,
+  display: formatEN(s.residency.offered),
+  pair: { value: s.residency.offered - s.residency.filled, display: formatEN(s.residency.offered - s.residency.filled) },
+}));
+export const region = (name) => REGIONS.find((r) => r.name === name);
+export const byFill = fieldsByFill(30);
+export const fillRow = (f, group) => ({ label: fieldEn(f.name), note: `${formatEN(f.rezFilled)} of ${formatEN(f.rez)}`, value: pct(f.rezFilled, f.rez, 1), display: `${formatEN(pct(f.rezFilled, f.rez))}%`, highlight: f.priority, group });
+export const fillRows = [...byFill.slice(0, 8).map((f, i) => fillRow(f, i === 0 ? 'Least filled' : undefined)), ...byFill.slice(-8).reverse().map((f, i) => fillRow(f, i === 0 ? 'Best filled' : undefined))];
+export const topEmpty = [...FIELDS_2026].sort((a, b) => b.rez - b.rezFilled - (a.rez - a.rezFilled)).slice(0, 10);
+export const topEmptySum = topEmpty.reduce((s, f) => s + f.rez - f.rezFilled, 0);
+export const prio26 = pct(PRIORITY_2026.priority.filled, PRIORITY_2026.priority.rez);
+export const other26 = pct(PRIORITY_2026.other.filled, PRIORITY_2026.other.rez);
+export const prio26third = pct(PRIORITY_2026.priority.filled + THIRD_STAGE_2026.rez, PRIORITY_2026.priority.rez);
+export const prio25 = pct(PRIORITY_2025.priority.filled, PRIORITY_2025.priority.rez);
+export const other25 = pct(PRIORITY_2025.other.filled, PRIORITY_2025.other.rez);
+export const er = field('Medycyna ratunkowa');
+export const im = field('Choroby wewnętrzne');
+export const derm = field('Dermatologia i wenerologia');
+export const filledPct = (name) => formatEN(pct(field(name).rezFilled, field(name).rez));
+export const pitOf = (name) => PIT_POINTS.find((p) => p.name === name);
+export const k = (zl) => formatEN(Math.round(zl / 1000));
+export const corr = formatEN(PIT_CORR, 2).replace('-', '−');
+export const SCATTER_LABELS = { 'Medycyna ratunkowa': 'right', 'Dermatologia i wenerologia': 'left', 'Choroby wewnętrzne': 'right', 'Anestezjologia i intensywna terapia': 'left', 'Rehabilitacja medyczna': 'right' };
+export const shortName = (name) => fieldEn(name).replace(' and intensive care', '').replace(' and venereology', '');
+
+[Specialists are in short supply](/en/analysis/why-poland-is-short-of-doctors/), yet every year more places in which they could train remain empty than are filled. In autumn 2026, **{formatEN(emptyRez26)}** of {formatEN(s26.residency.offered)} residency places and **{formatEN(emptyNon26)}** of {formatEN(s26.nonResidency.offered)} non-residency places remained empty. At the same time, {formatEN(noPlace26)} applicants did not take up any place.[^cmkp26] This text brings together what is known about the causes from data and documents, what those concerned say, and what is only conjecture.
+
+<StatRow
+  label="Autumn 2026 recruitment after two stages"
+  items={[
+    { value: pct(emptyRez26, s26.residency.offered), unit: '% of residency places', desc: `remained empty: ${formatEN(emptyRez26)} of ${formatEN(s26.residency.offered)}`, accuracy: 'exact', source: 'CMKP · our calculations', href: LINKS.results2026 },
+    { value: pct(emptyNon26, s26.nonResidency.offered), unit: '% of non-residency places', desc: `remained empty: ${formatEN(emptyNon26)} of ${formatEN(s26.nonResidency.offered)}`, accuracy: 'exact', source: 'CMKP · our calculations', href: LINKS.results2026 },
+    { value: noPlace26, unit: 'applicants', desc: `of ${formatEN(s26.applications)} did not take up any place`, accuracy: 'exact', source: 'CMKP · our calculations', href: LINKS.results2026 },
+  ]}
+/>
+
+<Aside variant="warn" label="How to read this text" title="Facts and conjecture are kept apart">
+The figures come from the lists and announcements of the Centre of Postgraduate Medical Education (CMKP); we counted the fill rates by field and voivodeship ourselves. Statements by doctors are given as opinions, with names and sources. Sentences that begin with **“Conjecture:”** are our assumptions: they fit the data, but nobody has studied them. At the end there are a few ideas from the editorial team. They are suggestions for discussion, not expert recommendations.
+</Aside>
+
+## One in three residency places stays empty
+
+There are two kinds of specialist training places. Residency places in each field are granted by the minister of health, who pays the resident’s salary. Non-residency places are the remaining free places at facilities authorised to train; the pay is then set by the contract with the facility.[^art16c] Both modes are described in more detail in the analysis [Specialist training for doctors in Poland](/en/analysis/specialist-training-for-doctors/#residency-and-non-residency-modes).
+
+It is not only the places without a salary from the budget that remain empty. In the five autumn rounds from 2022 to 2026, **{formatEN(RES_TOTAL.offered - RES_TOTAL.filled)}** of {formatEN(RES_TOTAL.offered)} residency places remained empty, or {formatEN(pct(RES_TOTAL.offered - RES_TOTAL.filled, RES_TOTAL.offered))}%.[^cmkp26][^jesien]
+
+<Figure
+  title={`In every autumn round, one in four to one in three residency places remained empty (${Math.min(...emptyPcts)}–${Math.max(...emptyPcts)}%)`}
+  note="Autumn sessions, doctors and dentists, after two stages of recruitment. Empty = residency places whose acceptance nobody confirmed on the final list. Without the additional, third stage."
+  source={[{ label: 'Rynek Zdrowia (2022), Puls Medycyny (2023–2024), CMKP (2025–2026) · our calculations', href: LINKS.results2026 }]}
+>
+  <ColumnChart
+    columns={sessionColumns}
+    max={7000}
+    series={['residency places on the list', 'empty after recruitment']}
+    caption={`Column chart: residency places on the list and empty after recruitment, autumn sessions. ${SESSIONS.map((s) => `${s.label.replace('Jesień', 'Autumn')}: ${formatEN(s.residency.offered)} residency places, ${formatEN(s.residency.offered - s.residency.filled)} empty`).join('; ')}.`}
+  />
+</Figure>
+
+After recruitment the minister may announce a third, additional stage — only for free residency places in priority fields.[^art16c] In autumn 2026 another **{THIRD_STAGE_2026.rez}** doctors took up a place in it. After three stages {formatEN(THIRD_STAGE_2026.rezAfter)} residency places were filled, and {formatEN(s26.residency.offered - THIRD_STAGE_2026.rezAfter)} remained empty.[^etap3]
+
+In successive autumn rounds, 82 to 91% of non-residency places remained empty.[^cmkp26][^jesien] This figure, however, says less than it seems. A non-residency place is a free place within the limit that the CMKP grants a facility on accreditation for five years — it is training capacity, not a job with a salary.[^akredytacja-limit] In internal medicine there were {formatEN(im.non)} such places in autumn 2026, and {im.nonFilled} were filled.[^listy26]
+
+## Where: the same field, different voivodeships
+
+The list of qualified doctors gives the field, the voivodeship and the mode, but not the hospital. The fill rate can therefore be counted most precisely by voivodeship. In autumn 2026, the share of residency places filled ranged from **{formatEN(regionFill(region('lubuskie')))}%** in Lubuskie to **{formatEN(regionFill(region('mazowieckie')))}%** in Mazowieckie.[^listy26] You can choose a field on the map: the tooltip and the ranking give, for each voivodeship, the number of residency places, admissions and non-residency places.
+
+<PolandMap set="puste-miejsca-en" picker={{ label: 'Specialty' }} />
+
+Part of the difference could come from voivodeships having different fields: more internal medicine in one, more ophthalmology in another. We checked this. If every field filled its places in each voivodeship as it does nationwide, the fill rate would range everywhere from {formatEN(EXPECTED_RANGE.min)} to {formatEN(EXPECTED_RANGE.max)}%. In fact it ranged from {formatEN(regionFill(region('lubuskie')))} to {formatEN(regionFill(region('mazowieckie')))}%.[^listy26] The mix of fields therefore explains a few percentage points; the rest is the choice of place. In autumn 2025 the pattern was similar: the lowest in Warmińsko-Mazurskie, Opolskie and Lubuskie (41–45%), the highest in Dolnośląskie, Wielkopolskie and Mazowieckie (74–76%).[^listy25]
+
+It shows most clearly within the same field. In internal medicine in autumn 2026, 51 of 60 residency places were filled in Mazowieckie and 52 of 60 in Pomorskie, but 10 of 60 in Świętokrzyskie, 8 of 25 in Lubuskie and 6 of 24 in Opolskie. In emergency medicine, 11 of 18 in Wielkopolskie, but 1 of 20 in Warmińsko-Mazurskie and 1 of 15 in Lubelskie.[^listy26]
+
+So are empty places mainly a geographical problem: a full house in one voivodeship, empty places in another? Only partly. We counted how many empty residency places there are beyond what the national fill rate of the same field would give in the voivodeship. The result was about **{formatEN(Math.round(GEO_EXCESS_2026))}** of {formatEN(emptyRez26)}, or roughly one in four ({pct(GEO_EXCESS_2026, emptyRez26)}%).[^listy26] The remaining three quarters would stay empty even if every field filled its places equally everywhere. In fields filled nationwide to at least 90%, there were only {formatEN(EMPTY_IN_FULL_FIELDS)} empty residency places. Geography matters most in fields filled to a half or three quarters: in paediatrics the share of residency places filled ranged from {spread('Pediatria').lo}% in {spread('Pediatria').loIn} to {spread('Pediatria').hi}% in {spread('Pediatria').hiIn}, in neurology from {spread('Neurologia').lo}% in {spread('Neurologia').loIn} to {spread('Neurologia').hi}% in {spread('Neurologia').hiIn}.
+
+## In which fields
+
+The fill rate also depends on the field. In emergency medicine **{formatEN(pct(er.rezFilled, er.rez))}%** of residency places were filled ({er.rezFilled} of {er.rez}), in internal medicine {formatEN(pct(im.rezFilled, im.rez))}%, and in dermatology all {derm.rez}.[^listy26]
+
+<Figure
+  title={`Residency places filled by field: from ${fillRows[0].display} to ${fillRows[8].display}`}
+  note="Autumn 2026, after two stages, fields with at least 30 residency places (38 of 83). In cobalt — fields on the priority list. Figures next to the names: filled of announced."
+  source={{ label: 'CMKP, list of places and list of qualified doctors, autumn 2026 · our count', href: LINKS.qualified2026 }}
+>
+  <BarChart
+    rows={fillRows}
+    max={100}
+    unit="%"
+    caption={`Bar chart: share of residency places filled in autumn 2026. ${fillRows.map((r) => `${r.label} ${r.display} (${r.note})`).join('; ')}.`}
+  />
+</Figure>
+
+Shares are one thing, scale is another. The ten fields with the most empty residency places — {topEmpty.map((f) => `${fieldEn(f.name).toLowerCase()} (${f.rez - f.rezFilled})`).join(', ')} — account for **{formatEN(topEmptySum)}** of {formatEN(emptyRez26)} empty residency places, or {formatEN(pct(topEmptySum, emptyRez26))}%.[^listy26]
+
+## Why there are so few places
+
+Overall there is no shortage of places: in autumn 2026 there were {formatEN(s26.residency.offered + s26.nonResidency.offered)} of them and {formatEN(s26.applications)} applications.[^cmkp26] They are short in the fields that attract the most candidates. In autumn 2025 there were 7.47 candidates per place in plastic surgery, 6.94 in dermatology and 5.88 in endocrinology.[^konkurencja] In dermatology there were {derm.rez} residency places and {derm.non} non-residency places in the whole country in autumn 2026.[^listy26]
+
+The number of places is set by three limits, described in more detail in the analysis [Restricted access to the profession](/en/mechanisms/restricted-access-to-the-profession/#specialisation-three-limits-on-one-place). Residency places are allocated by the minister of health on the basis of the needs reported by the voivodes, but not in full: in 2019–2022 the minister took into account from 37.7 to 71.4% of those needs.[^nik] Most of the pool goes to priority fields — in autumn 2026, {formatEN(PRIORITY_2026.priority.rez)} of {formatEN(s26.residency.offered)} residency places ({pct(PRIORITY_2026.priority.rez, s26.residency.offered)}%), and dermatology, plastic surgery and endocrinology are not on that list.[^listy26][^priorytety] Non-residency places depend on how many places the CMKP granted a facility on accreditation and on the number of specialisation supervisors: one may oversee at most three doctors at a time, exceptionally four.[^akredytacja-limit][^kierownik]
+
+**Conjecture:** accreditation goes to a unit that can provide the whole specialist training programme: services and procedures in the required number and, where the programme requires it, on-call duty as well.[^zespol] In fields such as dermatology or endocrinology many specialists work mainly in outpatient clinics and private practices, so there may be few such units and few willing supervisors. The pool of residency places, in turn, goes where specialists are lacking, so in the fields that doctors apply for on their own there are few residency places. We have not counted how many units are accredited in each field or how many supervisors they have.
+
+### Are places restricted to protect earnings?
+
+One may suspect that specialists in sought-after fields limit the number of places so as not to train their own competition. A mechanism that would allow this exists. Whether a facility may train is assessed by five specialists in the same or a related field: the chair and one member are proposed by the national consultant, one each by the scientific society of the field and by the Supreme Medical Council, and the fifth represents the consultant. On the basis of their opinion, the director of the CMKP enters the facility on the list and sets its limit of places.[^zespol] The pool of residency places, however, is allocated by the minister of health, not by the specialists of the field.
+
+The data fit this hypothesis only partly. Among the {PLACES_PER_SPEC.length} fields in which at least 300 specialists practise, the fewest places per 100 specialists in autumn 2026 were in endocrinology ({per100('Endokrynologia')}) and dermatology ({per100('Dermatologia i wenerologia')}), two of the three most sought-after.[^listy26][^konkurencja][^nil-spec] Right behind them, however, are allergology ({per100('Alergologia')}) and rheumatology ({per100('Reumatologia')}), whose specialists have a median income in tax returns below the typical one for medical fields (<Money value={thou(PIT_MEDIAN_OF_FIELDS)} year={2025} />). The median for dermatologists is lower too: <Money value={thou(placesPerSpec('Dermatologia i wenerologia').median)} year={2025} />.[^pit] Across the {PLACES_PIT.length} fields with a median in tax returns, the number of places per 100 specialists bears no relation to income: the rank correlation coefficient is {rho}.
+
+The public data therefore do not show that places are scarcest where specialists earn the most. Nor do they rule out that in individual fields the expert panels set limits too low. To check this, one would have to compare facilities’ applications for accreditation with the limits of places granted, and the CMKP does not publish such comparisons.
+
+## Why: what is known and what is conjecture
+
+### The ministry announces more residency places than it intends to fund
+
+Some of the empty residency places were planned. The Supreme Audit Office (NIK) described in 2023 how in 2018–2022 the minister of health granted “surplus” residency places: more than it planned to fund. This was done to offer more places in fields with too few candidates, because — as the ministry observed — doctors prefer fields with many places, where it is easier to get in. The number of residency places was estimated so that the final number of qualified doctors would not exceed the number of residency places in the budget. The basis was a recommendation of the ministry’s budget department of 1 February 2017.[^nik]
+
+Whether this practice continues is not known. In 2025 the ministry spent <Money value={BUDGET.spent * 1000} scale="billion" decimals={2} year={2025} /> on residency training and internships out of a planned <Money value={BUDGET.planned * 1000} scale="billion" decimals={2} year={2025} />, or {formatEN(pct(BUDGET.spent, BUDGET.planned, 1), 1)}%.[^nik26] Before the Sejm health committee it explained that it plans spending as if all announced places were filled, and that it transferred the unspent money to the NFZ.[^zdr149]
+
+### Higher pay in priority fields does not fill residency places
+
+In 23 priority fields a resident receives a higher salary: <Money value={RESIDENT_PAY.priority.first} decimals={2} year={2026} /> instead of <Money value={RESIDENT_PAY.other.first} decimals={2} year={2026} /> in the first two years, and later <Money value={RESIDENT_PAY.priority.later} decimals={2} year={2026} /> instead of <Money value={RESIDENT_PAY.other.later} decimals={2} year={2026} />.[^rozp-2026][^priorytety] Even so, these residency places fill worse. In autumn 2026, after two stages, **{prio26}%** of priority residency places and **{other26}%** of the others were filled; in autumn 2025, {prio25}% and {other25}%.[^listy26][^listy25] Even with the third stage, open only to priority fields, the fill rate of priority residency places in autumn 2026 reached {prio26third}%.[^etap3]
+
+The priority list, however, is not a list of unwanted fields. Psychiatry filled {filledPct('Psychiatria')}% of its residency places, anaesthesiology {filledPct('Anestezjologia i intensywna terapia')}%, and child and adolescent psychiatry all of them.[^listy26] It is particular fields on the list that fill poorly, not the list as a whole.
+
+### Later earnings do not explain the fill rate either
+
+If the bonus during training is not enough, perhaps earnings after it matter? We compared the fill rate of residency places with the median annual income of specialists in tax returns for 2025. No relation is visible: the correlation coefficient is **{corr}**, practically zero. Emergency medicine has one of the higher medians (<Money value={thou(pitOf('Medycyna ratunkowa').median)} year={2025} />) and the lowest fill rate among large fields, while dermatology has a lower median (<Money value={thou(pitOf('Dermatologia i wenerologia').median)} year={2025} />) and a full house.[^listy26][^pit]
+
+<Figure
+  title={`Specialists’ median income does not go hand in hand with the fill rate of residency places (correlation ${corr})`}
+  note={`Dot = field with at least 20 residency places in autumn 2026 that has data in tax returns (${PIT_POINTS.length}). Median annual total in tax returns for 2025 among all specialists in the field: income on the tax scale and under the flat tax plus lump-sum revenue. Medians: Ministry of Finance, compiled by KR Consulting, licence CC BY-NC-SA 4.0. ${CHART_RATES}`}
+  source={[{ label: 'CMKP, autumn 2026 · our count', href: LINKS.qualified2026 }, { label: 'Doctors’ income in tax returns', href: '/en/data/doctor-income-tax-returns/' }]}
+>
+  <ScatterChart
+    points={PIT_POINTS.map((p) => ({ x: p.median / 1000, y: p.fill, highlight: p.name in SCATTER_LABELS, label: p.name in SCATTER_LABELS ? shortName(p.name) : undefined, side: SCATTER_LABELS[p.name], tip: { heading: fieldEn(p.name), text: `filled ${formatEN(p.fill, 1)}% (${p.filled} of ${p.rez}), median PLN ${k(p.median)} thousand` } }))}
+    x={{ max: 900, ticks: [0, 300, 600, 900].map((v) => ({ value: v, label: v === 900 ? 'PLN 900k' : String(v) })), title: 'median annual total in tax returns' }}
+    y={{ max: 100, ticks: [0, 25, 50, 75, 100].map((v) => ({ value: v, label: `${v}%` })), title: 'residency places filled' }}
+    caption={`Scatter chart: median annual total in tax returns and share of residency places filled in ${PIT_POINTS.length} fields. ${PIT_POINTS.map((p) => `${fieldEn(p.name)}: PLN ${k(p.median)} thousand, ${formatEN(p.fill, 1)}%`).join('; ')}.`}
+  />
+</Figure>
+
+This does not prove that money does not matter. The median from tax returns covers all specialists, including those with thirty years of work under several contracts behind them, while a graduate chooses according to how they imagine their own work. It only shows that the ranking of earnings does not line up with the ranking of fill rates.
+
+### Doctors prefer to wait rather than take what is left
+
+An application for specialist training may contain up to fifteen options: field, voivodeship and mode, in order of preference.[^art16c] In autumn 2025 there were **{formatEN(NOT_QUALIFIED_2025)}** applications on the list of those not qualified, while {formatEN(emptyRez25)} residency places and {formatEN(emptyNon25)} non-residency places remained free.[^niezakw][^jesien] These doctors therefore did not list any of the options that remained free — or listed them too low to qualify.
+
+**Conjecture:** some of them prefer to wait half a year for the next round and work without a specialty in the meantime, rather than start several years of training in a field or town they do not want. What those not qualified do, nobody publishes: the list gives only application numbers, without the fields chosen.[^niezakw]
+
+### Internal medicine as a second choice
+
+Internal medicine has the largest pool of residency places and the most empty ones.[^listy26] Professor Michał Holecki, president of the Polish Society of Internal Medicine (<span lang="pl">Towarzystwo Internistów Polskich</span>), says that internal medicine is rarely chosen first, “usually, unfortunately, as a later choice” (our translation), when a candidate did not get into a specialist field. A few years ago, according to him, there were 800–900 candidates a year, because the internal medicine exam opened the way to a narrower specialty. Today a narrow specialty, such as cardiology, can be started straight away. Holecki also points out that in ten years the number of internal medicine beds fell from 23 to 17 thousand.[^holecki]
+
+**Conjecture:** once internal medicine stopped being a compulsory stage, it became a field chosen for its own sake. And then it loses to fields in which a doctor works in an outpatient clinic, performs procedures or runs a practice.
+
+### Working and training conditions
+
+In a survey of 698 graduates from 2023, the choice of specialty was driven above all by earnings, work–life balance, interests and the possibility of private practice.[^kupis] Sebastian Goncerz, chair of the Residents’ Agreement, says that “the biggest problem of young doctors today is not pay but the quality of specialist training and the organisation of work” (our translation).[^goncerz]
+
+**Conjecture:** the least filled fields — emergency medicine, infectious diseases, geriatrics, neonatology, internal medicine — have in common work in hospital, on-call duty, care of the seriously ill and little chance of a practice of one’s own. The fields that fill up are those with outpatient work and private practice: dermatology, ophthalmology, urology, psychiatry. The exception is anaesthesiology: hospital-based and with on-call duty, yet filled to {filledPct('Anestezjologia i intensywna terapia')}%. This division is our classification, not the result of a study.
+
+### Big cities attract
+
+**Conjecture:** graduates stay where they studied, where they have a flat, a partner and clinics with strong staff. This would explain why Mazowieckie, Wielkopolskie and Pomorskie fill better than their mix of fields would suggest, and why voivodeships without a large medical university, or with a single young one, fill worse. We have not checked this: there are no public data on where a doctor choosing a specialty studied.
+
+### Non-residency places: capacity without money
+
+A facility may have a free place within its limit but neither the money nor the will to employ a doctor in it. If it does not accept a doctor who has been referred, the voivode applies for its limit to be reduced.[^akredytacja-limit] How many non-residency places have money for a salary behind them, nobody says. According to the chair of the Residents’ Agreement, about 5 thousand doctors train in this mode and “usually earn less than residents” (our translation).[^goncerz]
+
+The number of non-residency places fell from {formatEN(AUTUMN.find((s) => s.label === 'Jesień 2023').nonResidency.offered)} in autumn 2023 to {formatEN(AUTUMN.find((s) => s.label === 'Jesień 2024').nonResidency.offered)} in autumn 2024.[^jesien] At the same time, facilities had to obtain accreditation again in order to train under the new programmes; in September 2024 the CMKP reported that more than 4,600 units had been re-accredited.[^akredytacja] **Conjecture:** the fall is due to some units not renewing their accreditation. We have not found an official figure.
+
+### The reasons in brief
+
+<Comparison
+  style="--cmp-th: 34%"
+  table={{
+    caption: 'Possible causes of empty places and what we base them on',
+    columns: ['', 'What we base it on', 'Certainty'],
+    rows: [
+      { cells: ['Differences between voivodeships', 'CMKP list of qualified doctors, our count', 'data'] },
+      { cells: ['Differences between fields', 'CMKP list of qualified doctors, our count', 'data'] },
+      { cells: ['Deliberate surplus of residency places', 'NIK report, 2018–2022', 'document; uncertain today'] },
+      { cells: ['The priority bonus is not enough', 'CMKP list and the regulation on salaries', 'data'] },
+      { cells: ['Later earnings do not explain the fill rate', 'CMKP list and medians from tax returns', 'data, with caveats'] },
+      { cells: ['Waiting for a better option', 'List of those not qualified, the provision on 15 options', 'partly data, partly conjecture'] },
+      { cells: ['Internal medicine is no longer a stage', 'Statement by the president of the Polish Society of Internal Medicine', 'opinion'] },
+      { cells: ['Working conditions and quality of training', 'Graduate survey, statement by the Residents’ Agreement', 'opinion; the division of fields is conjecture'] },
+      { cells: ['Big cities attract', '—', 'conjecture'] },
+      { cells: ['Non-residency places without money', 'The act, statement by the Residents’ Agreement', 'partly'] },
+    ],
+  }}
+/>
+
+## What is not known
+
+Most of the questions in this text could be settled with data that already exist in the Medical Education Monitoring System (SMK) but are not published:
+
+- in which hospitals residency places remain empty — the list gives only the voivodeship;
+- which options the doctors who did not qualify listed, and what they do afterwards;
+- how many non-residency places have a job and a salary behind them, and how many exist only within the accreditation limit;
+- how many doctors give up training along the way, and in which fields.
+
+## Ideas: how to turn empty places into training
+
+<Aside variant="editorial" title="These are loose suggestions, not expert recommendations">
+We are not experts in the training of doctors. The ideas below follow from the figures in this text. Each has a cost or a side effect, which we describe, and each would need to be checked by people who know the system from the inside.
+</Aside>
+
+<NumberedList
+  layout="rows"
+  items={[
+    { title: 'Open recruitment results.', text: 'After each round the CMKP could publish the fill rate at every training unit and anonymised options from the applications. It would then be possible to check whether empty places are a problem of the field, the hospital or the town. The cost is small, because the data are already in the system.' },
+    { title: 'Ask those who did not choose.', text: 'A short, voluntary survey with the application or after the results: why a doctor did not list the options that remained free. Today decisions on the number and allocation of residency places are made without this knowledge.' },
+    { title: 'Free residency places for fields with a queue of candidates.', text: 'The third stage is open today only to priority fields. Part of the free residency places could be given in it to fields with more candidates than places. An empty residency place trains nobody. Side effect: less pressure on fields with shortages.' },
+    { title: 'A bonus for the place, not only for the field.', text: 'The differences between voivodeships are larger than those due to the mix of fields, and the priority bonus concerns only the field. Housing support or a bonus in the voivodeships with the lowest fill rate could work where the place is the problem. Risk: the higher priority salary has not so far filled priority residency places, so money may not be enough.' },
+    { title: 'A salary in the non-residency mode.', text: 'Part of the money planned for residency places goes unspent every year. It could be used to top up facilities’ pay for doctors in the non-residency mode in fields with shortages, so that they do not earn less than residents. Risk: facilities may use it to replace jobs they would have funded anyway.' },
+    { title: 'Internal medicine as a path again, not a dead end.', text: 'Since internal medicine is chosen as a second option, it could be made a better start: the years of internal medicine could count more fully towards a later narrower specialty. How to do this without lengthening the training of other doctors is for the national consultants to judge.' },
+  ]}
+/>
+
+[^cmkp26]: CMKP, [final results of specialist training recruitment in the autumn 2026 session](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026) (in Polish), 19.11.2026 — 6,530 residency places and 7,752 non-residency places, 8,486 applications, after two stages 5,591 confirmations of acceptance of a place (4,428 and 1,163); numbers and shares of empty places — our calculations.
+[^etap3]: CMKP, [final results of the autumn recruitment for specialist training](https://www.cmkp.edu.pl/aktualnosci/ostateczne-wyniki-jesiennego-naboru-na-specjalizacje) (in Polish), December 2026 — after three stages 5,940 confirmations, including 4,777 for residency places; in the third stage 349 doctors took up residency places in priority fields.
+[^jesien]: Results of the autumn sessions: 2022 — [Rynek Zdrowia](https://www.rynekzdrowia.pl/Nauka/Sa-wyniki-kwalifikacji-na-specjalizacje-W-TOP10-az-piec-specjalizacji-priorytetowych,239780,9.html) (in Polish), 29.11.2022; 2023 — [Puls Medycyny](https://pulsmedycyny.pl/kadry/lekarze/jesienne-rezydentury-przyznane-ktore-specjalizacje-byly-najbardziej-popularne/) (in Polish); 2024 — [Puls Medycyny](https://pulsmedycyny.pl/system-ochrony-zdrowia/ksztalcenie/rezydentury-jesien-2024-opublikowano-ostateczne-wyniki-rekrutacji/) (in Polish); 2025 — [CMKP](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesiennej-2025) (in Polish). Each time residency and non-residency places and confirmations in both modes; totals and shares — our calculations.
+[^listy26]: CMKP, [list of places for the autumn 2026 procedure](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) (in Polish) and [final list of qualified doctors, autumn 2026](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) (in Polish) — fill rates by field and voivodeship counted by the editorial team; totals consistent with the CMKP announcement (4,428 residency places, 1,163 non-residency places). Fill rate “at the national fill rate of its fields” — the average of the national fill rates of the fields, weighted by the number of residency places in the voivodeship.
+[^listy25]: CMKP, [list of training places, autumn 2025](https://www.cmkp.edu.pl/wp-content/uploads/2025/08/Liczba-miejsc-szkoleniowych-jesien-2025.pdf) (in Polish) and [ranking list of those qualified after the autumn 2025 procedure](https://www.cmkp.edu.pl/wp-content/uploads/2025/11/Lista-rankingowa-lekarzy-i-lekarzy-dentystow-ZAKWALIFIKOWANYCH-po-postepowaniu-jesien-2025.pdf) (in Polish) — our count.
+[^niezakw]: CMKP, [list of doctors and dentists not qualified for specialist training after the autumn 2025 procedure](https://www.cmkp.edu.pl/wp-content/uploads/2025/11/Lista-lekarzy-i-lekarzy-dentystow-NIEZAKWALIFIKOWANYCH-do-szkolenia-specjalizacyjnego-po-postepowaniu-jesien-2025.pdf) (in Polish) — application numbers without fields; number of applications counted by the editorial team.
+[^art16c]: [Act of 5 December 1996 on the professions of physician and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (consolidated text Dz.U. 2026 item 37, in Polish), art. 16c (application for residency or non-residency places; section 1d — no more than fifteen options with field, voivodeship and mode) and art. 16ca (additional stage — only residency places in priority fields).
+[^akredytacja-limit]: Act on the professions of physician and dentist, [art. 19f](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — section 7: accreditation and limit of training places for five years; section 13: if a unit does not accept a referred doctor, the voivode applies to the director of the CMKP for the limit to be reduced.
+[^zespol]: Act on the professions of physician and dentist, [art. 19f](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — section 2: conditions of accreditation (among others services and procedures in a number that allows the programme to be completed, on-call duty if the programme requires it); section 5: composition of the expert panel; section 7: entry on the list and the maximum number of training places.
+[^nil-spec]: Supreme Medical Chamber, [table No. 4: doctors by field and degree of specialisation](https://nil.org.pl/uploaded_files/1796115637_30112026-zestawienie-nr-4.pdf) (in Polish), as of 30.11.2026 — doctors with the title of specialist or a second-degree specialisation who practise. Places per 100 specialists (residency and non-residency from autumn 2026) — our calculations.
+[^kierownik]: Act on the professions of physician and dentist, [art. 16m section 4](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — a specialisation supervisor may oversee the training of no more than three doctors at the same time and, in cases justified by staffing needs and with the consent of the national consultant, four.
+[^konkurencja]: beautyrazem.pl, [the CMKP director’s summary of the autumn 2025 recruitment](https://beautyrazem.pl/chirurgia-plastyczna-i-dermatologia-na-czele-najbardziej-obleganych-specjalizacji-lekarskich/) (in Polish), 10.12.2025 — candidates per place, residency and non-residency combined, in fields with more than 10 places. Secondary source.
+[^akredytacja]: CMKP, [accreditation for doctors’ specialist training can still be obtained](https://www.cmkp.edu.pl/aktualnosci/nadal-mozna-uzyskac-akredytacje-na-szkolenia-specjalizacyjne-lekarzy) (in Polish), 11.09.2024 — more than 6,000 applications, more than 4,600 units re-accredited; without it a unit cannot train under the new programmes.
+[^nik]: Supreme Audit Office (NIK), [“<span lang="pl">Zasoby kadry medycznej w systemie ochrony zdrowia</span>”](https://www.nik.gov.pl/plik/id,28020,vp,30841.pdf) (“Medical staff resources in the healthcare system”, in Polish), 2023, pp. 41–42, footnotes 75 and 77 — period audited at the Ministry of Health: 2018–2022; the voivodes’ needs taken into account in spring sessions from 37.7% (2019) to 42.9% (2022), in autumn sessions from 71.4% (2019) to 58.7% (2022).
+[^nik26]: NIK, [“<span lang="pl">Wykonanie budżetu państwa w 2025 r. w części 46 – Zdrowie oraz wykonanie planu finansowego Funduszu Medycznego</span>”](https://www.nik.gov.pl/plik/id,32220.pdf#page=44) (“Implementation of the 2025 state budget in part 46 – Health and of the financial plan of the Medical Fund”, in Polish), P/26/001, 2026, p. 44 — chapter 85157 “<span lang="pl">Staże i specjalizacje medyczne</span>”: budget act PLN 5,786,000.0 thousand, implementation PLN 3,973,963.7 thousand (68.7%).
+[^zdr149]: Health Committee of the Sejm, [full record of sitting No. 149](https://api.sejm.gov.pl/sejm/term10/committees/ZDR/sittings/149/pdf) (in Polish), 18.06.2026, pp. 6 and 14 — statements by representatives of the Ministry of Health on the report on the implementation of the 2025 budget.
+[^rozp-2026]: Regulation of the Minister of Health of 25 June 2026 on the amount of the basic monthly salary of doctors and dentists undergoing specialist training as residents, [Dz.U. 2026 item 856](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20260000856) (in Polish) — § 1 (23 priority fields and their rates), § 2 (other fields); in force from 1 July 2026.
+[^priorytety]: Regulation of the Minister of Health of 27 December 2022 on designating priority fields of medicine, consolidated text [Dz.U. 2024 item 791](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20240000791) (in Polish).
+[^pit]: Medians of the annual total in tax returns for 2025 by specialty: Ministry of Finance, reply to a request for public information of 17.12.2026, compiled by [KR Consulting](https://krconsulting.pl/lekarze.html) (CC BY-NC-SA 4.0); description of the data and caveats — [Doctors’ income in tax returns](/en/data/doctor-income-tax-returns/). Correlation (Pearson) — our calculations.
+[^holecki]: Gazeta Lekarska, [Prof. Michał Holecki: internal medicine needs a thorough overhaul](https://gazetalekarska.pl/prof-michal-holecki-interna-wymaga-gruntownych-zmian/) (in Polish), 12.11.2026.
+[^goncerz]: PAP / Bankier.pl, [Head of the Residents’ Agreement: young doctors want better training, not pay rises](https://www.bankier.pl/wiadomosc/Szef-Porozumienia-Rezydentow-Mlodzi-lekarze-chca-lepszego-szkolenia-nie-podwyzek-9170122.html) (in Polish), 20.07.2026.
+[^kupis]: Kupis et al., [a study of the specialty preferences of medical graduates in Poland](https://doi.org/10.1038/s41598-024-79079-7), Scientific Reports, 2024 — survey of 698 graduates, May–August 2023.

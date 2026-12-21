@@ -282,6 +282,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   // czepek pielęgniarski z czarnym paskiem (lib/og/czepek.ts) — wzór wybrany przez usera 15.12.2026
   '/analizy/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
   // aktualność o tym tekście: ten sam czepek zamiast domyślnej ilustracji wpisu
+  // wpis o tekście o pustych miejscach: ta sama mapa obsady rezydentur co na obrazku artykułu
+  '/aktualnosci/puste-miejsca-specjalizacyjne/': { map: { layer: pusteMiejscaMap.layers[0], theme: 'ciemny', legend: [[0, 'poniżej 50% obsadzonych'], [1, '50–70%'], [2, '70–90%']] } },
   '/aktualnosci/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
 };
 

@@ -7,7 +7,7 @@
  */
 import { monitoringMap } from '@/lib/monitoring/map';
 import { sorMap, sorMapEn } from '@/lib/sor/map';
-import { pusteMiejscaMap } from '@/lib/puste-miejsca/map';
+import { pusteMiejscaMap, pusteMiejscaMapEn } from '@/lib/puste-miejsca/map';
 import type { MapSet } from './types';
 
 export const mapSets = {
@@ -17,6 +17,8 @@ export const mapSets = {
   'sor-en': sorMapEn,
   // analiza /analizy/puste-miejsca-specjalizacyjne/ — obsada rezydentur według województw
   'puste-miejsca': pusteMiejscaMap,
+  // wersja angielska (/en/analysis/empty-specialist-training-places/)
+  'puste-miejsca-en': pusteMiejscaMapEn,
 } satisfies Record<string, MapSet>;
 
 export type MapSetId = keyof typeof mapSets;

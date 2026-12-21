@@ -213,7 +213,7 @@ export function articleOg(article: Article, media: Pick<OgPage, 'bars' | 'panels
  * `media` — wykres z podpisami po angielsku (src/data/en/og.ts); z polskiego `og` przechodzi tylko grafika bez tekstu
  * (zdjęcie, ilustracja, kadr, piktogram), a tekst nadpisuje `og` tłumaczenia.
  */
-export function articleOgEn({ article, source }: Translated, media: Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags'> = {}): OgEntry {
+export function articleOgEn({ article, source }: Translated, media: Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'map'> = {}): OgEntry {
   const { updated, date, cover, coverPosition, category } = source.data;
   const when = updated ?? date;
   const notes = getFootnotes(article).count;

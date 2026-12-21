@@ -1,7 +1,8 @@
 ---
 /**
- * Jumbo menu polskiego nagłówka. Pięć pozycji z panelami (Tematy, Dane, Mechanizmy, Analizy, Narzędzia)
- * i zwykłe linki z `megaLinks` (Postulat, Wesprzyj z dymkiem). Panele działów sekcji biorą działy i teksty
+ * Jumbo menu polskiego nagłówka. Sześć pozycji z panelami (Tematy, Dane, Mechanizmy, Analizy, Narzędzia, Postulat)
+ * i zwykły link z `megaLinks` (Wesprzyj z dymkiem). Panel Postulat — tylko strony o postulacie. Strony o serwisie
+ * (Aktualności, O projekcie…) na komputerze są w pasku górnym, a w menu mobilnym (pasek jest tam ukryty) w grupie „O projekcie”. Panele działów sekcji biorą działy i teksty
  * z tych samych spisów co strony sekcji (getTopicGroups); okruszki artykułów dalej liczy mainNav.
  * `variant="desktop"` — pasek z panelami pod nagłówkiem; `variant="mobile"` — lista rozwijana w menu mobilnym.
  * Każdy panel stoi w DOM zaraz za swoim przyciskiem (Tab z przycisku wchodzi w panel).
@@ -19,6 +20,9 @@ import { analizyPage, analysisTopics } from '@/data/analizy';
 import { ANALYSIS_TOPICS, DATA_TOPICS, MECHANISM_TOPICS, type TopicId } from '@/types';
 import { monitoring } from '@/lib/monitoring';
 import { ROUND_SIZE } from '@/data/sad-lekarski';
+import { barometrPage } from '@/data/barometr-polityczny';
+import { podcastPage } from '@/data/podcasty';
+import { DATASETS } from '@/lib/media/dane';
 import { formatPL, plural } from '@/lib/format';
 
 interface Props {
@@ -35,7 +39,7 @@ const themes = [
   { href: '/dla-pacjenta/', eyebrow: 'Ścieżka · 6 sytuacji', title: 'Dla pacjenta', text: 'Prawa pacjenta, kolejka na SOR, konto w IKP, profilaktyka i dokąd iść, gdy coś poszło nie tak.', also: '/prawa-pacjenta/' },
   { href: '/ile-placimy/', eyebrow: 'Ścieżka · 4 przystanki', title: 'Ile i za co płacimy', text: 'Od Twojej składki do wypłaty lekarza: gdzie widać sumy, a gdzie nikt ich nie sumuje.' },
   { href: '/droga-do-zawodu/', eyebrow: 'Ścieżka · 4 przystanki', title: 'Kształcenie lekarzy', text: 'Rekrutacja, studia, LEK ze stażem i specjalizacja: progi, odsiew, egzaminy i puste rezydentury.' },
-  { href: '/kraje/', eyebrow: 'Porównania', title: 'Inne kraje', text: 'Jak inne kraje płacą za leczenie i ile zarabiają lekarze, każdy kraj według tego samego schematu.' },
+  { href: '/kraje/', eyebrow: 'Porównania', title: 'Kraje', text: 'Jak inne kraje płacą za leczenie i ile zarabiają lekarze, według jednego schematu. Z porównywarką.' },
   { href: '/ustawy/', eyebrow: 'Prawo', title: 'Ustawy', text: 'Od obowiązujących ustaw przez projekty w Sejmie po projekt obywatelski tej strony.' },
 ];
 
@@ -48,13 +52,36 @@ const tools = [
   { href: '/analizy/symulator-podazy-pielegniarek/', title: 'Symulator: pielęgniarki', text: 'Dopływ do zawodu i wiek odejścia a liczba pielęgniarek do 2060 r.' },
   { href: '/kraje/porownaj/', title: 'Porównaj kraje', text: 'Polska i inne kraje obok siebie: koszt, dopłaty, lekarze, wyniki, jawność.' },
   { href: '/konstelacja/', title: 'Konstelacja', text: 'Kto decyduje o pieniądzach w ochronie zdrowia i jak te osoby łączą się w danych. Każda linia ma źródło.' },
+  { href: barometrPage.href, title: 'Barometr polityczny', text: 'Co partie proponują w ochronie zdrowia: te same pytania dla każdej i źródło przy każdej tezie.' },
 ];
 
-async function section<T extends TopicId>(id: string, href: string, label: string, intro: string, all: string, topics: readonly T[], info: Record<T, { label: string; lead: string }>) {
+const project = [
+  { href: '/postulat/', title: 'Postulat', text: 'Jawne kwoty, chronione nazwiska: łączne wynagrodzenie z placówek z umową z NFZ, co kwartał, pod identyfikatorem.' },
+  { href: '/program/', title: 'Program', text: 'Dalsze kierunki, które wynikają z danych: od ewidencji czasu pracy po sądy lekarskie, z kontrargumentami.' },
+  { href: '/faq/', title: 'Najczęstsze zarzuty', text: 'Czy jawność płac to atak na lekarzy, populizm albo zachęta do emigracji? Zarzuty i odpowiedzi.' },
+  { href: '/dzialaj/', title: 'Jak możesz pomóc', text: 'Udostępnij postulat, napisz do polityka, poleć projekt ustawy albo zgłoś dane i błędy.' },
+];
+
+/** Tylko w menu mobilnym: strony o serwisie, które na komputerze są w pasku górnym (ukrytym na telefonie) i w stopce */
+const about = [
+  { href: '/aktualnosci/', title: 'Aktualności', text: 'Nowe teksty, dane i zmiany w serwisie.' },
+  { href: '/o-projekcie/', title: 'O projekcie', text: 'Cel, zasady pracy ze źródłami, metodologia i sprostowania.' },
+  { href: '/media/', title: 'Materiały medialne', text: 'Filmy, infografiki, dane w CSV i logo do pobrania, na licencji CC BY 4.0.' },
+  { href: podcastPage.href, title: 'Podcasty', text: 'Rozmowy o pieniądzach publicznych w ochronie zdrowia, ze źródłami.' },
+  { href: '/slownik/', title: 'Słownik pojęć', text: 'Kontrakt, kapitacja, ryczałt, gotowość: pojęcia, które wracają w tekstach.' },
+];
+
+/** Panele z listą stron: Narzędzia (dziewięć, trzy kolumny po trzy) i Postulat (cztery w jednym rzędzie) */
+const lists = [
+  { id: 'narzedzia', label: 'Narzędzia', eyebrow: 'Narzędzia — sprawdź sam, na danych ze źródłami', items: tools },
+  { id: 'postulat', label: 'Postulat', eyebrow: 'Postulat — jawne kwoty, chronione nazwiska', items: project },
+];
+
+async function section<T extends TopicId>(id: string, href: string, label: string, intro: string, all: string, topics: readonly T[], info: Record<T, { label: string; lead: string }>, extra?: { label: string; href: string }) {
   const groups = await getTopicGroups(topics, info, outsideHub);
   const count = new Set(groups.flatMap((g) => g.articles.map((a) => a.id))).size;
   return {
-    id, href, label, intro, all: `${all} (${count})`,
+    id, href, label, intro, all: `${all} (${count})`, extra,
     groups: groups.filter((g) => g.articles.length).map((g) => ({
       label: g.info.label, lead: g.info.lead, href: `${href}#${g.topic}`, count: g.articles.length,
       items: g.articles.slice(0, 4).map((a) => ({ title: short(a), href: articleHref(a) })),
@@ -63,17 +90,20 @@ async function section<T extends TopicId>(id: string, href: string, label: strin
   };
 }
 const sections = [
-  await section('dane', '/dane/', 'Dane', danePage.description, 'Wszystkie zestawienia', DATA_TOPICS, dataTopics),
+  await section('dane', '/dane/', 'Dane', danePage.description, 'Wszystkie zestawienia', DATA_TOPICS, dataTopics,
+    { label: `Dane do pobrania (${DATASETS.length})`, href: '/dane/do-pobrania/' }),
   await section('mechanizmy', '/mechanizmy/', 'Mechanizmy', mechanizmyPage.description, 'Wszystkie mechanizmy', MECHANISM_TOPICS, mechanismTopics),
   await section('analizy', '/analizy/', 'Analizy', analizyPage.description, 'Wszystkie analizy', ANALYSIS_TOPICS, analysisTopics),
 ];
 
 // Bieżąca pozycja: jedna naraz. Narzędzie wygrywa z sekcją i tematem, w którym leży (SOR w prawach pacjenta,
-// symulatory w analizach, porównywarka w krajach), temat — z sekcją.
+// symulatory w analizach, porównywarka w krajach), temat — z sekcją. Strony panelu Postulat nie leżą w sekcjach.
 const under = (p: string) => pathname.startsWith(p);
 const narzedzia = tools.some((t) => under(t.href));
-const tematy = !narzedzia && themes.some((t) => under(t.href) || (t.also && under(t.also)));
-const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id === 'narzedzia' ? narzedzia : !narzedzia && !tematy && !!href && under(href));
+const postulat = !narzedzia && project.some((t) => under(t.href));
+const tematy = !narzedzia && !postulat && themes.some((t) => under(t.href) || (t.also && under(t.also)));
+const isActive = (id: string, href?: string) =>
+  id === 'tematy' ? tematy : id === 'narzedzia' ? narzedzia : id === 'postulat' ? postulat : !narzedzia && !postulat && !tematy && !!href && under(href);
 ---
 {variant === 'desktop' ? (
   <nav class="mnav" aria-label="Menu główne" data-mnav data-nav>
@@ -109,6 +139,7 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
                 <p class="mnav__eyebrow">{s.label}</p>
                 <p class="mnav__text">{s.intro}</p>
                 <a class="mnav__all" href={s.href}>{s.all}<Icon name="arrow" size={16} /></a>
+                {s.extra && <a class="mnav__all mnav__all--extra" href={s.extra.href}>{s.extra.label}<Icon name="arrow" size={16} /></a>}
               </div>
               {s.groups.map((g) => (
                 <div class="mnav__group">
@@ -127,24 +158,26 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
         </li>
       ))}
 
-      <li>
-        <button class:list={['mnav__btn', { 'is-active': isActive('narzedzia') }]} type="button" aria-expanded="false" aria-controls="mnav-narzedzia" aria-current={isActive('narzedzia') ? 'true' : undefined} data-mnav-btn>
-          <span class="mnav__label" data-label="Narzędzia">Narzędzia</span><span class="mnav__chev" aria-hidden="true" />
-        </button>
-        <div class="mnav__panel" id="mnav-narzedzia" hidden data-mnav-panel>
-          <div class="wrap mnav__inner">
-            <p class="mnav__eyebrow">Narzędzia — sprawdź sam, na danych ze źródłami</p>
-            <ul class="mnav__tools">
-              {tools.map((t) => (
-                <li><a href={t.href} class="mnav__tool">
-                  <span class="mnav__tool-title">{t.title}{t.badge && <span class="mnav__badge">{t.badge}</span>}</span>
-                  <span class="mnav__text">{t.text}</span>
-                </a></li>
-              ))}
-            </ul>
+      {lists.map((l) => (
+        <li>
+          <button class:list={['mnav__btn', { 'is-active': isActive(l.id) }]} type="button" aria-expanded="false" aria-controls={`mnav-${l.id}`} aria-current={isActive(l.id) ? 'true' : undefined} data-mnav-btn>
+            <span class="mnav__label" data-label={l.label}>{l.label}</span><span class="mnav__chev" aria-hidden="true" />
+          </button>
+          <div class="mnav__panel" id={`mnav-${l.id}`} hidden data-mnav-panel>
+            <div class="wrap mnav__inner">
+              <p class="mnav__eyebrow">{l.eyebrow}</p>
+              <ul class="mnav__tools" style={`--cols: ${l.items.length % 3 === 0 ? 3 : 4}`}>
+                {l.items.map((t) => (
+                  <li><a href={t.href} class="mnav__tool">
+                    <span class="mnav__tool-title">{t.title}{'badge' in t && t.badge && <span class="mnav__badge">{t.badge}</span>}</span>
+                    <span class="mnav__text">{t.text}</span>
+                  </a></li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </div>
-      </li>
+        </li>
+      ))}
 
       {megaLinks.map((link, i) => {
         const current = isCurrent(link, pathname);
@@ -172,13 +205,16 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
         <ul>
           {s.groups.map((g) => <li><a href={g.href}><span>{g.label}</span><small>{texts(g.count)}</small></a></li>)}
           <li><a class="mmob__all" href={s.href}><span>{s.all}</span></a></li>
+          {s.extra && <li><a class="mmob__all" href={s.extra.href}><span>{s.extra.label}</span></a></li>}
         </ul>
       </details>
     ))}
-    <details class="mmob__group">
-      <summary>Narzędzia</summary>
-      <ul>{tools.map((t) => <li><a href={t.href}><span>{t.title}</span><small>{t.text}</small></a></li>)}</ul>
-    </details>
+    {[...lists, { label: 'O projekcie', items: about }].map((l) => (
+      <details class="mmob__group">
+        <summary>{l.label}</summary>
+        <ul>{l.items.map((t) => <li><a href={t.href}><span>{t.title}</span><small>{t.text}</small></a></li>)}</ul>
+      </details>
+    ))}
     {megaLinks.map((link) => (
       <a class="mmob__link" {...linkAttrs(link.href)} aria-current={isCurrent(link, pathname) ? 'page' : undefined}>
         {link.label}{isExternal(link.href) && <Icon name="arrow-ne" size={20} />}
@@ -269,6 +305,7 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
   .mnav__group { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 0; }
   .mnav__all { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; font: 600 0.875rem/1.3 var(--f-body); color: var(--blue); }
   .mnav__all:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .mnav__all--extra { margin-top: 0; } /* drugi link pod „Wszystkie zestawienia”, odstęp z `gap` kolumny */
   .mnav__group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid var(--line-2); font: 600 1rem/1.3 var(--f-body); color: var(--ink); }
   .mnav__group-head:hover { color: var(--blue); }
   .mnav__count { font: 500 0.75rem/1 var(--f-mono); color: var(--muted); }
@@ -279,8 +316,8 @@ const isActive = (id: string, href?: string) => (id === 'tematy' ? tematy : id =
   .mnav__items .mnav__more { font-weight: 400; color: var(--blue); font-size: 0.84375rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color .2s; }
   .mnav__items .mnav__more:hover { text-decoration-color: currentColor; }
 
-  /* osiem narzędzi: cztery kolumny, dwa pełne rzędy */
-  .mnav__tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 32px; }
+  /* Narzędzia: dziewięć pozycji, trzy kolumny po trzy; Postulat: cztery w jednym rzędzie (`--cols` z liczby pozycji) */
+  .mnav__tools { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 0 32px; }
   .mnav__tool { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line-2); transition: border-color .2s; }
   .mnav__tool:hover { border-top-color: var(--blue); }
   .mnav__tool-title { display: flex; align-items: center; gap: 10px; font: 600 0.9375rem/1.3 var(--f-body); color: var(--ink); transition: color .2s; }

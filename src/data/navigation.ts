@@ -36,8 +36,8 @@ export const mainNav: Link[] = [
   postulat,
 ];
 
-/** Zwykłe linki jumbo menu za pozycjami z panelami — te same obiekty co w mainNav (adres, dymek). */
-export const megaLinks: Link[] = [postulat, support];
+/** Zwykłe linki jumbo menu za pozycjami z panelami — te same obiekty co w mainNav (adres, dymek). Postulat ma w jumbo menu własny panel. */
+export const megaLinks: Link[] = [support];
 
 /** Wybrane zestawienia danych (spis na stronie głównej) — adresy i tytuły z kolekcji artykułów. */
 export const dataSections: IndexRef[] = [

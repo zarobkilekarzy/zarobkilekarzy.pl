@@ -7,7 +7,8 @@
  * Bez skryptu i ramki X: dane w propsach, awatar z lokalnej kopii w src/assets. Czytelnik nie wysyła
  * żadnego zapytania do X, dopóki sam nie kliknie w link do profilu.
  * Wszystkie linki karty (profil i strona z profilu) mają rel="nofollow noopener" — podziękowanie nie przekazuje
- * „mocy” SEO cudzym profilom i stronom.
+ * „mocy” SEO cudzym profilom i stronom. Wyjątek: `follow` zdejmuje nofollow z linku do strony z profilu, gdy kartą
+ * polecamy projekt (aktualność o funduszdanych.pl); link do profilu w X zostaje nofollow.
  *
  *   <XProfile name="nicolabo" handle="nicobogu" avatar={img} eyebrow="Ekstrakcja danych"
  *             link={{ label: 'Hospitalizacje w Polsce', href: 'https://…' }}>
@@ -48,9 +49,11 @@ interface Props extends HTMLAttributes<'div'> {
   width?: 'fill' | 'md' | 'sm';
   /** false = bez linków (wzór na fikcyjnym koncie — nie odsyłamy do cudzego ani nieistniejącego profilu) */
   linked?: boolean;
+  /** link do strony z profilu (`link`) bez nofollow — tylko gdy polecamy projekt, nie przy samym podziękowaniu */
+  follow?: boolean;
 }
 
-const { name, handle, avatar, eyebrow, bio, link, size = 'full', width, linked = true, class: className, ...rest } = Astro.props;
+const { name, handle, avatar, eyebrow, bio, link, size = 'full', width, linked = true, follow = false, class: className, ...rest } = Astro.props;
 const compact = size === 'compact';
 const w = width ?? (compact ? 'md' : 'fill');
 const url = `https://x.com/${handle}`;
@@ -58,6 +61,7 @@ const host = link && new URL(link.href).host;
 /** etykieta = sam adres (np. „basal.si5.pl”) → bez powtórzenia hosta obok */
 const showHost = link && link.label.replace(/^www\./, '') !== host?.replace(/^www\./, '');
 const REL = 'nofollow noopener';
+const LINK_REL = follow ? 'noopener' : REL;
 const t = uiOf(Astro.url).xProfile;
 const hasNote = Astro.slots.has('default');
 const hasCtx = hasNote || !!eyebrow;
@@ -89,14 +93,14 @@ const hasCtx = hasNote || !!eyebrow;
 
       {linked && <div class="xp__actions">
         {link && !compact && (
-          <a class="xp__link" {...{ ...linkAttrs(link.href), rel: REL }}>
+          <a class="xp__link" {...{ ...linkAttrs(link.href), rel: LINK_REL }}>
             <span class="xp__link-label">{t.inProfile}</span>
             <span class="xp__link-title">{link.label}</span>
             {showHost ? <span class="xp__link-host">{host} ↗</span> : <span class="xp__link-host" aria-hidden="true">↗</span>}
           </a>
         )}
         <LinkArrow href={url} rel={REL} class="xp__cta">{compact ? t.profile : t.profileOf(handle)}</LinkArrow>
-        {link && compact && <LinkArrow href={link.href} rel={REL} class="xp__cta">{link.label}</LinkArrow>}
+        {link && compact && <LinkArrow href={link.href} rel={LINK_REL} class="xp__cta">{link.label}</LinkArrow>}
       </div>}
     </article>
   </div>

@@ -19,9 +19,11 @@ import { linkAttrs } from '@/lib/links';
 interface Props extends HTMLAttributes<'div'> {
   items: Stat[];
   label?: string;
+  /** Na telefonie po dwie liczby w rzędzie zamiast jednej pod drugą (parzysta liczba pozycji, krótkie opisy). */
+  pairs?: boolean;
 }
 
-const { items, label, class: className, ...rest } = Astro.props;
+const { items, label, pairs = false, class: className, ...rest } = Astro.props;
 
 /** Ostatnie słowo osobno, żeby strzałka linku nie zawijała się sama do nowej linii. */
 const splitLast = (text: string) => {
@@ -30,7 +32,7 @@ const splitLast = (text: string) => {
 };
 ---
 <div class:list={['stats-wrap', className]} {...rest}>
-  <div class="stats" style={`--n: ${items.length}`} data-n={items.length} aria-label={label}>
+  <div class:list={['stats', { 'stats--pairs': pairs }]} style={`--n: ${items.length}`} data-n={items.length} aria-label={label}>
     {items.map((s) => (
       <div class="stat">
         <p class="stat__value">
@@ -99,5 +101,14 @@ const splitLast = (text: string) => {
     .stats, .stats[data-n] { grid-template-columns: 1fr; }
     .stat, .stat:nth-child(n), .stats[data-n] .stat { border-left: 0; padding: 26px 0 6px; grid-column: auto; }
     .stat + .stat { border-top: 1px solid var(--line); }
+
+    /* pairs: 2 × 2, jednostka pod liczbą, żeby opisy w rzędzie zaczynały się na tej samej wysokości */
+    .stats.stats--pairs[data-n] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats.stats--pairs[data-n] .stat { padding: 22px 0 18px 16px; border-left: 1px solid var(--line); }
+    .stats.stats--pairs[data-n] .stat:nth-child(odd) { padding: 22px 16px 18px 0; border-left: 0; }
+    .stats.stats--pairs[data-n] .stat:nth-child(2) { border-top: 0; }
+    .stats--pairs .stat__value { flex-wrap: wrap; font-size: 2.25rem; }
+    .stats--pairs .stat__value small { flex-basis: 100%; }
+    .stats--pairs .stat__desc { margin-top: 12px; }
   }
 </style>

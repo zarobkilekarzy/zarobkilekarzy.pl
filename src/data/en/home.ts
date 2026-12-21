@@ -19,6 +19,7 @@ import {
 } from '@/data/home';
 import { CURRENT } from '@/data/budzet-nfz';
 import { bn, f1 } from '@/data/en/budzet-nfz';
+import { MEDIANS } from '@/data/rozklad-wynagrodzen';
 import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
 import { facilities } from '@/data/en/zarobki-ujawnione-listy';
 import { getRates } from '@/i18n/rates';
@@ -44,14 +45,14 @@ export const heroPopular: Link[] = [
   { label: 'Hourly rates', href: '/en/data/doctor-pay-distribution/' },
   { label: 'Residents’ pay', href: '/en/data/residents-pay-by-specialty/' },
   { label: 'Contract or employment?', href: '/en/mechanisms/contract-vs-employment/' },
-  { label: 'Patient rights', href: '#patient' },
+  { label: 'Patient rights', href: '/en/patient-rights/' },
 ];
 
 export const keyNumbers: Stat[] = aligned('keyNumbers', keyNumbersPl, [
-  { unit: 'PLN / month', desc: 'the highest public contract of a doctor — provincial hospitals in Mazovia, 2025', source: 'Rynek Zdrowia' },
-  { unit: '%', desc: 'of specialists work on a B2B contract — nobody publishes the amounts of these contracts', source: 'Forms of employment' },
+  { unit: 'PLN / month', desc: `median payment under one specialist’s contract in one hospital, gross, February 2026 (${eur(MEDIANS.specKontrakt)})`, source: 'AOTMiT via Rzeczpospolita' },
+  { unit: '%', desc: 'of specialists work under a B2B or other civil-law contract — nobody publishes the amounts of individual contracts', source: 'AOTMiT via Rzeczpospolita' },
   { unit: 'months', desc: 'average wait for a specialist, although the NFZ budget has doubled in real terms since 2015', source: 'WHC Barometer 2025' },
-  { unit: 'PLN bn', desc: 'of hospital debt — mostly related to wage costs', source: 'Debt of SPZOZ hospitals' },
+  { unit: 'PLN bn', desc: 'of hospital debt — mostly related to wage costs', source: 'Rzeczpospolita' },
 ]);
 
 export const paths: PathCard[] = aligned('paths', pathsPl, [
@@ -139,8 +140,8 @@ export const principles: TextItem[] = aligned('principles', principlesPl, [
   { title: 'The right to a correction', text: 'Spotted an error? Write to us. We correct the text and change the update date.' },
 ]);
 
-/** Rekord na karcie „Record payments” (w PL wpisany w komponent): ta sama kwota co pierwsza liczba na start. */
-const RECORD = keyNumbersPl[0]!.value;
+/** Rekord na karcie „Record payments” (w PL wpisany w komponent): ta sama kwota co w home/DataHighlights. */
+const RECORD = 316079;
 /** Dług szpitali regionu z rekordem (w PL „1,4 mld zł” wpisane w komponent i w src/data/dane.ts). */
 const REGION_DEBT = 1.4e9;
 

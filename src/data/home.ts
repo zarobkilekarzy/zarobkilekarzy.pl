@@ -4,7 +4,9 @@
  * Treści współdzielone (artykuły, słowniczek) żyją w kolekcjach — src/content.
  */
 import type { BarRow, Link, PathCard, Stat, TextItem, Tool, Topic } from '@/types';
-import { LINKS } from '@/data/rekordy';
+import { LINKS as QUEUE_LINKS } from '@/data/kolejki';
+import { LINKS as DEBT_LINKS } from '@/data/zadluzenie';
+import { LINKS as PAY_LINKS, MEDIANS } from '@/data/rozklad-wynagrodzen';
 import { CURRENT, formatMld } from '@/data/budzet-nfz';
 import { monitoring } from '@/lib/monitoring';
 import { formatPL, plural } from '@/lib/format';
@@ -18,25 +20,26 @@ export const heroPopular: Link[] = [
   { label: 'Stawki godzinowe', href: '/dane/rozklad-wynagrodzen/' },
   { label: 'Pensje rezydentów', href: '/dane/wedlug-specjalizacji/' },
   { label: 'Kontrakt czy etat?', href: '/mechanizmy/kontrakt-vs-etat/' },
-  { label: 'Prawa pacjenta', href: '#pacjent' },
+  { label: 'Prawa pacjenta', href: '/prawa-pacjenta/' },
 ];
 
 export const keyNumbers: Stat[] = [
   {
-    value: 316079,
+    value: MEDIANS.specKontrakt,
     unit: 'zł / mies.',
-    desc: 'najwyższy jawny kontrakt lekarza — szpitale wojewódzkie Mazowsza, 2025 r.',
+    desc: 'mediana wypłaty z jednego kontraktu specjalisty w jednym szpitalu, brutto, luty 2026 r.',
     accuracy: 'exact',
-    source: 'Rynek Zdrowia',
-    href: LINKS.rzMazowsze,
+    source: 'AOTMiT za: Rzeczpospolita',
+    href: PAY_LINKS.aotmit,
   },
   {
     prefix: '~',
     value: 73,
     unit: '%',
-    desc: 'specjalistów pracuje na kontrakcie B2B — kwot tych umów nikt nie publikuje',
+    desc: 'specjalistów pracuje na kontrakcie albo zleceniu — kwot poszczególnych umów nikt nie publikuje',
     accuracy: 'est',
-    source: 'Formy zatrudnienia',
+    source: 'AOTMiT za: Rzeczpospolita',
+    href: PAY_LINKS.aotmit,
   },
   {
     value: 4.2,
@@ -45,13 +48,15 @@ export const keyNumbers: Stat[] = [
     desc: 'średni czas oczekiwania na specjalistę, choć budżet NFZ od 2015 r. realnie się podwoił',
     accuracy: 'exact',
     source: 'Barometr WHC 2025',
+    href: QUEUE_LINKS.whc2025,
   },
   {
     value: 34,
     unit: 'mld zł',
     desc: 'zadłużenia szpitali — w większości związanego z kosztami wynagrodzeń',
     accuracy: 'exact',
-    source: 'Zadłużenie SPZOZ',
+    source: 'Rzeczpospolita',
+    href: DEBT_LINKS.rzeczpospolita,
   },
 ];
 

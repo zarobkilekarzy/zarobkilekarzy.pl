@@ -20,18 +20,6 @@ export function difficultyLevel(d: number): { level: 1 | 2 | 3 | 4; label: strin
   return { level: 4, label: 'bardzo trudne' };
 }
 
-/** Deterministyczny generator liczb losowych (mulberry32) — powtarzalne tasowanie. */
-export function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export const hash = (s: string) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
 
 export function shuffle<T>(list: readonly T[], random: () => number = Math.random): T[] {
@@ -105,6 +93,9 @@ const emptyScore = (field: string): FieldScore => ({ field, points: 0, max: 0, a
  * próg to 56% maksimum, „przeciętny zdający” to suma wskaźników trudności.
  * `answeredOnly` — w trybie nauki liczymy tylko pytania, na które padła odpowiedź.
  */
+/** Próg w punktach. Zapas, bo 200 × 0,56 to w JS 112,00000000000001 i samo Math.ceil daje 113 (ten sam rachunek w worker/egzamin.js). */
+export const passMark = (max: number, threshold: number) => Math.ceil(max * threshold - 1e-9);
+
 export function scoreTest(s: TestState, questions: ExamQuestion[], threshold: number, answeredOnly = false): TestResult {
   const byField = new Map<string, FieldScore>();
   const origin = { base: emptyScore('base'), fresh: emptyScore('fresh') };
@@ -136,7 +127,7 @@ export function scoreTest(s: TestState, questions: ExamQuestion[], threshold: nu
     }
   });
 
-  const need = Math.ceil(max * threshold);
+  const need = passMark(max, threshold);
   return {
     points, max, threshold: need, passed: max > 0 && points >= need, average,
     correct: points, wrong, blank, invalidated,

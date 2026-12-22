@@ -14,6 +14,7 @@
  *   wypada połowa rozliczeń, zaokrąglona do 10 tys. zł. Kontrola 28.10.2026 na pojedynczych kwotach
  *   z bazy skryptu eksportu (stan 28.10.2026): szacunek 179 tys. zł, mediana dokładna 177 tys. zł.
  */
+import { median } from '@/lib/stats';
 import { monitoring } from '@/lib/monitoring';
 import type { Facility, Payroll, Response } from '@/lib/monitoring';
 import { AGGREGATE_LABEL, NO_LIST_LABEL, upperFirst } from '@/lib/monitoring/codes';
@@ -22,12 +23,6 @@ import { formatPL, plural } from '@/lib/format';
 const { facilities, buckets } = monitoring;
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-
-function median(xs: readonly number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
 
 /** Stan danych, rok wynagrodzeń i źródło — do zdań „według stanu na …”. */
 export const DATA = {

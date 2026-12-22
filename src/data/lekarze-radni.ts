@@ -28,6 +28,7 @@
  *   brak oświadczenia pod linkiem.
  * Kwoty w pełnych złotych (grosze obcięte, jak w zbiorze).
  */
+import { median } from '@/lib/stats';
 import { formatPL } from '@/lib/format';
 import type { BarRow, CompareTable } from '@/types';
 
@@ -278,12 +279,6 @@ export const LATA = [2025, 2024] as const;
 export type Rok = (typeof LATA)[number];
 export type Miara = 'dzialalnosc' | 'laczny';
 
-const mediana = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
-
 export interface Statystyka {
   rok: Rok;
   /** wszystkie opublikowane wiersze za ten rok */
@@ -307,7 +302,7 @@ const policz = (miara: Miara, rok: Rok): Statystyka => {
     wierszy: wRoku.length,
     n: xs.length,
     jednaKwota: wiersze.filter((r) => r.rodzaj === 'jednaKwota').length,
-    mediana: Math.round(mediana(xs)),
+    mediana: Math.round(median(xs)),
     od500: xs.filter((x) => x >= 500_000).length,
     od1mln: xs.filter((x) => x >= 1_000_000).length,
     max: Math.max(...xs),

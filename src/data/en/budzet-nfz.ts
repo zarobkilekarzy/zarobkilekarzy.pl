@@ -9,6 +9,8 @@
  * Pod wykresami i tabelami w złotych linijka o kursach euro (`…_RATES`, `seriesRates()`): średnia roczna NBP
  * dla każdego zamkniętego roku serii, kurs z buildu dla roku w toku i lat przyszłych.
  */
+import { dateEN as longDate } from '@/lib/format';
+import { round } from '@/lib/stats';
 import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
@@ -85,16 +87,8 @@ export {
 /** jednostka na wykresach i w tabeli */
 export const UNIT = 'PLN bn';
 
-const round = (n: number, decimals: number) => {
-  const k = 10 ** decimals;
-  return Math.round(n * k + 1e-6) / k;
-};
-
-/**
- * Liczba z jednym miejscem po przecinku, zaokrąglona połówką w górę jak `formatMld` w module polskim
- * (227.35 → 227.4), w zapisie angielskim.
- */
-export const f1 = (n: number, decimals = 1) => formatEN(round(n, decimals), decimals);
+/** Liczba w zapisie angielskim, domyślnie z jednym miejscem po przecinku (jak `formatMld` w module polskim). */
+export const f1 = (n: number, decimals = 1) => formatEN(n, decimals);
 const bnCell = (n: number | null) => (n === null ? '—' : f1(n));
 
 /**
@@ -103,13 +97,8 @@ const bnCell = (n: number | null) => (n === null ? '—' : f1(n));
  */
 export const bn = (n: number, decimals = 1) => round(n, decimals) * 1e9;
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** „5.10.2026” → „5 October 2026” (albo „5 Oct 2026” z `short`) */
-const dateEN = (dmy: string, short = false) => {
-  const [d, m, y] = dmy.split('.').map(Number);
-  const month = MONTHS[m - 1];
-  return `${d} ${short ? month.slice(0, 3) : month} ${y}`;
-};
+const dateEN = (dmy: string, short = false) => (short ? longDate(dmy).replace(/(?<= \p{L}{3})\p{L}+/u, '') : longDate(dmy));
 
 /**
  * Linijka o kursach euro pod wykresem albo tabelą serii wieloletniej w złotych: średnie roczne NBP lat

@@ -5,6 +5,7 @@
  * Liczby wyłącznie z modułów danych stron — te same funkcje, z których liczy tekst artykułu,
  * więc aktualizacja danych zmienia grafiki w następnym buildzie.
  */
+import { pearson } from '@/lib/stats';
 import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
@@ -1190,14 +1191,7 @@ const PIT_DENTAL = new Set(['Ortodoncja', 'Chirurgia stomatologiczna', 'Periodon
 const pitShare = (r: (typeof PIT_ROWS)[number]) => r.count.flat / r.count.total;
 const pitByShare = [...PIT_ROWS].sort((a, b) => pitShare(a) - pitShare(b));
 /** korelacja Pearsona: odsetek osób z ryczałtem a mediana rocznej sumy */
-function pitCorr(rows: readonly (typeof PIT_ROWS)[number][]) {
-  const xs = rows.map(pitShare);
-  const ys = rows.map((r) => r.d[4]);
-  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
-  const [mx, my] = [mean(xs), mean(ys)];
-  const cov = xs.reduce((s, x, k) => s + (x - mx) * (ys[k] - my), 0);
-  return cov / Math.sqrt(xs.reduce((s, x) => s + (x - mx) ** 2, 0) * ys.reduce((s, y) => s + (y - my) ** 2, 0));
-}
+const pitCorr = (rows: readonly (typeof PIT_ROWS)[number][]) => pearson(rows.map(pitShare), rows.map((r) => r.d[4]));
 const pitFormRatio = (r: (typeof PIT_ROWS)[number]) => r.forms.flat[4] / r.forms.scale[4];
 const pitByRatio = [...pitBig].sort((a, b) => pitFormRatio(b) - pitFormRatio(a));
 const pitRatioRange = `${formatPL(pitFormRatio(pitByRatio[pitByRatio.length - 1]), 1)}–${formatPL(pitFormRatio(pitByRatio[0]), 1)}`;

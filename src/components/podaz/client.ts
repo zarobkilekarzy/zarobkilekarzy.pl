@@ -44,6 +44,10 @@ class ZlSupply extends HTMLElement {
     const chips = $$<HTMLButtonElement>('[data-preset]');
     const status = $('status');
 
+    // Przeglądarka przywraca pola sprzed odświeżenia, a symulator startuje od wartości domyślnych
+    [limit, spec, ...rateInputs].forEach((i) => { i.value = i.defaultValue; });
+    $$<HTMLInputElement>('input[name="sim-age"]').forEach((i) => { i.checked = i.defaultChecked; });
+
     // ---------- Stan ----------
     const intake = [...BASE_INTAKE];
     const settings: Settings = { ...DEFAULTS };

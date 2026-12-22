@@ -182,8 +182,11 @@ const hasMarks = table.rows.some((row) => row.marked);
 
 <script>
   // Sortowanie po nagłówku: liczba z tekstu komórki („ok. 50,5%*”, „2,86× (2024)”, „1 234”); komórka bez liczby na końcu.
+  // Po angielsku przecinek dzieli tysiące („6,317”), po polsku część dziesiętną.
+  const en = document.documentElement.lang.startsWith('en');
   const num = (text: string) => {
-    const m = text.replace(/\(\d{4}\)/g, '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+    const plain = text.replace(/\(\d{4}\)/g, '').replace(/[\s\u00a0\u202f]/g, '').replace(/\u2212/g, '-');
+    const m = (en ? plain.replace(/,/g, '') : plain.replace(',', '.')).match(/-?\d+(\.\d+)?/);
     return m ? Number(m[0]) : null;
   };
   for (const table of document.querySelectorAll<HTMLTableElement>('table.cmp[data-sortable]')) {

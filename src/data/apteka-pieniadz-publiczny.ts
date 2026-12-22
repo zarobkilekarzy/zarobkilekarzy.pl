@@ -92,7 +92,7 @@ export const refundItem = (p: Period, pos: string) => mld(REFUND.find((r) => r.p
 export const refundPlan = (p: Period) => mld(REFUND_PLAN[p]);
 
 /** mld zł z przecinkiem: 30,04 */
-export const fmt = (n: number, decimals = 1) => formatPL(Math.round(n * 10 ** decimals + 1e-9) / 10 ** decimals, decimals);
+export const fmt = (n: number, decimals = 1) => formatPL(n, decimals);
 
 /** Wzrost 2025 wobec 2024, %. */
 export const refundGrowth = (refundTotal('2025') / refundTotal('2024') - 1) * 100;

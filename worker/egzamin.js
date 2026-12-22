@@ -144,11 +144,11 @@ export async function handleEgzamin(request, env, ctx) {
     if (turnstileOn && !(await verifyTurnstile(body.turnstileToken, secret))) {
       return json({ error: 'turnstile-failed' }, 403, 'no-store');
     }
-    if (!db) return json({ grupa: [] }, 200, 'no-store');
+    if (!db) return json({ error: 'db' }, 503, 'no-store');
     try {
       await ensureSchema(db);
       const proc = w.pkt / w.max;
-      const zdany = w.pkt >= Math.ceil(w.max * PROG) ? 1 : 0;
+      const zdany = w.pkt >= Math.ceil(w.max * PROG - 1e-9) ? 1 : 0;
       const kubel = Math.min(9, Math.floor(proc * 10));
       if (w.model) {
         await db
@@ -176,7 +176,9 @@ export async function handleEgzamin(request, env, ctx) {
       if (cache) ctx.waitUntil(cache.delete(cacheKey));
       return json({ grupa: (grupa && grupa.results) || [] }, 200, 'no-store');
     } catch (e) {
-      return json({ grupa: [] }, 200, 'no-store');
+      // nie 200: przeglądarka napisałaby „wynik dodany”, choć przepadł
+      console.error('egzamin: zapis do D1', e);
+      return json({ error: 'db' }, 503, 'no-store');
     }
   }
 

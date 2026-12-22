@@ -10,6 +10,7 @@
  * Tabele i skrypt: research/specjalizacja-lekarska/obsada-cmkp/ (poza repo). Liczby „po dwóch etapach”:
  * trzeci etap (tylko rezydentury priorytetowe) CMKP podaje bez rozbicia na dziedziny i województwa.
  */
+import { median, pearson } from '@/lib/stats';
 import { AUTUMN, type Session } from '@/data/dlaczego-brakuje-lekarzy';
 import { PRIORITY_FIELDS } from '@/data/wedlug-specjalizacji';
 import { ROWS as PIT_ROWS } from '@/data/dochody-w-pit';
@@ -232,7 +233,6 @@ export const REGIONS = [
 
 export const regionFill = (r: (typeof REGIONS)[number]) => pct(r.filled, r.rez, 1);
 export const EXPECTED_RANGE = { min: Math.min(...REGIONS.map((r) => r.expected)), max: Math.max(...REGIONS.map((r) => r.expected)) };
-export const ACTUAL_RANGE = { min: Math.min(...REGIONS.map(regionFill)), max: Math.max(...REGIONS.map(regionFill)) };
 
 /* ── Obsada a późniejsze dochody (PIT) ──────────────────────────────────────── */
 
@@ -242,27 +242,12 @@ export const PIT_POINTS = fieldsByFill(20)
   .filter((x): x is { f: Field; pit: (typeof PIT_ROWS)[number] } => !!x.pit)
   .map(({ f, pit }) => ({ name: f.name, median: pit.d[4], fill: pct(f.rezFilled, f.rez, 1), rez: f.rez, filled: f.rezFilled, dental: f.dental }));
 
-/** Współczynnik korelacji Pearsona. */
-export function pearson(xs: number[], ys: number[]) {
-  const n = xs.length;
-  const mx = xs.reduce((s, v) => s + v, 0) / n;
-  const my = ys.reduce((s, v) => s + v, 0) / n;
-  let sxy = 0, sxx = 0, syy = 0;
-  for (let k = 0; k < n; k++) {
-    sxy += (xs[k] - mx) * (ys[k] - my);
-    sxx += (xs[k] - mx) ** 2;
-    syy += (ys[k] - my) ** 2;
-  }
-  return sxy / Math.sqrt(sxx * syy);
-}
-
 export const PIT_CORR = pearson(PIT_POINTS.map((p) => p.median), PIT_POINTS.map((p) => p.fill));
 
 /**
  * Lekarze z tytułem specjalisty albo II stopniem specjalizacji, wykonujący zawód — NIL, zestawienie nr 4,
  * stan 30.11.2026 (wiersz „Lekarska”, kolumna wykonujących). Tylko dziedziny lekarskie z co najmniej 300 osobami.
  */
-export const SPECIALISTS_DATE = '30.11.2026';
 export const SPECIALISTS_2026: Record<string, number> = {
   'Alergologia': 1563,
   'Anestezjologia i intensywna terapia': 6630,
@@ -330,9 +315,6 @@ export const placesPerSpec = (name: string) => {
   return p;
 };
 
-/** W ilu dziedzinach (z PLACES_PER_SPEC) na 100 specjalistów przypada więcej miejsc niż w danej. */
-export const morePlacesThan = (name: string) => PLACES_PER_SPEC.filter((p) => p.per100 > placesPerSpec(name).per100).length;
-
 const ranks = (xs: number[]) => {
   const order = xs.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]);
   const out = new Array<number>(xs.length);
@@ -349,10 +331,7 @@ const ranks = (xs: number[]) => {
 export const PLACES_PIT = PLACES_PER_SPEC.filter((p): p is typeof p & { median: number } => p.median != null);
 export const PLACES_PIT_RHO = pearson(ranks(PLACES_PIT.map((p) => p.median)), ranks(PLACES_PIT.map((p) => p.per100)));
 /** Mediana median w PIT wszystkich dziedzin lekarskich z co najmniej 50 osobami. */
-export const PIT_MEDIAN_OF_FIELDS = (() => {
-  const xs = PIT_ROWS.filter((r) => r.count.total >= 50).map((r) => r.d[4]).sort((a, b) => a - b);
-  return xs.length % 2 ? xs[(xs.length - 1) / 2] : (xs[xs.length / 2 - 1] + xs[xs.length / 2]) / 2;
-})();
+export const PIT_MEDIAN_OF_FIELDS = median(PIT_ROWS.filter((r) => r.count.total >= 50).map((r) => r.d[4]));
 
 /**
  * Jesień 2026 według województw i dziedzin (po dwóch etapach): dla każdej dziedziny 16 grup
@@ -476,9 +455,6 @@ export const GEO_EXCESS_2026 = REGION_FIELDS.reduce((acc, f) => {
   const empty = 1 - t.rezFilled / t.rez;
   return acc + f.cells.reduce((a, c) => a + Math.max(0, c.rez - c.rezFilled - c.rez * empty), 0);
 }, 0);
-/** Puste rezydentury w dziedzinach, w których co najmniej jedno województwo (od 3 miejsc) miało komplet. */
-export const EMPTY_WHERE_FULL_ELSEWHERE = REGION_FIELDS.reduce((acc, f) =>
-  f.cells.some((c) => c.rez >= 3 && c.rezFilled === c.rez) ? acc + f.cells.reduce((a, c) => a + c.rez - c.rezFilled, 0) : acc, 0);
 /** Puste rezydentury w dziedzinach obsadzonych w kraju co najmniej w 90%. */
 export const EMPTY_IN_FULL_FIELDS = FIELDS_2026.filter((f) => f.rez && f.rezFilled / f.rez >= 0.9).reduce((a, f) => a + f.rez - f.rezFilled, 0);
 /** Rozrzut obsady dziedziny między województwami (od `min` miejsc w województwie). */

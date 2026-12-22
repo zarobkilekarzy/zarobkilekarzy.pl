@@ -5,7 +5,7 @@
  * components/wedlug-specjalizacji/SpecTable (na /en/ bierze stąd nazwy dziedzin).
  */
 import type { BarRow, CompareTable } from '@/types';
-import { formatEN, formatDateIn } from '@/lib/format';
+import { formatEN, dateEN } from '@/lib/format';
 import {
   FORECAST_2028,
   PAY_ACT,
@@ -33,10 +33,7 @@ export {
 export { BASE } from '@/data/personel-medyczny';
 
 /** „15.10.2026” → „15 October 2026” */
-const enDate = (pl: string) => {
-  const [d, m, y] = pl.split('.').map(Number);
-  return formatDateIn(new Date(Date.UTC(y, m - 1, d)), 'en');
-};
+const enDate = dateEN;
 
 /** Rozporządzenie o pensjach rezydentów — opis po angielsku, adres bez zmian. */
 export const PAY_ACT_EN = {

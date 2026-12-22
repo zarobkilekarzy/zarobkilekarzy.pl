@@ -2,12 +2,11 @@
  * Wiersze datagridu jako HTML (string). Używane przez serwer (pierwsze wiersze w statycznym HTML)
  * i przez przeglądarkę po każdej zmianie filtrów — stąd jeden renderer bez DOM.
  */
+import { escapeHtml } from '@/lib/html';
 import { fold, formatPL } from '@/lib/format';
 import type { Column, GridConfig, Html, RenderContext, SortState } from './types';
 
-const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-export const esc = (s: string): Html => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
+export const esc = (s: string): Html => escapeHtml(s);
 
 /** Funkcja zaznaczająca trafienia (<mark>) — porównuje bez polskich znaków i wielkości liter. */
 export function marker(words: string[]): (text: string) => Html {

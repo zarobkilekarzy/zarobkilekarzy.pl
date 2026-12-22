@@ -74,7 +74,7 @@ src/
                            TopicStrip, BarChart, RatioDots, MiniStats, LinkIndex,
                            NumberedList, CheckList, ToolCard, Tabs, Glossary, KeyFacts,
                            Callout, NewsletterForm, Aside, Steps, Screenshot,
-                           JumpList, NumberTiles, DatasetCard, ArticleTable (wiersze),
+                           JumpList, NumberTiles, ArticleTable (wiersze),
                            TopicCatalog (działy z wierszami), QuestionBands (działy jako pytania),
                            XProfile (karta profilu X bez skryptu X, awatar z lokalnej kopii; `size` full/compact, `width` fill/md/sm — w tekście artykułu md;
                            nasz kontekst — `eyebrow` i slot — stoi obok karty, poza ramką, karta pokazuje tylko dane z profilu),
@@ -93,7 +93,7 @@ src/
     egzamin/               moduł LEK: ExamApp (zakładki), ExamSetup (kreator), ExamBank (baza pytań),
                            ExamRunner (okno testu), ExamResult (podsumowanie), QuestionTeaser
                            (jedno pytanie poza modułem, np. strona główna), question.css, client/*
-    home/                  sekcje strony głównej — tylko kompozycja bloków z danymi
+    home/                  sekcje strony głównej — tylko kompozycja bloków z danymi; wykres w hero (`PayScale`) i licznik NFZ (`NfzCounter`)
     postulat/              sekcje /postulat/ oraz tekst ustawy (BillText) i pisma petycji (PetitionText)
     program/               sekcje /program/: jak czytać, grupa kierunków (ProgramGroup), zakończenie
     tajwan/                ilustracje analizy o Tajwanie (statyczne, bez JS): Copays (tabela z paskami),
@@ -136,7 +136,7 @@ src/
 ### Zasady
 
 - **Importy** przez alias `@/` (`@/components/ui/Button.astro`), bez ścieżek `../../`.
-- **Kierunek zależności:** `pages → home → blocks → ui`. Atomy i bloki dostają dane wyłącznie przez propsy i nie importują `src/data` ani kolekcji. Dane trafiają do komponentów w sekcjach (`home/*`) i w layoucie.
+- **Kierunek zależności:** `pages → home → blocks → ui`. Atomy i bloki dostają dane wyłącznie przez propsy i nie importują `src/data` ani kolekcji. Dane trafiają do komponentów w sekcjach i w layoucie. Sekcje wspólne dla `/` i `/en/` (`home/*`) dostają teksty i dane od strony: polskie z `data/home.ts`, angielskie z `data/en/home.ts`. Pary podstron PL/EN mają wspólny arkusz w `styles/strony/`.
 - **Style lokalne** (`<style>` w komponencie). Globalnie są tylko tokeny, reset i klasy typografii (`.display`, `.h2`, `.lead`, `.mono-label`).
 - **Typowanie propsów:** komponenty renderujące element przyjmują `HTMLAttributes<'tag'>` z `astro/types` i przekazują `...rest` na element główny. Tak zaleca dokumentacja Astro, a przy okazji przechodzi atrybut zakresu `data-astro-cid-*`.
 - **Rozszerzanie bez modyfikacji:** komponenty przyjmują `class` i przekazują resztę atrybutów na element główny, więc rodzic może dodać odstęp czy układ własną klasą. Wygląd dzieci zmienia się przez custom properties (`--num-color`, `--img-filter`…), a nie przez nadpisywanie ich selektorów.

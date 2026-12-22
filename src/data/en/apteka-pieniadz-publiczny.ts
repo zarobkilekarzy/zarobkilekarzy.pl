@@ -5,6 +5,8 @@
  * `bn()` / `mn()` (zaokrągloną jak `fmt` w module polskim, żeby liczba złotych była ta sama).
  * Treść artykułu: src/content/en/articles/pharmacies-public-and-private-money.mdx.
  */
+import { dateEN } from '@/lib/format';
+import { round } from '@/lib/stats';
 import type { BarRow, CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
 import { PERIODS, REFUND, refundChannel, refundItem, refundTotal, type Channel, type Period } from '@/data/apteka-pieniadz-publiczny';
@@ -34,22 +36,15 @@ export {
 /** jednostka na wykresie i w tabeli */
 export const UNIT = 'PLN bn';
 
-const round = (n: number, decimals: number) => Math.round(n * 10 ** decimals + 1e-9) / 10 ** decimals;
-
 /** liczba w zapisie angielskim, zaokrąglona jak `fmt` w module polskim: 30.04 */
-export const fmt = (n: number, decimals = 1) => formatEN(round(n, decimals), decimals);
+export const fmt = (n: number, decimals = 1) => formatEN(n, decimals);
 
 /** kwota w mld zł → złote dla <Money scale="billion" />, zaokrąglona jak w tekście polskim */
 export const bn = (n: number, decimals = 1) => round(n, decimals) * 1e9;
 /** kwota w mln zł → złote dla <Money scale="million" />, zaokrąglona jak w tekście polskim */
 export const mn = (n: number, decimals = 1) => round(n, decimals) * 1e6;
 
-/** „25.06.2026” → „25 June 2026” */
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const dateEN = (dmy: string) => {
-  const [d, m, y] = dmy.split('.').map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y}`;
-};
+export { dateEN };
 
 /** pozycje komunikatu DEF (numer pozycji z modułu polskiego) → angielskie nazwy */
 const ITEM: Record<string, string> = {

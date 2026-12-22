@@ -91,6 +91,8 @@ class PolandMap extends HTMLElement {
     this.querySelectorAll<HTMLButtonElement>('.pm-seg button').forEach((b) => b.addEventListener('click', () => this.show(b.dataset.layer!)));
     const pick = this.querySelector<HTMLSelectElement>('.pm-pick select');
     pick?.addEventListener('change', () => this.show(pick.value));
+    // przeglądarka mogła przywrócić wybór sprzed odświeżenia
+    if (pick && !pick.selectedOptions[0]?.defaultSelected) this.show(pick.value);
     this.addEventListener('pointerenter', () => this.load(), { once: true });
 
     this.svg.addEventListener('pointermove', (e) => {
@@ -210,7 +212,10 @@ class PolandMap extends HTMLElement {
         this.tips = tips;
         if (this.want) this.open(this.want);
       })
-      .catch((error) => console.error('[mapa] dymki:', error));
+      .catch((error) => {
+        this.loading = null; // następne najechanie spróbuje ponownie
+        console.error('[mapa] dymki:', error);
+      });
     return this.loading;
   }
 

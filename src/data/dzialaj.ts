@@ -6,7 +6,7 @@
  * żadnych ocen wysokości zarobków ani ramki „przeciw samorządowi”; nie obiecujemy ochrony adresów,
  * których nie chronimy (to publiczne adresy służbowe); list ma jeden szablon, krótki i rzeczowy.
  */
-import { currentStage, projekt, stages } from '@/data/projekt-ustawy';
+import { currentStage, projekt } from '@/data/projekt-ustawy';
 import { mediaPage } from '@/data/media';
 import type { LetterTemplate } from '@/lib/dzialaj/letter';
 
@@ -27,9 +27,6 @@ export const dzialajPage = {
     ? 'Udostępnij postulat, napisz do posła lub senatora gotowym listem albo poleć projekt nowelizacji art. 27a. List wychodzi z Twojej skrzynki.'
     : 'Udostępnij postulat albo infografikę, poleć projekt nowelizacji art. 27a, przyślij dane albo sprostowanie.',
 };
-
-/** Pierwszy etap, który jeszcze przed nami — do metadanych nagłówka („Następny krok”). */
-export const nextStage = stages.find((s) => s.state === 'next');
 
 /* ---------- Udostępnij ---------- */
 

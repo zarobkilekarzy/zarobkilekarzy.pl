@@ -8,6 +8,7 @@
  * `wydawca=…`, `zrodla=1`, `mosty=osoby`, `szukaj=fraza`, `analiza=1`, ustawienia `pewne=1`, `przez=instytucje`.
  * Kamera nie jest historią. Tryb nocny bierze z tokenów serwisu (kolory przez var(--…)).
  */
+import { escapeHtml as esc } from '@/lib/html';
 import { drag, type D3DragEvent } from 'd3-drag';
 import {
   forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY,
@@ -86,7 +87,6 @@ const SECTOR_KEYS = Object.keys(SECTORS) as Sector[];
 const Y0 = 2005, Y1 = 2027; // zakres paska okresu: [Y0, Y1)
 type Period = 'all' | 'now' | { y0: number; y1: number };
 
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const typo = (s: unknown) => typoText(esc(s));
 const pairKey = Analiza.pairKey;
 const idOf = (x: N | string) => (typeof x === 'object' ? x.id : x);
@@ -204,23 +204,6 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
   const shortOf = (id: string) => byId.get(id)?.short || nameOf(id);
 
   /* ---------- Instytucja nadrzędna i miejsca osoby (do analizy) ---------- */
-  function instOf(id: string | undefined): string | null {
-    let n = id ? byId.get(id) : undefined;
-    while (n && n.type === 'body') n = n.parent ? byId.get(n.parent) : undefined;
-    return n?.type === 'institution' ? n.id : null;
-  }
-  function clustersOf(n: N) {
-    if (n.type === 'institution') return new Set([n.id]);
-    if (n.type === 'body') return new Set([instOf(n.id)]);
-    const set = new Set<string | null>();
-    for (const e of edges) {
-      if (e.kind !== 'role') continue;
-      if (e.from === n.id) set.add(instOf(e.to));
-      if (e.to === n.id) set.add(instOf(e.from));
-    }
-    set.delete(null);
-    return set;
-  }
   // Rdzeń: osoba z funkcjami w co najmniej dwóch SEKTORACH (rząd, parlament, samorząd lekarski, podmioty…) albo z
   // udokumentowanym powiązaniem z inną osobą. Kariera w obrębie jednego sektora (MZ → NFZ) nie wystarcza; wyliczone
   // wspólne okresy się nie liczą. `ok` — filtr okresu (rdzeń „teraz” liczy się z obecnych funkcji).
@@ -587,12 +570,18 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
   }
 
   function openView(id: string) {
+    stopPlay();
     state.view = data.views.find((v) => v.id === id) || null;
     state.pinned.clear();
     $<HTMLInputElement>('search').value = '';
     selected = null;
     applyFilter();
   }
+
+  /** Zatrzymuje „Rok po roku”; ustawia je setupToolbar. */
+  let stopPlay = () => {};
+  /** krok odtwarzania podmienia wpis w historii zamiast dokładać kolejny */
+  let playing = false;
 
   /* ---------- Pasek narzędzi ---------- */
   function setupToolbar() {
@@ -612,6 +601,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
     // Okres: „Teraz”, „Cały okres” albo zakres lat z dwóch suwaków; „Rok po roku” przesuwa 3-letnie okno.
     const y0 = $<HTMLInputElement>('y0'), y1 = $<HTMLInputElement>('y1');
     const setRange = (src?: HTMLInputElement) => {
+      stopPlay();
       let a = +y0.value, b = +y1.value;
       if (a >= b) { if (src === y0) a = b - 1; else b = a + 1; y0.value = String(a); y1.value = String(b); }
       state.period = a === Y0 && b === Y1 ? 'all' : { y0: a, y1: b };
@@ -623,7 +613,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
     y1.addEventListener('input', () => syncPeriodLabel(+y0.value, +y1.value));
     let playTimer = 0;
     const play = $<HTMLButtonElement>('play');
-    const stopPlay = () => { clearInterval(playTimer); playTimer = 0; play.setAttribute('aria-pressed', 'false'); play.textContent = 'Rok po roku'; };
+    stopPlay = () => { clearInterval(playTimer); playTimer = 0; playing = false; play.setAttribute('aria-pressed', 'false'); play.textContent = 'Rok po roku'; };
     host.querySelectorAll<HTMLElement>('[data-period]').forEach((b) => b.addEventListener('click', () => {
       stopPlay();
       closePicks();
@@ -637,6 +627,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
       play.setAttribute('aria-pressed', 'true'); play.textContent = 'Zatrzymaj';
       const step = () => { state.period = { y0: a, y1: a + 3 }; state.view = null; applyFilter(); a++; if (a + 3 > Y1) stopPlay(); };
       step(); playTimer = window.setInterval(step, 1800);
+      queueMicrotask(() => { playing = true; }); // pierwszy krok to jeszcze zwykły wpis
     });
     host.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
       closePicks();
@@ -671,9 +662,11 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
       if (d.node) { closePicks(); const n = byId.get(d.node); if (n) goNode(n); }
     });
     $('card-close').addEventListener('click', () => {
+      const hadView = Boolean(state.view);
       selected = null;
       state.view = null;
-      if (state.an) setAnalysis(null); else applyFilter();
+      if (state.an) setAnalysis(null);
+      if (hadView || !state.an) applyFilter(); // graf zawężony do widoku wraca do całości także po zamknięciu analizy
     });
     $('theses').innerHTML = data.views.map((v) => {
       const ppl = v.nodes.filter((id) => byId.get(id)?.type === 'person').length;
@@ -1033,6 +1026,8 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
     };
   }
 
+  /** Stan grafu to pary „klucz=wartość”; zwykła kotwica strony (#tresc) nim nie jest. */
+  const isState = (hash: string) => hash.includes('=');
   const urlFor = (hash: string) => hash || location.pathname + location.search;
   function saveTop() {
     try { sessionStorage.setItem(HIST_KEY, String(histTop)); } catch { /* bez pamięci karty przycisk „dalej” po odświeżeniu bywa wyłączony */ }
@@ -1050,6 +1045,7 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
     const hash = encodeHash(snapshot());
     if (hash === histHash) return;
     histHash = hash;
+    if (playing) return history.replaceState({ kst: histIdx }, '', urlFor(hash));
     histTop = ++histIdx;
     saveTop();
     history.pushState({ kst: histIdx }, '', urlFor(hash));
@@ -1127,18 +1123,20 @@ export function initKonstelacja(host: HTMLElement, data: GraphData, config: Conf
       try { histTop = Math.max(histIdx, Number(sessionStorage.getItem(HIST_KEY)) || 0); } catch { /* jw. */ }
     }
     saveTop();
-    if (location.hash.length > 1) restore(decodeHash(location.hash), { animate: false, layout: true });
+    if (isState(location.hash)) restore(decodeHash(location.hash), { animate: false, layout: true });
     else {
       applyFilter();
       histHash = '';
-      history.replaceState({ kst: histIdx }, '', urlFor(''));
+      history.replaceState({ kst: histIdx }, '', location.href);
     }
 
     addEventListener('popstate', (e) => {
       const s = e.state as { kst?: number } | null;
       if (Number.isInteger(s?.kst)) histIdx = s!.kst!;
       else { histTop = ++histIdx; saveTop(); } // adres zmieniony ręcznie — przeglądarka dodała nowy wpis
-      restore(decodeHash(location.hash));
+      stopPlay();
+      if (location.hash.length > 1 && !isState(location.hash)) history.replaceState({ kst: histIdx }, '', location.href);
+      else restore(decodeHash(location.hash));
       syncHistButtons();
     });
     $('hist-back').addEventListener('click', histBack);

@@ -26,9 +26,11 @@ interface Props extends HTMLAttributes<'figure'> {
   /** dopowiedzenie pod ilustracją: założenia, kurs, uproszczenia */
   note?: string;
   source?: Source | Source[];
+  /** najważniejszy wykres tekstu — najwyżej jeden w artykule: większy tytuł, tło i szerokość poza kolumnę */
+  lead?: boolean;
 }
 
-const { title, note, source, class: className, ...rest } = Astro.props;
+const { title, note, source, lead = false, class: className, ...rest } = Astro.props;
 const sources = source ? [source].flat() : [];
 /** tyle źródeł widać od razu; dłuższa lista jest zwinięta */
 const SOURCES_OPEN = 3;
@@ -37,7 +39,7 @@ const folded = sources.length > SOURCES_OPEN;
 const Wrap = folded ? Collapse : Fragment;
 const wrapProps = folded ? { compact: true, title: ui.sources.title, note: String(sources.length) } : {};
 ---
-<figure class:list={['fig', className]} {...rest}>
+<figure class:list={['fig', { 'fig--lead': lead }, className]} {...rest}>
   {title && <p class="fig__title">{typo(title)}</p>}
   <slot />
   {(note || sources.length > 0) && (
@@ -66,6 +68,19 @@ const wrapProps = folded ? { compact: true, title: ui.sources.title, note: Strin
     margin-bottom: 20px; padding-top: 14px; border-top: 1px solid var(--ink);
     font: 500 1.1875rem/1.35 var(--f-display); letter-spacing: -0.015em; color: var(--ink);
   }
+  /* Wykres-bohater: na szerokim ekranie wychodzi w prawo poza układ strony, z zapasem 32 px do krawędzi okna */
+  .fig--lead {
+    margin-right: calc(-1 * clamp(0px, (100vw - var(--wrap)) / 2 - 32px, 120px)) !important;
+    padding: clamp(24px, 4vw, 48px); background: var(--bg-soft); --under: var(--bg-soft);
+  }
+  .fig--lead > .fig__title {
+    max-width: 24em; margin-bottom: 36px; padding-top: 0; border-top: 0;
+    font: 400 clamp(1.5rem, 2.7vw, 2.25rem)/1.15 var(--f-display); letter-spacing: -0.03em; text-wrap: balance;
+  }
+  @media (max-width: 720px) {
+    .fig--lead { margin-inline: -16px !important; padding: 28px 16px; }
+  }
+
   /* Uwaga to tekst do czytania (Plex Sans); mono zostaje tylko w linii źródła — jak w StatRow */
   .fig__caption { display: grid; gap: 6px; margin-top: 16px; font: 400 0.84375rem/1.55 var(--f-body); color: var(--text); }
   .fig__source { font: 400 0.75rem/1.55 var(--f-mono); color: var(--muted); }

@@ -15,6 +15,7 @@
  * Liczby (FIRST_YEAR, GRADUATES_PL, NIL_FIRST_YEAR, LEK, NO_ZUS, FATES_2016, sumy rachunku PWZ) czyta też
  * wersja angielska — src/data/en/odsiew-na-medycynie.ts.
  */
+import { median } from '@/lib/stats';
 import type { BarRow } from '@/types';
 import { formatPL } from '@/lib/format';
 import { limitOf } from '@/data/english-division';
@@ -117,11 +118,6 @@ export const nilRows: BarRow[] = NIL_FIRST_YEAR.map((u) => ({
   highlight: u.type === 'nowa',
 }));
 
-const median = (values: number[]) => {
-  const s = [...values].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
 const nilValues = (type: SchoolType) => NIL_FIRST_YEAR.filter((u) => u.type === type).map((u) => u.value);
 
 /** Mediany z tekstu: stare 10, nowe 10,5, nowe bez zer 14. */

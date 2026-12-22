@@ -7,7 +7,7 @@
 //     więc bazę czytamy najwyżej raz na minutę na lokalizację. Każde zapytanie to jednak wywołanie
 //     Workera, liczone do dziennego limitu konta (plan Free: 100 tys.).
 //
-// Rytm: cron co 2 minuty (w wrangler.jsonc domyślnie WYŁĄCZONY). Każde uruchomienie pyta o 1/5
+// Rytm: cron co 2 minuty (wrangler.jsonc). Każde uruchomienie pyta o 1/5
 // oddziałów — partia = floor(scheduledTime / 120 000) % 5, ≤ 49 zapytań, bo plan Free pozwala
 // na 50 zapytań zewnętrznych na wywołanie (zapytania do D1 przez binding liczą się osobno, tu 4).
 // Każdy SOR odświeża się więc co 10 minut. Czekanie na sieć nie liczy się do limitu 10 ms CPU —
@@ -133,6 +133,7 @@ export function przetworz(json, t, tMs) {
   if (json === null || typeof json !== 'object' || Array.isArray(json)) return { t, blad: 'format' };
   const tsS = json.t == null ? NaN : Number(json.t);
   if (!Number.isFinite(tsS)) return { t, blad: 'format' };
+  if (Math.abs(tsS * 1000) > 8.64e15) return { t, blad: 'format' }; // poza zakresem Date: iso() rzuciłoby i zgubiło całą partię
   const ts = iso(tsS * 1000);
   if (Math.abs(tsS * 1000 - tMs) > MAKS_ROZJAZD_MS) return { t, ts, blad: 'nieaktualne' };
   const dane = json.data;

@@ -173,20 +173,11 @@ export const COVID_IN_NFZ = {
   href: LINKS.nikCovid,
 } as const;
 
-/** Dotacja w planie pierwotnym na 2025 r. (zarządzenie 16/2025) — punkt odniesienia dawnego „+42%”. */
-export const SUBSIDY_2025_INITIAL = 18.3;
-
 /** Zmiana w procentach między dwiema wartościami tej samej kolumny. */
 export const change = (from: number, to: number) => (to / from - 1) * 100;
 
-/**
- * Kwota w mld zł z jednym miejscem po przecinku, zaokrąglona połówką w górę
- * (227,35 → 227,4; samo toFixed dałoby 227,3 przez zapis binarny liczby).
- */
-export const formatMld = (n: number, decimals = 1) => {
-  const k = 10 ** decimals;
-  return formatPL(Math.round(n * k + 1e-6) / k, decimals);
-};
+/** Kwota w mld zł, domyślnie z jednym miejscem po przecinku. */
+export const formatMld = (n: number, decimals = 1) => formatPL(n, decimals);
 const mld = (n: number | null) => (n === null ? '—' : formatMld(n));
 
 /**

@@ -8,6 +8,7 @@
  * - theme 'jasny' / 'ciemny': kolory wpisane wprost (wartości tych samych tokenów) i tylko warstwa
  *   aktywna — do PNG (Satori/sharp) i plików SVG.
  */
+import { escapeHtml as esc } from '@/lib/html';
 import { tokenColor } from '@/lib/tokens';
 import { geo } from './geo';
 import { placePoints, TONES, toneOf } from './layout';
@@ -25,7 +26,6 @@ export interface SvgOptions {
   descId?: string;
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const f1 = (v: number) => String(Math.round(v * 10) / 10);
 
 /** Kolory wersji statycznej — nocne lub dzienne wartości tokenów. */

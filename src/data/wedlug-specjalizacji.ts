@@ -12,6 +12,7 @@
  * - lista priorytetów (rozporządzenie MZ wydane na podstawie art. 16g ust. 4 ustawy o zawodach
  *   lekarza): PRIORITY_FIELDS; status dziedzin w tabeli i w prognozie liczy się z tej listy.
  */
+import { median } from '@/lib/stats';
 import { minimum } from '@/data/personel-medyczny';
 
 /** Adresy przy liczbach w komponentach; te same publikacje są w przypisach artykułu. */
@@ -242,11 +243,6 @@ export const PRIORITY_OUTSIDE_TABLE = PRIORITY_FIELDS.filter(
 /** Raport „PRACA. Lekarze – oferty pracy za cały 2023 rok” (grupa LOP, partner: OZZL). */
 export const OFFERS_2023 = { year: 2023, offers: 1473, average: 198.29, median: 180 } as const;
 
-const median = (xs: number[]) => {
-  const a = [...xs].sort((x, y) => x - y);
-  const m = Math.floor(a.length / 2);
-  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
-};
 const group = (priority: boolean) => SPECIALTIES.filter((s) => s.priority === priority);
 const rates = (priority: boolean) => group(priority).flatMap((s) => (s.rate === undefined ? [] : [s.rate]));
 

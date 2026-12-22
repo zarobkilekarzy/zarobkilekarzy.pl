@@ -60,9 +60,10 @@ if (nav) {
     if (isMouse(e)) later(() => open(null), 260);
   });
   scrim.addEventListener('click', () => open(null));
-  // fokus poza menu (Tab za ostatni link panelu, klik gdzie indziej) zamyka panel
+  // fokus poza menu (Tab za ostatni link panelu) zamyka panel
   nav.addEventListener('focusout', (e) => {
-    if (!nav.contains(e.relatedTarget as Node | null)) open(null);
+    // bez nowego fokusu (klik w tło panelu) nic nie robimy; klik poza menu zamyka je niżej
+    if (e.relatedTarget && !nav.contains(e.relatedTarget as Node)) open(null);
   });
   // Esc zamyka panel; fokus wraca na przycisk tylko wtedy, gdy był w menu (nie zabiera go innej warstwie)
   document.addEventListener('keydown', (e) => {

@@ -213,6 +213,4 @@ export async function drawShareImage(input: ShareImageInput): Promise<HTMLCanvas
   return c;
 }
 
-/** Canvas → plik PNG do navigator.share (null, gdy przeglądarka nie umie). */
-export const canvasFile = (c: HTMLCanvasElement, name: string) =>
-  new Promise<File | null>((ok) => c.toBlob((b) => ok(b ? new File([b], name, { type: 'image/png' }) : null), 'image/png'));
+export { canvasFile } from '@/scripts/download';

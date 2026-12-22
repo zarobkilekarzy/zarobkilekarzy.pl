@@ -3,6 +3,7 @@
  * src/lib/zadluzenie/model.ts): te same liczby, zapis angielski i angielskie nazwy. Treść artykułu:
  * src/content/en/articles/hospital-debt.mdx. Komponenty components/zadluzenie/* biorą stąd napisy na /en/.
  */
+import { dateEN } from '@/lib/format';
 import { formatEN, formatDateIn } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
 import { withEur } from '@/i18n/money';
@@ -29,10 +30,7 @@ export const quarterEn = (label: string) => {
 };
 
 /** „30.06.2026” → „30 June 2026” */
-export const enDate = (pl: string) => {
-  const [d, m, y] = pl.split('.').map(Number);
-  return formatDateIn(new Date(Date.UTC(y, m - 1, d)), 'en');
-};
+export const enDate = dateEN;
 
 /** chwila (ms) → „30 June 2026” */
 export const dateEn = (t: number) => formatDateIn(new Date(t), 'en');

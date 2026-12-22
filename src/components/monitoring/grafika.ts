@@ -399,6 +399,4 @@ export async function drawCard(canvas: HTMLCanvasElement, c: CardInput, format: 
   else bodyPoziom(p, c, C, headBottom + g.gap, footTop - g.gap, inner);
 }
 
-/** Canvas → plik PNG (do pobrania i do navigator.share). */
-export const canvasFile = (canvas: HTMLCanvasElement, name: string) =>
-  new Promise<File | null>((ok) => canvas.toBlob((b) => ok(b ? new File([b], name, { type: 'image/png' }) : null), 'image/png'));
+export { canvasFile } from '@/scripts/download';

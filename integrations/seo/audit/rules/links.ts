@@ -2,6 +2,7 @@
  * Linki wewnętrzne: cel istnieje, prowadzi wprost (nie przez przekierowanie) i ma formę kanoniczną
  * (strona z ukośnikiem). `href="#"` to placeholder — link donikąd dla czytelnika i robota.
  */
+import { isIndexable } from '../../facts';
 import { exists, grouped, hasPage, internalPath, isErrorPage, redirectFrom, type Finding, type Rule } from '../context';
 import { isFilePath, withSlash } from '../../../../src/lib/seo/urls';
 
@@ -62,13 +63,15 @@ export const links: Rule = (ctx) => {
   }
   // Strony bez żadnego linku przychodzącego (sieroty) — robot znajdzie je tylko przez sitemapę
   const linked = new Set<string>(['/']);
-  for (const p of ctx.pages.values())
+  for (const p of ctx.pages.values()) {
+    if (p.refresh) continue;
     for (const href of p.links) {
       const path = internalPath(href, p.path, ctx.site);
-      if (path) linked.add(withSlash(path));
+      if (path && withSlash(path) !== p.path) linked.add(withSlash(path));
     }
+  }
   for (const p of ctx.pages.values())
-    if (hasPage(ctx, p.path) && !isErrorPage(p.path) && !linked.has(p.path))
+    if (hasPage(ctx, p.path) && isIndexable(p) && !isErrorPage(p.path) && !linked.has(p.path))
       out.push({ rule: 'links', level: 'warn', message: 'strona bez linków z innych stron (sierota)', pages: [p.path] });
   return out;
 };

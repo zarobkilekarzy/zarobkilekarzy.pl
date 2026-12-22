@@ -34,7 +34,7 @@ export function commentary({ intake, settings, scenario, reference, ratesChanged
   }
 
   const d = scenario[scenario.length - 1].doctors - reference[reference.length - 1].doctors;
-  const first = firstVisible(scenario, reference) ?? '—';
+  const first = firstVisible(scenario, reference);
   const zeros = intake.filter((v, i) => v === 0 && YEAR_MIN + i >= YEAR0).length;
 
   if (zeros > 10) {
@@ -59,10 +59,11 @@ export function commentary({ intake, settings, scenario, reference, ratesChanged
       : `W 2050 r. o ${formatPL(-d50)} lekarzy mniej — tyle, ile odjęłoby cięcie limitu o ok. ${formatPL(seats)} miejsc rocznie od ${YEAR0} r.`;
   }
   if (ratesChanged) {
-    return `Nabór i losy rocznika razem: w ${YEAR_END} r. o ${formatPL(Math.abs(d))} lekarzy ${d >= 0 ? 'więcej' : 'mniej'} niż bez zmian, a różnica przekracza tysiąc od ${first} r.`;
+    return `Nabór i losy rocznika razem: w ${YEAR_END} r. o ${formatPL(Math.abs(d))} lekarzy ${d >= 0 ? 'więcej' : 'mniej'} niż bez zmian, a różnica ${first ? `przekracza tysiąc od ${first} r.` : 'w żadnym roku nie sięga tysiąca.'}`;
   }
-  if (pastChanged && !futureChanged) {
-    const now = scenario[0].doctors - reference[0].doctors;
+  // Dzisiejszy rejestr obejmuje roczniki, które już skończyły studia; późniejsza zmiana (now = 0) działa dopiero w przyszłości.
+  const now = scenario[0].doctors - reference[0].doctors;
+  if (pastChanged && !futureChanged && now !== 0) {
     return now > 0
       ? `Po zmianie przeszłości dziś byłoby o ${formatPL(now)} lekarzy więcej. Pierwszy punkt wykresu to już nie rejestr izby, tylko historia alternatywna — tak wygląda koszt decyzji sprzed trzydziestu lat.`
       : `Po zmianie przeszłości dziś byłoby o ${formatPL(-now)} lekarzy mniej. Decyzja z lat 90. działa do dziś i nic, co zrobimy w tym roku, jej nie cofnie.`;
@@ -79,5 +80,7 @@ export function commentary({ intake, settings, scenario, reference, ratesChanged
   if (d > VISIBLE_GAP) {
     return `W ${YEAR_END} r. o ${formatPL(d)} lekarzy więcej, ale pierwszy tysiąc różnicy widać dopiero w ${first} r. Krzywa przez pierwszą dekadę stoi — nabór nie skraca dzisiejszej kolejki.`;
   }
-  return 'Zmiana jest zbyt mała, żeby ruszyć rynek — różnica nie przekracza tysiąca lekarzy w całym horyzoncie.';
+  return first
+    ? `W ${YEAR_END} r. różnica nie przekracza tysiąca lekarzy, choć wcześniej bywa większa (pierwszy raz w ${first} r.).`
+    : 'Zmiana jest zbyt mała, żeby ruszyć rynek — różnica nie przekracza tysiąca lekarzy w całym horyzoncie.';
 }

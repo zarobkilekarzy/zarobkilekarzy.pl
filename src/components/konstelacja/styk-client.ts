@@ -2,13 +2,13 @@
  * <zl-styk>: filtr (okres, sprawy, ustalenia mediów, składniki wyniku) i cztery widoki — lista, mapa, kariery,
  * dwie role naraz. Liczy lib/konstelacja/styk.ts, tu tylko rysowanie. HTML z tekstów grafu zawsze przez esc().
  */
+import { escapeHtml as esc } from '@/lib/html';
 import { COMPONENTS, CASES, WEIGHTS, type ComponentKey } from '@/data/konstelacja/styk';
 import { buildModel, dur, fmtDay, ranking, type Filter, type Model, type Score } from '@/lib/konstelacja/styk';
 import type { GraphData } from '@/lib/konstelacja/types';
 import { plural } from '@/lib/format';
 
 const A0 = 2005, A1 = 2027;
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const yearF = (d: Date) => d.getUTCFullYear() + (d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 31_557_600_000;
 
 function init(host: HTMLElement, g: GraphData) {
@@ -55,9 +55,9 @@ function init(host: HTMLElement, g: GraphData) {
     if (!k) st.f.cases = []; else st.f.cases = st.f.cases.includes(k) ? st.f.cases.filter((x) => x !== k) : [...st.f.cases, k];
     host.querySelectorAll<HTMLButtonElement>('[data-case]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.case ? st.f.cases.includes(x.dataset.case) : !st.f.cases.length)));
     render();
+  }));
   let rz = 0;
   addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(render, 200); });
-  }));
   $<HTMLInputElement>('[data-el="media"]').addEventListener('change', (e) => { st.f.media = (e.target as HTMLInputElement).checked; render(); });
   $('[data-el="legend"]').addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement; const k = t.dataset.comp as ComponentKey;

@@ -3,6 +3,8 @@
  * Stan testu żyje w ExamSession (lib/egzamin), tu jest tylko UI: render w odpowiedzi
  * na zdarzenie `change`, klawiatura, mapa, pauza, historia przeglądarki i window.lek.
  */
+import { copyText, flashLabel } from '@/scripts/clipboard';
+import { downloadUrl } from '@/scripts/download';
 import { createLekApi } from '@/lib/egzamin/api';
 import { createTest, isCounted, selectQuestions, statusOf, type Status } from '@/lib/egzamin/engine';
 import { ExamSession, type Change } from '@/lib/egzamin/session';
@@ -127,14 +129,13 @@ class ZlExam extends HTMLElement {
   }
 
   private bindSetup() {
+    this.showFields(); // przeglądarka mogła przywrócić wybór sprzed odświeżenia
     let lastExam = this.exam;
     this.form.addEventListener('change', () => {
       if (this.exam !== lastExam) {
         lastExam = this.exam;
-        this.form.querySelectorAll<HTMLElement>('[data-fields]').forEach((group) => {
-          group.hidden = group.dataset.fields !== this.exam;
-          if (!group.hidden) group.querySelector<HTMLInputElement>('input[value="all"]')!.checked = true;
-        });
+        this.showFields();
+        this.form.querySelector<HTMLInputElement>('[data-fields]:not([hidden]) input[value="all"]')!.checked = true;
         this.renderLocal();
       }
       this.syncSetup();
@@ -170,6 +171,11 @@ class ZlExam extends HTMLElement {
       // Sekcja znika — fokus wraca do kreatora, nie przepada na <body>
       this.form.querySelector<HTMLInputElement>('input[name="exam"]:checked')?.focus();
     });
+  }
+
+  /** Dziedziny wybranego egzaminu. */
+  private showFields() {
+    this.form.querySelectorAll<HTMLElement>('[data-fields]').forEach((group) => { group.hidden = group.dataset.fields !== this.exam; });
   }
 
   /** Blokady zależne od trybu + podsumowanie testu obok kreatora. */
@@ -399,6 +405,9 @@ class ZlExam extends HTMLElement {
     this.session?.removeEventListener('change', this.onChange);
     this.session = session;
     session.addEventListener('change', this.onChange);
+    // zasłona pauzy mogła zostać po przerwanym teście na czas, a test bez zegara sam jej nie zdejmie
+    this.ui.pause.hidden = true;
+    this.dialog.querySelector<HTMLElement>('.main__inner')!.inert = false;
     this.mapFilter = 'all';
     this.mapPage = Math.floor(session.state.current / MAP_PAGE);
     this.noteOpen = notes.has(session.question.id);
@@ -446,6 +455,9 @@ class ZlExam extends HTMLElement {
     this.session?.save();
     this.stopTicker();
     if (document.fullscreenElement) void document.exitFullscreen();
+    // okna w oknie testu: otwarte modalnie zablokowałyby stronę po „Wstecz”
+    if (this.confirmDlg.open) this.confirmDlg.close('cancel');
+    if (this.keysDlg.open) this.keysDlg.close();
     this.dialog.close();
     this.renderResume();
     this.renderLocal();
@@ -979,22 +991,12 @@ class ZlExam extends HTMLElement {
 
   private shareDownload() {
     if (!this.shareImage) return;
-    const a = document.createElement('a');
-    a.href = this.shareImage.url;
-    a.download = this.shareImage.name;
-    document.body.append(a);
-    a.click();
-    a.remove();
+    downloadUrl(this.shareImage.url, this.shareImage.name);
   }
 
   private shareCopy(button: HTMLElement) {
     if (!this.shareImage) return;
-    void navigator.clipboard?.writeText(this.shareImage.text).then(() => {
-      const label = button.textContent;
-      button.textContent = 'Skopiowano';
-      button.classList.add('is-done');
-      setTimeout(() => { button.textContent = label; button.classList.remove('is-done'); }, 1800);
-    }, () => {});
+    void copyText(this.shareImage.text).then((ok) => { if (ok) flashLabel(button, 'Skopiowano', 1800, 'is-done'); });
   }
 }
 

@@ -11,7 +11,7 @@ import { formatEN } from '@/lib/format';
 const canadaAvg = CANADA_PAYMENTS.find((p) => p.name === 'Kanada')!.avg;
 
 /** Eurostat SES 2022 — odpowiednik `ses()` z modułu polskiego (geo bez użycia: adres źródła jest w module polskim) */
-function sesEn(geo: string, currency: string, group: string, all: string, ratio: string): NationalText {
+function sesEn(currency: string, group: string, all: string, ratio: string): NationalText {
   return {
     group: 'Professionals with higher education (ISCO 2) in human health and social work',
     rows: [
@@ -327,11 +327,11 @@ export const nationalEn: Record<string, NationalText> = {
     note: 'The statistics office does not publish pay for individual occupations, only for whole groups. The data cover Malaysian citizens.',
     sources: ['DOSM, Salaries & Wages Survey Report 2025'],
   },
-  '642': sesEn('RO', 'RON', '135,387', '81,821', '1.65'),
-  '688': sesEn('RS', 'RSD', '2,115,374', '1,365,723', '1.55'),
-  '807': sesEn('MK', 'MKD', '954,024', '615,158', '1.55'),
-  '070': sesEn('BA', 'BAM', '41,973', '23,211', '1.81'),
-  '008': sesEn('AL', 'ALL', '939,483', '860,599', '1.09'),
+  '642': sesEn('RON', '135,387', '81,821', '1.65'),
+  '688': sesEn('RSD', '2,115,374', '1,365,723', '1.55'),
+  '807': sesEn('MKD', '954,024', '615,158', '1.55'),
+  '070': sesEn('BAM', '41,973', '23,211', '1.81'),
+  '008': sesEn('ALL', '939,483', '860,599', '1.09'),
   '634': {
     group: 'The whole “professionals” group (ISCO 2), all sectors',
     rows: [

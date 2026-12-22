@@ -87,9 +87,9 @@ export function htmlToMarkdown(html: string): string | null {
     fences: true,
   })
     .replace(/\n{3,}/g, '\n\n')
-    // przypisy w składni GFM: odnośnik [^n], definicja [^n]: … (lista pod nagłówkiem „Przypisy”)
+    // przypisy w składni GFM: odnośnik [^n], definicja [^n]: … (lista pod nagłówkiem „Przypisy” albo „Notes” z liczbą)
     .replace(/\[(\d+)\]\(#user-content-fn-[^)]+\)/g, '[^$1]')
-    .replace(/(\nPrzypisy[^\n]*\n)([\s\S]*?)(\n#|$)/, (_, head: string, list: string, tail: string) =>
+    .replace(/(\n(?:Przypisy|Notes) \d[^\n]*\n)([\s\S]*?)(\n#|$)/, (_, head: string, list: string, tail: string) =>
       head + list.replace(/^(\d+)\. /gm, '[^$1]: ') + tail)
     .trim();
   if (!body) return null;

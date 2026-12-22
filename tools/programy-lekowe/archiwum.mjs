@@ -189,7 +189,9 @@ export async function przebieg({ raw, dane = KATALOG_DANYCH, sucho = false, pobr
     p.okres = czytajOkres(p.buf);
   }
   const komplet = !raport.bledy.length;
-  const bezZmian = komplet && ost && pobrane.every((p) => ost.pliki[p.woj]?.sha256 === p.sha256);
+  const teSamePliki = komplet && ost && pobrane.every((p) => ost.pliki[p.woj]?.sha256 === p.sha256);
+  // Same surowe pliki to za mało: po błędzie formatu albo nieudanym pushu miesiąc nadal czeka na publikację.
+  const bezZmian = teSamePliki && (sucho || existsSync(join(dane, `${ost.okres}.json`)));
 
   if (bezZmian) {
     raport.okres = ost.okres;
@@ -205,7 +207,11 @@ export async function przebieg({ raw, dane = KATALOG_DANYCH, sucho = false, pobr
     const znane = new Set(manifest.wersje.flatMap((w) => Object.values(w.pliki).map((p) => p.sha256)));
     // Te same stare pliki wracają przy kolejnych przebiegach (8.11.2026 co drugi przebieg), więc ostrzegamy raz.
     const nowe = pobrane.some((p) => !znane.has(p.sha256));
-    if (!sucho && nowe) raport.zapisanoSurowe = Boolean(zapiszSurowe(raw, manifest, pobrane, { wersja: nazwaWersji, teraz }));
+    if (!sucho && nowe) {
+      const wpis = zapiszSurowe(raw, manifest, pobrane, { wersja: nazwaWersji, teraz });
+      raport.zapisanoSurowe = Boolean(wpis);
+      raport.wersja = wpis?.wersja;
+    }
     raport.okres = ost.okres;
     if (nowe) raport.ostrzezenia.push({ typ: 'starszy-okres', opis: `NFZ podał pliki za ${starszy}, starsze niż ostatni zapisany okres ${ost.okres}. ${raport.zapisanoSurowe ? 'Surowe pliki zostały w archiwum jako historia, d' : 'D'}ane bez zmian.` });
     return raport;
@@ -225,7 +231,7 @@ export async function przebieg({ raw, dane = KATALOG_DANYCH, sucho = false, pobr
   }
 
   try {
-    const wersjaDanych = raport.wersja ?? nazwaWersji;
+    const wersjaDanych = raport.wersja ?? (teSamePliki ? ost.wersja : nazwaWersji);
     const pliki = pobrane.map((p) => ({ woj: p.woj, sha256: p.sha256, ...czytajPlik(p.buf, p.woj) }));
     const okres = pliki[0].okres;
     if (!sucho && odswiez) {

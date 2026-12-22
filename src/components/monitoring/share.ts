@@ -4,6 +4,7 @@
  * ./grafika na <canvas>, nic nie idzie na serwer. Moduł ładuje się dopiero po kliknięciu przycisku
  * w szczegółach wiersza (import() w MonitoringGrid.astro), więc nie obciąża pierwszego wejścia.
  */
+import { downloadBlob } from '@/scripts/download';
 import { terms, type Index } from '@/components/datagrid/engine';
 import { slug } from '@/lib/format';
 import { canvasFile, cardAlt, drawCard, FORMATS, type CardInput, type FormatKey, type ThemeKey } from './grafika';
@@ -76,13 +77,7 @@ async function draw(dialog: HTMLDialogElement) {
 function download() {
   const file = current?.file;
   if (!file) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(file);
-  a.download = file.name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadBlob(file, file.name);
 }
 
 function share() {

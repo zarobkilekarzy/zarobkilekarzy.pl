@@ -309,6 +309,3 @@ export const MINIMA_2026: CompareTable = {
     marked: minimum(g.coef) < MEDIAN_LATEST.value,
   })),
 };
-
-/** Warianty prognozy: tempo wzrostu przeciętnego wynagrodzenia w gospodarce. */
-export const SCENARIOS = [0.03, 0.05] as const;

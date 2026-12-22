@@ -69,7 +69,6 @@ function load(): Geo {
 }
 
 export const geo = load();
-export const regionByTeryt = new Map(geo.voivodeships.map((r) => [r.teryt, r]));
 export const regionByName = new Map(geo.voivodeships.map((r) => [r.name, r]));
 
 /**

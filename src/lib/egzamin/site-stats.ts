@@ -83,7 +83,8 @@ export function siteStats(): Promise<SiteStats | null> {
 async function load(): Promise<SiteStats | null> {
   const mode = process.env.EGZAMIN_STATS;
   if (mode === '0') return null;
-  if (mode === 'd1') return fromD1();
+  // nieudany odczyt (np. wyczerpany limit D1) nie kasuje sekcji: zostaje ostatnia migawka
+  if (mode === 'd1') return (await fromD1()) ?? fromSnapshot();
   const snapshot = await fromSnapshot();
   if (snapshot || process.env.CI !== 'true') return snapshot;
   // Produkcja bez migawki — build w CI zakłada ją jednym odczytem D1; lokalny build nigdy nie czyta bazy

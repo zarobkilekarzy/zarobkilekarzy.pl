@@ -38,9 +38,10 @@ const countries = (n: number) => `${n} ${plural(n, ['kraj', 'kraje', 'krajów'])
 
 /** kwota w skali: „241 tys.”, „1,10 mln” (do 3 cyfr znaczących poniżej 100 tys.) */
 function scaled(v: number): [string, string] {
-  if (v >= 1e6) return [formatPL(v / 1e6, 2), 'mln'];
+  // progi po zaokrągleniu, żeby nie wyszło „1000 tys.” ani „10,0 tys.”
+  if (v >= 999_500) return [formatPL(v / 1e6, 2), 'mln'];
   if (v >= 1e5) return [formatPL(Math.round(v / 1e3)), 'tys.'];
-  if (v >= 1e3) return [formatPL(v / 1e3, v >= 1e4 ? 0 : 1), 'tys.'];
+  if (v >= 1e3) return [formatPL(v / 1e3, v >= 9_950 ? 0 : 1), 'tys.'];
   return [formatPL(Math.round(v)), ''];
 }
 

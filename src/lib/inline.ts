@@ -5,14 +5,13 @@
  * (brak, „#”) zostaje zwykłym tekstem, więc zapowiedź artykułu nie daje martwego odnośnika.
  * Przypisy `[^id]` wymagają listy z lib/notes (`notes`), a ich treść pokazuje article/NoteList.
  */
+import { escapeHtml as esc } from './html';
 import { typo } from './format';
 import { isExternal } from './links';
 import { noteRef, type Notes } from './notes';
 import { ui } from '../i18n/ui';
 import type { Locale } from '../i18n/locales';
 
-const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ESC[c]);
 const NOTE = /\[\^([\w-]+)\]/g;
 
 export type Resolve = (href: string) => string | undefined;

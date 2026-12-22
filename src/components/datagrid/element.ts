@@ -6,6 +6,8 @@
  *   defineDatagrid('zl-monitoring', monitoringGrid);
  * Każda konfiguracja dostaje własny tag, więc kilka tabel na stronie działa niezależnie.
  */
+import { copyText, flashLabel } from '@/scripts/clipboard';
+import { downloadBlob } from '@/scripts/download';
 import { formatPL, plural } from '@/lib/format';
 import { buildIndex, defaultToggles, extent, pageOf, query, readState, terms, toCsv, writeState, type Index, type Result } from './engine';
 import { detailId, esc, fullSpans, marker, pageRange, renderDetail, renderPages, renderRows, type Spans } from './render';
@@ -419,24 +421,13 @@ export function defineDatagrid<T, D>(tag: string, config: GridConfig<T, D>) {
     }
 
     async copyLink(btn: HTMLElement) {
-      const label = btn.textContent;
-      try {
-        await navigator.clipboard.writeText(location.href);
-        btn.textContent = 'Skopiowano';
-      } catch {
-        btn.textContent = 'Skopiuj z paska adresu';
-      }
-      setTimeout(() => (btn.textContent = label), 1800);
+      flashLabel(btn, (await copyText(location.href)) ? 'Skopiowano' : 'Skopiuj z paska adresu');
     }
 
     downloadCsv() {
       if (!config.csv || !this.result) return;
       const blob = new Blob([toCsv(config, this.data!, this.result.rows)], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = config.csv.filename;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      downloadBlob(blob, config.csv.filename);
     }
   }
 

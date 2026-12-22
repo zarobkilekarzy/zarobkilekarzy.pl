@@ -142,4 +142,3 @@ export function frozenLayer(snapshot: unknown): PointLayer {
   const r = adapt(snapshot, { keys: queues.points.map((p) => p.key ?? null), tips: queues.points.map((p) => p.tip) });
   return { ...queues, live: undefined, points: queues.points.map((p, i) => ({ ...p, value: r.points[i].value, size: r.points[i].size })) };
 }
-export const sorCount = sor.length;

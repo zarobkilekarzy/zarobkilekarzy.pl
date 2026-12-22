@@ -20,7 +20,6 @@ export const LINKS = {
 };
 export const NOTICE_DATE = '24.09.2026';
 export const ORDER = '102/2026/DSOZ';
-export const RULE_FROM = '1.01.2027';
 
 /** zł za punkt — szacunek (zob. wyżej) */
 export const POINT_PRICE = 1.92;

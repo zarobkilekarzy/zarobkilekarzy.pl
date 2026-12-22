@@ -98,9 +98,6 @@ export const CBOS_SERIES: { label: string; x: number; satisfied: number; dissati
   { label: 'VI 2023', x: 2023.46, satisfied: 27, dissatisfied: 70 }, { label: 'VI 2025', x: 2025.46, satisfied: 25, dissatisfied: 70 },
 ];
 
-/** CBOS 86/2025, s. 3 i 7: oceny poszczególnych stron opieki zdrowotnej, %. */
-export const CBOS_ASPECTS = { specialistsBad: 82, appointmentsBad: 63, competenceGood: 73, satisfied65: 36 };
-
 /**
  * CBOS 86/2025, rys. 2 (s. 5 komunikatu): „Czy zgadza się Pan(i) czy też nie zgadza z następującymi opiniami
  * dotyczącymi porad i świadczeń medycznych, jakie otrzymuje się obecnie w ramach powszechnego ubezpieczenia

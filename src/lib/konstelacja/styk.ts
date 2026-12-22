@@ -4,6 +4,8 @@
  * Dane i wagi: src/data/konstelacja/styk.ts. Zasady dat: research/powiazania/ZASADY.md p. 4 (daty roczne ostrożnie).
  */
 import { CASES, INLINE, ORG_SECTOR, SECTORS, WEIGHTS, type ComponentKey, type Group, type Sector } from '@/data/konstelacja/styk';
+import { formatPL, plural } from '@/lib/format';
+import { round } from '@/lib/stats';
 import type { GraphData, GraphNode, Status } from './types';
 
 export interface Fn {
@@ -144,7 +146,13 @@ const yr = (d: Date) => d.getUTCFullYear();
 const fmt = (d: Date) => `${d.getUTCDate()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${d.getUTCFullYear()}`;
 export const dur = (a: Date, b: Date) => {
   const m = months(a, b);
-  return m < 1 ? `${Math.max(1, Math.round((b.getTime() - a.getTime()) / DAY))} dni` : m < 24 ? `${m} mies.` : `${(m / 12).toFixed(1).replace('.', ',')} roku`;
+  if (m < 1) {
+    const d = Math.max(1, Math.round((b.getTime() - a.getTime()) / DAY));
+    return `${d} ${plural(d, ['dzień', 'dni', 'dni'])}`;
+  }
+  if (m < 24) return `${m} mies.`;
+  const y = round(m / 12, 1);
+  return Number.isInteger(y) ? `${y} ${plural(y, ['rok', 'lata', 'lat'])}` : `${formatPL(y, 1)} roku`;
 };
 export const fmtDay = fmt;
 

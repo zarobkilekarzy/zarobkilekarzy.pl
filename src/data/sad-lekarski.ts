@@ -11,7 +11,6 @@ export const PORTAL_URL = 'https://nil.org.pl/orzeczenia';
 export const REGULAMIN_URL =
   'https://nil.org.pl/uploaded_files/art_1714140785_doc-1712063049-ru-010-24-ix-zal-regulamin-portalu-prawomocnych-orzeczen-sadow-lekarskich-tekst-jedn.pdf';
 export const USTAWA_URL = 'https://api.sejm.gov.pl/eli/acts/DU/2021/1342/text.pdf';
-export const ANALIZA_URL = '/analizy/odpowiedzialnosc-zawodowa-lekarzy/';
 
 // Przepisy przy karach (art. 83 ust. 2 i art. 84 dotyczą kilku kar naraz) — dosłownie z t.j. Dz.U. 2021 poz. 1342
 const PUBLIKACJA = {

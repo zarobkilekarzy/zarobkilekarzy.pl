@@ -2,6 +2,7 @@
  * Układ wykresu decyli (blocks/DecileChart): wspólny dla renderu na serwerze i skryptu w przeglądarce,
  * żeby stan bez JS i po przełączeniu liczyły się tak samo.
  */
+import { escapeHtml as esc } from '@/lib/html';
 import { formatEN, formatPL } from '@/lib/format';
 import type { Locale } from '@/i18n/locales';
 
@@ -87,7 +88,6 @@ export function layout(rows: DecileRow[], reference: Deciles, state: DecileState
 
 export type DecileLayout = ReturnType<typeof layout>;
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
 /** Podpisy podziałki i — nad nimi — podpis mediany odniesienia (w pasku osi, więc przykleja się razem z nią). */
 export const axisHtml = (L: DecileLayout, medianLabel: string, lang: Locale) =>

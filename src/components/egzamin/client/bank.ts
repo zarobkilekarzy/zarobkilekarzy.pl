@@ -82,7 +82,7 @@ export function initBank(root: HTMLElement, cfg: ClientConfig, fieldLabel: (id: 
     render();
   };
 
-  fillFields('lek');
+  fillFields(val('exam') as ExamId);
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('change', (e) => {
     if ((e.target as HTMLElement).matches('[name="exam"]')) fillFields(val('exam') as ExamId);

@@ -2,12 +2,12 @@
  * Znaczniki pytania jako czyste funkcje (stan → HTML) — wspólne dla testu,
  * przeglądu odpowiedzi w wyniku i przeglądarki bazy. Style: ../question.css (`.lq-`).
  */
+import { escapeHtml } from '@/lib/html';
 import { LETTERS, difficultyLevel, difficultyOf, isCounted } from '@/lib/egzamin/engine';
 import type { ExamQuestion } from '@/lib/egzamin/types';
 import { formatPL, typo } from '@/lib/format';
 
-const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]);
+export const esc = escapeHtml;
 /** Tekst z danych: najpierw ucieczka HTML, potem polska typografia (twarde spacje). */
 export const txt = (s: string) => typo(esc(s));
 

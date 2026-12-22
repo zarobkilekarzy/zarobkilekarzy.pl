@@ -227,6 +227,25 @@ test('przebieg: zmieniony format zachowuje surowe pliki, ale nie publikuje', asy
   rmSync(baza, { recursive: true });
 });
 
+test('przebieg: te same pliki bez opublikowanego miesiąca nie są „bez zmian”', async () => {
+  const { raw, dane, baza } = katalogi();
+  // format zmieniony: kolejny przebieg z tymi samymi plikami dalej zgłasza błąd
+  const zle = () => komplet(() => ({ kolumny: [...KOLUMNY.slice(0, 14), 'Nowa kolumna'] }));
+  await przebieg({ raw, dane, pobrane: zle(), teraz: TERAZ });
+  assert.equal((await przebieg({ raw, dane, pobrane: zle(), teraz: new Date('2026-11-03T06:00:00Z') })).status, 'blad');
+  rmSync(baza, { recursive: true });
+
+  // surowe pliki zapisane, a dane nie trafiły do repo: następny przebieg publikuje je pod pierwotną wersją
+  const k = katalogi();
+  await przebieg({ raw: k.raw, dane: k.dane, pobrane: komplet(), teraz: TERAZ });
+  const przed = readFileSync(join(k.dane, '2026-09.json'));
+  rmSync(join(k.dane, '2026-09.json'));
+  const r = await przebieg({ raw: k.raw, dane: k.dane, pobrane: komplet(), teraz: new Date('2026-11-03T06:00:00Z') });
+  assert.deepEqual([r.status, r.zapisanoSurowe, r.zapisanoDane], ['nowe-dane', false, true]);
+  assert.deepEqual(readFileSync(join(k.dane, '2026-09.json')), przed);
+  rmSync(k.baza, { recursive: true });
+});
+
 test('przebieg: brak pliku zapisuje resztę jako niekompletną, a następny przebieg domyka wersję', async () => {
   const { raw, dane, baza } = katalogi();
   const pobrane = komplet().map((p) => (p.woj === '07' ? { woj: '07', blad: 'odpowiedź nie jest plikiem XLSX' } : p));
@@ -278,6 +297,7 @@ test('przebieg: starszy okres z NFZ zostaje w archiwum, ale nie zmienia danych a
 
   const r = await przebieg({ raw, dane, pobrane: maj(), teraz: new Date('2026-11-08T14:00:00Z') });
   assert.deepEqual([r.status, r.okres, r.zapisanoSurowe, r.zapisanoDane], ['bez-zmian', '2026-09', true, false]);
+  assert.equal(r.wersja, '2026-11-08');
   assert.ok(r.ostrzezenia.some((o) => o.typ === 'starszy-okres'));
   assert.equal(existsSync(join(raw, '2026-05', '2026-11-08', 'woj-01.xlsx')), true);
   assert.equal(existsSync(join(dane, '2026-05.json')), false);

@@ -14,7 +14,7 @@ import { withEur } from '@/i18n/money';
 import { budget } from '@/data/budzet-nfz';
 import { AGE, gapOlder } from '@/data/ciecie-limitow-na-medycyne';
 import { GROWTH as Q, MIN_WAGE, OUT_OF_POCKET, POPULATION_2024 as POPULATION, PRIVATE_TOTAL_2024, WHC_BASE, WHC_EDITIONS, WHC_LATEST, priceLevel } from '@/data/kolejki';
-import { AOS, AOS_FIRST, AOS_LAST, WHC_2022, WHC_2024, pct } from '@/data/wizyty-prywatne-kolejka-cena';
+import { AOS, AOS_FIRST, AOS_LAST, pct } from '@/data/wizyty-prywatne-kolejka-cena';
 
 export { GROWTH as Q, LINKS as K, WHC_LATEST, priceLevel } from '@/data/kolejki';
 export { LINKS as C, BEFORE, BOTTOM, gapOlder } from '@/data/ciecie-limitow-na-medycyne';

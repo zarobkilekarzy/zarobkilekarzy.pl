@@ -19,9 +19,10 @@ const countries = (n: number) => `${formatEN(n)} ${n === 1 ? 'country' : 'countr
 
 /** amount on a scale: „241k”, „1.10 million” (up to 3 significant digits below 100k) */
 function scaled(v: number): [string, string] {
-  if (v >= 1e6) return [formatEN(v / 1e6, 2), 'million'];
+  // progi po zaokrągleniu, żeby nie wyszło „1000 tys.” ani „10,0 tys.”
+  if (v >= 999_500) return [formatEN(v / 1e6, 2), 'million'];
   if (v >= 1e5) return [formatEN(Math.round(v / 1e3)), 'k'];
-  if (v >= 1e3) return [formatEN(v / 1e3, v >= 1e4 ? 0 : 1), 'k'];
+  if (v >= 1e3) return [formatEN(v / 1e3, v >= 9_950 ? 0 : 1), 'k'];
   return [formatEN(Math.round(v)), ''];
 }
 
@@ -248,6 +249,11 @@ export const enPage = {
  * „Change history” strony — tłumaczenie `changelog` z src/content/articles/zarobki-lekarzy-na-swiecie.md (te same daty i sprostowania).
  */
 export const changelog: { date: Date; text: string; correction?: boolean }[] = [
+  {
+    date: new Date('2026-12-22'),
+    text: 'Corrected rounding in the description of Russia’s tax scale: the threshold of 50 million roubles is about PLN 2.51 million (previously PLN 2.50 million).',
+    correction: true,
+  },
   {
     date: new Date('2026-12-15'),
     text: 'Corrected amounts in zloty and euro: dollar figures are now converted at the NBP annual average rate of the data year, and Poland in zloty and euro-area countries in euro show the amount from the source. Previously all amounts were converted at the rate on the day of the site update, so they changed with every update and differed from the source: in the version of 14 December 2026, for example, Poland showed **PLN 273k** instead of the PLN 262k in the OECD data, and Austria (self-employed doctors) **€238k** instead of €217k.',

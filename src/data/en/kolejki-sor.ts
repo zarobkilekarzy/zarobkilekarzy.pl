@@ -4,6 +4,7 @@
  * lib/sor/map → zestaw `sor-en`) i napisy liczone w przeglądarce (`sorLiveText`, trafiają do danych mapy).
  * Nazwy szpitali, miast i województw zostają po polsku (przychodzą z danych pacjent.gov.pl).
  */
+import { MONTHS_EN } from '@/lib/format';
 import list from '@/data/sor/lista.json';
 import { MZ_REPLY, NIK_REPORT, page as pagePl, SOR_SOURCE_PAGE, type Gap, type HistoryChart, type Step } from '@/data/kolejki-sor';
 import { formatDateIn, formatEN } from '@/lib/format';
@@ -216,9 +217,8 @@ export const sorMapText: SorMapText = {
 /* ---------- historia kolejek (lib/sor/history): wykres doby, wykresy danych; tabela tylko na stronie polskiej ---------- */
 
 const warsaw = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Warsaw', ...opts });
-const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** „2026-10-17” → „17 October” */
-const dayMonth = (day: string) => `${Number(day.slice(8))} ${MONTH[Number(day.slice(5, 7)) - 1]}`;
+const dayMonth = (day: string) => `${Number(day.slice(8))} ${MONTHS_EN[Number(day.slice(5, 7)) - 1]}`;
 const periodText = (from: string, to: string) => `${dayMonth(from)}–${dayMonth(to)} ${to.slice(0, 4)}`;
 const pct = (v: number) => `${formatEN(v, Number.isInteger(v) ? 0 : 1)}%`;
 const upper = (s: string) => s[0].toUpperCase() + s.slice(1);

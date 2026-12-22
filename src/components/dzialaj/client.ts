@@ -151,6 +151,8 @@ class ZlLetter extends HTMLElement {
       });
     }
 
+    // wybór przywrócony przez przeglądarkę po odświeżeniu
+    selected = this.querySelector<HTMLInputElement>('input[name="lt-adresat"]:checked')?.closest<HTMLLIElement>('.row') ?? undefined;
     filter();
     compose();
   }

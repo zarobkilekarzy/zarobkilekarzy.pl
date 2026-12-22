@@ -86,29 +86,6 @@ export const rank = (key: Measure) => [...COUNTRIES].sort((a, b) => b[key] - a[k
 
 export const POLAND = COUNTRIES[0];
 
-/** Polska, pielęgniarki szpitalne: relacja do przeciętnej płacy i roczne wynagrodzenie brutto w zł (OECD, dane co dwa lata). */
-export const POLAND_SERIES = [
-  { year: 2016, ratio: 1.13, pln: 54_904.61 },
-  { year: 2018, ratio: 1.27, pln: 70_859.4 },
-  { year: 2020, ratio: 1.35, pln: 85_477.93 },
-  { year: 2022, ratio: 1.65, pln: 119_694.37 },
-  { year: 2024, ratio: 1.66, pln: 151_743.06 },
-] as const;
-
-/** Realny wzrost wynagrodzeń pielęgniarek, % rocznie, 2019–2024 (rys. 7.20 i tekst raportu). */
-export const REAL_GROWTH = { poland: 6.6, hungary: 7.1, eu: 1.5, euCountries: 19 } as const;
-
-/** Najwyżej w relacji do przeciętnej płacy w całym zbiorze OECD (38 krajów z tą miarą): Polska trzecia. */
-export const OECD_TOP = [
-  { name: 'Meksyk', ratio: 1.76, year: 2024 },
-  { name: 'Kostaryka', ratio: 1.69, year: 2023 },
-  { name: 'Polska', ratio: 1.66, year: 2024 },
-] as const;
-export const OECD_COUNT = 38;
-
-/** Kadra, 2024 albo najbliższy rok (rys. 7.17 i 7.18, średnie nieważone UE27). */
-export const STAFF = { perThousand: 6.0, perThousand2014: 5.2, perThousandEu: 8.6, perThousandEu2014: 7.7, perDoctor: 1.6, perDoctorEu: 2.1 } as const;
-
 /**
  * Współczynniki ustawy z 8 czerwca 2017 r. dla trzech grup pielęgniarek: najniższa (bez specjalizacji),
  * środkowa i najwyższa (magister ze specjalizacją). Od lipca 2021 r. — tekst jednolity Dz.U. 2021 poz. 1801,
@@ -121,16 +98,6 @@ export const COEFS = {
 
 /** Kwota bazowa od 1 lipca 2024 r.: przeciętne wynagrodzenie w 2023 r. (komunikat GUS, M.P. 2024 poz. 110). */
 export const BASE_2024 = 7155.48;
-
-/** Udział wynagrodzenia zasadniczego w całym wynagrodzeniu brutto na umowie o pracę, luty 2025 r. (AOTMiT, rys. 7). */
-export const BASE_SHARE = [
-  { group: 2, share: 69.21 },
-  { group: 5, share: 73.83 },
-  { group: 6, share: 71.22 },
-] as const;
-
-/** Pracowników placówek z umową z NFZ w ankiecie AOTMiT 2025 (wszystkie zawody, tabela 6). */
-export const AOTMIT_SURVEYED = 701_353;
 
 /**
  * Pielęgniarka a lekarz: ta sama baza OECD (DF_REMUN, pracownicy najemni — ICSE93_1, SEX _T), relacja do przeciętnej
@@ -227,5 +194,3 @@ export const GUS_2024 = {
 
 /** Udział pielęgniarek w wartości umów cywilnoprawnych w placówkach z umową z NFZ, % (AOTMiT, raport WT.543.4.2025, rys. 5). */
 export const CIVIL_CONTRACTS_NURSES = 9.77;
-/** Pielęgniarki poza umową o pracę w placówkach z umową z NFZ, % (dane AOTMiT za Rzeczpospolitą, 23.07.2026): zlecenie lub dzieło + kontrakt. */
-export const NURSES_OUTSIDE_EMPLOYMENT = { civil: 16.64, contract: 10.94 } as const;

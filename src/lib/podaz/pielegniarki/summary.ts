@@ -40,7 +40,7 @@ export function commentary({ rights, settings, scenario, reference, ratesChanged
 
   const i = HEADLINE_YEAR - YEAR0;
   const d = scenario[i].nurses - reference[i].nurses;
-  const first = firstVisible(scenario, reference) ?? '—';
+  const first = firstVisible(scenario, reference);
   const zeros = rights.filter((v, k) => v === 0 && YEAR_MIN + k > YEAR0).length;
 
   if (zeros > 10) {
@@ -61,10 +61,10 @@ export function commentary({ rights, settings, scenario, reference, ratesChanged
       : `W ${HEADLINE_YEAR} r. o ${formatPL(-d)} pielęgniarek mniej — tyle, ile odjęłoby ok. ${formatPL(extra)} nowych praw wykonywania zawodu mniej co roku od ${FIRST_POLICY} r.`;
   }
   if (ratesChanged) {
-    return `Dopływ i losy pielęgniarki razem: w ${HEADLINE_YEAR} r. o ${formatPL(Math.abs(d))} pielęgniarek ${d >= 0 ? 'więcej' : 'mniej'} niż bez zmian, a różnica przekracza tysiąc od ${first} r.`;
+    return `Dopływ i losy pielęgniarki razem: w ${HEADLINE_YEAR} r. o ${formatPL(Math.abs(d))} pielęgniarek ${d >= 0 ? 'więcej' : 'mniej'} niż bez zmian, a różnica ${first ? `przekracza tysiąc od ${first} r.` : 'w żadnym roku nie sięga tysiąca.'}`;
   }
   // Zmiana od FIRST_POLICY to decyzja o naborze — wtedy warto powiedzieć, ile trwa droga do dyplomu
-  const lag = typeof first === 'number' && first >= FIRST_POLICY ? ' — studia I stopnia trwają trzy lata, więc decyzja o naborze działa szybko' : '';
+  const lag = first && first >= FIRST_POLICY ? ' — studia I stopnia trwają trzy lata, więc decyzja o naborze działa szybko' : '';
   if (d < -VISIBLE_GAP) {
     return `W ${HEADLINE_YEAR} r. o ${formatPL(-d)} pielęgniarek mniej, ${density(scenario[i])} na 1000 mieszkańców (dziś ${density(scenario[0])}). Pierwszy tysiąc różnicy widać w ${first} r.${lag ? `${lag}.` : ''}`;
   }
@@ -72,5 +72,7 @@ export function commentary({ rights, settings, scenario, reference, ratesChanged
     const end = scenario[YEAR_END - YEAR0];
     return `W ${HEADLINE_YEAR} r. o ${formatPL(d)} pielęgniarek więcej, ${density(scenario[i])} na 1000 mieszkańców (dziś ${density(scenario[0])}). Pierwszy tysiąc różnicy widać w ${first} r.${lag}, a w ${YEAR_END} r. będzie ich ${formatPL(end.nurses)}.`;
   }
-  return 'Zmiana jest zbyt mała, żeby ruszyć kadrę — różnica nie przekracza tysiąca pielęgniarek w całym horyzoncie.';
+  return first
+    ? `W ${HEADLINE_YEAR} r. różnica nie przekracza tysiąca pielęgniarek, a pierwszy raz sięga go w ${first} r.`
+    : 'Zmiana jest zbyt mała, żeby ruszyć kadrę — różnica nie przekracza tysiąca pielęgniarek w całym horyzoncie.';
 }

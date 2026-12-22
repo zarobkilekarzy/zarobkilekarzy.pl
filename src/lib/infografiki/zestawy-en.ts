@@ -5,6 +5,7 @@
  * nazwy z angielskich modułów stron (src/data/en/); kwoty tylko w PLN — grafika krąży jako plik, bez kursu euro.
  * Zmiana zestawu polskiego (nowa grafika, inny podział) = ta sama zmiana tutaj.
  */
+import { pearson } from '@/lib/stats';
 import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { COUNTRY_EN } from '@/data/en/odpowiedzialnosc-zawodowa-lekarzy';
 import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
@@ -40,7 +41,7 @@ import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/d
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue, type Visit } from '@/data/lekarze-walizkowi';
 import { SESSIONS as SPEC_SESSIONS, RES_TOTAL as SPEC_RES_TOTAL } from '@/data/puste-miejsca-specjalizacyjne';
 import { sessionEn } from '@/data/en/puste-miejsca-specjalizacyjne';
-import { formatDateIn, formatEN } from '@/lib/format';
+import { dateEN, formatEN } from '@/lib/format';
 import type { CalendarCell, ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
 /** Tłumaczenie z polskiej etykiety z modułu danych; brak tłumaczenia wywraca build (nowy wiersz po polsku = tłumaczenie tutaj). */
@@ -291,7 +292,7 @@ const whcOf = (year: number) => WHC_EDITIONS.find((e) => e.year === year)!;
 const lastMedian = MEDIAN_WAGES.at(-1)!;
 const lastOop = OUT_OF_POCKET.at(-1)!;
 const yearly = (n: number) => formatEN(Math.round(n));
-const bnEN = (n: number) => f1(Math.round(n * 10 + 1e-6) / 10);
+const bnEN = (n: number) => f1(n);
 const queueLatestYear = Number(WHC_LATEST.label.slice(-4));
 
 const specialistRows: ComparisonRow[] = [
@@ -773,7 +774,7 @@ const ageSeries: TableSeries[] = [
 ];
 const sumOf = (v: number[]) => v.reduce((n, x) => n + x, 0);
 // data z modułu polskiego w zapisie angielskim: 31.12.2025 → 31 December 2025
-const ageDate = formatDateIn(new Date(`${AGE.date.split('.').reverse().join('-')}T00:00:00Z`), 'en');
+const ageDate = dateEN(AGE.date);
 
 const shortOfDoctors: InfographicSet = {
   route: '/en/analysis/why-poland-is-short-of-doctors/',
@@ -1039,14 +1040,7 @@ const PIT_DENTAL = new Set(['Ortodoncja', 'Chirurgia stomatologiczna', 'Periodon
 const pitShare = (r: (typeof PIT_ROWS)[number]) => r.count.flat / r.count.total;
 const pitByShare = [...PIT_ROWS].sort((a, b) => pitShare(a) - pitShare(b));
 /** Pearson correlation: share of people on the lump-sum tax vs the median annual amount */
-function pitCorr(rows: readonly (typeof PIT_ROWS)[number][]) {
-  const xs = rows.map(pitShare);
-  const ys = rows.map((r) => r.d[4]);
-  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
-  const [mx, my] = [mean(xs), mean(ys)];
-  const cov = xs.reduce((s, x, k) => s + (x - mx) * (ys[k] - my), 0);
-  return cov / Math.sqrt(xs.reduce((s, x) => s + (x - mx) ** 2, 0) * ys.reduce((s, y) => s + (y - my) ** 2, 0));
-}
+const pitCorr = (rows: readonly (typeof PIT_ROWS)[number][]) => pearson(rows.map(pitShare), rows.map((r) => r.d[4]));
 const pitFormRatio = (r: (typeof PIT_ROWS)[number]) => r.forms.flat[4] / r.forms.scale[4];
 const pitByRatio = [...pitBig].sort((a, b) => pitFormRatio(b) - pitFormRatio(a));
 const pitRatioRange = `${formatEN(pitFormRatio(pitByRatio[pitByRatio.length - 1]), 1)}–${formatEN(pitFormRatio(pitByRatio[0]), 1)}`;
@@ -1180,7 +1174,7 @@ const SUITCASE_NAMES: Record<Visit['jgp'], string> = {
   H21: 'arthroscopic reconstruction',
   H23: 'diagnostic and therapeutic arthroscopy',
 };
-const suitcaseDate = formatDateIn(new Date(`${NOTICE_DATE.split('.').reverse().join('-')}T00:00:00Z`), 'en');
+const suitcaseDate = dateEN(NOTICE_DATE);
 const suitcaseVisit = (v: Visit) => formatEN(Math.round(visitValue(v) / 100) * 100);
 const suitcaseWeeks: CalendarCell[][] = Array.from({ length: WEEKS }, (_, w) => [
   ...VISITS.map((v, k) => ({ date: String(w * 7 + k + 1), tag: `hospital ${v.hospital}`, what: `${PER_VISIT} × ${SUITCASE_NAMES[v.jgp]}`, amount: `about PLN ${suitcaseVisit(v)}` })),

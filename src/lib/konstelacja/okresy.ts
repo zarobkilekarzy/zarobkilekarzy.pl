@@ -9,7 +9,6 @@ export const TEAM_NAME: Record<string, string> = {
   'zarzad-nfz': 'zarządzie NFZ',
   'prezydium-nrl': 'Prezydium NRL',
 };
-export const TEAMS = Object.keys(TEAM_NAME);
 const RANK: Record<Status, number> = { record: 4, confirmed: 3, media: 2, disputed: 1 };
 
 // Data z dokładnością do roku albo miesiąca liczy się ostrożnie: początek — na koniec okresu, koniec — na jego początek.

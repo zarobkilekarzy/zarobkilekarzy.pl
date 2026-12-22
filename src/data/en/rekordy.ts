@@ -9,6 +9,7 @@
  * Nowy wiersz albo zmieniony opis w module polskim → dopisz tekst tutaj (build przerwie się na brakującym id
  * albo na niezgodnej uwadze). Treść artykułu: src/content/en/articles/record-doctor-payments.mdx.
  */
+import { MONTHS_EN } from '@/lib/format';
 import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
 import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
@@ -76,16 +77,15 @@ export const TABLE_RATES = chartRates([BY_YEAR[2025]]);
 
 /* ── Daty stanu sprawy ────────────────────────────────────────────────────────── */
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTHS_PL = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 
 /** „16.10.2026” → „16 October 2026”, „lipiec 2026” → „July 2026” */
 function dateEN(pl: string): string {
   const full = /^(\d{1,2})\.(\d{2})\.(\d{4})$/.exec(pl);
-  if (full) return `${Number(full[1])} ${MONTHS[Number(full[2]) - 1]} ${full[3]}`;
+  if (full) return `${Number(full[1])} ${MONTHS_EN[Number(full[2]) - 1]} ${full[3]}`;
   const month = /^(\p{L}+) (\d{4})$/u.exec(pl);
   const i = month ? MONTHS_PL.indexOf(month[1]) : -1;
-  if (month && i >= 0) return `${MONTHS[i]} ${month[2]}`;
+  if (month && i >= 0) return `${MONTHS_EN[i]} ${month[2]}`;
   throw new Error(`[en] nieznany zapis daty „${pl}” w src/data/rekordy.ts`);
 }
 

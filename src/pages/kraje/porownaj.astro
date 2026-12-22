@@ -248,6 +248,7 @@ const seo: SeoInput = {
 </BaseLayout>
 
 <script>
+  import { copyText } from '@/scripts/clipboard';
   import type { FormatKey, ThemeKey } from '@/lib/infografiki/rama';
 
   /**
@@ -347,13 +348,7 @@ const seo: SeoInput = {
         slots[i].querySelector<HTMLButtonElement>('.zsel__btn')?.click();
       });
       this.querySelector('[data-copy]')!.addEventListener('click', async () => {
-        const url = urlOf().href;
-        try {
-          await navigator.clipboard.writeText(url);
-          status.textContent = 'Link skopiowany.';
-        } catch {
-          status.textContent = 'Skopiuj adres z paska przeglądarki.';
-        }
+        status.textContent = (await copyText(urlOf().href)) ? 'Link skopiowany.' : 'Skopiuj adres z paska przeglądarki.';
       });
       /* ---------- Tylko punkty z grafiki ---------- */
       const showPoints = (keys: string[]) => {
@@ -509,12 +504,7 @@ const seo: SeoInput = {
       });
       dialog.querySelector('[data-link]')!.addEventListener('click', async () => {
         if (!current) return;
-        try {
-          await navigator.clipboard.writeText(current.link);
-          dlgStatus.textContent = 'Link skopiowany.';
-        } catch {
-          dlgStatus.textContent = current.link;
-        }
+        dlgStatus.textContent = (await copyText(current.link)) ? 'Link skopiowany.' : current.link;
       });
       dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
       // kliknięcie w przyciemnione tło zamyka okno

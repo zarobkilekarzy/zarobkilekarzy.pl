@@ -2,6 +2,7 @@
  * Historia wyników z tej przeglądarki (lib/egzamin/storage.ts → results) jako czyste funkcje
  * (dane → HTML). Szkielet sekcji i style — ExamSetup.astro (`.hist`), sterowanie — app.ts.
  */
+import { passMark } from '@/lib/egzamin/engine';
 import type { ResultV1 } from '@/lib/egzamin/storage';
 import type { ExamId } from '@/lib/egzamin/types';
 import { formatPL, plural } from '@/lib/format';
@@ -21,7 +22,7 @@ export interface HistoryContext {
 const MIN_FIELD_QUESTIONS = 3;
 
 const share = (r: ResultV1) => r.pkt / r.max;
-const passed = (r: ResultV1, threshold: number) => r.pkt >= Math.ceil(r.max * threshold);
+const passed = (r: ResultV1, threshold: number) => r.pkt >= passMark(r.max, threshold);
 
 /** Najsłabsze dziedziny: suma poprawnych / suma pytań ze wszystkich podejść. */
 export function weakestFields(list: ResultV1[], limit = 3) {

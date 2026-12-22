@@ -46,8 +46,8 @@ export function commitHistory(): CommitHistory | null {
     const sorted = Object.keys(days).sort();
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date());
     cache = { days, files, total: dates.length, first: sorted[0], last: sorted.at(-1)!, today };
-  } catch {
-    console.warn('[historia] brak gita — kalendarz zmian pominięty');
+  } catch (e) {
+    console.warn('[historia] git log nie zadziałał — kalendarz zmian pominięty:', e instanceof Error ? e.message : e);
   }
   return cache;
 }

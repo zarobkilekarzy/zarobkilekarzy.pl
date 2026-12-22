@@ -52,6 +52,10 @@ class ZlNurseSupply extends HTMLElement {
     const ladderButtons = $$<HTMLButtonElement>('[data-year]');
     const status = $('status');
 
+    // Przeglądarka przywraca pola sprzed odświeżenia, a symulator startuje od wartości domyślnych
+    [limit, ...rateInputs].forEach((i) => { i.value = i.defaultValue; });
+    $$<HTMLInputElement>('input[name="sim-age"]').forEach((i) => { i.checked = i.defaultChecked; });
+
     // ---------- Stan ----------
     const rights = [...BASE_RIGHTS];
     const settings: Settings = { ...DEFAULTS };

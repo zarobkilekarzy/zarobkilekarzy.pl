@@ -76,7 +76,6 @@ const STAGE_STATE = ui.pl.blocks.stage;
 const TRACK_H = 470;
 const billTrack = stageTrack(
   stages.map((s) => ({ state: s.state, kicker: s.date ? `${STAGE_STATE[s.state]} · ${formatDate(s.date)}` : STAGE_STATE[s.state], label: s.label, note: s.note })),
-  MEDIA_W,
   TRACK_H,
 );
 

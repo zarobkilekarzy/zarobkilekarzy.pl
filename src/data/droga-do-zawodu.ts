@@ -84,8 +84,6 @@ export const fields = [...SPECIALTIES]
     };
   });
 
-export type RoadField = (typeof fields)[number];
-
 /** Stan startowy strony, zanim czytelnik cokolwiek wybierze; bez JS strona przy nim zostaje. */
 export const startRoad = { matura: 2027, field: spec('choroby-wewnetrzne').id };
 export const startField = fields.find((f) => f.id === startRoad.field)!;

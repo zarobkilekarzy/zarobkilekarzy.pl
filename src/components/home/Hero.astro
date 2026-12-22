@@ -33,7 +33,9 @@ const { text: t, numbers, dataId } = Astro.props;
 <Section class="hero" space="none" aria-labelledby="hero-title">
   <div class="hero__scene">
   <div class="hero__photo">
-    <Image src={scene} alt="" widths={[640, 960, 1536]} sizes="(min-width: 1025px) 84vw, max(100vw, 600px)" loading="eager" decoding="sync" fetchpriority="high" />
+    <div class="hero__frame">
+      <Image src={scene} alt="" widths={[640, 960, 1536]} sizes="(min-width: 1025px) 84vw, max(100vw, 600px)" loading="eager" decoding="sync" fetchpriority="high" />
+    </div>
   </div>
   <Split cols="minmax(0, .98fr) minmax(0, 1.02fr)" gap="clamp(60px, 11vw, 170px)" class="hero__split">
     <Eyebrow>{t.eyebrow}</Eyebrow>
@@ -63,10 +65,13 @@ const { text: t, numbers, dataId } = Astro.props;
   .hero__title { margin-bottom: 28px; }
   .hero__lead { margin-bottom: 36px; max-width: 34em; }
 
-  .hero__photo { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+  .hero__photo { position: absolute; z-index: -1; inset: 0; }
+  /* Kadr przycina osobna ramka, nie element z maską: gdy ich krawędzie się pokrywają, przeglądarka w czasie animacji
+     zostawia na brzegu cienką linię. Dlatego na desktopie ramka zaczyna się w głębi maski (niżej). */
+  .hero__frame { position: absolute; inset: 0; overflow: hidden; }
   .hero__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; filter: brightness(1.28); }
   /* w dzień kadr odrobinę jaśniejszy, żeby nie odcinał się od bieli */
-  .hero__photo::after { content: ""; position: absolute; inset: 0; background: light-dark(rgb(255 255 255 / .05), transparent); }
+  .hero__frame::after { content: ""; position: absolute; inset: 0; background: light-dark(rgb(255 255 255 / .05), transparent); }
 
   .hero__notes { display: grid; gap: 4px; margin-top: 20px; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
   .hero__notes a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
@@ -75,10 +80,11 @@ const { text: t, numbers, dataId } = Astro.props;
 
   @media (min-width: 1025px) {
     .hero__photo {
-      left: round(22.5vw, 1px); right: -2.5vw;
+      top: -8px; left: round(22.5vw, 1px); right: -2.5vw;
       mask-image: linear-gradient(90deg, transparent 2%, color-mix(in srgb, black 14%, transparent) 13%, color-mix(in srgb, black 40%, transparent) 19%, black 28%), linear-gradient(0deg, transparent, black 20%);
       mask-composite: intersect; mask-repeat: no-repeat;
     }
+    .hero__frame { top: 8px; left: 12px; }
     .hero__scene :global(.hero__split) { align-items: end; min-height: clamp(600px, calc(100svh - 108px), 820px); padding-block: 56px 112px; }
     .hero__scene :global(.split__body) { align-self: center; }
     .hero__lead { max-width: 23.5em; }

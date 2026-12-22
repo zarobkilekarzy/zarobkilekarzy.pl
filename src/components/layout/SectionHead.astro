@@ -15,14 +15,17 @@ interface Props {
   punct?: string;
   aside?: string;
   layout?: 'split' | 'row';
+  /** Linia z uderzeniem EKG obok etykiety: początek rozdziału strony. Wyłącz w seriach takich samych sekcji i w wąskich kolumnach. */
+  pulse?: boolean;
 }
 
-const { eyebrow, title, id, punct, aside, layout = 'split' } = Astro.props;
+const { eyebrow, title, id, punct, aside, layout = 'split', pulse = true } = Astro.props;
 const hasAction = Astro.slots.has('action');
 ---
-<header class:list={['section-head', `section-head--${layout}`]}>
+<header class:list={['section-head', `section-head--${layout}`, { 'section-head--pulse': pulse }]}>
+  {pulse && <div class="section-head__pulse"><Eyebrow pulse>{eyebrow}</Eyebrow></div>}
   <div>
-    <Eyebrow>{eyebrow}</Eyebrow>
+    {!pulse && <Eyebrow>{eyebrow}</Eyebrow>}
     <Heading id={id} punct={punct}>{typo(title)}</Heading>
   </div>
   {aside && <p class="section-head__aside">{typo(aside)}</p>}
@@ -39,8 +42,13 @@ const hasAction = Astro.slots.has('action');
   .section-head__aside { max-width: 44ch; justify-self: end; font-size: 0.96875rem; }
   .section-head__action { justify-self: end; }
 
+  /* Etykieta i linia w osobnym wierszu na całą szerokość */
+  .section-head--pulse { row-gap: 0; }
+  .section-head__pulse { grid-column: 1 / -1; }
+
   @media (max-width: 1024px) {
     .section-head { grid-template-columns: 1fr; }
+    .section-head--pulse:not(.section-head--row) :is(.section-head__aside, .section-head__action) { margin-top: 24px; }
     .section-head__aside, .section-head__action { justify-self: start; }
     .section-head--row { grid-template-columns: 1fr auto; }
     .section-head--row .section-head__aside { display: none; }
@@ -50,5 +58,6 @@ const hasAction = Astro.slots.has('action');
   @media (max-width: 720px) {
     .section-head--row { grid-template-columns: 1fr; }
     .section-head--row .section-head__action { justify-self: start; }
+    .section-head--pulse.section-head--row .section-head__action { margin-top: 24px; }
   }
 </style>

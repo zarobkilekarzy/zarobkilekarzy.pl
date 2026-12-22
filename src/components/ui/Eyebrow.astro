@@ -1,11 +1,24 @@
 ---
-/** Etykieta nad nagłówkiem: niebieski kwadrat + tekst mono wersalikami. */
+/**
+ * Etykieta nad nagłówkiem: niebieski kwadrat + tekst mono wersalikami.
+ * `pulse` — linia z uderzeniem EKG od etykiety do krawędzi kolumny (nagłówek strony albo rozdziału).
+ */
 import type { HTMLAttributes } from 'astro/types';
+import Pulse from './Pulse.astro';
 
-type Props = HTMLAttributes<'p'>;
-const { class: className, ...rest } = Astro.props;
+interface Props extends HTMLAttributes<'p'> {
+  pulse?: boolean;
+}
+const { pulse = false, class: className, ...rest } = Astro.props;
 ---
-<p class:list={['eyebrow', className]} {...rest}><span class="eyebrow__sq" aria-hidden="true"></span><slot /></p>
+{pulse ? (
+  <div class="eyebrow-row">
+    <p class:list={['eyebrow', className]} {...rest}><span class="eyebrow__sq" aria-hidden="true"></span><slot /></p>
+    <Pulse />
+  </div>
+) : (
+  <p class:list={['eyebrow', className]} {...rest}><span class="eyebrow__sq" aria-hidden="true"></span><slot /></p>
+)}
 
 <style>
   .eyebrow {
@@ -16,5 +29,7 @@ const { class: className, ...rest } = Astro.props;
     color: var(--blue);
     margin-bottom: 22px;
   }
-  .eyebrow__sq { width: 8px; height: 8px; background: var(--blue); }
+  .eyebrow-row { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; }
+  .eyebrow-row .eyebrow { margin-bottom: 0; }
+  .eyebrow__sq { flex: none; width: 8px; height: 8px; background: var(--blue); }
 </style>

@@ -3,40 +3,38 @@
  * więc te same bloki można wypełnić innymi danymi na podstronach.
  * Treści współdzielone (artykuły, słowniczek) żyją w kolekcjach — src/content.
  */
-import type { BarRow, Link, PathCard, Stat, TextItem, Tool, Topic } from '@/types';
+import type { BarRow, PathCard, Stat, TextItem, Tool, Topic } from '@/types';
 import { LINKS as QUEUE_LINKS } from '@/data/kolejki';
-import { LINKS as DEBT_LINKS } from '@/data/zadluzenie';
-import { LINKS as PAY_LINKS, MEDIANS } from '@/data/rozklad-wynagrodzen';
-import { CURRENT, formatMld } from '@/data/budzet-nfz';
+import { DEBT, LINKS as DEBT_LINKS } from '@/data/zadluzenie';
+import { GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS } from '@/data/rozklad-wynagrodzen';
+import { CURRENT, CURRENT_PLAN, formatMld } from '@/data/budzet-nfz';
+import { OVERALL_MEDIAN, PEOPLE, SOURCE as PIT } from '@/data/dochody-w-pit';
 import { monitoring } from '@/lib/monitoring';
-import { formatPL, plural } from '@/lib/format';
+import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
+import { formatDate, formatPL, plural } from '@/lib/format';
 
 import imgKontrakty from '@/assets/img/temat-kontrakty.jpg';
-import imgDyzury from '@/assets/img/temat-dyzury.jpg';
+import imgDyzury from '@/assets/img/mechanizm-zatrudnienie.jpg';
 import imgKolejki from '@/assets/img/temat-kolejki.jpg';
 import imgKsztalcenie from '@/assets/img/temat-ksztalcenie.jpg';
 
-export const heroPopular: Link[] = [
-  { label: 'Stawki godzinowe', href: '/dane/rozklad-wynagrodzen/' },
-  { label: 'Pensje rezydentów', href: '/dane/wedlug-specjalizacji/' },
-  { label: 'Kontrakt czy etat?', href: '/mechanizmy/kontrakt-vs-etat/' },
-  { label: 'Prawa pacjenta', href: '/prawa-pacjenta/' },
-];
+/** Odsetek placówek z pełną listą płac w monitoringu, %. */
+const LISTS_SHARE = Math.round((HEADLINE.lists / monitoring.facilities.length) * 100);
 
 export const keyNumbers: Stat[] = [
   {
-    value: MEDIANS.specKontrakt,
-    unit: 'zł / mies.',
-    desc: 'mediana wypłaty z jednego kontraktu specjalisty w jednym szpitalu, brutto, luty 2026 r.',
+    value: LISTS_SHARE,
+    unit: '%',
+    desc: `publicznych placówek przysłało pełną listę płac lekarzy za ${monitoring.year} r. (${formatPL(HEADLINE.lists)} z ${formatPL(monitoring.facilities.length)})`,
     accuracy: 'exact',
-    source: 'AOTMiT za: Rzeczpospolita',
-    href: PAY_LINKS.aotmit,
+    source: 'Watchdog Polska',
+    href: monitoring.source.url,
   },
   {
     prefix: '~',
     value: 73,
     unit: '%',
-    desc: 'specjalistów pracuje na kontrakcie albo zleceniu — kwot poszczególnych umów nikt nie publikuje',
+    desc: 'specjalistów pracuje na kontrakcie albo zleceniu — łącznej kwoty dla jednej osoby nikt nie publikuje',
     accuracy: 'est',
     source: 'AOTMiT za: Rzeczpospolita',
     href: PAY_LINKS.aotmit,
@@ -51,12 +49,14 @@ export const keyNumbers: Stat[] = [
     href: QUEUE_LINKS.whc2025,
   },
   {
-    value: 34,
+    prefix: '~',
+    value: DEBT.last.total / 1e9,
+    decimals: 1,
     unit: 'mld zł',
-    desc: 'zadłużenia szpitali — w większości związanego z kosztami wynagrodzeń',
-    accuracy: 'exact',
-    source: 'Rzeczpospolita',
-    href: DEBT_LINKS.rzeczpospolita,
+    desc: `długu publicznych szpitali na ${formatDate(new Date(DEBT.last.end))}`,
+    accuracy: 'est',
+    source: 'MZ, Rynek Zdrowia',
+    href: DEBT_LINKS.mz,
   },
 ];
 
@@ -90,7 +90,7 @@ export const paths: PathCard[] = [
 
 export const topics: Topic[] = [
   { title: 'Kontrakty i etaty', desc: '~73% specjalistów rozlicza się jako firma. Co to zmienia?', href: '/mechanizmy/kontrakt-vs-etat/', image: imgKontrakty, position: '42% 50%' },
-  { title: 'Dyżury i wieloetatowość', desc: 'Kilka placówek, kilka umów — i nikt nie widzi sumy.', href: '/mechanizmy/wieloetatowosc/', image: imgDyzury, position: '55% 50%' },
+  { title: 'Dyżury i wieloetatowość', desc: 'Kilka placówek, kilka umów — i nikt nie widzi sumy.', href: '/mechanizmy/wieloetatowosc/', image: imgDyzury, position: '40% 45%' },
   { title: 'Pieniądze a kolejki', desc: 'Budżet NFZ rośnie, czas oczekiwania nie maleje. Dlaczego?', href: '/dane/budzet-nfz/#pieniadze-a-kolejka', image: imgKolejki, position: '32% 50%' },
   { title: 'Dostęp do zawodu', desc: 'Limity miejsc i puste rezydentury. Skąd biorą się braki?', href: '/mechanizmy/reglamentacja-dostepu/', image: imgKsztalcenie, position: '50% 50%' },
 ];
@@ -160,3 +160,129 @@ export const principles: TextItem[] = [
   { title: 'Mechanizmy, nie nazwiska', text: 'Opisujemy, jak działa system. Nie wskazujemy konkretnych lekarzy i nie publikujemy danych osobowych.' },
   { title: 'Prawo do sprostowania', text: 'Widzisz błąd? Napisz do nas. Poprawiamy tekst i zmieniamy datę aktualizacji.' },
 ];
+
+/** Najwyższy udokumentowany kontrakt, zł miesięcznie (/dane/rekordy/) — wykres w hero (`PAY_SCALE`). */
+export const RECORD = 316079;
+/** Godziny pracy wykazane w 2024 r. przez jednego lekarza (szpital powiatowy) — karta „Rekord czasu”; źródło w /dane/rekordy/. */
+export const RECORD_HOURS = 11577;
+
+/** Słupki w hero: kwoty miesięczne brutto, zł, w jednej skali (home/PayScale); ostatni to rekord. */
+export const PAY_SCALE = {
+  poland: GUS_MAY_2026.deciles[4],
+  contract: MEDIANS.specKontrakt,
+  /** szacunek: suma roczna z PIT ze wszystkich badanych źródeł ÷ 12 */
+  pit: OVERALL_MEDIAN / 12,
+  record: RECORD,
+} as const;
+/** Ile median płac w Polsce mieści się w rekordzie. */
+export const RECORD_TIMES = Math.round(PAY_SCALE.record / PAY_SCALE.poland);
+
+/** Koszty z planu NFZ na rok w toku rozłożone równo na sekundy roku, zł (home/NfzCounter). */
+export const NFZ_PER_DAY = (CURRENT.costs * 1e9) / (CURRENT.year % 4 ? 365 : 366);
+export const NFZ_PER_SECOND = NFZ_PER_DAY / 86_400;
+
+/** Napisy, kotwice i adresy sekcji (components/home/); wersja angielska: homeText w src/data/en/home.ts. */
+export const homeText = {
+  hero: {
+    eyebrow: 'Przewodnik po pracy i zarobkach lekarzy',
+    title: ['Zarobki lekarzy.', 'Bez emocji, ze\u00a0źródłami'],
+    lead: 'Wyjaśniamy, jak publiczne pieniądze płyną od składki zdrowotnej do gabinetu — i co z tego wynika dla pacjentów. Przy każdej liczbie podajemy źródło i zaznaczamy, czy to dana dokładna, czy szacunek.',
+    primary: 'Zacznij od przewodnika',
+    secondary: 'Najważniejsze dane',
+    stats: 'Cztery liczby na start',
+    chart: {
+      bars: [
+        { value: `${formatPL(PAY_SCALE.poland)} zł`, label: 'typowa pensja w Polsce' },
+        { value: `${formatPL(PAY_SCALE.contract)} zł`, label: 'typowy kontrakt specjalisty w jednym szpitalu' },
+        { value: `ok. ${formatPL(PAY_SCALE.pit / 1000)} tys. zł`, label: 'typowy lekarz łącznie, według PIT' },
+      ],
+      record: { value: `${formatPL(PAY_SCALE.record)} zł`, label: 'rekord: jeden lekarz, jeden szpital, jeden miesiąc', times: `${RECORD_TIMES} typowe pensje` },
+      note: [
+        'Miesięcznie, brutto, w jednej skali; „typowy” = mediana. Kontrakt to przychód firmy lekarza, nie pensja.',
+        `PIT to nasz szacunek z danych MF za ${PIT.year} r. o ${formatPL(PEOPLE)} lekarzach i dentystach: suma roczna ÷ 12, przy ryczałcie przed odjęciem kosztów.`,
+      ],
+      sources: [
+        { label: 'GUS, maj 2026', href: GUS_MAY_2026.href },
+        { label: 'AOTMiT, luty 2026', href: PAY_LINKS.aotmit },
+        { label: 'PIT: MF, oprac. KR Consulting, CC BY-NC-SA 4.0', href: '/dane/dochody-w-pit/' },
+        { label: 'Rekordy', href: '/dane/rekordy/' },
+      ],
+    },
+  },
+  counter: {
+    id: 'licznik',
+    title: 'Dziś, od północy do tej chwili, NFZ wydał ok.',
+    unit: 'zł',
+    cells: [
+      { value: `${formatPL(NFZ_PER_SECOND)} zł`, text: 'co sekundę — prawie cała typowa miesięczna pensja brutto w Polsce' },
+      { value: `${formatPL(NFZ_PER_DAY / 1e6)} mln zł`, text: 'średnio każdego dnia, także w święta' },
+      { value: 'Nie wiadomo', text: 'ile z tego dostaje jeden lekarz ze wszystkich szpitali razem. Tej kwoty nikt nie publikuje', accent: true },
+    ],
+    note: `Szacunek: ${formatPL(CURRENT.costs, 2)} mld zł kosztów z planu NFZ na ${CURRENT.year} r. (stan na ${CURRENT_PLAN.dateShort}) podzielone równo na sekundy roku.`,
+    link: { label: 'Budżet NFZ', href: '/dane/budzet-nfz/' },
+  },
+  start: {
+    eyebrow: 'Od czego zacząć',
+    title: 'Trzy ścieżki przez temat',
+    aside: 'Nie musisz czytać wszystkiego. Wybierz punkt wyjścia, który pasuje do Ciebie — każda ścieżka prowadzi od podstaw do szczegółowych danych.',
+  },
+  latest: {
+    id: 'nowe',
+    eyebrow: 'Nowe i zaktualizowane',
+    title: 'Co nowego w przewodniku',
+    all: { label: 'Wszystkie analizy', href: '/analizy/' },
+    news: { label: 'Aktualności projektu', href: '/aktualnosci/' },
+  },
+  perspectives: {
+    id: 'perspektywy',
+    title: ['Jeden temat.', 'Wiele perspektyw'],
+    text: 'Pacjent, lekarz, dyrektor szpitala, płatnik. Pokazujemy, jak decyzja w jednym miejscu systemu odbija się w pozostałych — opisujemy mechanizmy, a nie konkretne osoby.',
+    button: { label: 'Jak działa system', href: '/mechanizmy/' },
+  },
+  data: {
+    id: 'dane',
+    eyebrow: 'Dane',
+    title: 'Liczby, które warto znać',
+    aside: 'Wybrane wskaźniki z naszych działów danych. Każdy wykres prowadzi do pełnego zestawienia z metodologią i linkami do źródeł.',
+    chart: {
+      title: 'Ile miesięcy czeka pacjent na wizytę u specjalisty',
+      /** jednostka przy wielkiej liczbie i skrót przy wykresie */
+      unit: 'miesiąca',
+      unitShort: 'mies.',
+      text: `Tyle średnio czeka się na wizytę u neurochirurga w ramach NFZ. Średnia dla wszystkich specjalistów to ${formatPL(waitingTimes.average, 1)} miesiąca.`,
+      caption: `Średni czas oczekiwania na poradę specjalisty w ramach NFZ: ${waitingTimes.rows
+        .map((row, i) => `${row.label.toLowerCase()} ${row.display}${i === 0 ? ' miesiąca' : ''}`)
+        .join(', ')}. Średnia dla wszystkich specjalności: ${formatPL(waitingTimes.average, 1)} miesiąca.`,
+      source: 'Źródło: Barometr Fundacji Watch Health Care 2025',
+      link: { label: 'Budżet NFZ i kolejki', href: '/dane/budzet-nfz/#pieniadze-a-kolejka' },
+    },
+    lists: {
+      label: `Jawne listy płac · ${HEADLINE.listsLabel}`,
+      title: `${HEADLINE.over500kPct}% rozliczeń przekracza 500 tys. zł rocznie`,
+      positions: 'Rozliczeń',
+      over500k: 'Ponad 500 tys. zł',
+      over1m: 'Ponad 1 mln zł',
+    },
+    record: {
+      label: 'Rekord czasu',
+      unit: 'godzin w rok',
+      text: 'Tyle pracy wykazał w 2024 r. jeden lekarz na kontrakcie w szpitalu powiatowym, choć cały rok miał 8784 godziny. Według dokumentów te same godziny liczono w kilku tytułach naraz. Śledztwo zawieszono, zarzutów nikomu nie przedstawiono (stan na 15.09.2026).',
+      link: { label: 'Skąd ta liczba', href: '/dane/rekordy/#rekord-czasu-wiecej-godzin-niz-ma-rok' },
+    },
+    sections: 'Działy danych',
+    all: { label: 'Wszystkie zestawienia danych', href: '/dane/' },
+  },
+  explainer: { eyebrow: 'Temat w 30 sekund', title: 'Skąd ten cały spór', glossaryHref: '/slownik/' },
+  patient: {
+    id: 'pacjent',
+    eyebrow: 'Dla pacjenta',
+    title: 'Znaj swoje prawa u\u00a0lekarza',
+    lead: 'Krótko i konkretnie: co Ci przysługuje, na jakiej podstawie i gdzie się zwrócić, gdy coś pójdzie nie tak.',
+    photoAlt: 'Lekarz omawia z pacjentem wydruk dokumentacji medycznej',
+    badge: { value: '0 zł', label: 'pierwsza kopia dokumentacji medycznej', note: 'art. 28 ustawy o prawach pacjenta' },
+    primary: { label: 'Poznaj prawa pacjenta', href: '/prawa-pacjenta/' },
+    secondary: { label: 'Karta do druku', href: '/prawa-pacjenta/druk/' },
+  },
+  principles: { id: 'zasady', eyebrow: 'Jak pracujemy', title: 'Zasady, którym możesz zaufać', link: { label: 'Metodologia', href: '/o-projekcie/#zasady' } },
+};
+export type HomeText = typeof homeText;

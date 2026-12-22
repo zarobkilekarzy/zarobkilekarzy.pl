@@ -9,33 +9,43 @@ import MonitorPhoto from '@/components/ui/MonitorPhoto.astro';
 import Badge from '@/components/ui/Badge.astro';
 import CheckList from '@/components/blocks/CheckList.astro';
 import SorLive from '@/components/sor/SorLive.astro';
-import { rights } from '@/data/home';
+import { typo } from '@/lib/format';
+import type { HomeText } from '@/data/home';
+import type { TextItem } from '@/types';
 
 import patientImg from '@/assets/img/pacjent-konsultacja.jpg';
+
+interface Props {
+  text: HomeText['patient'];
+  rights: TextItem[];
+}
+
+const { text: t, rights } = Astro.props;
+const titleId = `${t.id}-title`;
 ---
-<Section id="pacjent" aria-labelledby="pacjent-title">
+<Section id={t.id} aria-labelledby={titleId}>
   <Split cols="minmax(0, .95fr) minmax(0, 1.05fr)" gap="clamp(40px, 7vw, 112px)" media="start" mediaMax="560px">
     {/* Zdjęcie 5:4 w kadrze 4:5 — rysowane ~1,5× szerzej niż kadr; kadr do 560 px (mediaMax) → obraz do ~880 px */}
     <MonitorPhoto
       slot="media"
       effect="pulse"
       src={patientImg}
-      alt="Lekarz omawia z pacjentem wydruk dokumentacji medycznej"
+      alt={t.photoAlt}
       ratio="4/5"
       widths={[640, 960, 1280, 1600]}
       sizes="(min-width: 1025px) 850px, min(148vw, 880px)"
       frame
     >
-      <Badge variant="stat" value="0 zł" label="pierwsza kopia dokumentacji medycznej" note="art. 28 ustawy o prawach pacjenta" />
+      <Badge variant="stat" {...t.badge} />
     </MonitorPhoto>
 
-    <Eyebrow>Dla pacjenta</Eyebrow>
-    <Heading id="pacjent-title" class="patient__title">Znaj swoje prawa u&nbsp;lekarza</Heading>
-    <p class="lead patient__lead">Krótko i&nbsp;konkretnie: co Ci przysługuje, na jakiej podstawie i&nbsp;gdzie się zwrócić, gdy coś pójdzie nie tak.</p>
+    <Eyebrow>{t.eyebrow}</Eyebrow>
+    <Heading id={titleId} class="patient__title">{t.title}</Heading>
+    <p class="lead patient__lead">{typo(t.lead)}</p>
     <CheckList items={rights} class="patient__rights" />
     <Actions stack="mobile" gap="sm">
-      <Button href="/prawa-pacjenta/">Poznaj prawa pacjenta</Button>
-      <Button href="/prawa-pacjenta/druk/" variant="ghost" icon="print">Karta do druku</Button>
+      <Button href={t.primary.href}>{t.primary.label}</Button>
+      <Button href={t.secondary.href} variant="ghost" icon="print">{t.secondary.label}</Button>
     </Actions>
     <SorLive />
   </Split>

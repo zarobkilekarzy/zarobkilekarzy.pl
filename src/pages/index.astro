@@ -3,17 +3,25 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/home/Hero.astro';
 import StartPaths from '@/components/home/StartPaths.astro';
 import Latest from '@/components/home/Latest.astro';
-import News from '@/components/home/News.astro';
 import Perspectives from '@/components/home/Perspectives.astro';
+import NfzCounter from '@/components/home/NfzCounter.astro';
 import DataHighlights from '@/components/home/DataHighlights.astro';
 import PayMap from '@/components/home/PayMap.astro';
-import WorldPay from '@/components/home/WorldPay.astro';
 import Film from '@/components/home/Film.astro';
 import Explainer from '@/components/home/Explainer.astro';
 import Patient from '@/components/home/Patient.astro';
 import Tools from '@/components/home/Tools.astro';
 import Principles from '@/components/home/Principles.astro';
+import { homeText as t, keyNumbers, paths, principles, rights, steps, topics, waitingTimes } from '@/data/home';
+import { dataSections } from '@/data/navigation';
 import { identity } from '@/data/seo/identity';
+import { getHomeGlossary, getLatest, withTargets } from '@/lib/content';
+import { formatPL } from '@/lib/format';
+
+const { featured, rest } = await getLatest(5);
+const terms = await getHomeGlossary();
+// Adresy i tytuły zestawień z kolekcji; `label` skraca tytuł w spisie
+const dataLinks = (await withTargets(dataSections)).map(({ label, target, ...link }) => ({ ...link, label: label ?? target }));
 ---
 <BaseLayout
   seo={{
@@ -23,17 +31,16 @@ import { identity } from '@/data/seo/identity';
     translations: [{ locale: 'en', path: '/en/', indexable: true }],
   }}
 >
-  <Hero />
-  <StartPaths />
-  <Latest />
-  <News />
-  <Perspectives />
-  <DataHighlights />
+  <Hero text={t.hero} numbers={keyNumbers} dataId={t.data.id} />
+  <StartPaths text={t.start} paths={paths} />
+  <Latest text={t.latest} featured={featured} list={{ articles: rest }} />
+  <Perspectives text={t.perspectives} topics={topics} />
+  <NfzCounter text={t.counter} />
+  <DataHighlights text={t.data} waiting={waitingTimes} links={dataLinks} format={formatPL} />
   <PayMap />
-  <WorldPay />
   <Film />
-  <Explainer />
-  <Patient />
+  <Explainer text={t.explainer} steps={steps} terms={terms} />
+  <Patient text={t.patient} rights={rights} />
   <Tools />
-  <Principles />
+  <Principles text={t.principles} principles={principles} />
 </BaseLayout>

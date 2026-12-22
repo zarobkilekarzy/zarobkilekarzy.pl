@@ -5,66 +5,67 @@ import Card from '@/components/ui/Card.astro';
 import Flag from '@/components/ui/Flag.astro';
 import Counter from '@/components/ui/Counter.astro';
 import LinkArrow from '@/components/ui/LinkArrow.astro';
+import BigFigure from '@/components/blocks/BigFigure.astro';
 import BarChart from '@/components/blocks/BarChart.astro';
 import RatioDots from '@/components/blocks/RatioDots.astro';
 import MiniStats from '@/components/blocks/MiniStats.astro';
 import LinkIndex from '@/components/blocks/LinkIndex.astro';
-import { waitingTimes } from '@/data/home';
+import type { ComponentProps } from 'astro/types';
+import { RECORD_HOURS, type HomeText } from '@/data/home';
 import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
-import { formatPL } from '@/lib/format';
-import { dataSections } from '@/data/navigation';
-import { withTargets } from '@/lib/content';
+import { typo } from '@/lib/format';
+import type { BarRow } from '@/types';
 
-// Adresy i tytuły zestawień z kolekcji; `label` skraca tytuł w spisie
-const dataLinks = (await withTargets(dataSections)).map(({ label, target, ...link }) => ({ ...link, label: label ?? target }));
+interface Props {
+  text: HomeText['data'];
+  /** pierwszy wiersz to wielka liczba */
+  waiting: { rows: BarRow[]; max: number; average: number };
+  /** spis działów danych */
+  links: ComponentProps<typeof LinkIndex>['links'];
+  /** zapis liczb w języku strony */
+  format: (value: number) => string;
+}
+
+const { text: t, waiting, links, format } = Astro.props;
+const titleId = `${t.id}-title`;
 ---
-<Section id="dane" aria-labelledby="dane-title">
-  <SectionHead
-    eyebrow="Dane"
-    title="Liczby, które warto znać"
-    id="dane-title"
-    aside="Wybrane wskaźniki z naszych działów danych. Każdy wykres prowadzi do pełnego zestawienia z metodologią i linkami do źródeł."
-  />
+<Section id={t.id} aria-labelledby={titleId}>
+  <SectionHead eyebrow={t.eyebrow} title={t.title} id={titleId} aside={t.aside} />
+
+  <BigFigure value={waiting.rows[0].display} unit={t.chart.unit} text={t.chart.text} title={t.chart.title}>
+    <BarChart {...waiting} unit={t.chart.unitShort} caption={t.chart.caption} />
+    <Fragment slot="footer">
+      <p class="source"><Flag accuracy="exact" />{t.chart.source}</p>
+      <LinkArrow href={t.chart.link.href}>{t.chart.link.label}</LinkArrow>
+    </Fragment>
+  </BigFigure>
 
   <div class="bento">
-    <Card class="bento__chart" label="Czas oczekiwania · NFZ" title="Ile miesięcy czeka pacjent na wizytę u specjalisty">
-      <BarChart
-        {...waitingTimes}
-        unit="mies."
-        caption="Średni czas oczekiwania na poradę specjalisty w ramach NFZ: neurochirurg 13,1 miesiąca, endokrynolog 12,9, gastroenterolog 9,9, kardiolog 4,6, okulista 3,0. Średnia dla wszystkich specjalności: 4,2 miesiąca."
-      />
-      <Fragment slot="footer">
-        <p class="source"><Flag accuracy="exact" />Źródło: Barometr Fundacji Watch Health Care 2025</p>
-        <LinkArrow href="/dane/budzet-nfz/#pieniadze-a-kolejka">Budżet NFZ i kolejki</LinkArrow>
-      </Fragment>
-    </Card>
-
-    <Card class="bento__side" label={`Jawne listy płac · ${HEADLINE.listsLabel}`} title={`${HEADLINE.over500kPct}% rozliczeń przekracza 500 tys. zł rocznie`}>
+    <Card class="bento__side crosses" label={t.lists.label} title={t.lists.title}>
       <RatioDots total={HEADLINE.over500kOneIn} class="ratio" />
       <MiniStats
         items={[
-          { label: 'Rozliczeń', value: formatPL(HEADLINE.positions) },
-          { label: 'Ponad 500 tys. zł', value: formatPL(HEADLINE.over500k) },
-          { label: 'Ponad 1 mln zł', value: formatPL(HEADLINE.over1m) },
+          { label: t.lists.positions, value: format(HEADLINE.positions) },
+          { label: t.lists.over500k, value: format(HEADLINE.over500k) },
+          { label: t.lists.over1m, value: format(HEADLINE.over1m) },
         ]}
       />
     </Card>
 
-    <Card class="bento__side" tone="blue" label="Rekordowe rozliczenia">
-      <p class="record"><Counter value={316079} /><small>zł / mies.</small></p>
-      <p class="record__text">Najwyższy udokumentowany kontrakt — w&nbsp;regionie, którego szpitale mają 1,4&nbsp;mld&nbsp;zł długu. Bez nazwisk, z&nbsp;dokumentów.</p>
-      <LinkArrow href="/dane/rekordy/" tone="light" class="record__link">Wszystkie rekordy</LinkArrow>
+    <Card class="bento__side crosses" tone="blue" label={t.record.label}>
+      <p class="record"><Counter value={RECORD_HOURS} /><small>{t.record.unit}</small></p>
+      <p class="record__text">{typo(t.record.text)}</p>
+      <LinkArrow href={t.record.link.href} tone="light" class="record__link">{t.record.link.label}</LinkArrow>
     </Card>
   </div>
 
-  <LinkIndex title="Działy danych" links={dataLinks} class="data-sections" />
-  <LinkArrow href="/dane/" class="data-all">Wszystkie zestawienia danych</LinkArrow>
+  {links.length > 0 && <LinkIndex title={t.sections} links={links} class="data-sections" />}
+  <LinkArrow href={t.all.href} class="data-all">{t.all.label}</LinkArrow>
 </Section>
 
 <style>
-  .bento { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: auto auto; gap: 24px; }
-  .bento__chart { grid-column: span 7; grid-row: span 2; }
-  .bento__side { grid-column: span 5; }
+  .bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: clamp(72px, 9vw, 128px); }
+  .bento__side + .bento__side { margin-left: -1px; }
 
   .source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); }
   .ratio { margin-bottom: 28px; }
@@ -82,14 +83,8 @@ const dataLinks = (await withTargets(dataSections)).map(({ label, target, ...lin
   .data-sections { margin-top: 56px; }
   .data-all { margin-top: 28px; }
 
-  @media (max-width: 1024px) {
-    .bento { grid-template-columns: 1fr 1fr; }
-    .bento__chart { grid-column: 1 / -1; grid-row: auto; }
-    .bento__side { grid-column: span 1; }
-  }
-
   @media (max-width: 720px) {
-    .bento { grid-template-columns: 1fr; gap: 16px; }
-    .bento__side { grid-column: auto; }
+    .bento { grid-template-columns: 1fr; }
+    .bento__side + .bento__side { margin: -1px 0 0; }
   }
 </style>

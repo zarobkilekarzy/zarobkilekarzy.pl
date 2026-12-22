@@ -8,14 +8,12 @@ import { filmHref, films } from '@/data/film';
 import { barometrOthers, barometrPage, barometrParties } from '@/data/barometr-polityczny';
 import { konstelacjaPage } from '@/data/konstelacja';
 import { KRAJE_PUBLISHED } from '@/data/kraje';
-import { monitoring } from '@/lib/monitoring';
-import { formatPL, plural } from '@/lib/format';
 
 export const site = {
   name: 'zarobkilekarzy.pl',
   /** konto w serwisie X — twitter:site w podglądach linków */
   twitter: '@ZarobkiLekarzy',
-  announcement: { text: `Nowe: przeglądarka monitoringu płac — ${formatPL(monitoring.facilities.length)} ${plural(monitoring.facilities.length, ['placówka', 'placówki', 'placówek'])}`, href: '/dane/monitoring-watchdog/' },
+  announcement: { text: 'Nowe: dlaczego miejsca na specjalizacjach zostają puste', href: '/analizy/puste-miejsca-specjalizacyjne/' },
 };
 
 const x: Link = { label: 'X @ZarobkiLekarzy', href: 'https://x.com/ZarobkiLekarzy' };

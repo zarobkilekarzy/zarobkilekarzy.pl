@@ -1,4 +1,10 @@
 ---
+/**
+ * Hero strony głównej (PL i EN): zdjęcie nocnego holu z zamkniętą kasą na całą szerokość jako scena, na podłodze wykres `PayScale`.
+ * Winieta to maska, nie gradient w kolorze — kadr wtapia się w tło strony, więc sam dopasowuje się do trybu
+ * dziennego i nocnego. Od 1025 px wykres leży na zdjęciu i zawsze ma jasne barwy (`color-scheme: dark`).
+ */
+import { Image } from 'astro:assets';
 import Section from '@/components/layout/Section.astro';
 import Split from '@/components/layout/Split.astro';
 import Actions from '@/components/layout/Actions.astro';
@@ -6,69 +12,99 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Button from '@/components/ui/Button.astro';
 import LinkArrow from '@/components/ui/LinkArrow.astro';
-import MonitorPhoto from '@/components/ui/MonitorPhoto.astro';
-import Badge from '@/components/ui/Badge.astro';
+import PayScale from '@/components/home/PayScale.astro';
 import StatRow from '@/components/blocks/StatRow.astro';
-import { heroPopular, keyNumbers } from '@/data/home';
-import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
-import { formatPL } from '@/lib/format';
+import { typo } from '@/lib/format';
+import { linkAttrs } from '@/lib/links';
+import type { HomeText } from '@/data/home';
+import type { Stat } from '@/types';
 
-import heroImg from '@/assets/img/hero-pokoj-lekarski.jpg';
+import scene from '@/assets/img/hero-kasa.jpg';
+
+interface Props {
+  text: HomeText['hero'];
+  numbers: Stat[];
+  /** kotwica sekcji danych */
+  dataId: string;
+}
+
+const { text: t, numbers, dataId } = Astro.props;
 ---
 <Section class="hero" space="none" aria-labelledby="hero-title">
-  <Split cols="minmax(0, 1.08fr) minmax(0, 1fr)">
-    <Eyebrow>Przewodnik po pracy i zarobkach lekarzy</Eyebrow>
-    <Heading as="h1" size="display" id="hero-title" class="hero__title">Zarobki lekarzy.<br /> Bez emocji, ze&nbsp;źródłami</Heading>
-    <p class="lead hero__lead">Wyjaśniamy, jak publiczne pieniądze płyną od składki zdrowotnej do gabinetu — i&nbsp;co z&nbsp;tego wynika dla pacjentów. Przy każdej liczbie podajemy źródło i&nbsp;zaznaczamy, czy to dana dokładna, czy szacunek.</p>
+  <div class="hero__scene">
+  <div class="hero__photo">
+    <Image src={scene} alt="" widths={[640, 960, 1536]} sizes="(min-width: 1025px) 84vw, max(100vw, 600px)" loading="eager" decoding="sync" fetchpriority="high" />
+  </div>
+  <Split cols="minmax(0, .98fr) minmax(0, 1.02fr)" gap="clamp(60px, 11vw, 170px)" class="hero__split">
+    <Eyebrow>{t.eyebrow}</Eyebrow>
+    <Heading as="h1" size="display" id="hero-title" class="hero__title">{t.title[0]}<br /> {t.title[1]}</Heading>
+    <p class="lead hero__lead">{typo(t.lead)}</p>
     <Actions stack="mobile">
-      <Button href="#start">Zacznij od przewodnika</Button>
-      <LinkArrow href="#dane">Najważniejsze dane</LinkArrow>
+      <Button href="#start">{t.primary}</Button>
+      <LinkArrow href={`#${dataId}`}>{t.secondary}</LinkArrow>
     </Actions>
-    <div class="hero__popular">
-      <span class="mono-label">Często szukane</span>
-      <ul>
-        {heroPopular.map((p) => <li><a href={p.href}>{p.label}</a></li>)}
-      </ul>
-    </div>
 
-    {/* Poziome zdjęcie 3:2 w pionowym kadrze 5:6 — rysowane ~1,7× szerzej niż kadr;
-        od ~670 px ekranu kadr ma stałą wysokość, więc obraz nie rośnie ponad 1144 px */}
-    <MonitorPhoto
-      slot="media"
-      effect="ekg"
-      src={heroImg}
-      alt="Pokój lekarski w szpitalu publicznym: biurko z dokumentacją, stetoskop i fartuch na krześle"
-      ratio="5/6"
-      position="38% 50%"
-      widths={[640, 960, 1280, 1600, 1920]}
-      sizes="(min-width: 1025px) 1000px, min(170vw, 1144px)"
-      priority
-      frame
-    >
-      <Badge icon="db" value={formatPL(HEADLINE.positions)} label="rozliczeń w bazie" />
-    </MonitorPhoto>
+    <PayScale text={t.chart} notes="hero-notes" slot="media" />
   </Split>
+  </div>
 
-  <StatRow pairs items={keyNumbers} label="Cztery liczby na start" class="hero__stats" />
+  <div class="hero__notes" id="hero-notes">
+    {t.chart.note.map((line) => <p>{typo(line)}</p>)}
+    <p>{t.chart.sources.map((s, i) => <>{i > 0 && ' · '}<a {...linkAttrs(s.href)}>{typo(s.label)}</a></>)}</p>
+  </div>
+
+  <StatRow pairs items={numbers} label={t.stats} class="hero__stats" />
+  <slot />
 </Section>
 
 <style>
-  .hero { padding-top: clamp(40px, 6vw, 88px); }
+  .hero { overflow-x: clip; }
+  .hero__scene { position: relative; isolation: isolate; margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
   .hero__title { margin-bottom: 28px; }
-  .hero__lead { margin-bottom: 36px; }
-  .hero__stats { margin-top: clamp(64px, 7vw, 104px); }
+  .hero__lead { margin-bottom: 36px; max-width: 34em; }
 
-  .hero__popular { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .hero__popular ul { display: flex; flex-wrap: wrap; gap: 8px; }
-  .hero__popular a {
-    display: inline-block; padding: 7px 12px;
-    border: 1px solid var(--line-2);
-    font-size: 0.84375rem; color: var(--ink-2);
-    transition: border-color .2s, color .2s, background .2s;
-  }
-  .hero__popular a:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-50); }
+  .hero__photo { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+  .hero__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; filter: brightness(1.28); }
+  /* w dzień kadr odrobinę jaśniejszy, żeby nie odcinał się od bieli */
+  .hero__photo::after { content: ""; position: absolute; inset: 0; background: light-dark(rgb(255 255 255 / .05), transparent); }
 
-  @media (max-width: 720px) {
-    .hero__popular { margin-top: 32px; }
+  .hero__notes { display: grid; gap: 4px; margin-top: 20px; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+  .hero__notes a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .hero__notes a:hover { color: var(--blue); text-decoration-color: currentColor; }
+  .hero__stats { margin-top: clamp(40px, 4vw, 56px); }
+
+  @media (min-width: 1025px) {
+    .hero__photo {
+      left: round(22.5vw, 1px); right: -2.5vw;
+      clip-path: inset(1px 0 0 2px); /* bez prześwitu krawędzi maski przy ułamkowych pikselach */
+      mask-image: linear-gradient(90deg, transparent 2%, color-mix(in srgb, black 14%, transparent) 13%, color-mix(in srgb, black 40%, transparent) 19%, black 28%), linear-gradient(0deg, transparent, black 20%);
+      mask-composite: intersect; mask-repeat: no-repeat; mask-size: 100.5% 100.5%; mask-position: 100% 100%;
+    }
+    .hero__scene :global(.hero__split) { align-items: end; min-height: clamp(600px, calc(100svh - 108px), 820px); padding-block: 56px 112px; }
+    .hero__scene :global(.split__body) { align-self: center; }
+    .hero__lead { max-width: 23.5em; }
+    .hero__scene :global(.split__media) { color-scheme: dark; }
   }
+
+  /* Szeroki ekran: treść stoi dalej od brzegu, więc kadr też — lekarz między tekstem a wykresem */
+  @media (min-width: 1600px) {
+    .hero__photo { left: 25vw; right: 0; }
+  }
+
+  /* Jedna kolumna: kadr u góry, tytuł wchodzi na jego dolny, rozmyty brzeg */
+  @media (max-width: 1024px) {
+    .hero__photo { bottom: auto; height: 520px; mask-image: linear-gradient(black 42%, color-mix(in srgb, black 14%, transparent) 64%, transparent 92%); }
+    .hero__photo img { object-position: 50% 20%; }
+    .hero__scene :global(.hero__split) { gap: 56px; padding-top: 350px; }
+  }
+  @media (max-width: 560px) {
+    .hero__photo { height: 400px; }
+    .hero__photo img { object-position: 37% 50%; }
+    .hero__scene :global(.hero__split) { padding-top: 262px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__photo img { animation: hero-in 2.4s cubic-bezier(.2, .7, .2, 1) backwards; }
+  }
+  @keyframes hero-in { from { transform: scale(1.08); } }
 </style>

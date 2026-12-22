@@ -4,19 +4,27 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import NumberedList from '@/components/blocks/NumberedList.astro';
 import Glossary from '@/components/blocks/Glossary.astro';
-import { steps } from '@/data/home';
-import { getHomeGlossary } from '@/lib/content';
+import type { HomeText } from '@/data/home';
+import type { Term, TextItem } from '@/types';
 
-const terms = await getHomeGlossary();
+interface Props {
+  text: HomeText['explainer'];
+  steps: TextItem[];
+  terms: Term[];
+  /** id nagłówka słowniczka (domyślne jak w blocks/Glossary) */
+  glossaryId?: string;
+}
+
+const { text: t, steps, terms, glossaryId } = Astro.props;
 ---
 <Section tone="soft" aria-labelledby="explain-title">
   <div class="explain">
     <div>
-      <Eyebrow>Temat w 30 sekund</Eyebrow>
-      <Heading id="explain-title" punct="?" class="explain__title">Skąd ten cały spór</Heading>
+      <Eyebrow>{t.eyebrow}</Eyebrow>
+      <Heading id="explain-title" punct="?" class="explain__title">{t.title}</Heading>
       <NumberedList items={steps} />
     </div>
-    <Glossary terms={terms} moreHref="/slownik/" class="explain__glossary" />
+    {terms.length > 0 && <Glossary terms={terms} moreHref={t.glossaryHref} id={glossaryId} class="explain__glossary" />}
   </div>
 </Section>
 

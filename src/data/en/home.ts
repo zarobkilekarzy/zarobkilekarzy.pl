@@ -7,7 +7,7 @@
  * Pominięte na /en/ (strony i materiały tylko po polsku): aktualności, mapa monitoringu, film z lektorem,
  * blok „Sprawdź sam” (egzamin LEK, symulatory, przeglądarka monitoringu).
  */
-import type { BarRow, Link, PathCard, Stat, TextItem, Topic } from '@/types';
+import type { BarRow, PathCard, Stat, TextItem, Topic } from '@/types';
 import {
   keyNumbers as keyNumbersPl,
   paths as pathsPl,
@@ -15,16 +15,24 @@ import {
   rights as rightsPl,
   steps as stepsPl,
   topics as topicsPl,
+  NFZ_PER_DAY,
+  NFZ_PER_SECOND,
+  PAY_SCALE,
+  RECORD_TIMES,
+  type HomeText,
   waitingTimes as waitingTimesPl,
 } from '@/data/home';
 import { CURRENT } from '@/data/budzet-nfz';
 import { bn, f1 } from '@/data/en/budzet-nfz';
-import { MEDIANS } from '@/data/rozklad-wynagrodzen';
+import { PEOPLE, SOURCE as PIT } from '@/data/dochody-w-pit';
+import { GUS_MAY_2026, LINKS as PAY_LINKS } from '@/data/rozklad-wynagrodzen';
+import { DEBT } from '@/data/zadluzenie';
 import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
 import { facilities } from '@/data/en/zarobki-ujawnione-listy';
 import { getRates } from '@/i18n/rates';
-import { eurApprox } from '@/i18n/money';
-import { formatEN } from '@/lib/format';
+import { chartRates, eurApprox } from '@/i18n/money';
+import { dateEN, formatDate, formatEN } from '@/lib/format';
+import { monitoring } from '@/lib/monitoring';
 
 /** „≈ €41,000” — kwoty na stronie głównej po kursie z buildu (spis, bez noty o kursach przy każdej kwocie) */
 const dayRates = await getRates();
@@ -41,18 +49,11 @@ function aligned<P extends object, E extends Partial<P>>(name: string, pl: P[], 
   return pl.slice(0, en.length).map((p, i) => ({ ...p, ...en[i]! }));
 }
 
-export const heroPopular: Link[] = [
-  { label: 'Hourly rates', href: '/en/data/doctor-pay-distribution/' },
-  { label: 'Residents’ pay', href: '/en/data/residents-pay-by-specialty/' },
-  { label: 'Contract or employment?', href: '/en/mechanisms/contract-vs-employment/' },
-  { label: 'Patient rights', href: '/en/patient-rights/' },
-];
-
 export const keyNumbers: Stat[] = aligned('keyNumbers', keyNumbersPl, [
-  { unit: 'PLN / month', desc: `median payment under one specialist’s contract in one hospital, gross, February 2026 (${eur(MEDIANS.specKontrakt)})`, source: 'AOTMiT via Rzeczpospolita' },
-  { unit: '%', desc: 'of specialists work under a B2B or other civil-law contract — nobody publishes the amounts of individual contracts', source: 'AOTMiT via Rzeczpospolita' },
+  { unit: '%', desc: `of public facilities sent a full list of doctors’ pay for ${monitoring.year} (${formatEN(HEADLINE.lists)} of ${formatEN(monitoring.facilities.length)})`, source: 'Watchdog Polska' },
+  { unit: '%', desc: 'of specialists work under a B2B or other civil-law contract — nobody publishes the combined amount for one person', source: 'AOTMiT via Rzeczpospolita' },
   { unit: 'months', desc: 'average wait for a specialist, although the NFZ budget has doubled in real terms since 2015', source: 'WHC Barometer 2025' },
-  { unit: 'PLN bn', desc: 'of hospital debt — mostly related to wage costs', source: 'Rzeczpospolita' },
+  { unit: 'PLN bn', desc: `of public hospitals’ debt on ${dateEN(formatDate(new Date(DEBT.last.end)))} (${eur(DEBT.last.total)})`, source: 'Ministry of Health, Rynek Zdrowia' },
 ]);
 
 export const paths: PathCard[] = aligned('paths', pathsPl, [
@@ -106,8 +107,8 @@ export const waitingTimes: { rows: BarRow[]; max: number; average: number } = {
   }),
 };
 
-/** Opis wykresu czasu oczekiwania dla czytników ekranu (w PL wpisany w komponent). */
-export const waitingCaption = `Average wait for a specialist appointment under the NFZ: ${waitingTimes.rows
+/** Opis wykresu czasu oczekiwania dla czytników ekranu. */
+const waitingCaption = `Average wait for a specialist appointment under the NFZ: ${waitingTimes.rows
   .map((row, i) => `${row.label.toLowerCase()} ${row.display}${i === 0 ? ' months' : ''}`)
   .join(', ')}. Average for all specialties: ${formatEN(waitingTimes.average, 1)} months.`;
 
@@ -140,12 +141,7 @@ export const principles: TextItem[] = aligned('principles', principlesPl, [
   { title: 'The right to a correction', text: 'Spotted an error? Write to us. We correct the text and change the update date.' },
 ]);
 
-/** Rekord na karcie „Record payments” (w PL wpisany w komponent): ta sama kwota co w home/DataHighlights. */
-const RECORD = 316079;
-/** Dług szpitali regionu z rekordem (w PL „1,4 mld zł” wpisane w komponent i w src/data/dane.ts). */
-const REGION_DEBT = 1.4e9;
-
-/** Napisy sekcji strony głównej (w PL wpisane w komponenty src/components/home/). */
+/** Napisy, kotwice i adresy sekcji — kształt i komponenty wspólne z polską stroną główną. */
 export const homeText = {
   hero: {
     eyebrow: 'A guide to doctors’ work and pay in Poland',
@@ -153,34 +149,74 @@ export const homeText = {
     lead: 'We explain how public money flows from the health contribution to the doctor’s office — and what follows for patients. For every figure we give a source and say whether it is exact or an estimate.',
     primary: 'Start with the guide',
     secondary: 'Key data',
-    popular: 'Frequently searched',
-    photoAlt: 'A doctors’ room in a public hospital: a desk with medical records, a stethoscope and a white coat on a chair',
-    badge: 'payroll entries in the database',
     stats: 'Four figures to start with',
-    note: 'The English section is new. Each text is translated from Polish and checked against the original, which remains authoritative. Guides, tools and our demand are on the main site in Polish.',
-    noteLink: 'Main site (in Polish)',
+    chart: {
+      bars: [
+        { value: `PLN ${formatEN(PAY_SCALE.poland)}`, label: 'typical pay in Poland' },
+        { value: `PLN ${formatEN(PAY_SCALE.contract)}`, label: 'typical specialist contract in one hospital' },
+        { value: `~PLN ${formatEN(PAY_SCALE.pit / 1000)}k`, label: 'typical doctor in total, from tax returns' },
+      ],
+      record: { value: `PLN ${formatEN(PAY_SCALE.record)}`, label: `record: one doctor, one hospital, one month (${eur(PAY_SCALE.record)})`, times: `${RECORD_TIMES} typical salaries` },
+      note: [
+        'Monthly, gross, on one scale; “typical” = median. A contract is the revenue of the doctor’s business, not a salary.',
+        `Tax returns: our estimate from Ministry of Finance data for ${PIT.year} on ${formatEN(PEOPLE)} doctors and dentists: annual total ÷ 12, before costs for those on flat-rate tax. ${chartRates([dayRates])}`,
+      ],
+      sources: [
+        { label: 'GUS, May 2026', href: GUS_MAY_2026.href },
+        { label: 'AOTMiT, February 2026', href: PAY_LINKS.aotmit },
+        { label: 'Tax returns: Ministry of Finance, compiled by KR Consulting, CC BY-NC-SA 4.0', href: '/en/data/doctor-income-tax-returns/' },
+        { label: 'Records', href: '/en/data/record-doctor-payments/' },
+      ],
+    },
+  },
+  counter: {
+    id: 'counter',
+    title: 'Today, from midnight until now, the NFZ has spent about',
+    unit: 'PLN',
+    cells: [
+      { value: `PLN ${formatEN(NFZ_PER_SECOND)}`, text: `every second (${eur(NFZ_PER_SECOND)}) — almost a whole typical gross monthly salary in Poland` },
+      { value: `PLN ${formatEN(NFZ_PER_DAY / 1e6)} million`, text: `on average every day (${eur(NFZ_PER_DAY)}), holidays included` },
+      { value: 'Unknown', text: 'how much of it one doctor receives from all hospitals combined. Nobody publishes that amount', accent: true },
+    ],
+    note: `Estimate: PLN ${formatEN(CURRENT.costs, 2)} billion (${eur(bn(CURRENT.costs))}) of costs in the NFZ plan for ${CURRENT.year}, as amended on 5 October 2026, divided evenly over the seconds of the year.`,
+    link: { label: 'NFZ budget', href: '/en/data/nfz-budget/' },
+  },
+  /** nota pod liczbami; tylko w wersji angielskiej */
+  note: {
+    text: 'The English section is new. Each text is translated from Polish and checked against the original, which remains authoritative. Guides, tools and our demand are on the main site in Polish.',
+    link: 'Main site (in Polish)',
   },
   start: {
     eyebrow: 'Where to start',
     title: 'Three paths through the subject',
     aside: 'You do not have to read everything. Choose the starting point that suits you — each path leads from the basics to detailed data.',
   },
-  latest: { eyebrow: 'New and updated', title: 'What’s new in the guide', all: 'All analysis' },
+  latest: {
+    id: 'latest',
+    eyebrow: 'New and updated',
+    title: 'What’s new in the guide',
+    all: { label: 'All analysis', href: '/en/analysis/' },
+    news: { label: 'Project news', href: '/en/news/' },
+  },
   perspectives: {
+    id: 'perspectives',
     title: ['One subject.', 'Many perspectives'],
     text: 'Patient, doctor, hospital director, payer. We show how a decision in one part of the system is felt in the others — we describe mechanisms, not individuals.',
-    button: 'How the system works',
+    button: { label: 'How the system works', href: '/en/mechanisms/' },
   },
   data: {
+    id: 'data',
     eyebrow: 'Data',
     title: 'Figures worth knowing',
     aside: 'Selected indicators from our data sections. Each chart leads to the full dataset with its method and links to sources.',
     chart: {
-      label: 'Waiting times · NFZ',
       title: 'How many months a patient waits for a specialist',
       unit: 'months',
+      unitShort: 'months',
+      text: `The average wait for a neurosurgeon under the NFZ. The average for all specialists is ${formatEN(waitingTimes.average, 1)} months.`,
+      caption: waitingCaption,
       source: 'Source: Watch Health Care Foundation Barometer 2025',
-      link: 'NFZ budget and queues',
+      link: { label: 'NFZ budget and queues', href: '/en/data/nfz-budget/#money-and-the-waiting-list' },
     },
     lists: {
       label: `Public pay lists · ${facilities(HEADLINE.lists)}`,
@@ -190,27 +226,27 @@ export const homeText = {
       over1m: 'Over PLN 1 million',
     },
     record: {
-      label: 'Record payments',
-      value: RECORD,
-      unit: 'PLN / month',
-      text: `The highest documented contract (${eur(RECORD)} a month) — in a region whose hospitals owe PLN 1.4 billion (${eur(REGION_DEBT)}). No names, from documents.`,
-      link: 'All records',
+      label: 'A record in time',
+      unit: 'hours in a year',
+      text: 'The work one contract doctor reported at a county hospital in 2024, although the whole year had 8,784 hours. According to documents, the same hours were counted under several headings at once. The investigation has been suspended and nobody has been charged (as of 15 September 2026).',
+      link: { label: 'Where this figure comes from', href: '/en/data/record-doctor-payments/#a-record-in-time-more-hours-than-there-are-in-a-year' },
     },
     sections: 'Data sections',
-    all: 'All datasets',
+    all: { label: 'All datasets', href: '/en/data/' },
   },
-  explainer: { eyebrow: 'The subject in 30 seconds', title: 'Where does the whole dispute come from' },
+  explainer: { eyebrow: 'The subject in 30 seconds', title: 'Where does the whole dispute come from', glossaryHref: '/en/glossary/' },
   patient: {
+    id: 'patient',
     eyebrow: 'For patients',
     title: 'Know your rights at the doctor’s',
     lead: 'Short and to the point: what you are entitled to, on what basis and where to turn when something goes wrong.',
     photoAlt: 'A doctor goes over a printout of medical records with a patient',
     badge: { value: 'PLN 0', label: 'the first copy of your medical records', note: 'Article 28 of the Act on Patient Rights' },
-    primary: 'Your rights as a patient',
-    secondary: 'Printable card',
+    primary: { label: 'Your rights as a patient', href: '/en/patient-rights/' },
+    secondary: { label: 'Printable card', href: '/en/patient-rights/print/' },
   },
-  principles: { eyebrow: 'How we work', title: 'Principles you can trust', link: 'Methodology' },
-};
+  principles: { id: 'principles', eyebrow: 'How we work', title: 'Principles you can trust', link: { label: 'Methodology', href: '/en/about/#principles' } },
+} satisfies HomeText & { note: object };
 
 /** Etykiety w spisie „Data sections” krótsze niż tytuł tłumaczenia (PL: `label` w dataSections, src/data/navigation.ts). */
 export const dataSectionLabels: Record<string, string> = {

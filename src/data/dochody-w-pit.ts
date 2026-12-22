@@ -666,6 +666,26 @@ export const SPREAD = {
 };
 export const BOTTOM = ROWS[ROWS.length - 1];
 
+/**
+ * Mediana sumy rocznej całej listy, zł — SZACUNEK: publikacja podaje mediany tylko w specjalizacjach. Dystrybuanta
+ * mieszaniny 59 grup ważonych liczbą osób, liniowo między progami D1–D9 (logarytmicznie wychodzi o 0,3% mniej).
+ */
+export const OVERALL_MEDIAN = (() => {
+  const below = ({ d }: PitRow, x: number) => {
+    const i = d.findIndex((v) => v > x);
+    if (i < 0) return 0.9;
+    const from = i ? d[i - 1] : 0;
+    return (i + (x - from) / (d[i] - from)) / 10;
+  };
+  let [lo, hi] = [BOTTOM.d[4], TOP.d[4]];
+  while (hi - lo > 1) {
+    const x = (lo + hi) / 2;
+    if (sum((r) => r.count.total * below(r, x)) < PEOPLE / 2) lo = x;
+    else hi = x;
+  }
+  return hi;
+})();
+
 /** udział osób z ryczałtem w specjalizacji (0–1) */
 export const flatShare = (row: PitRow) => row.count.flat / row.count.total;
 

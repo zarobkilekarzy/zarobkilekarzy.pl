@@ -1,0 +1,89 @@
+---
+/**
+ * Licznik na stronie głównej (PL i EN): ile NFZ wydał dziś od północy czasu polskiego — plan na rok w toku
+ * podzielony równo na sekundy. Serwer nie zna godziny czytelnika, więc bez JS stoją same średnie pod licznikiem.
+ * Czytnik ekranu dostaje średnie, nie migające cyfry; przy prefers-reduced-motion kwota liczy się raz.
+ */
+import Section from '@/components/layout/Section.astro';
+import LinkArrow from '@/components/ui/LinkArrow.astro';
+import { NFZ_PER_SECOND, type HomeText } from '@/data/home';
+import { typo } from '@/lib/format';
+import { localeOf } from '@/i18n/locales';
+
+interface Props { text: HomeText['counter'] }
+
+const { text: t } = Astro.props;
+const en = localeOf(Astro.url.pathname) === 'en';
+---
+<Section id={t.id} tone="soft" aria-label={t.link.label}>
+  <zl-nfz-counter class="nc__live" data-rate={NFZ_PER_SECOND} data-locale={en ? 'en' : 'pl'} aria-hidden="true">
+    <p class="nc__title">{typo(t.title)}</p>
+    <p class="nc__value"><span data-value>000 000 000</span><small>{t.unit}</small></p>
+  </zl-nfz-counter>
+  <ul class="nc__cells">
+    {t.cells.map((c) => (
+      <li><b class:list={{ 'nc__accent': c.accent }}>{typo(c.value)}</b>{typo(c.text)}</li>
+    ))}
+  </ul>
+  <div class="nc__foot">
+    <p>{typo(t.note)}</p>
+    <LinkArrow href={t.link.href}>{t.link.label}</LinkArrow>
+  </div>
+</Section>
+
+<script>
+  import { formatNumber } from '@/lib/format';
+
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  /** sekundy od północy w Polsce */
+  const sinceMidnight = (now: Date) => {
+    const [h, m, s] = clock.format(now).split(':').map(Number);
+    return h * 3600 + m * 60 + s + now.getMilliseconds() / 1000;
+  };
+
+  class NfzCounter extends HTMLElement {
+    #timer = 0;
+    #seen?: IntersectionObserver;
+
+    connectedCallback() {
+      const rate = Number(this.dataset.rate);
+      const locale = this.dataset.locale === 'en' ? 'en' : 'pl';
+      const value = this.querySelector<HTMLElement>('[data-value]')!;
+      const draw = () => { value.textContent = formatNumber(sinceMidnight(new Date()) * rate, 0, locale); };
+      draw();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // cyfry chodzą tylko wtedy, gdy licznik widać
+      this.#seen = new IntersectionObserver(([entry]) => {
+        clearInterval(this.#timer);
+        if (entry.isIntersecting) this.#timer = window.setInterval(draw, 80);
+      });
+      this.#seen.observe(this);
+    }
+
+    disconnectedCallback() {
+      clearInterval(this.#timer);
+      this.#seen?.disconnect();
+    }
+  }
+
+  customElements.define('zl-nfz-counter', NfzCounter);
+</script>
+
+<style>
+  .nc__live { display: block; container-type: inline-size; }
+  .nc__live:not(:defined) { visibility: hidden; }
+  .nc__title { font: 400 clamp(1.1875rem, 2.1vw, 1.75rem)/1.25 var(--f-display); letter-spacing: -0.025em; color: var(--ink); }
+  /* dziewięć cyfr z odstępami i „zł” mieści się w wierszu od telefonu po pełną szerokość */
+  .nc__value {
+    display: flex; align-items: baseline; gap: .12em; margin-top: 10px;
+    font: 400 clamp(2.5rem, 14.6cqi, 12rem)/1 var(--f-display); letter-spacing: -0.06em; font-variant-numeric: tabular-nums;
+    color: var(--blue); white-space: nowrap;
+  }
+  .nc__value small { font-size: .28em; letter-spacing: -0.02em; color: var(--ink); }
+  .nc__cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px clamp(24px, 4vw, 56px); margin-top: clamp(24px, 3vw, 40px); padding-top: 22px; border-top: 1px solid var(--line-2); font-size: 0.9375rem; line-height: 1.5; color: var(--text); }
+  .nc__cells b { display: block; margin-bottom: 4px; font: 400 1.625rem/1.2 var(--f-display); letter-spacing: -0.03em; color: var(--ink); }
+  .nc__cells .nc__accent { color: var(--blue); }
+  .nc__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 32px; margin-top: 32px; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
+
+  @media (max-width: 720px) { .nc__cells { grid-template-columns: minmax(0, 1fr); } }
+</style>

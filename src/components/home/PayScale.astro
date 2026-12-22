@@ -1,0 +1,80 @@
+---
+/**
+ * Wykres na start strony głównej (PL i EN): trzy mediany i rekordowy kontrakt w jednej skali.
+ * Wysokość (na telefonie długość) słupka = kwota ÷ rekord; kwoty w `PAY_SCALE` (data/home.ts). Bez JS.
+ */
+import { PAY_SCALE, type HomeText } from '@/data/home';
+import { typo } from '@/lib/format';
+
+interface Props {
+  text: HomeText['hero']['chart'];
+  /** id bloku z zastrzeżeniami i źródłami — stoi pod zdjęciem, w Hero */
+  notes: string;
+}
+
+const { text: t, notes } = Astro.props;
+const shares = [PAY_SCALE.poland, PAY_SCALE.contract, PAY_SCALE.pit].map((v) => v / PAY_SCALE.record);
+---
+<figure class="ps" aria-describedby={notes}>
+  <ul class="ps__plot">
+    {t.bars.map((bar, i) => (
+      <li class="ps__col" style={`--v: ${shares[i].toFixed(4)}`}>
+        <p class="ps__label"><b>{typo(bar.value)}</b> {typo(bar.label)}</p>
+        <span class="ps__bar" aria-hidden="true"></span>
+      </li>
+    ))}
+    <li class="ps__col ps__col--record">
+      <span class="ps__bar" aria-hidden="true"></span>
+      <p class="ps__record"><b>{typo(t.record.value)}</b> <span>{typo(t.record.label)}</span> <em>{typo(t.record.times)}</em></p>
+    </li>
+  </ul>
+</figure>
+
+<style>
+  .ps { margin: 0; }
+  .ps__plot {
+    --h: clamp(400px, calc(100svh - 350px), 520px);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.75fr); gap: 12px; align-items: end;
+    height: var(--h); border-bottom: 1px solid var(--ink);
+  }
+  .ps__col { position: relative; }
+  .ps__label { margin-bottom: 10px; font-size: 0.8125rem; line-height: 1.4; color: var(--text); }
+  .ps__label b { display: block; margin-bottom: 2px; font: 400 clamp(1rem, 1.35vw, 1.1875rem)/1.2 var(--f-display); letter-spacing: -0.025em; color: var(--ink); white-space: nowrap; }
+  .ps__bar { display: block; height: calc(var(--h) * var(--v, 1)); background: var(--chart); transform-origin: bottom; }
+  .ps__col--record .ps__bar { background: var(--blue-fill); }
+  .ps__record { container-type: inline-size; position: absolute; inset: 0; display: flex; flex-direction: column; padding: 24px 20px; color: #fff; font-size: 0.9375rem; line-height: 1.45; }
+  .ps__record b { margin-bottom: 12px; font: 400 clamp(1.125rem, 20cqi, 2.375rem)/1 var(--f-display); letter-spacing: -0.045em; white-space: nowrap; }
+  .ps__record em { margin-top: auto; font: 400 clamp(1.125rem, 12.5cqi, 1.375rem)/1.2 var(--f-display); letter-spacing: -0.02em; }
+
+  /* Na zdjęciu: podpisy z cieniem, słupki odbijają się w podłodze */
+  @media (min-width: 1025px) {
+    .ps__label { color: var(--ink); text-shadow: 0 1px 6px var(--bg); }
+    .ps__col:not(.ps__col--record) .ps__bar { background: var(--text-strong); }
+    /* cień pod podpisami, żeby odblask podłogi ich nie zjadał */
+    .ps__col--record .ps__bar { box-shadow: 0 0 110px 10px color-mix(in srgb, var(--blue-fill) 38%, transparent); }
+    .ps__plot { position: relative; }
+    .ps__plot::before { content: ""; position: absolute; z-index: -1; inset: auto 24% -36px -14%; height: 250px; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 60%, transparent) 45%, transparent); }
+    .ps__col::after { content: ""; position: absolute; inset: calc(100% + 1px) 0 auto; height: min(calc(var(--h) * var(--v, 1) * .7), 104px); background: linear-gradient(var(--text-strong), transparent); opacity: .22; filter: blur(3px); }
+    .ps__col--record::after { background: linear-gradient(var(--blue-fill), transparent); opacity: .6; filter: blur(5px); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ps__col--record .ps__bar { animation: ps-rise 1.1s cubic-bezier(.2, .7, .1, 1) backwards; }
+    .ps__record { animation: ps-show .4s .7s backwards; }
+  }
+  @keyframes ps-rise { from { transform: scaleY(.11); } }
+  @keyframes ps-show { from { opacity: 0; } }
+
+  /* Telefon: ta sama skala w poziomie — w czterech wąskich kolumnach kwoty by się nie zmieściły */
+  @media (max-width: 560px) {
+    .ps__plot { grid-template-columns: minmax(0, 1fr); gap: 18px; height: auto; border-bottom: 0; }
+    .ps__label { margin-bottom: 6px; }
+    .ps__label b { font-size: 1.1875rem; }
+    .ps__col--record { display: flex; flex-direction: column-reverse; }
+    .ps__bar { height: 28px; width: calc(100% * var(--v, 1)); transform-origin: left; }
+    .ps__record { position: static; padding: 0 0 10px; color: var(--text); font-size: 0.875rem; }
+    .ps__record b { margin-bottom: 6px; font-size: 2.25rem; color: var(--ink); }
+    .ps__record em { margin-top: 6px; color: var(--ink); }
+    @keyframes ps-rise { from { transform: scaleX(.11); } }
+  }
+</style>

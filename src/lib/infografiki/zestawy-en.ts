@@ -36,6 +36,8 @@ import { countryNameEn } from '@/data/en/kraje';
 import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
+import { MAZOWSZE } from '@/data/rekordy';
+import { RANKING_EN } from '@/data/en/rekordy';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/data/en/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue, type Visit } from '@/data/lekarze-walizkowi';
@@ -1183,6 +1185,48 @@ const suitcaseWeeks: CalendarCell[][] = Array.from({ length: WEEKS }, (_, w) => 
 const suitcaseTotal = Math.round(MONTH_VALUE / 1e4) * 10;
 const suitcasePoint = formatEN(POINT_PRICE, 2);
 
+const recordM = (n: number) => formatEN(n / 1e6, 2);
+const recordTop = RANKING_EN[0];
+const recordMonth = Math.max(...MAZOWSZE.map((r) => r.kontrakt));
+const recordPlaces = RANKING_EN.map((r) => ({ label: r.city, sub: r.kind, value: r.value, display: recordM(r.value) }));
+const recordList = RANKING_EN.map((r, n) => `${n + 1}. ${r.city} (${r.kind}) PLN ${formatEN(r.value)}`);
+const records: InfographicSet = {
+  route: '/en/data/record-doctor-payments/',
+  page: 'Data: Record payments to doctors',
+  filePrefix: 'zarobkilekarzy-record-payments',
+  locale: 'en',
+  items: [
+    {
+      id: 'records-podium',
+      title: 'The records podium:',
+      titleAccent: 'over PLN 4 million for one doctor',
+      titleAccentTone: 'blue',
+      measure: `${RANKING_EN.length} known amounts over PLN 2m, one per hospital · PLN million, 2025`,
+      podium: { places: recordPlaces },
+      sources: 'Sources: hospitals’ replies to Watchdog Polska, Marshal’s Office in Poznań, Interia, WP',
+      alt: `Infographic “The records podium: over PLN 4 million for one doctor”. The highest known pay of one doctor in a hospital for 2025, all known amounts over PLN 2 million, one from each hospital: ${recordList.join(', ')}. The first three stand on a podium with trophies; the height of each step corresponds to the amount. This is a list of disclosed amounts, not of all amounts; some sources do not say whether they are gross.`,
+    },
+    {
+      id: 'one-doctor-one-year',
+      title: 'One doctor. One hospital. One year.',
+      measure: 'highest known pay · regional hospital in Kalisz, 2025',
+      poster: {
+        display: recordM(recordTop.value),
+        prefix: 'PLN',
+        unit: 'million',
+        facts: [
+          { display: `PLN ${formatEN(recordTop.value / 12)}`, label: `a month on average; highest disclosed single-month contract: PLN\u00a0${formatEN(recordMonth)}` },
+          { display: `PLN ${formatEN(recordTop.value / 365)}`, label: 'a day on average, weekends and public holidays included' },
+          { display: `PLN ${formatEN(BASE.amount)}`, label: 'the average wage in Poland, gross — for a whole month' },
+        ],
+        next: { heading: 'Next hospitals · PLN million, 2025', places: recordPlaces.slice(1) },
+      },
+      sources: 'Sources: Marshal’s Office in Poznań, hospitals via Watchdog Polska, Interia, WP, Rynek Zdrowia, GUS · Kalisz: all contracts, not stated if gross; averages: our calculation',
+      alt: `Infographic “One doctor. One hospital. One year.” with a single large number: PLN ${recordM(recordTop.value)} million. It is the highest known pay of a doctor for 2025, at the regional hospital in Kalisz, exactly PLN ${formatEN(recordTop.value, 2)} from an employment contract and a B2B contract combined; the source does not say whether it is gross. On average PLN ${formatEN(recordTop.value / 12)} a month — more than the highest disclosed contract for a single month (PLN ${formatEN(recordMonth)}) — and PLN ${formatEN(recordTop.value / 365)} a day, weekends and public holidays included. The average wage in Poland in 2025 was PLN ${formatEN(BASE.amount, 2)} gross a month. Below, the next known amounts over PLN 2 million for 2025, one per hospital: ${recordList.slice(1).join(', ')}.`,
+    },
+  ],
+};
+
 const multipleJobs: InfographicSet = {
   route: '/en/mechanisms/multiple-jobs-parallel-contracts/',
   page: 'Mechanism: Multiple jobs and parallel contracts',
@@ -1270,4 +1314,5 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'zadowolenie-z-ochrony-zdrowia': satisfaction,
   'rozklad-wynagrodzen': rozklad,
   wieloetatowosc: multipleJobs,
+  rekordy: records,
 };

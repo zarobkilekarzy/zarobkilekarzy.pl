@@ -36,6 +36,7 @@ import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue } from '@/data/lekarze-walizkowi';
+import { MAZOWSZE, RANKING_2025 } from '@/data/rekordy';
 import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -1352,6 +1353,47 @@ const wieloetatowosc: InfographicSet = {
   ],
 };
 
+// rekordy roczne: te same kwoty co w tabeli /dane/rekordy/ (RANKING_2025); średnie z najwyższej kwoty to nasze obliczenia
+const recordMln = (n: number) => formatPL(n / 1e6, 2);
+const recordTop = RANKING_2025[0];
+const recordMonth = Math.max(...MAZOWSZE.map((r) => r.kontrakt));
+const recordList = RANKING_2025.map((r, n) => `${n + 1}. ${r.city} (${r.kind}) ${formatPL(r.value)} zł`);
+const recordPlaces = RANKING_2025.map((r) => ({ label: r.city, sub: r.kind, value: r.value, display: recordMln(r.value) }));
+const rekordy: InfographicSet = {
+  route: '/dane/rekordy/',
+  page: 'Dane: Rekordowe rozliczenia',
+  filePrefix: 'zarobkilekarzy-rekordy',
+  items: [
+    {
+      id: 'podium-rekordow',
+      title: 'Podium rekordów:',
+      titleAccent: 'ponad 4 mln zł dla jednego lekarza',
+      titleAccentTone: 'blue',
+      measure: `${RANKING_2025.length} znanych kwot powyżej 2 mln zł, po jednej ze szpitala · mln zł za 2025 r.`,
+      podium: { places: recordPlaces },
+      sources: 'Źródła: odpowiedzi szpitali dla Watchdog Polska, Urząd Marszałkowski w Poznaniu, Interia, WP',
+      alt: `Infografika „Podium rekordów: ponad 4 mln zł dla jednego lekarza”. Najwyższe znane wynagrodzenie jednego lekarza w szpitalu za 2025 r., wszystkie znane kwoty powyżej 2 mln zł, po jednej z każdego szpitala: ${recordList.join(', ')}. Trzy pierwsze miejsca stoją na podium z pucharami, wysokość podestu odpowiada kwocie. To lista kwot ujawnionych, a nie wszystkich; część źródeł nie podaje, czy to kwoty brutto.`,
+    },
+    {
+      id: 'jeden-lekarz-jeden-rok',
+      title: 'Jeden lekarz. Jeden szpital. Jeden rok.',
+      measure: 'najwyższe znane wynagrodzenie · szpital wojewódzki w Kaliszu, 2025 r.',
+      poster: {
+        display: recordMln(recordTop.value),
+        unit: 'mln zł',
+        facts: [
+          { display: `${formatPL(recordTop.value / 12)} zł`, label: `średnio na miesiąc; najwyższy jawny kontrakt za jeden miesiąc: ${formatPL(recordMonth)} zł` },
+          { display: `${formatPL(recordTop.value / 365)} zł`, label: 'średnio na dzień, z weekendami i świętami' },
+          { display: `${formatPL(BASE.amount)} zł`, label: 'przeciętna płaca w Polsce, brutto — za cały miesiąc' },
+        ],
+        next: { heading: 'Kolejne szpitale · mln zł za 2025 r.', places: recordPlaces.slice(1) },
+      },
+      sources: 'Źródła: Urząd Marszałkowski w Poznaniu, szpitale dla Watchdog Polska, Interia, WP, Rynek Zdrowia, GUS · Kalisz: etat i kontrakt razem, bez informacji, czy brutto; średnie: nasze obliczenia',
+      alt: `Infografika „Jeden lekarz. Jeden szpital. Jeden rok.” z jedną dużą liczbą: ${recordMln(recordTop.value)} mln zł. To najwyższe znane wynagrodzenie lekarza za 2025 r., szpital wojewódzki w Kaliszu, dokładnie ${formatPL(recordTop.value, 2)} zł z umowy o pracę i kontraktu razem; źródło nie podaje, czy to brutto. Średnio ${formatPL(recordTop.value / 12)} zł na miesiąc — więcej niż najwyższy jawny kontrakt za jeden miesiąc (${formatPL(recordMonth)} zł) — i ${formatPL(recordTop.value / 365)} zł na dzień, z weekendami i świętami. Przeciętna płaca w Polsce w 2025 r. to ${formatPL(BASE.amount, 2)} zł brutto za miesiąc. Pod spodem kolejne znane kwoty powyżej 2 mln zł za 2025 r., po jednej ze szpitala: ${recordList.slice(1).join(', ')}.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
   'dochody-w-pit': dochodyWPit,
   'zarobki-pielegniarek': zarobkiPielegniarek,
@@ -1381,4 +1423,5 @@ export const infographicSets: Record<string, InfographicSet> = {
   'zadowolenie-z-ochrony-zdrowia': zadowolenie,
   'rozklad-wynagrodzen': rozklad,
   wieloetatowosc,
+  rekordy,
 };

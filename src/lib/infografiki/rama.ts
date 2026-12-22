@@ -100,11 +100,22 @@ export interface FrameItem {
   sourcesSize?: number;
 }
 
-/** Rama wspólna dla wszystkich stylów: logo, tytuł i miara — treść — adres strony, „Obserwuj na X”, źródła i kod QR. */
-export function frame(set: FrameSource, i: FrameItem, f: FormatKey, theme: ThemeKey, body: Node): Node {
+/**
+ * Paleta na kobaltowym tle (styl „jedna liczba” w wersji jasnej): biały tekst, drobny w bieli 92% — min. 4,5:1.
+ * Pozostałe kolory jak w wersji jasnej.
+ */
+export const COBALT: Palette = {
+  ...THEMES.jasny.colors, bg: THEMES.jasny.colors.blue, ink: '#fff', muted: 'rgba(255,255,255,.92)', line: 'rgba(255,255,255,.45)', blue: '#fff',
+};
+
+/**
+ * Rama wspólna dla wszystkich stylów: logo, tytuł i miara — treść — adres strony, „Obserwuj na X”, źródła i kod QR.
+ * `colors` — paleta inna niż w motywie (COBALT); kod QR ma wtedy białe pole jak w wersji ciemnej.
+ */
+export function frame(set: FrameSource, i: FrameItem, f: FormatKey, theme: ThemeKey, body: Node, colors?: Palette): Node {
   const { width, height } = FORMATS[f];
-  const C = THEMES[theme].colors;
-  const night = theme === 'ciemny';
+  const C = colors ?? THEMES[theme].colors;
+  const night = theme === 'ciemny' || !!colors;
   const g = G[f];
   const pion = f === 'pion';
   // adres z `site` w astro.config — ten sam, z którego Astro buduje adresy kanoniczne

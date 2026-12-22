@@ -7,13 +7,17 @@
  * - bez nazwisk; przy sprawach w toku bez funkcji lekarza, a gdy kwota dotyczy jednej osoby w sprawie karnej —
  *   także bez nazwy szpitala (typ placówki i region);
  * - próg ze źródła zostaje progiem („ponad”, „prawie”), nigdy nie zamienia się w dokładną kwotę;
- * - każdy wiersz ma źródła i pole `status` z datą najnowszej informacji (stan na 16.10.2026).
+ * - każdy wiersz ma źródła i pole `status` z datą najnowszej informacji (stan na 22.12.2026).
  *
  * Sprawdzone 15.10.2026 (tabela 88 twierdzeń + druga weryfikacja).
  * Aktualizacja 16.10.2026: nowe wiersze Dolny Śląsk, Lubuskie, Podkarpacie, Warmia i Mazury, Ostróda, Warsaw Medical
  * Center, Zamość, Sosnowiec, Wadowice; tabela województw (REGIONS_TABLE); statusy spraw bez zmian.
- * Celowo pominięte (brak drugiego źródła): Kraków (Dietl, 2,3 mln zł — tylko materiał Radia Kraków i przedruki),
- * Żary, Jastrzębie-Zdrój, Płock, Bydgoszcz, Sandomierz i Kutno (półrocze 2025, zestawienie posła — mogą to być spółki,
+ * Aktualizacja 22.12.2026: Kalisz jako kwota jednej osoby (załącznik urzędu marszałkowskiego, kwoty w PDF są obrazem) zamiast
+ * sumy dla czterech, dokładna kwota z Konina, nowy wiersz: szpital wojskowy w Lublinie; statusy sprawdzone ponownie.
+ * Tego samego dnia z odpowiedzi szpitali dla Watchdog Polska: Chojnice, Kraków (Dietl), Gorzów, Jelenia Góra, Starachowice —
+ * kwoty sprawdzone w załącznikach; to wszystkie znane nam szpitale z kwotą powyżej 2 mln zł za 2025 r. (RANKING_2025).
+ * Szpital Uniwersytecki w Krakowie (2 019 000 zł w raporcie Watchdoga) pominięty: to najwyższa wypłata miesięczna × 12.
+ * Celowo pominięte (brak drugiego źródła): Żary, Jastrzębie-Zdrój, Płock, Bydgoszcz, Sandomierz i Kutno (półrocze 2025, zestawienie posła — mogą to być spółki,
  * jak sprostowana Sokółka). Zachodniopomorskie 216 643,81 zł to rekordzista z Koszalina (wiersz roczny) — nie dublujemy.
  * Celowo pominięte (jedno miejsce w serwisie): radni-lekarze (Słupsk, Piotrków) → /analizy/lekarze-radni/;
  * sprawa warszawska (postępowanie w toku) → tylko /mechanizmy/wieloetatowosc/, bez kwot; prezes szpitala z Grójca → /analizy/zarobki-dyrektorow-szpitali/.
@@ -35,10 +39,24 @@ export const LINKS = {
   rpNeuro: 'https://www.rp.pl/ochrona-zdrowia/art44774891-300-tys-zl-za-dzien-pracy-tyle-mieli-zarabiac-neurochirurdzy-w-szpitalach',
   bankierNeuro: 'https://www.bankier.pl/wiadomosc/Bez-zarzutow-po-1-5-roku-Prokuratura-bada-dzialalnosc-neurochirurgow-w-Mogilnie-9165261.html',
   wpKoszalin: 'https://wiadomosci.wp.pl/ogromne-zarobki-lekarzy-w-koszalinie-placowka-odpowiada-na-pytania-7307285538121728a',
-  rzKalisz: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Szpital-w-Kaliszu-ma-placic-czterem-lekarzom-10-mln-zl-rocznie-Pielegniarka-chora-sytuacja-trwa,277827,1.html',
   eskaKaliszZawiadomienie: 'https://kalisz.eska.pl/kalisz-szpital-w-prokuraturze-jest-zawiadomienie-od-marszalka-aa-7Vss-wSxr-KUh9.html',
   eskaKalisz: 'https://ostrow.eska.pl/kalisz-nieprawidlowosci-w-kaliskim-szpitalu-sledztwo-przedluzone-do-14-grudnia-aa-d83o-arbE-tKYV.html',
-  infoKonin: 'https://infokonin.com.pl/artykul/lekarze-milionerzy-w-n2401341',
+  umwwZalacznik: 'https://bip.umww.pl/artykulyint/1078/pliki/zalacznik1zapytanieradnegol.grabowskiego.pdf',
+  umwwOdpowiedz: 'https://bip.umww.pl/artykulyint/1078/pliki/odp.nazapytanieradnegograbowskiego.pdf',
+  dwWojskowy: 'https://www.dziennikwschodni.pl/artykul/393604,milionowe-kontrakty-lekarzy-mon-tlumaczy-sytuacje-szpitala-wojskowego',
+  // odpowiedzi szpitali na wniosek Sieci Obywatelskiej Watchdog Polska (strona sprawy z załącznikami)
+  wdChojnice: 'https://fedrowanie.siecobywatelska.pl/sprawy/ile-zarabiaja-lekarze-1265',
+  wdDietl: 'https://fedrowanie.siecobywatelska.pl/sprawy/ile-zarabiaja-lekarze-628',
+  wdGorzow: 'https://fedrowanie.siecobywatelska.pl/sprawy/ile-zarabiaja-lekarze-1317',
+  wdJeleniaGora: 'https://fedrowanie.siecobywatelska.pl/sprawy/ile-zarabiaja-lekarze-315',
+  wdStarachowice: 'https://fedrowanie.siecobywatelska.pl/sprawy/ile-zarabiaja-lekarze-1130',
+  moneyDietl: 'https://www.money.pl/biznes/rekordowe-zarobki-lekarza-szpital-zaplacil-2-3-mln-zl-7310123534964768a.html',
+  pulsWatchdog: 'https://www.pulshr.pl/rynek-zdrowia/nawet-3-mln-zl-rocznie-dla-lekarza-ujawniono-zarobki-w-polskich-szpitalach,122807.html',
+  ciechanow: 'https://ciechanowinaczej.pl/artykul/ponad-pol-miliona-zl-n1792865',
+  faktNeuro: 'https://www.fakt.pl/polityka/szpital-w-miastku-z-wnioskiem-o-upadlosc-bartosz-arlukowicz-wraca-do-neurochirurgow/2r5s87e',
+  tvnKoszalin: 'https://tvn24.pl/zdrowie/zel-zamiast-implantu-szpital-w-koszalinie-dostal-8-milionow-zlotych-kary-od-nfz-prokuratura-wszczyna-postepowanie-st9359502',
+  dnWloclawek: 'https://dzienniknarodowy.pl/zawal-na-sor-w-papierach-lekki-przypadek-tak-szpital-we-wloclawku-mial/',
+  wadowiceOnline: 'https://wadowiceonline.pl/wydarzenia/34216-prokuratura-odmowila-wszczecia-sledztwa-w-sprawie-rzekomych-nieprawidlowosci-w-szpitalu',
   poranny: 'https://poranny.pl/milionowe-wyplaty-i-pytania-o-wysokosc-dodatkow-audyt-w-bialostockim-centrum-onkologii-i-dluga-lista-watpliwosci/ar/c14p2-29190385',
   wyborczaBialystok: 'https://bialystok.wyborcza.pl/bialystok/7,35241,32903969,prawie-3-mln-zl-dla-jednego-lekarza-bco-nie-chce-ujawnic-szczegolow.html',
   interiaBraniewo: 'https://wydarzenia.interia.pl/kraj/news-lekarz-pracowal-72-godziny-na-dobe-to-bylo-wprost-dojenie-sz,nId,23511769',
@@ -95,7 +113,7 @@ export interface RecordRow {
 }
 
 /** Wiersz bez postępowania: data to dzień naszego sprawdzenia, a nie publikacji. */
-const NONE: CaseStatus = { stage: 'brak', label: 'źródła nie opisują postępowania', asOf: '16.10.2026' };
+const NONE: CaseStatus = { stage: 'brak', label: 'źródła nie opisują postępowania', asOf: '22.12.2026' };
 
 /**
  * Rozliczenia za miesiąc, od najwyższej kwoty (Dolny Śląsk podaje netto — stoi według swojej kwoty, bo i tak
@@ -107,13 +125,16 @@ const NONE: CaseStatus = { stage: 'brak', label: 'źródła nie opisują postęp
 export const MONTHLY: RecordRow[] = [
   {
     id: 'mazowsze',
-    place: 'Szpitale wojewódzkie Mazowsza',
-    what: 'Najwyższy kontrakt w zestawieniu urzędu marszałkowskiego',
+    place: 'Szpital wojewódzki w Ciechanowie',
+    what: 'Ortopeda — najwyższy kontrakt w zestawieniu szpitali wojewódzkich Mazowsza',
     amount: '316 079 zł',
     period: 'za miesiąc, 2025 r.',
-    note: 'Umowa została rozwiązana. Źródło podaje dla kontraktu jedną kwotę, bez podziału na brutto i netto.',
+    note: 'Faktura z końca współpracy. Według dyrektora szpitala zawierała różne elementy rozliczeniowe, a kwota zależała od liczby zabiegów — w tym miesiącu ok. 90. Źródło nie podaje, czy to brutto. Umowa została rozwiązana.',
     status: NONE,
-    sources: [{ label: 'Rynek Zdrowia', href: LINKS.rzMazowsze }],
+    sources: [
+      { label: 'Rynek Zdrowia', href: LINKS.rzMazowsze },
+      { label: 'Ciechanów Inaczej', href: LINKS.ciechanow },
+    ],
   },
   {
     id: 'dolnoslaskie',
@@ -243,16 +264,17 @@ export const DAILY: RecordRow[] = [
     what: 'Rachunki spółki neurochirurgów za dzień zabiegów',
     amount: 'ponad 300 tys. zł',
     period: 'za dzień; nawet 26 tys. zł za godzinę',
-    note: 'Kwoty według ustaleń Wirtualnej Polski: spółka mogła wystawiać takie rachunki. NFZ nałożył na jeden ze szpitali karę ponad 2,6 mln zł; szpital się odwołał.',
+    note: 'Kwoty według ustaleń Wirtualnej Polski: spółka mogła wystawiać takie rachunki. NFZ nałożył na szpitale kary: ponad 2,6 mln zł (szpital się odwołał) i 13,2 mln zł.',
     status: {
       stage: 'sledztwo',
       label: 'dwa śledztwa, brak zarzutów',
-      asOf: '8.07.2026',
-      note: 'Nadzorują je prokuratury okręgowe w Bydgoszczy i w Słupsku; drugie prowadzi CBA. W pierwszym neurochirurgów dotąd nie przesłuchano.',
+      asOf: '19.08.2026',
+      note: 'Nadzorują je prokuratury okręgowe w Bydgoszczy (stan z 8.07.2026) i w Słupsku; drugie prowadzi CBA. Drugi szpital złożył w sierpniu wniosek o upadłość.',
     },
     sources: [
       { label: 'Rzeczpospolita (PAP)', href: LINKS.rpNeuro },
       { label: 'Bankier.pl (PAP)', href: LINKS.bankierNeuro },
+      { label: 'Fakt', href: LINKS.faktNeuro },
     ],
   },
   {
@@ -271,10 +293,28 @@ export const DAILY: RecordRow[] = [
 ];
 
 /**
- * Rozliczenia roczne jednej osoby, od najwyższej kwoty (próg według swojej wartości),
- * a na końcu suma dla czterech lekarzy z Kalisza — nie jest kwotą jednej osoby, więc nie stoi w kolejności.
+ * Rozliczenia roczne jednej osoby, od najwyższej kwoty (próg według swojej wartości), po jednym wierszu na szpital.
+ * Postępowanie wobec szpitala, które nie dotyczy kwoty z wiersza, ma to w etykiecie („nie tej kwoty”).
  */
 export const YEARLY: RecordRow[] = [
+  {
+    id: 'kalisz',
+    place: 'Szpital wojewódzki w Kaliszu',
+    what: 'Najwyższe roczne wynagrodzenie lekarza: umowa o pracę i kontrakt razem',
+    amount: '4 041 639,96 zł',
+    period: 'za 2025 r.',
+    note: 'Kwota z odpowiedzi urzędu marszałkowskiego dla radnego województwa; dokument nie podaje, czy to brutto. Trzy kolejne kwoty w tym szpitalu: 3 497 936,20, 2 717 898,32 i 2 618 653,37 zł.',
+    status: {
+      stage: 'sledztwo',
+      label: 'śledztwo, brak zarzutów',
+      asOf: '6.08.2026',
+      note: 'Prokuratura Okręgowa w Ostrowie Wlkp. bada okres poprzedniego dyrektora, m.in. zakup leków i rekordowe wynagrodzenia kilku lekarzy. Śledztwo przedłużono do 14.12.2026; do 22.12.2026 nie znaleźliśmy informacji, co dalej.',
+    },
+    sources: [
+      { label: 'Urząd Marszałkowski', href: LINKS.umwwZalacznik },
+      { label: 'ESKA Ostrów', href: LINKS.eskaKalisz },
+    ],
+  },
   {
     id: 'bialystok',
     place: 'Publiczne centrum onkologii w Białymstoku',
@@ -291,6 +331,19 @@ export const YEARLY: RecordRow[] = [
     sources: [
       { label: 'Kurier Poranny', href: LINKS.poranny },
       { label: 'Wyborcza Białystok', href: LINKS.wyborczaBialystok },
+    ],
+  },
+  {
+    id: 'lublin-wojskowy',
+    place: '1. Wojskowy Szpital Kliniczny w Lublinie',
+    what: 'Najwyższe roczne wynagrodzenie lekarza w danych Sieci Obywatelskiej Watchdog Polska',
+    amount: '2 979 868 zł',
+    period: 'brutto, za 2025 r.',
+    note: 'Średnio ponad 248 tys. zł miesięcznie. Najwyższa kwota wśród szpitali, które odpowiedziały organizacji — ok. 12% zapytanych.',
+    status: NONE,
+    sources: [
+      { label: 'Dziennik Wschodni', href: LINKS.dwWojskowy },
+      { label: 'PulsHR (PAP)', href: LINKS.pulsWatchdog },
     ],
   },
   {
@@ -313,18 +366,85 @@ export const YEARLY: RecordRow[] = [
     amount: '2 599 725 zł',
     period: 'za 2025 r.',
     note: 'Średnio ponad 216 tys. zł miesięcznie. Dane ujawnił radny, powołując się na Sieć Obywatelską Watchdog Polska.',
+    status: {
+      stage: 'kontrola',
+      label: 'postępowanie w sprawie rozliczeń szpitala z NFZ, nie tej kwoty',
+      asOf: '27.11.2026',
+      note: 'NFZ zakwestionował 148 ze 150 sprawdzonych zabiegów na kręgosłupie z lat 2023–2024, nałożył 8 mln zł kary i zawiadomił prokuraturę. Źródła nie wiążą tego z lekarzem z tego wiersza.',
+    },
+    sources: [
+      { label: 'Wirtualna Polska', href: LINKS.wpKoszalin },
+      { label: 'TVN24', href: LINKS.tvnKoszalin },
+    ],
+  },
+  {
+    id: 'chojnice',
+    place: 'Szpital specjalistyczny w Chojnicach',
+    what: 'Najwyższe wynagrodzenie lekarza w szpitalu, wszystkie formy zatrudnienia razem',
+    amount: '2 474 325,87 zł',
+    period: 'za 2025 r.',
+    note: 'Kwota z odpowiedzi szpitala dla Sieci Obywatelskiej Watchdog Polska; dokument nie podaje, czy to brutto.',
     status: NONE,
-    sources: [{ label: 'Wirtualna Polska', href: LINKS.wpKoszalin }],
+    sources: [{ label: 'Odpowiedź szpitala (Watchdog Polska)', href: LINKS.wdChojnice }],
   },
   {
     id: 'konin',
     place: 'Szpital wojewódzki w Koninie',
-    what: 'Najwyższe roczne wynagrodzenie lekarza (wszystkie składniki)',
-    amount: 'ponad 2 mln zł',
-    period: 'brutto, za 2025 r.',
-    note: 'Próg, nie dokładna kwota. Redakcja nie podała, skąd pochodzi zestawienie.',
+    what: 'Lekarz pracowni elektrofizjologii na umowie cywilnoprawnej — najwyższe wynagrodzenie w szpitalu',
+    amount: '2 306 161,89 zł',
+    period: 'za 2025 r.',
+    note: 'Kwota z odpowiedzi urzędu marszałkowskiego dla radnego województwa; dokument nie podaje, czy to brutto.',
     status: NONE,
-    sources: [{ label: 'infoKONIN', href: LINKS.infoKonin }],
+    sources: [{ label: 'Urząd Marszałkowski', href: LINKS.umwwZalacznik }],
+  },
+  {
+    id: 'krakow-dietl',
+    place: 'Szpital Specjalistyczny im. J. Dietla w Krakowie',
+    what: 'Lekarz na kontrakcie — najwyższe wynagrodzenie w szpitalu',
+    amount: '2 303 833,40 zł',
+    period: 'za 2025 r.',
+    note: 'Według dyrektora szpitala podstawą wypłaty jest procent od wartości wykonanych procedur, a nie liczba godzin.',
+    status: NONE,
+    sources: [{ label: 'Odpowiedź szpitala (Watchdog Polska)', href: LINKS.wdDietl }, { label: 'Money.pl', href: LINKS.moneyDietl }],
+  },
+  {
+    id: 'gorzow',
+    place: 'Szpital wojewódzki w Gorzowie Wielkopolskim',
+    what: 'Najwyższe wynagrodzenie lekarza w szpitalu',
+    amount: '2 300 290,24 zł',
+    period: 'za 2025 r.',
+    note: 'Kwota z odpowiedzi szpitala dla Sieci Obywatelskiej Watchdog Polska; dokument nie podaje formy umowy ani tego, czy to brutto.',
+    status: NONE,
+    sources: [{ label: 'Odpowiedź szpitala (Watchdog Polska)', href: LINKS.wdGorzow }],
+  },
+  {
+    id: 'jelenia-gora',
+    place: 'Szpital wojewódzki w Jeleniej Górze',
+    what: 'Najwyższe wynagrodzenie lekarza w szpitalu',
+    amount: '2 287 877,46 zł',
+    period: 'za 2025 r.',
+    note: 'Kwota z odpowiedzi szpitala dla Sieci Obywatelskiej Watchdog Polska; dokument nie podaje formy umowy ani tego, czy to brutto.',
+    status: NONE,
+    sources: [{ label: 'Odpowiedź szpitala (Watchdog Polska)', href: LINKS.wdJeleniaGora }],
+  },
+  {
+    id: 'starachowice',
+    place: 'Szpital powiatowy w Starachowicach',
+    what: 'Najwyższy kontrakt lekarza w szpitalu',
+    amount: '2 070 557,55 zł',
+    period: 'brutto, za 2025 r.',
+    note: 'Kwota z odpowiedzi szpitala dla Sieci Obywatelskiej Watchdog Polska. Etaty, zlecenia i kontrakty są w niej osobno, więc nie wiadomo, czy ta sama osoba miała też inną umowę.',
+    status: NONE,
+    sources: [{ label: 'Odpowiedź szpitala (Watchdog Polska)', href: LINKS.wdStarachowice }],
+  },
+  {
+    id: 'lublin-rok',
+    place: 'Uniwersytecki Szpital Kliniczny nr 4 w Lublinie',
+    what: 'Najwyższe wynagrodzenie lekarza w szpitalu (dane Sieci Obywatelskiej Watchdog Polska)',
+    amount: '2 030 161 zł',
+    period: 'za 2025 r.',
+    status: NONE,
+    sources: [{ label: 'Dziennik Wschodni', href: LINKS.dwWojskowy }],
   },
   {
     id: 'sosnowiec',
@@ -364,8 +484,16 @@ export const YEARLY: RecordRow[] = [
     what: 'Najlepiej zarabiający lekarz (dane szpitala)',
     amount: '1 474 919 zł',
     period: 'za 2025 r.',
-    status: NONE,
-    sources: [{ label: 'DDWłocławek', href: LINKS.ddWloclawek }],
+    status: {
+      stage: 'sledztwo',
+      label: 'śledztwo w sprawie rozliczeń SOR z NFZ, nie tej kwoty; brak zarzutów',
+      asOf: '14.12.2026',
+      note: 'Prokuratura Okręgowa we Włocławku bada od 29.10.2026, czy ciężkie przypadki wykazywano jako lekkie, przez co szpital tracił pieniądze.',
+    },
+    sources: [
+      { label: 'DDWłocławek', href: LINKS.ddWloclawek },
+      { label: 'Dziennik Narodowy', href: LINKS.dnWloclawek },
+    ],
   },
   {
     id: 'wadowice',
@@ -374,31 +502,48 @@ export const YEARLY: RecordRow[] = [
     amount: '1 346 906,59 zł',
     period: 'za 2025 r.',
     note: 'Szpital rozlicza 89 lekarzy na umowach cywilnoprawnych, łącznie ponad 43 mln zł rocznie. Kolejne dwie kwoty: ok. 1,31 i 1,20 mln zł.',
-    status: NONE,
+    status: {
+      stage: 'brak',
+      label: 'odmowa wszczęcia śledztwa w sprawie szpitala, nie tej kwoty',
+      asOf: '6.08.2026',
+      note: 'Anonimowe zawiadomienie dotyczyło m.in. nadwykonań w ortopedii i kosztów cateringu. Policja pod nadzorem prokuratury uznała, że brak znamion czynu zabronionego.',
+    },
     sources: [
       { label: 'TVN24', href: LINKS.tvnWadowice },
       { label: 'Wadowice24', href: LINKS.wadowice24 },
-    ],
-  },
-  {
-    id: 'kalisz',
-    place: 'Szpital wojewódzki w Kaliszu',
-    what: 'Czterej najlepiej zarabiający lekarze na kontraktach — łącznie',
-    amount: 'ok. 10 mln zł',
-    period: 'rocznie, dla czterech osób razem',
-    note: 'Kwotę potwierdził dyrektor szpitala. Szpital ma ponad 40 mln zł długu.',
-    status: {
-      stage: 'sledztwo',
-      label: 'śledztwo, brak zarzutów',
-      asOf: '6.08.2026',
-      note: 'Prokuratura Okręgowa w Ostrowie Wlkp. bada okres poprzedniej dyrekcji, m.in. zakupy leków i wysokie wynagrodzenia kilku lekarzy. Śledztwo przedłużono do 14.12.2026.',
-    },
-    sources: [
-      { label: 'Rynek Zdrowia', href: LINKS.rzKalisz },
-      { label: 'ESKA Ostrów', href: LINKS.eskaKalisz },
+      { label: 'WadowiceOnline', href: LINKS.wadowiceOnline },
     ],
   },
 ];
+
+/** Miejsce i rodzaj szpitala do rankingu na infografice (nazwy krótkie; po angielsku — RANKING_EN w data/en/rekordy.ts). */
+const RANK_LABELS: Record<string, [city: string, kind: string]> = {
+  kalisz: ['Kalisz', 'szpital wojewódzki'],
+  'lublin-wojskowy': ['Lublin', 'szpital wojskowy'],
+  zamosc: ['Zamość', 'szpital wojewódzki'],
+  koszalin: ['Koszalin', 'szpital wojewódzki'],
+  chojnice: ['Chojnice', 'szpital specjalistyczny'],
+  konin: ['Konin', 'szpital wojewódzki'],
+  'krakow-dietl': ['Kraków', 'szpital im. Dietla'],
+  gorzow: ['Gorzów Wlkp.', 'szpital wojewódzki'],
+  'jelenia-gora': ['Jelenia Góra', 'szpital wojewódzki'],
+  starachowice: ['Starachowice', 'szpital powiatowy'],
+  'lublin-rok': ['Lublin', 'szpital kliniczny nr 4'],
+};
+
+/** Próg rankingu: od tej kwoty tabela obejmuje wszystkie znane nam szpitale, niżej — tylko wybrane. */
+export const RANKING_FROM = 2_000_000;
+
+/** Dokładne kwoty za 2025 r. powyżej progu, od najwyższej. Progi („prawie 3 mln”) i inne lata nie wchodzą do rankingu. */
+export const RANKING_2025 = YEARLY.flatMap((r) => {
+  const m = /^(\d{1,3}(?:\s\d{3})+)(?:,(\d+))? zł$/.exec(r.amount);
+  if (!m || !r.period.includes('2025')) return [];
+  const value = Number(`${m[1].replace(/\s/g, '')}.${m[2] ?? '0'}`);
+  if (value <= RANKING_FROM) return [];
+  const label = RANK_LABELS[r.id];
+  if (!label) throw new Error(`[rekordy] dopisz „${r.id}” do RANK_LABELS`);
+  return [{ id: r.id, city: label[0], kind: label[1], value }];
+}).sort((a, b) => b.value - a.value);
 
 /**
  * Dziesięć najwyższych wynagrodzeń personelu medycznego w szpitalach wojewódzkich Mazowsza za 2025 r.,

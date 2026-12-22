@@ -38,6 +38,10 @@
  * Czternasty, „rozrzut” (pole `spread`): kilka miar jednego podmiotu na tle innych — wiersz = miara z własną skalą,
  * kropka = podmiot (kraj), wyróżniony w kobalcie z dużą liczbą i miejscem w rankingu; oś zawsze od gorzej do lepiej
  * (zob. spreadLayout; na stronie blocks/SpreadRows).
+ * Nowsze style opisane przy swoich typach: `solo`, `blocks`, `columns`, `pairs`, `scatter`, `calendar`, a z rekordów:
+ * „podium” (pole `podium`): trzy najwyższe wartości jako podesty z pucharami, wysokość podestu = wartość od zera,
+ * dalsze miejsca na liście (zob. podiumLayout); „jedna liczba” (pole `poster`): liczba na całą szerokość na kobaltowym tle
+ * (ciemna: tło strony i liczba w kobalcie) i trzy przeliczenia pod nią, opcjonalnie dalsze miejsca na liście (zob. posterLayout).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
 import satori from 'satori';
@@ -48,10 +52,11 @@ import { radius, R_MISSING, toneOfClass } from '@/lib/mapa/layout';
 import { mapSets, type MapSetId } from '@/lib/mapa/sets';
 import { regionTones, renderMapSvg, staticColors } from '@/lib/mapa/svg';
 import { GEOMETRY } from '@/lib/siatka';
+import { svgUri } from '@/lib/og/atomy';
 import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
 import { site } from '@/data/navigation';
 import { svgToPng } from '@/lib/svg-png';
-import { FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
+import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
 
 export { FORMATS, SCALE, THEMES, fileSize, type FormatKey, type Palette, type ThemeKey } from './rama';
 
@@ -408,6 +413,10 @@ export interface Infographic {
   scatter?: Scatter;
   /** zamiast wierszy: kalendarz tydzień po tygodniu, pod nim cytat i trzy liczby */
   calendar?: Calendar;
+  /** zamiast wierszy: trzy najwyższe wartości na podium z pucharami i lista dalszych miejsc */
+  podium?: Podium;
+  /** zamiast wierszy: jedna liczba na całą szerokość i jej przeliczenia */
+  poster?: Poster;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -482,8 +491,8 @@ function flag(code: string, w: number, C: Palette): Node {
 }
 
 /** Rama z ./rama.ts z kontem X serwisu — wywołanie jak dotąd: frame(set, i, f, theme, body). */
-const frame = (set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey, body: Node): Node =>
-  frameBase({ route: set.route, locale: set.locale, handle: site.twitter }, i, f, theme, body);
+const frame = (set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey, body: Node, colors?: Palette): Node =>
+  frameBase({ route: set.route, locale: set.locale, handle: site.twitter }, i, f, theme, body, colors);
 
 const LOOSE_ROWS = 4;
 /** Gęsty układ (5–8 wierszy): nazwa | liczba | pasek w jednej linii także w pionie; wiersze dzielą `rowsH`. */
@@ -2237,6 +2246,141 @@ function calendarLayout(set: InfographicSet, i: Infographic, c: Calendar, f: For
         figures));
 }
 
+export interface PodiumPlace {
+  /** kto albo gdzie, np. „Kalisz” */
+  label: string;
+  /** dopisek (wersaliki, mono), np. „szpital wojewódzki” */
+  sub: string;
+  value: number;
+  display: string;
+}
+
+/** Styl „podium”: miejsca od najwyższego; trzy pierwsze na podestach, reszta (do 8) na liście. Jednostka w `measure`. */
+export interface Podium {
+  places: PodiumPlace[];
+}
+
+/** Złoto, srebro, brąz: jasny, główny i ciemny odcień — te same w obu motywach. */
+const METAL = [['#F7D372', '#E5AE2B', '#B27C0B'], ['#DDE2EA', '#B4BCCB', '#7F899C'], ['#E0AE84', '#C08450', '#8A5729']];
+
+const cup = (w: number, [light, mid, dark]: string[]): Node => h('img', {
+  width: w, height: w * 1.1,
+  src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="220" viewBox="0 0 200 220"><path d="M52 34H22c-4 0-6 3-6 7 0 34 17 57 48 62M148 34h30c4 0 6 3 6 7 0 34-17 57-48 62" fill="none" stroke="${mid}" stroke-width="13" stroke-linecap="round"/><path d="M46 12h108v52c0 42-22 72-54 72S46 106 46 64z" fill="${mid}"/><path d="M46 12h30v52c0 34 8 60 24 72-32 0-54-30-54-72z" fill="${light}"/><rect x="38" y="4" width="124" height="16" rx="5" fill="${dark}"/><path d="M90 134h20v28c0 6 6 12 16 16H74c10-4 16-10 16-16z" fill="${dark}"/><rect x="58" y="176" width="84" height="16" rx="3" fill="${mid}"/><rect x="44" y="192" width="112" height="28" rx="3" fill="${dark}"/></svg>`),
+});
+
+/** stepH — wysokość najwyższego podestu; niższe w tej samej skali od zera. */
+const PODIUM_G = {
+  pion: { stepW: 300, gap: 18, stepH: 352, cup: [168, 134, 134], num: 104, label: 30, sub: 15, place: 56, padTop: 22, rowH: 54, rowN: 24, rowLabel: 23, rowSub: 13, rowNum: 38, nW: 44, listGap: 16 },
+  poziom: { stepW: 204, gap: 14, stepH: 222, cup: [98, 78, 78], num: 62, label: 20, sub: 11, place: 34, padTop: 12, rowH: 42, rowN: 17, rowLabel: 17, rowSub: 10, rowNum: 30, nW: 30, listGap: 40 },
+};
+
+interface RankG { rowH: number; rowN: number; rowLabel: number; rowSub: number; rowNum: number; nW: number }
+
+/** Lista miejsc od `from`: jedna albo dwie kolumny (najpierw lewa z góry na dół). Wspólna dla „podium” i „jednej liczby”. */
+function rankList(places: PodiumPlace[], from: number, width: number, columns: 1 | 2, g: RankG, C: Palette): Node {
+  const perCol = Math.ceil(places.length / columns);
+  const colW = columns === 2 ? (width - 40) / 2 : width;
+  const row = (x: PodiumPlace, k: number, last: boolean) =>
+    h('div', { style: { width: colW, height: g.rowH, alignItems: 'center', borderBottom: `1px solid ${last ? 'transparent' : C.line}` } },
+      h('span', { style: { width: g.nW, flexShrink: 0, fontFamily: DISPLAY, fontWeight: 400, fontSize: g.rowN, color: C.muted } }, String(k)),
+      h('div', { style: { flexGrow: 1, alignItems: 'baseline' } },
+        h('span', { style: { marginRight: g.rowSub > 11 ? 10 : 8, flexShrink: 0, fontFamily: BODY, fontWeight: 600, fontSize: g.rowLabel, color: C.ink } }, typo(x.label)),
+        h('span', { style: { fontFamily: MONO, fontSize: g.rowSub, textTransform: 'uppercase', color: C.muted } }, typo(x.sub))),
+      h('span', { style: { flexShrink: 0, fontFamily: DISPLAY, fontWeight: 300, fontSize: g.rowNum, letterSpacing: '-0.05em', color: C.ink } }, x.display));
+  const column = (start: number) => {
+    const part = places.slice(start, start + perCol);
+    return h('div', { style: { flexDirection: 'column', width: colW } }, ...part.map((x, n) => row(x, start + n + from, n === part.length - 1)));
+  };
+  return h('div', { style: { width, justifyContent: 'space-between' } }, column(0), columns === 2 && places.length > perCol && column(perCol));
+}
+
+function podiumLayout(set: InfographicSet, i: Infographic, p: Podium, f: FormatKey, theme: ThemeKey): Node {
+  const C = THEMES[theme].colors;
+  const pg = PODIUM_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * G[f].padX;
+  const onBlue = theme === 'ciemny' ? C.bg : '#fff';
+  const top = p.places.slice(0, 3);
+  const rest = p.places.slice(3);
+  if (top.length < 3 || rest.length > 8) throw new Error(`[infografiki] podium „${i.id}”: potrzeba 3–11 miejsc, jest ${p.places.length}`);
+  const scale = pg.stepH / top[0].value;
+  const stageW = 3 * pg.stepW + 2 * pg.gap;
+  const stageH = pg.stepH + Math.round(pg.cup[0] * 1.1);
+
+  // kolejność na podium: drugie, pierwsze, trzecie miejsce
+  const steps = [1, 0, 2].flatMap((k, pos) => {
+    const x = top[k];
+    const left = pos * (pg.stepW + pg.gap);
+    const stepH = Math.round(x.value * scale);
+    const cw = pg.cup[k];
+    const first = k === 0;
+    const fg = first ? onBlue : C.ink;
+    const place = first ? pg.place * 1.2 : pg.place;
+    return [
+      h('div', { style: { position: 'absolute', left, bottom: 0, width: pg.stepW, height: stepH, paddingTop: pg.padTop, flexDirection: 'column', alignItems: 'center', background: first ? C.blue : C.soft, color: fg } },
+        h('span', { style: { fontFamily: DISPLAY, fontWeight: 300, fontSize: first ? pg.num * 1.25 : pg.num, lineHeight: 1, letterSpacing: '-0.05em' } }, x.display),
+        h('span', { style: { marginTop: pion ? 12 : 6, fontFamily: BODY, fontWeight: 600, fontSize: pg.label } }, typo(x.label)),
+        h('span', { style: { marginTop: pion ? 6 : 3, fontFamily: MONO, fontSize: pg.sub, letterSpacing: '0.04em', textTransform: 'uppercase' } }, typo(x.sub))),
+      h('div', { style: { position: 'absolute', left: left + (pg.stepW - cw) / 2, bottom: stepH } }, cup(cw, METAL[k])),
+      // cyfra miejsca na pucharze: zawsze ciemna, bo metal jest jasny w obu motywach
+      h('div', { style: { position: 'absolute', left: left + (pg.stepW - cw) / 2, bottom: stepH + cw * 0.55, width: cw, justifyContent: 'center', fontFamily: DISPLAY, fontWeight: 500, fontSize: place, lineHeight: 1, color: THEMES.jasny.colors.ink } }, String(k + 1)),
+    ];
+  });
+  const stage = h('div', { style: { position: 'relative', width: stageW, height: stageH, flexShrink: 0, borderBottom: `2px solid ${C.ink}` } }, ...steps);
+
+  // pion: dwie kolumny pod podium (najpierw lewa z góry na dół), poziom: jedna obok
+  const listW = pion ? inner : inner - stageW - pg.listGap;
+  const list = h('div', { style: { width: listW, marginTop: pion ? pg.listGap : 0 } }, rankList(rest, 4, listW, pion ? 2 : 1, pg, C));
+
+  return frame(set, i, f, theme, h('div', { style: pion ? { flexDirection: 'column', width: inner } : { width: inner, alignItems: 'flex-end', justifyContent: 'space-between' } }, stage, list));
+}
+
+/** Styl „jedna liczba”: `unit` za liczbą mniejszym stopniem („mln zł”), `prefix` nad nim (po angielsku „PLN” nad „million”). */
+export interface Poster {
+  display: string;
+  prefix?: string;
+  unit: string;
+  /** przeliczenia: krótka liczba i zdanie */
+  facts: { display: string; label: string }[];
+  /** dalsze miejsca (od drugiego, do 10) i nagłówek listy; bez nich pod liczbą są same przeliczenia */
+  next?: { heading: string; places: PodiumPlace[] };
+}
+
+const POSTER_G = {
+  pion: { num: 372, unit: 84, unitLong: 70, gap: 26, shift: -14, factsTop: 74, factGap: 28, factNum: 50, factLabel: 19, listTop: 36, listW: 0, heading: 17, rowH: 50, rowN: 22, rowLabel: 22, rowSub: 12, rowNum: 36, nW: 40 },
+  poziom: { num: 226, unit: 48, unitLong: 42, gap: 16, shift: -9, factsTop: 46, factGap: 20, factNum: 33, factLabel: 13, listTop: 0, listW: 340, heading: 12, rowH: 32, rowN: 15, rowLabel: 16, rowSub: 10, rowNum: 25, nW: 28 },
+};
+
+function posterLayout(set: InfographicSet, i: Infographic, p: Poster, f: FormatKey, theme: ThemeKey): Node {
+  // jasna: kobaltowe tło; ciemna: tło strony w trybie nocnym i liczba w kobalcie
+  const colors = theme === 'jasny' ? COBALT : undefined;
+  const C = colors ?? THEMES[theme].colors;
+  const pg = POSTER_G[f];
+  const pion = f === 'pion';
+  const inner = FORMATS[f].width - 2 * G[f].padX;
+  if (p.next && p.next.places.length > 10) throw new Error(`[infografiki] „jedna liczba” „${i.id}”: najwyżej 10 dalszych miejsc, jest ${p.next.places.length}`);
+  const mainW = pion || !p.next ? inner : inner - pg.listW - 48;
+  const factW = (mainW - (p.facts.length - 1) * pg.factGap) / p.facts.length;
+  // jednostka za liczbą; waluta (EN: „PLN”) nad jednostką, bo przed liczbą się nie mieści
+  const unit = { fontSize: p.prefix ? pg.unitLong : pg.unit, lineHeight: 1, letterSpacing: '-0.03em' };
+  const number = h('div', { style: { alignItems: 'baseline', marginLeft: pg.shift, color: C.blue, fontFamily: DISPLAY, fontWeight: 500 } },
+    h('span', { style: { fontSize: pg.num, lineHeight: 0.8, letterSpacing: '-0.06em' } }, p.display),
+    h('div', { style: { position: 'relative', marginLeft: pg.gap } },
+      p.prefix && h('span', { style: { ...unit, position: 'absolute', left: 0, bottom: pg.unitLong * 1.08 } }, typo(p.prefix)),
+      h('span', { style: unit }, typo(p.unit))));
+  const facts = h('div', { style: { width: mainW, justifyContent: 'space-between', marginTop: pg.factsTop } },
+    ...p.facts.map((x) => h('div', { style: { flexDirection: 'column', width: factW, paddingTop: pion ? 16 : 12, borderTop: `1px solid ${C.line}` } },
+      h('span', { style: { fontFamily: DISPLAY, fontWeight: 400, fontSize: pg.factNum, lineHeight: 1.1, letterSpacing: '-0.045em', color: C.ink } }, typo(x.display)),
+      h('span', { style: { marginTop: pion ? 8 : 6, fontFamily: BODY, fontSize: pg.factLabel, lineHeight: 1.35, color: C.muted } }, typo(x.label)))));
+  const listW = pion ? inner : pg.listW;
+  const list = p.next && h('div', { style: { flexDirection: 'column', width: listW, flexShrink: 0, marginTop: pg.listTop } },
+    h('span', { style: { marginBottom: pion ? 8 : 6, fontFamily: MONO, fontSize: pg.heading, letterSpacing: '0.04em', textTransform: 'uppercase', color: C.muted } }, typo(p.next.heading)),
+    rankList(p.next.places, 2, listW, pion ? 2 : 1, pg, C));
+  const main = h('div', { style: { flexDirection: 'column', width: mainW } }, number, facts);
+
+  return frame(set, i, f, theme, h('div', { style: pion ? { flexDirection: 'column', width: inner } : { width: inner, alignItems: 'center', justifyContent: 'space-between' } }, main, list), colors);
+}
+
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   const tree = i.quote
@@ -2277,6 +2421,10 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? scatterLayout(set, i, i.scatter, f, theme)
               : i.calendar
               ? calendarLayout(set, i, i.calendar, f, theme)
+              : i.podium
+              ? podiumLayout(set, i, i.podium, f, theme)
+              : i.poster
+              ? posterLayout(set, i, i.poster, f, theme)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

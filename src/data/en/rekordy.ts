@@ -14,7 +14,7 @@ import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
 import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
 import { chartRates, eurApprox, money, type Scale } from '@/i18n/money';
-import { DAILY, MAZOWSZE, MONTHLY, REGIONS, YEARLY, type CaseStatus, type RecordRow } from '@/data/rekordy';
+import { DAILY, MAZOWSZE, MONTHLY, RANKING_2025, REGIONS, YEARLY, type CaseStatus, type RecordRow } from '@/data/rekordy';
 
 export { LINKS } from '@/data/rekordy';
 
@@ -23,8 +23,8 @@ const rates = await getRates();
 /** Średnie roczne NBP dla lat, których dotyczą kwoty w wierszach (rok jako literał — zbiera go nota o kursach). */
 const BY_YEAR: Record<number, Rates> = { 2024: await getRatesFor(2024), 2025: await getRatesFor(2025) };
 
-/** Rok wiersza, którego nie ma w okresie modułu polskiego: Kalisz — kontrakty z I połowy 2025 r., kwota roczna z listopada 2025 r. */
-const YEAR: Record<string, number> = { kalisz: 2025 };
+/** Rok wiersza, którego nie ma w okresie modułu polskiego (dziś żaden wiersz tego nie potrzebuje). */
+const YEAR: Record<string, number> = {};
 
 /** Kursy do euro wiersza: rok z okresu („za 2025 r.”, „maj 2026 r.”) albo z YEAR; bez roku albo 2026 r. — kurs z buildu. */
 function ratesOf(r: RecordRow): Rates {
@@ -108,15 +108,16 @@ interface RowText {
 const SOURCE_LABEL: Record<string, string> = {
   'Dziennik Łódzki — sprostowanie': 'Dziennik Łódzki — correction',
   Prokuratura: 'Prosecutor’s office',
+  'Odpowiedź szpitala (Watchdog Polska)': 'Hospital’s reply (Watchdog Polska)',
 };
 
 const TEXT: Record<string, RowText> = {
   /* za miesiąc */
   mazowsze: {
-    place: 'Regional hospitals of Mazowsze',
-    what: 'Highest contract in the regional government’s compilation',
+    place: 'Regional hospital in Ciechanów',
+    what: 'Orthopaedic surgeon — the highest contract in the compilation for the regional hospitals of Mazowsze',
     period: 'per month, 2025',
-    note: 'The contract has been terminated. For contracts the source gives a single amount, without a gross/net split.',
+    note: 'An invoice from the end of the cooperation. According to the hospital director it included various settlement items, and the amount depended on the number of procedures — about 90 that month. The source does not say whether it is gross. The contract has been terminated.',
   },
   dolnoslaskie: {
     place: 'Hospitals run by the Dolnośląskie regional government',
@@ -189,10 +190,10 @@ const TEXT: Record<string, RowText> = {
     place: 'Two hospitals in smaller towns (Kujawsko-Pomorskie and Pomorskie regions)',
     what: 'Bills from a neurosurgeons’ company for a day of operations',
     period: 'per day; as much as PLN 26 thousand an hour',
-    note: 'Amounts according to the findings of Wirtualna Polska: the company may have issued such bills. The NFZ fined one of the hospitals over PLN 2.6 million; the hospital has appealed.',
+    note: 'Amounts according to the findings of Wirtualna Polska: the company may have issued such bills. The NFZ fined the hospitals over PLN 2.6 million (the hospital has appealed) and PLN 13.2 million.',
     status: {
       label: 'two investigations, no charges',
-      note: 'Supervised by the regional prosecutor’s offices in Bydgoszcz and Słupsk; the second is conducted by the Central Anti-Corruption Bureau (CBA). In the first, the neurosurgeons have not yet been questioned.',
+      note: 'Supervised by the regional prosecutor’s offices in Bydgoszcz (as of 8 July 2026) and Słupsk; the second is conducted by the Central Anti-Corruption Bureau (CBA). The second hospital filed for bankruptcy in August.',
     },
   },
   wmc: {
@@ -224,12 +225,51 @@ const TEXT: Record<string, RowText> = {
     what: 'Highest-paid doctor',
     period: 'for 2025',
     note: 'On average over PLN 216 thousand a month. The data were disclosed by a councillor, citing Sieć Obywatelska Watchdog Polska.',
+    status: {
+      label: 'proceedings over the hospital’s billing to the NFZ, not this amount',
+      note: 'The NFZ questioned 148 of 150 checked spine procedures from 2023–2024, imposed a penalty of PLN 8 million and notified prosecutors. The sources do not link this to the doctor in this row.',
+    },
+  },
+  chojnice: {
+    place: 'Specialist hospital in Chojnice',
+    what: 'Highest pay of a doctor in the hospital, all forms of employment combined',
+    period: 'for 2025',
+    note: 'Amount from the hospital’s reply to Sieć Obywatelska Watchdog Polska; the document does not say whether it is gross.',
+  },
+  'krakow-dietl': {
+    place: 'Szpital Specjalistyczny im. J. Dietla in Kraków (a specialist hospital)',
+    what: 'Contract doctor — the highest pay in the hospital',
+    period: 'for 2025',
+    note: 'According to the hospital director, the payment is based on a percentage of the value of the procedures performed, not on the number of hours.',
+  },
+  gorzow: {
+    place: 'Regional hospital in Gorzów Wielkopolski',
+    what: 'Highest pay of a doctor in the hospital',
+    period: 'for 2025',
+    note: 'Amount from the hospital’s reply to Sieć Obywatelska Watchdog Polska; the document gives neither the form of contract nor whether it is gross.',
+  },
+  'jelenia-gora': {
+    place: 'Regional hospital in Jelenia Góra',
+    what: 'Highest pay of a doctor in the hospital',
+    period: 'for 2025',
+    note: 'Amount from the hospital’s reply to Sieć Obywatelska Watchdog Polska; the document gives neither the form of contract nor whether it is gross.',
+  },
+  starachowice: {
+    place: 'County hospital in Starachowice',
+    what: 'Highest doctor’s contract in the hospital',
+    period: 'gross, for 2025',
+    note: 'Amount from the hospital’s reply to Sieć Obywatelska Watchdog Polska. It lists employment contracts, civil-law contracts and B2B contracts separately, so it is not known whether the same person also had another contract.',
   },
   konin: {
     place: 'Regional hospital in Konin',
-    what: 'Highest annual pay of a doctor (all components)',
-    period: 'gross, for 2025',
-    note: 'A threshold, not an exact amount. The newsroom did not say where the compilation came from.',
+    what: 'Doctor of the electrophysiology lab on a civil-law contract — the highest pay in the hospital',
+    period: 'for 2025',
+    note: 'Amount from the marshal’s office’s reply to a regional councillor; the document does not say whether it is gross.',
+  },
+  'lublin-rok': {
+    place: 'Uniwersytecki Szpital Kliniczny nr 4 w Lublinie (a university hospital)',
+    what: 'Highest pay of a doctor in the hospital (data of Sieć Obywatelska Watchdog Polska)',
+    period: 'for 2025',
   },
   sosnowiec: {
     place: 'Municipal hospital in Sosnowiec',
@@ -251,22 +291,36 @@ const TEXT: Record<string, RowText> = {
     place: 'Regional hospital in Włocławek',
     what: 'Highest-paid doctor (hospital data)',
     period: 'for 2025',
+    status: {
+      label: 'investigation into the emergency department’s billing to the NFZ, not this amount; no charges',
+      note: 'Since 29 October 2026 the Regional Prosecutor’s Office in Włocławek has been examining whether serious cases were reported as minor ones, which cost the hospital money.',
+    },
   },
   wadowice: {
     place: 'County hospital in Wadowice',
     what: 'Anaesthetist — the highest pay in the hospital',
     period: 'for 2025',
     note: 'The hospital pays 89 doctors on civil-law contracts, over PLN 43 million a year in total. The next two amounts: about PLN 1.31 and 1.20 million.',
+    status: {
+      label: 'investigation into the hospital, not this amount, refused',
+      note: 'An anonymous report concerned, among other things, orthopaedic services above the contract limit and catering costs. The police, supervised by prosecutors, found no features of an offence.',
+    },
   },
   kalisz: {
     place: 'Regional hospital in Kalisz',
-    what: 'The four highest-paid contract doctors — combined',
-    period: 'a year, for four people together',
-    note: 'The amount was confirmed by the hospital director. The hospital has over PLN 40 million of debt.',
+    what: 'Highest annual pay of a doctor: employment contract and B2B contract combined',
+    period: 'for 2025',
+    note: 'Amount from the marshal’s office’s reply to a regional councillor; the document does not say whether it is gross. The next three amounts in this hospital: PLN 3,497,936.20, 2,717,898.32 and 2,618,653.37.',
     status: {
       label: 'investigation, no charges',
-      note: 'The Regional Prosecutor’s Office in Ostrów Wielkopolski is examining the period of the previous management, including drug purchases and the high pay of several doctors. The investigation has been extended to 14 December 2026.',
+      note: 'The Regional Prosecutor’s Office in Ostrów Wielkopolski is examining the period of the previous director, including a purchase of drugs and the record pay of several doctors. The investigation was extended to 14 December 2026; by 22 December 2026 we had found no information on what happened next.',
     },
+  },
+  'lublin-wojskowy': {
+    place: '1. Wojskowy Szpital Kliniczny w Lublinie (a military teaching hospital)',
+    what: 'Highest annual pay of a doctor in the data of Sieć Obywatelska Watchdog Polska',
+    period: 'gross, for 2025',
+    note: 'On average over PLN 248 thousand a month. The highest amount among the hospitals that replied to the organisation — about 12% of those asked.',
   },
 };
 
@@ -297,6 +351,22 @@ const rowsEN = (rows: RecordRow[]): RecordRow[] =>
 export const MONTHLY_EN = rowsEN(MONTHLY);
 export const DAILY_EN = rowsEN(DAILY);
 export const YEARLY_EN = rowsEN(YEARLY);
+
+/** Rodzaj szpitala do rankingu na infografice — klucz = napis polski z RANK_LABELS. */
+const KIND: Record<string, string> = {
+  'szpital wojewódzki': 'regional hospital',
+  'szpital wojskowy': 'military hospital',
+  'szpital specjalistyczny': 'specialist hospital',
+  'szpital im. Dietla': 'Dietl hospital',
+  'szpital powiatowy': 'county hospital',
+  'szpital kliniczny nr 4': 'university hospital 4',
+};
+
+export const RANKING_EN = RANKING_2025.map((r) => {
+  const kind = KIND[r.kind];
+  if (!kind) throw new Error(`[en] rekordy: brak nazwy „${r.kind}” w KIND`);
+  return { ...r, kind };
+});
 
 /* ── Kontrakt a etat: Mazowsze i województwa ─────────────────────────────────── */
 

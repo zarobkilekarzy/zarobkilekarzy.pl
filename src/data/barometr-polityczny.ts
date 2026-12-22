@@ -34,7 +34,7 @@ export const barometrPage = {
   seoTitle: 'Barometr: polityka zdrowotna partii',
   lead: 'Co partie proponują w ochronie zdrowia — według tych samych pytań dla każdej z nich i ze źródłem przy każdej tezie. Zaczynamy od zaproszenia: każda partia może przedstawić nam swój program.',
   description: 'Polityka zdrowotna partii według tych samych pytań i ze źródłami. Zaproszenie dla partii do przesłania programu w ochronie zdrowia.',
-  updated: new Date('2026-11-18'),
+  updated: new Date('2026-12-22'),
   /** true = szkic: noindex (także podstron partii). Opublikowane 17.10.2026; wzór opisu zostaje noindex zawsze. */
   draft: false,
 };
@@ -44,6 +44,10 @@ export const barometrPage = {
  * i układzie, nie każda poprawka. Zapis wpisu: lib/inline (**b**, [a](href)). Nowy wpis = też `barometrPage.updated`.
  */
 export const barometrChangelog: { date: Date; text: string }[] = [
+  {
+    date: new Date('2026-12-22'),
+    text: 'Termin odpowiedzi minął 12.11.2026. Spośród 11 klubów i kół Sejmu odpowiedziały trzy: Lewica, Polska 2050 i Razem, a spoza Sejmu — KORWiN. Przy pozostałych ośmiu i przy Naczelnej Izbie Lekarskiej piszemy teraz „Bez odpowiedzi” i podajemy datę wysłania pytań. Spóźnioną odpowiedź też opublikujemy.',
+  },
   {
     date: new Date('2026-11-18'),
     text: 'Odpowiedź [Polski 2050](/barometr-polityczny/polska-2050/) — stanowisko partii w nadesłanym brzmieniu. To skrócona wersja odpowiedzi z 12.11.2026, która przekraczała limit znaków.',
@@ -111,8 +115,8 @@ export const barometrSchedule = {
 };
 /** ostatni dzień na odpowiedź */
 export const answerDeadline = barometrSchedule.deadline;
-/** status po wysyłce pytań — ten sam dzień u wszystkich */
-const SENT: BarometrStatus = { stage: 'wyslane', sent: barometrSchedule.sendOn };
+/** termin minął, odpowiedzi nie ma (stan na 22.12.2026) — pytania poszły tego samego dnia do wszystkich */
+const NO_ANSWER: BarometrStatus = { stage: 'brak', sent: barometrSchedule.sendOn };
 
 /**
  * Limit odpowiedzi w jednym obszarze: znaki ze spacjami, bez podziałów akapitów (decyzja redakcji 17.10.2026).
@@ -254,7 +258,7 @@ export const barometrRules: TextItem[] = [
   },
   {
     title: 'Bez odpowiedzi — piszemy to wprost',
-    text: `Na odpowiedź każda partia ma czas do ${formatDate(answerDeadline)}. Potem przy karcie partii, która nie odpowiedziała, piszemy „Bez odpowiedzi” i datę wysłania pytań — bez opisu za partię. Spóźnioną odpowiedź dodamy, gdy tylko przyjdzie. Pominięty obszar też oznaczamy wprost: „Partia nie odniosła się do tego obszaru”.`,
+    text: `Na odpowiedź każda partia miała czas do ${formatDate(answerDeadline)}. Przy karcie partii, która nie odpowiedziała, piszemy „Bez odpowiedzi” i datę wysłania pytań — bez opisu za partię. Spóźnioną odpowiedź dodamy, gdy tylko przyjdzie. Pominięty obszar też oznaczamy wprost: „Partia nie odniosła się do tego obszaru”.`,
   },
   {
     title: 'Prawo do poprawki',
@@ -350,17 +354,17 @@ const LEWICA_STATUS: Extract<BarometrStatus, { stage: 'odpowiedz' }> = { stage: 
  */
 export const barometrParties: BarometrParty[] = (
   [
-    { id: 'centrum', name: 'Centrum', club: 'Klub Parlamentarny Centrum', logo: centrumLogo, status: SENT },
-    { id: 'demokracja-bezposrednia', name: 'Demokracja Bezpośrednia', club: 'Koło Poselskie Demokracja Bezpośrednia', logo: demokracjaLogo, status: SENT },
-    { id: 'koalicja-obywatelska', name: 'Koalicja Obywatelska', club: 'Klub Parlamentarny Koalicja Obywatelska – Platforma Obywatelska, Nowoczesna, Inicjatywa Polska, Zieloni', logo: koLogo, status: SENT },
-    { id: 'konfederacja', name: 'Konfederacja Wolność i Niepodległość', club: 'Klub Poselski Konfederacja', logo: konfederacjaLogo, status: SENT },
-    { id: 'konfederacja-korony-polskiej', name: 'Konfederacja Korony Polskiej', club: 'Koło Poselskie Konfederacja Korony Polskiej', logo: kkpLogo, status: SENT },
+    { id: 'centrum', name: 'Centrum', club: 'Klub Parlamentarny Centrum', logo: centrumLogo, status: NO_ANSWER },
+    { id: 'demokracja-bezposrednia', name: 'Demokracja Bezpośrednia', club: 'Koło Poselskie Demokracja Bezpośrednia', logo: demokracjaLogo, status: NO_ANSWER },
+    { id: 'koalicja-obywatelska', name: 'Koalicja Obywatelska', club: 'Klub Parlamentarny Koalicja Obywatelska – Platforma Obywatelska, Nowoczesna, Inicjatywa Polska, Zieloni', logo: koLogo, status: NO_ANSWER },
+    { id: 'konfederacja', name: 'Konfederacja Wolność i Niepodległość', club: 'Klub Poselski Konfederacja', logo: konfederacjaLogo, status: NO_ANSWER },
+    { id: 'konfederacja-korony-polskiej', name: 'Konfederacja Korony Polskiej', club: 'Koło Poselskie Konfederacja Korony Polskiej', logo: kkpLogo, status: NO_ANSWER },
     { id: 'lewica', name: 'Lewica', club: 'Koalicyjny Klub Parlamentarny Lewicy (Nowa Lewica, PPS, Unia Pracy)', logo: lewicaLogo, status: LEWICA_STATUS },
     { id: 'polska-2050', name: 'Polska 2050', club: 'Klub Parlamentarny Polska 2050', logo: polska2050Logo, status: POLSKA2050_STATUS },
-    { id: 'psl', name: 'Polskie Stronnictwo Ludowe', club: 'Klub Parlamentarny Polskie Stronnictwo Ludowe – Trzecia Droga', logo: pslLogo, status: SENT },
-    { id: 'pis', name: 'Prawo i Sprawiedliwość', club: 'Klub Parlamentarny Prawo i Sprawiedliwość', logo: pisLogo, status: SENT },
+    { id: 'psl', name: 'Polskie Stronnictwo Ludowe', club: 'Klub Parlamentarny Polskie Stronnictwo Ludowe – Trzecia Droga', logo: pslLogo, status: NO_ANSWER },
+    { id: 'pis', name: 'Prawo i Sprawiedliwość', club: 'Klub Parlamentarny Prawo i Sprawiedliwość', logo: pisLogo, status: NO_ANSWER },
     { id: 'razem', name: 'Razem', club: 'Koło Poselskie Razem', logo: razemLogo, status: RAZEM_STATUS },
-    { id: 'rozwoj-plus', name: 'Rozwój Plus', club: 'Klub Parlamentarny Rozwój Plus', logo: rozwojLogo, status: SENT },
+    { id: 'rozwoj-plus', name: 'Rozwój Plus', club: 'Klub Parlamentarny Rozwój Plus', logo: rozwojLogo, status: NO_ANSWER },
   ] satisfies BarometrParty[]
 ).sort(
   (a, b) =>
@@ -395,7 +399,7 @@ export const barometrOthers: BarometrParty[] = [
     club: 'Samorząd zawodowy lekarzy i lekarzy dentystów',
     logo: nilLogo,
     notParty: true,
-    status: SENT,
+    status: NO_ANSWER,
     // słowami ustawy (art. 5 pkt 14–16), nie „lobbuje” — lobbing ma w prawie węższe znaczenie
     about: {
       heading: 'Dlaczego NIL jest na liście',

@@ -1,6 +1,6 @@
 /**
  * Filmy serwisu. „Brak odczytu” (49 s) — strona główna (components/home/Film.astro) i /media/;
- * „Doba” (2 min 37 s) i „Licytacja” (4 min 46 s) — /media/ i wpisy w aktualnościach. Każdy film ma stronę
+ * „Doba” (2 min 37 s), „Licytacja” (4 min 46 s) i „Szpital, duma powiatu” (14 min 47 s) — /media/ i wpisy w aktualnościach. Każdy film ma stronę
  * /media/filmy/<slug>/ (pages/media/filmy/[slug].astro), a /media/ — indeks kart (components/media/FilmCard);
  * lista `films` = kolejność w indeksie. Nowy film: wpis w `films`, `slug`, `topic`, a w `links` tekst i aktualność.
  * Pliki leżą w public/film/ („Doba” w public/film/doba/, także pion do pobrania, „Licytacja” w public/film/licytacja/): MP4 (Chrome, Firefox, pobieranie), ten sam film pocięty na HLS
@@ -36,6 +36,8 @@ export interface FilmData {
   src: string;
   /** lista odtwarzania HLS (kawałki po 4 s, fMP4) */
   hls: string;
+  /** id filmu na kanale YouTube serwisu: link pod odtwarzaczem */
+  youtube: string;
   /** pierwsza klatka filmu */
   poster: string;
   /** nazwa pliku przy pobieraniu */
@@ -69,6 +71,7 @@ const REZYDENT: FilmSource[] = [
 export const film: FilmData = {
   title: 'Brak odczytu',
   slug: 'brak-odczytu',
+  youtube: 'QiurT-p0elU',
   topic: 'Jeden rezydent, cztery szpitale',
   links: [{ label: 'Wieloetatowość i równoległe kontrakty', href: '/mechanizmy/wieloetatowosc/' }],
   lead: '49 sekund, z lektorem i dźwiękiem monitora pracy serca. Jeden rezydent, cztery szpitale i suma, której żaden rejestr nie zsumował.',
@@ -153,6 +156,7 @@ export const DOBA_MODEL = { etat: 240_000, kontrakt: 399_999, ucp: 360_000, hour
 export const filmDoba: FilmData = {
   title: 'Doba',
   slug: 'doba',
+  youtube: '98b9TvNPHCY',
   topic: 'Jeden lekarz, trzy umowy',
   links: [
     { label: 'Nowy film: jeden lekarz, trzy umowy', href: '/aktualnosci/film-doba/' },
@@ -270,6 +274,7 @@ const LICYTACJA = {
 export const filmLicytacja: FilmData = {
   title: 'Licytacja',
   slug: 'licytacja',
+  youtube: 'e0K90pX_GtA',
   topic: 'Dlaczego stawki lekarzy rosną',
   links: [
     { label: 'Nowy film: licytacja o lekarzy', href: '/aktualnosci/film-licytacja/' },
@@ -403,8 +408,200 @@ export const filmLicytacja: FilmData = {
   ],
 };
 
+/**
+ * Film „Szpital, duma powiatu” (14 min 47 s): ile kosztuje sieć małych szpitali i kto ma w nich leczyć. Rachunki te same co w artykule
+ * /analizy/szpitale-powiatowe/ (src/data/szpitale-powiatowe.ts). Opinie redakcji są w filmie oznaczone „naszym zdaniem”. Kod filmu i lektor:
+ * ../zarobkilekarzy-filmoteka/filmy/szpital-co-dwadziescia-kilometrow/ (poza repo) — po zmianie lektora poprawić `transcript` ręcznie.
+ * MP4 jest lżejszy niż HLS, bo plik Workera może mieć najwyżej 25 MiB, a kawałki HLS tego limitu nie dotykają.
+ */
+export const filmSzpital: FilmData = {
+  title: 'Szpital, duma powiatu',
+  slug: 'szpital-duma-powiatu',
+  youtube: 'I6NT270Z3As',
+  topic: 'Ile kosztuje i kto w nim leczy',
+  links: [
+    { label: 'Szpital, duma powiatu: tekst z mapami', href: '/analizy/szpitale-powiatowe/' },
+    { label: 'Nowy film i tekst: szpital, duma powiatu', href: '/aktualnosci/szpital-duma-powiatu/' },
+    { label: 'Dyżur w szpitalu powiatowym', href: '/analizy/dyzur-w-szpitalu-powiatowym/' },
+  ],
+  lead: '14 min 47 s, z lektorem. Ponad połowa najmniejszych szpitali z sieci NFZ ma następny szpital najwyżej 20 km dalej, a każdy musi obsadzić własny dyżur przez całą dobę. Film pokazuje, co z tego wynika dla pacjentów, lekarzy i wspólnej składki. Opinie redakcji są w nim oznaczone.',
+  src: '/film/szpital-duma-powiatu/szpital-duma-powiatu.mp4',
+  hls: '/film/szpital-duma-powiatu/hls/szpital-duma-powiatu.m3u8',
+  poster: '/film/szpital-duma-powiatu/szpital-duma-powiatu.webp',
+  download: 'zarobkilekarzy-szpital-duma-powiatu.mp4',
+  width: 1920,
+  height: 1080,
+  seconds: 887,
+  size: '25,3 MB',
+  transcript: [
+    {
+      text: '59 godzin. Zapamiętajcie tę liczbę, bo będziemy do niej wracać. Tyle czekała porodówka w Lesku na jeden poród. Pierwsza połowa 2025 roku, 74 porody. Średnio jeden na dwie i pół doby. A dyżur trzeba trzymać cały czas: w dzień, w nocy i w Boże Narodzenie. Od razu powiedzmy jedno: to nie jest film o tym, że ktoś tam źle pracował. To film o tym, jak to wszystko poukładaliśmy. I o tym, czy da się lepiej.',
+      note: '74 porody od stycznia do czerwca 2025 r.; od 1 lipca oddział był zawieszony. 4344 godziny podzielone przez 74 to średnio 59. Oddział prowadził też ginekologię.',
+      sources: [
+        { label: 'NFZ, komunikat o oddziale w Lesku, 21.03.2026', href: 'https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/informacja-dotyczaca-statusu-oddzialu-ginekologiczno-polozniczego-w-lesku,8910.html' },
+      ],
+    },
+    {
+      text: 'Jest takie słowo, które zna chyba każdy, kto wychował się w małym mieście. Umieralnia. Nie chodzi o to, że ktoś tam źle leczy. Chodzi o to, że z zawałem albo poważną operacją i tak pojedziesz do większego miasta. A na miejscu zostają ci, których już nigdzie się nie wozi. Starsi, bardzo chorzy. Leżą na internie, a na całym piętrze jest jeden lekarz i za mało pielęgniarek. I to „za mało” nie jest nasze. Najwyższa Izba Kontroli sprawdziła 22 szpitale powiatowe. W 18 personelu było mniej, niż wymagają przepisy. Najczęściej brakowało pielęgniarek.',
+      note: '„Umieralnia” to określenie potoczne, a nie teza o śmiertelności w tych szpitalach. NIK sprawdziła 22 szpitale powiatowe.',
+      sources: [
+        { label: 'NIK, „Funkcjonowanie szpitali powiatowych” (P/22/048)', href: 'https://www.nik.gov.pl/plik/id,28082,vp,30905.pdf' },
+      ],
+    },
+    {
+      text: 'Zobaczmy, ile ich właściwie jest. Bierzemy najniższy poziom sieci szpitali NFZ, czyli te najmniejsze. 265. I teraz pytanie: jak daleko jest z takiego szpitala do następnego? Dla ponad połowy najwyżej 20 kilometrów. Pół godziny jazdy, i to za traktorem. Uczciwie: szpital nie leczy samego miasteczka, tylko całą okolicę. Tylko że w okolicy jest następne miasteczko i następny szpital. A czasem dwa w tym samym powiecie: Iłża i Pionki, Sokółka i Dąbrowa Białostocka, Czarnków i Trzcianka.',
+      note: '143 z 265 szpitali I stopnia ma następny szpital z sieci do 20 km. Linia prosta między środkami gmin, obliczenia własne.',
+      sources: [
+        { label: 'Wykazy szpitali w sieci, oddziały NFZ, 12.2026', href: 'https://www.nfz.gov.pl/biuletyn-informacji-publicznej-podkarpackiego-ow-nfz/wykaz-szpitali-zakwalifikowanych-do-psz' },
+      ],
+    },
+    {
+      text: 'Zjedźmy na Podkarpacie. Szpitali z podstawowej sieci NFZ jest tu 26. Popatrzcie, jak gęsto stoją. Przybliżmy sam dół mapy. Trzy miasta, trzy powiaty, trzy szpitale. Z Leska do Sanoka 16 kilometrów. Z Leska do Ustrzyk 26. Spójrzmy na Lesko z trzech stron.',
+      note: 'Punkt na mapie to środek gminy, a odległości liczone są po drogach.',
+      sources: [
+        { label: 'Wykazy szpitali w sieci, oddziały NFZ, 12.2026', href: 'https://www.nfz.gov.pl/biuletyn-informacji-publicznej-podkarpackiego-ow-nfz/wykaz-szpitali-zakwalifikowanych-do-psz' },
+        { label: 'Trasy: OSRM na danych OpenStreetMap', href: 'https://project-osrm.org/' },
+      ],
+    },
+    {
+      text: 'Po pierwsze, dług. Ponad 130 mln zł. To jest szpital w miasteczku, które ma jakieś 5 tysięcy mieszkańców. Komornicy zajęli mu konta. Po drugie, on i tak się zamyka. Tylko po kawałku. Najpierw porodówka. W grudniu przyjęcia planowe. Potem oddział ratunkowy, bo wycofała się firma, która go obsadzała. I to jest dla nas sedno tej historii. Ludzie boją się łączenia szpitali. A ono już trwa. Tylko bez planu, oddział po oddziale, w takiej kolejności, w jakiej kończą się pieniądze.',
+      note: 'Stan z doniesień z grudnia 2026 r. Szpital obsługuje cały powiat i okolice, nie tylko miasto. Drugie zdanie o łączeniu to nasza opinia.',
+      sources: [
+        { label: '„Super Express”, 12.2026', href: 'https://www.se.pl/rzeszow/wstrzymano-przyjecia-na-wszystkie-oddzialy-szpital-w-lesku-w-tarapatach-aa-6PwL-nCE6-cvQF.html' },
+        { label: 'TVN24, 29.06.2026', href: 'https://tvn24.pl/rzeszow/lesko-zamiast-porodowki-zaklad-opiekunczo-leczniczy-st9118966' },
+        { label: 'Sejm, interpelacja nr 10572', href: 'https://api.sejm.gov.pl/sejm/term10/interpellations/10572/body' },
+      ],
+    },
+    {
+      text: 'Po trzecie, nasze 59 godzin. W tych trzech miastach były kiedyś trzy porodówki. Sanok stracił swoją w 2017. Ustrzyki w 2020. Lesko z końcem 2025. Każde miasto miało własną. Zostało zero. I to się nie mogło zbilansować. Porodówka w Lesku kosztowała pół miliona złotych miesięcznie. Za jeden poród fundusz płaci niecałe 5 tysięcy. Żeby wyjść na zero z samych porodów, trzeba by ich około 100 miesięcznie. Było 12.',
+      note: '500 000 zł to kwota podana przez wicestarostę, 4900 zł za poród — przez ordynatora. Rachunek pomija wpływy z ginekologii.',
+      sources: [
+        { label: 'Sejm, interpelacja nr 10572', href: 'https://api.sejm.gov.pl/sejm/term10/interpellations/10572/body' },
+        { label: 'TVN24, 29.06.2026', href: 'https://tvn24.pl/rzeszow/lesko-zamiast-porodowki-zaklad-opiekunczo-leczniczy-st9118966' },
+        { label: 'RMF24, 18.09.2025', href: 'https://www.rmf24.pl/regiony/rzeszow/news-co-dalej-z-porodowka-w-lesku-radni-podjeli-decyzje,nId,8022138' },
+        { label: 'TVN24, 17.04.2026', href: 'https://tvn24.pl/zdrowie/za-porod-4-900-zlotych-za-usuniecie-polipa-6-tysiecy-resort-zapowiada-nowa-wycene-procedur-polozniczych-st9001920' },
+      ],
+    },
+    {
+      text: 'Policzmy, co by było, gdyby kiedyś umówili się na jedną, w Lesku, bo leży pośrodku. W 2025 roku mieszkankom tych trzech powiatów urodziło się 614 dzieci. Gdyby wszystkie rodziły tam, na poród czekałoby się 14 godzin zamiast 59. Pewnie by na siebie nie zarobiła. Ale by była. A dojazd? Dziś z Ustrzyk do porodu w Brzozowie jedzie się godzinę i kwadrans. Do Leska byłoby 35 minut. Z Sanoka też byłoby bliżej niż dziś. Jedna wspólna porodówka byłaby bliżej dla wszystkich trzech miast niż to, co zostało po trzech osobnych.',
+      note: 'Przykład: 614 urodzeń to górna granica, bo część kobiet wybrałaby inny szpital. Czasy przejazdu bez korków i zimy; z południa Bieszczadów jest dużo dalej.',
+      sources: [
+        { label: 'GUS, Bank Danych Lokalnych', href: 'https://bdl.stat.gov.pl' },
+        { label: 'Trasy: OSRM na danych OpenStreetMap', href: 'https://project-osrm.org/' },
+      ],
+    },
+    {
+      text: 'Weźmy wioskę pomiędzy szpitalami. Załuż, między Sanokiem a Leskiem. Do szpitala w Lesku jedzie się stąd 11 minut, do Sanoka 14. Zamykamy szpital w Sanoku. Ile jedzie się teraz do najbliższego? 11. Tyle samo co wczoraj. I Załuż nie jest wyjątkiem. Dla 223 miejscowości w tych trzech powiatach policzyliśmy, ile jedzie się do najbliższego szpitala dziś, a ile by się jechało, gdyby został tylko ten w Lesku. W 106 nie zmienia się nic, bo do Leska już dziś mają najbliżej. Najwięcej straciłyby okolice Ustrzyk, trochę ponad pół godziny.',
+      note: 'Przykład rachunku, nie propozycja zamknięcia. Liczone są miejscowości, nie mieszkańcy; czasy przejazdu bez korków i zimy.',
+      sources: [
+        { label: 'Trasy: OSRM na danych OpenStreetMap', href: 'https://project-osrm.org/' },
+      ],
+      more: { label: 'Mapa: sprawdź każdy wariant', href: '/analizy/szpitale-powiatowe/' },
+    },
+    {
+      text: 'I tu zawsze pada to pytanie. A jak nie zdążę? To dobre pytanie, więc zatrzymajmy się przy nim. Poród rzadko spada z nieba. Termin znasz od miesięcy, a od pierwszych skurczów do dziecka mija zwykle kilka godzin, przy pierwszym często kilkanaście. 5 minut do szpitala czy 20, w większości przypadków to po prostu nie ma znaczenia. W większości, nie zawsze. Holendrzy sprawdzili ponad 700 tysięcy porodów. Śmierć albo bardzo ciężki stan noworodka zdarzały się 6 razy na 1000. Przy dojeździe od 20 minut wzwyż ryzyko było większe mniej więcej o jedną czwartą. Małe, ale jest.',
+      note: '751 926 porodów w Holandii w latach 2000–2006. Iloraz szans 1,27 (95% CI 1,17–1,38) dla dojazdu od 20 minut; dla samej umieralności 1,17.',
+      sources: [
+        { label: 'WHO, zalecenia opieki okołoporodowej, 2018', href: 'https://www.who.int/publications/i/item/9789241550215' },
+        { label: 'Ravelli i in., BJOG 2011', href: 'https://europepmc.org/article/MED/21138515' },
+      ],
+    },
+    {
+      text: 'Dlatego naszym zdaniem karetka ma stać w każdym z tych miast. Szpital może być jeden, karetki muszą być wszędzie. Bo jak coś dzieje się nagle, to pierwszą pomocą nie jest budynek. Jest zespół, który przyjeżdża pod dom i zaczyna działać od razu. I tu państwo ma co robić. NIK sprawdziła pięć województw. W każdym znalazła okolice, gdzie ponad połowa karetek przyjeżdżała po maksymalnym czasie. Więc kolejność jest taka: najpierw karetki, potem łączenie. Nie odwrotnie.',
+      note: 'Karetka w każdym mieście to nasza opinia. Wynik NIK dotyczy części rejonów w każdym z pięciu skontrolowanych województw.',
+      sources: [
+        { label: 'NIK, kontrola P/25/042', href: 'https://www.nik.gov.pl/kontrole/wyniki-kontroli-nik/pobierz,kzd~p_25_042_202505211032541747816374~01,typ,kk.pdf' },
+      ],
+    },
+    {
+      text: 'Zostawmy porody. Najciekawsze dzieje się w zwykłej poradni. Weźmy trzy małe szpitale i 12 specjalistów, po czterech w każdym. To przykład, ale liczby są zwyczajne. Rok ma 8760 godzin i przez cały ten czas ktoś musi być na dyżurze. A czterech lekarzy, po 48 godzin w tygodniu, z urlopami, przepracuje 8832. Odejmijcie. Zostają 72 godziny. Na cały rok. Na wszystkich pacjentów w poradni.',
+      note: 'Przykład modelowy: 4 lekarzy × 48 godzin × 46 tygodni = 8832 godziny; jeden dyżur całą dobę przez rok = 8760.',
+      sources: [],
+    },
+    {
+      text: 'W życiu oczywiście wygląda to inaczej, bo lekarze biorą więcej godzin, a szpital dokupuje dyżury z zewnątrz. Policzmy więc ostrożniej. Niech każdy pracuje 60 godzin w tygodniu. Trzy osobne szpitale mają wtedy czas na 13 700 wizyt rocznie. A teraz ci sami ludzie w jednym szpitalu. Dajmy tam nawet dwóch lekarzy na dyżur zamiast jednego, żeby było bezpieczniej. Wychodzi 31 tysięcy. Ci sami ludzie, te same godziny. Ponad dwa razy więcej wizyt. Bo zamiast trzech osób, które pilnują trzech oddziałów, macie dwie, które pilnują jednego. Reszta może leczyć.',
+      note: 'Przykład modelowy: 12 lekarzy × 60 godzin × 46 tygodni minus dyżury, wizyta 30 minut. Dokładnie 13 680 i 31 200 wizyt.',
+      sources: [],
+    },
+    {
+      text: 'Jest jeszcze druga rzecz i znacie ją z poczty. Trzy okienka i trzy kolejki. Stoicie w jednej, ktoś przed wami wysyła 12 paczek do Australii, a obok pani w okienku się nudzi. Ktoś mądry wymyślił więc jedną kolejkę do wszystkich okienek. Nie przybyło ani jednej pani, nie ubyło ani jednej paczki. A wszyscy czekają krócej. Policzyliśmy to dla trzech lekarzy zajętych przez 90 procent czasu. Jedna wspólna kolejka jest ponad trzy razy krótsza niż trzy osobne. Pod warunkiem, że lekarzy zostaje tylu, ilu było. Jeszcze do tego wrócimy.',
+      note: 'Model kolejkowy M/M/3 wobec trzech M/M/1 przy obciążeniu 90%: średnie czekanie 2,7 zamiast 9 długości wizyty.',
+      sources: [],
+    },
+    {
+      text: 'Wróćmy do naszych czterech lekarzy. Co się dzieje, kiedy jeden odejdzie? Zostaje trzech i nagle nie ma komu dyżurować. Szpital musi kogoś znaleźć, i to na wczoraj. A 20 kilometrów dalej inny szpital szuka dokładnie tej samej osoby. No i zaczyna się licytacja. Z Ostrzeszowa do sąsiedniego Kępna przeszło pięciu ginekologów. Oddział w Ostrzeszowie zawieszono. Ostrzeszów mówi o wyższych stawkach, Kępno zaprzecza, że kogoś podkradło. Tak czy inaczej, lekarzy nie przybyło. Zmienili adres.',
+      note: 'Szpital w Kępnie zaprzecza, że podkupił lekarzy: według niego sami zgłosili się na ogłoszenia.',
+      sources: [
+        { label: 'TVN24, 12.2025', href: 'https://tvn24.pl/poznan/ostrzeszow-lekarze-przechodza-do-innego-szpitala-oddzialy-zawieszone-st8797075' },
+      ],
+      more: { label: 'Film „Licytacja”', href: '/media/filmy/licytacja/' },
+    },
+    {
+      text: 'A jak nikogo nie da się zatrudnić na stałe, przyjeżdża lekarz z walizką. To nie my wymyśliliśmy, tak nazwał to NFZ. W poniedziałek operuje w jednym mieście, we wtorek w drugim. Zrobi swoje, wystawi rachunek, jedzie dalej. I naszym zdaniem to jest patologia. Bo pacjent zostaje ze szwami i z pytaniem, do kogo zadzwonić, jak w środę zacznie gorączkować. Chirurg jest już dwa powiaty dalej. Dużej sieci szpitali nie da się utrzymać bez kadry. Naszym zdaniem pieniądze powinny iść w szkolenie specjalistów, a idą w łatanie grafiku. I powiedzmy wprost: lekarzom taki układ się opłaca. Im więcej szpitali szuka tej samej osoby, tym wyższa jej stawka. To nie zarzut, tak działa rynek.',
+      note: 'Określenie „lekarze walizkowi” pochodzi z komunikatu NFZ. Tydzień na ekranie to przykład, a ocena („patologia”) i zdanie o szkoleniu to nasza opinia.',
+      sources: [
+        { label: 'NFZ, komunikat z 24.09.2026', href: 'https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/nfz-zmiany-w-chirurgii-i-rozszerzenie-modelu-placenia-za-jakosc-od-2027-r-,9018.html' },
+      ],
+    },
+    {
+      text: 'I tu pada kolejny zarzut. To gdzie będą się szkolić specjaliści? Tylko że te szpitale stoją od lat, czasu było mnóstwo, a specjalistów dalej brakuje. Młodzi wybierają gdzie indziej. Ten sam nabór, ta sama interna: na Mazowszu zajęto 51 z 60 rezydentur, w Świętokrzyskiem 10. Naszym zdaniem powód jest prosty: warunki. Przyszły chirurg musi sam wykonać co najmniej 500 operacji. Tam, gdzie pacjentów jest mało, nie ma się na czym uczyć. Więc, paradoksalnie, większy szpital to miejsce, w którym wreszcie warto się szkolić.',
+      note: 'Choroby wewnętrzne, nabór jesienny 2026 r., obliczenia własne. To dane o województwach, bo wyników dla szpitali CMKP nie podaje. Wyjaśnienie („warunki”) to nasza opinia.',
+      sources: [
+        { label: 'CMKP, liczba miejsc, jesień 2026', href: 'https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf' },
+        { label: 'CMKP, lista zakwalifikowanych, jesień 2026', href: 'https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf' },
+        { label: 'CMKP, program specjalizacji z chirurgii ogólnej, 2023', href: 'https://www.cmkp.edu.pl/wp-content/uploads/2023/04/0703-program-1-2.pdf' },
+      ],
+      more: { label: 'Dlaczego miejsca na specjalizacjach zostają puste', href: '/analizy/puste-miejsca-specjalizacyjne/' },
+    },
+    {
+      text: 'Skoro mowa o pieniądzach. Jeden lekarz na dyżurze, przez cały rok, po 200 zł za godzinę, to ponad 1 750 000 zł. Czy pacjent przyjdzie, czy nie. W trzech szpitalach płacimy za to trzy razy, czyli ponad 5 mln zł. W jednym raz. A to dopiero jeden oddział. Związek Powiatów Polskich zebrał dane z 207 szpitali. W 2025 roku straciły razem ponad 1 mld 260 mln zł. Na samym leczeniu zarobiło 19. Nie wszystko przez to, że jest ich za dużo. Są ustawowe podwyżki, są źle wycenione świadczenia. Ale kiedy szpital płaci za pustą salę, żadna wycena go nie uratuje.',
+      note: 'Stawka 200 zł za godzinę to przykład: 8760 × 200 = 1 752 000 zł. Z dwoma lekarzami na dyżurze połączony szpital zapłaciłby dwa razy tyle, czyli 3 504 000 zł. „Zarobiło” oznacza zysk na sprzedaży.',
+      sources: [
+        { label: 'Związek Powiatów Polskich, raport nr 26', href: 'https://www.zpp.pl/storage/files/2026-04//08462406e31e01f9efb3252bc7e4b9c91626.pdf' },
+      ],
+      more: { label: 'Zadłużenie szpitali', href: '/dane/zadluzenie-szpitali/' },
+    },
+    {
+      text: 'To skoro wszyscy to widzą, dlaczego nikt tego nie rusza? I tu dochodzimy do polityki. Tej najbliższej, powiatowej. Wracamy do Leska. Wrzesień 2025. Wicestarosta mówi, że oddział z porodówką kosztuje pół miliona złotych miesięcznie. Rada powiatu głosuje, czy go zlikwidować. Pięć głosów za, sześć przeciw, trzy wstrzymujące się. Porodówka obroniona. Co prawda od lipca nie przyjmowała już porodów, ale obroniona. Z końcem roku zamknięto ją na dobre. Naszym zdaniem obrona szpitala to najtańszy punkt wyborczy w powiecie. Nic nie kosztuje tego, kto broni. Zdjęcie przed wejściem, „nie oddamy szpitala”, brawa. A rachunek przychodzi później i płacą go wszyscy, z jednej składki. A co traci mieszkaniec, kiedy do szpitala ma 20 minut zamiast 5? Pod warunkiem, że karetka stoi na miejscu, głównie prestiż. Że miasto ma swój szpital. Rozumiemy to. Tylko że prestiż nikogo nie zbada.',
+      note: 'Film nie wspomina o drugim głosowaniu: 25 listopada 2025 r. rada przyjęła zmianę, którą we wrześniu odrzuciła. Zdania od „naszym zdaniem” to opinia redakcji.',
+      sources: [
+        { label: 'RMF24, 18.09.2025', href: 'https://www.rmf24.pl/regiony/rzeszow/news-co-dalej-z-porodowka-w-lesku-radni-podjeli-decyzje,nId,8022138' },
+        { label: 'TVN24, 18.09.2025 — treść i uzasadnienie projektu uchwały', href: 'https://tvn24.pl/rzeszow/lesko-chcieli-ginekologii-zamiast-porodowki-dla-oszczednosci-radni-zaglosowali-st8653941' },
+        { label: 'Rzeczpospolita, 21.03.2026', href: 'https://www.rp.pl/ochrona-zdrowia/art44006491-ministerstwo-zdrowia-reaguje-na-doniesienia-o-porodowce-w-lesku' },
+      ],
+    },
+    {
+      text: 'Jest jeszcze sprawa stołków. NIK nie znalazła ani jednego szpitala, z 22, w którym całe kierownictwo wybrano w konkursach. Szpitale tłumaczą, że brakuje chętnych. Pewnie czasem to prawda. Naszym zdaniem trzy szpitale to trzy dyrekcje, trzy kadry, trzy księgowości i trzy komplety stołków, na które łatwo wziąć znajomego. Nie mówimy, że tak jest wszędzie. Mówimy, że trudno znaleźć kogoś, komu by się opłacało to zmienić.',
+      note: 'Dotyczy stanowisk z obowiązkiem konkursu, także ordynatorów i pielęgniarek oddziałowych. Zdanie o stołkach to opinia redakcji, a nie zarzut wobec konkretnego szpitala.',
+      sources: [
+        { label: 'NIK, „Funkcjonowanie szpitali powiatowych” (P/22/048)', href: 'https://www.nik.gov.pl/plik/id,28082,vp,30905.pdf' },
+      ],
+    },
+    {
+      text: 'No to spróbujmy na mapie. 429 szpitali z trzech podstawowych poziomów sieci. Zdejmujemy po kolei te z najniższego poziomu, zaczynając od tych, które mają wokół najmniej ludzi. Warunek: nikt nie może mieć dalej niż 30 kilometrów, a kto już dziś ma dalej, nie może mieć gorzej. Komputer zdejmuje jeden, sprawdza całą Polskę i idzie dalej. Zatrzymuje się na 329. 100 szpitali mniej. A średnia droga do szpitala? Dłuższa o jakiś kilometr. To nie jest lista do zamknięcia i nie pokażemy wam, które to szpitale. Komputer nie wie, gdzie jest nowy blok operacyjny, a gdzie cieknie dach. Pokazuje tylko, że jest o czym rozmawiać. I jeszcze jedno. Zdjąć z mapy ostry dyżur to nie znaczy zburzyć budynek. Tam mogą być poradnie, rehabilitacja, łóżka dla tych starszych ludzi z początku filmu, z opieką, jakiej naprawdę potrzebują. I karetka przed wejściem.',
+      note: 'Model na wykazach NFZ. Średnia droga rośnie z 7,8 do 9,0 km, do 30 km ma 97,6% mieszkańców przed i po, a do 15 km — 73,4% przed i 68,2% po. Droga to linia prosta × 1,3, więc wynik jest szacunkiem.',
+      sources: [
+        { label: 'Wykazy szpitali w sieci, oddziały NFZ, 12.2026', href: 'https://www.nfz.gov.pl/biuletyn-informacji-publicznej-podkarpackiego-ow-nfz/wykaz-szpitali-zakwalifikowanych-do-psz' },
+      ],
+    },
+    {
+      text: 'Obiecaliśmy wrócić do tego warunku. Anglia. Między 1997 a 2006 rokiem połączono tam mnóstwo szpitali. I kolejki wcale nie zmalały. Są sygnały, że urosły, a długi były większe. Dlaczego? Bo przy okazji ubyło i łóżek, i ludzi. A nasz rachunek działa tylko wtedy, gdy ci sami lekarze zostają. Połączyć szyldy i zwolnić połowę zespołu to nie jest reforma. To jest wyprzedaż. Więc jeśli to robić, to po kolei. Najpierw karetki w każdym mieście. Potem jeden wspólny zespół lekarzy. A tabliczkę na drzwiach można zmienić na końcu.',
+      note: 'Badacze nie znaleźli prawie żadnych korzyści z połączeń poza mniejszą skalą działania. Kolejność zmian na końcu to nasza opinia.',
+      sources: [
+        { label: 'Gaynor, Laudicella, Propper, CMPO, Bristol 2012', href: 'https://www.bristol.ac.uk/media-library/sites/cmpo/migrated/documents/wp281.pdf' },
+      ],
+    },
+    {
+      text: '59 godzin czekania na jeden poród. 72 godziny w roku na poradnię. To ten sam problem. Mamy ludzi, tylko porozstawialiśmy ich tak, że głównie czekają. Można mieć szpital pod domem. Można mieć w nim lekarza, który ma dla ciebie czas. Naszym zdaniem na jedno i drugie, co 20 kilometrów, po prostu nie ma ludzi. A jeśli myślicie inaczej, napiszcie w komentarzu. Zwłaszcza jeśli mieszkacie tam, gdzie do szpitala jest daleko. zarobkilekarzy.pl',
+      note: 'Liczba 59 dotyczy Leska w pierwszej połowie 2025 r., a 72 to przykład z czterema lekarzami.',
+      sources: [],
+      more: { label: 'Szpital, duma powiatu — tekst z mapami', href: '/analizy/szpitale-powiatowe/' },
+    },
+  ],
+};
+
 /** kolejność na /media/: od najnowszego */
-export const films: FilmData[] = [filmLicytacja, filmDoba, film];
+export const films: FilmData[] = [filmSzpital, filmLicytacja, filmDoba, film];
 
 /** długość filmu jak na odtwarzaczu: 4:46 */
 export const filmDuration = (f: FilmData) => `${Math.floor(f.seconds / 60)}:${String(f.seconds % 60).padStart(2, '0')}`;

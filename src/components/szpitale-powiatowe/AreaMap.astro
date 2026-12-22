@@ -1,0 +1,151 @@
+---
+/**
+ * Mapa trzech powiatów w Bieszczadach (<zl-area-map>, skrypt: area-client.ts): czytelnik włącza i wyłącza szpitale, a miejscowości
+ * zmieniają kolor według tego, o ile dłużej jechałoby się do najbliższego działającego. Podkład to jednorazowy zrzut z danych
+ * OpenStreetMap w barwach strony (dzień i noc), trzymany u nas — bez połączeń z serwerami map. Bez JS zostaje wariant „samo Lesko”.
+ * Klasę widać z koloru i kształtu: koło, małe koło, kwadrat.
+ */
+import { Image } from 'astro:assets';
+import Select from '@/components/ui/Select.astro';
+import day from '@/assets/articles/bieszczady-osm-dzien.webp';
+import night from '@/assets/articles/bieszczady-osm-noc.webp';
+import { AREA, AREA_PLACES, PLACES } from '@/data/szpitale-powiatowe';
+import { kindOf, nearestOf, SHAPE, TOWNS, type Open } from './area';
+
+interface Props { /** opis dla czytników ekranu */ caption: string }
+const { caption } = Astro.props;
+const [x0, y0, w, h] = AREA.viewBox as [number, number, number, number];
+const START: Open = [false, true, false];
+/** px mapy w szerokości 560 px na jednostkę — rozmiar punktów bez JS */
+const u = w / 560;
+const hospitals = [AREA.hospitals.sanok, AREA.hospitals.lesko, AREA.hospitals.ustrzyki] as [number, number][];
+const at = ([x, y]: [number, number]) => `left:${(((x - x0) / w) * 100).toFixed(2)}%;top:${(((y - y0) / h) * 100).toFixed(2)}%`;
+const side = ['left', 'right', 'below'];
+const repeated = new Set(AREA_PLACES.map((p) => p[0]).filter((n, i, a) => a.indexOf(n) !== i));
+/** ta sama nazwa w dwóch miejscach: dopisek, do którego szpitala jest bliżej */
+const label = (p: (typeof AREA_PLACES)[number]) => {
+  if (!repeated.has(p[0])) return p[0];
+  const n = nearestOf(p, [true, true, true]);
+  return `${p[0]} (${Math.round(n.minutes)} min do szpitala: ${TOWNS[n.to]})`;
+};
+const legend = [
+  { kind: 'same', key: 'same', title: 'ani minuty dłużej', n: PLACES.same },
+  { kind: 'mid', key: 'upTo15', title: 'do 15 minut dłużej', n: PLACES.upTo15 },
+  { kind: 'far', key: 'more', title: 'ponad 15 minut dłużej', n: PLACES.more },
+];
+---
+<zl-area-map class="area" data-box={AREA.viewBox.join(' ')}>
+  <div class="map" style={`aspect-ratio:${w}/${h}`}>
+    <div class="base" data-base>
+      <Image src={day} alt="" class="day" widths={[720, 1200, 2400]} sizes="(max-width: 700px) 100vw, 1400px" />
+      <Image src={night} alt="" class="night" widths={[720, 1200, 2400]} sizes="(max-width: 700px) 100vw, 1400px" />
+    </div>
+    <svg viewBox={`${x0} ${y0} ${w} ${h}`} role="img" aria-label={caption}>
+      <path class="line" data-line />
+      {AREA_PLACES.map((p) => {
+        const k = kindOf(nearestOf(p, START).extra);
+        return <path class={`pt ${k}`} d={SHAPE[k]} transform={`translate(${p[1]} ${p[2]}) scale(${u.toFixed(3)})`} />;
+      })}
+      {hospitals.map(([x, y], i) => (
+        <g class:list={['town', !START[i] && 'off']} data-at={`${x} ${y}`} transform={`translate(${x} ${y}) scale(${u.toFixed(3)})`}>
+          <circle r="12" /><path d="M-6 0H6M0 -6V6" />
+        </g>
+      ))}
+    </svg>
+    <div class="names" data-names aria-hidden="true">{TOWNS.map((t, i) => <span class={`town-name ${side[i]}`} style={at(hospitals[i]!)}>{t}</span>)}</div>
+    <div class="zoom" data-js hidden>
+      <button type="button" data-zoom="in" aria-label="Przybliż mapę">+</button>
+      <button type="button" data-zoom="out" aria-label="Oddal mapę">−</button>
+    </div>
+    <p class="gesture" data-gesture aria-hidden="true"></p>
+    <a class="osm" href={AREA.source.url}>© autorzy OpenStreetMap</a>
+  </div>
+
+  <div class="side">
+    <fieldset data-js hidden>
+      <legend>Które szpitale działają?</legend>
+      {TOWNS.map((t, i) => <label><input type="checkbox" data-town={i} checked={START[i]} /><span>{t}</span></label>)}
+    </fieldset>
+    <ul class="legend">
+      {legend.map((l) => <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><path class={l.kind} d={SHAPE[l.kind as 'same']} /></svg><span><b>{l.title}</b><span data-n={l.key}>{l.n} miejscowości</span></span></li>)}
+    </ul>
+    <p class="status" data-status aria-live="polite">Najwięcej: o {PLACES.max} min dłużej.</p>
+    <div class="pick" data-js hidden>
+      <label><span>Sprawdź miejscowość</span>
+        <Select data-place size="sm" search options={[{ value: '', label: 'Wybierz albo dotknij punktu' }, ...AREA_PLACES.map((p, i) => ({ value: String(i), label: label(p) }))]} />
+      </label>
+      <div class="card" data-card aria-live="polite"></div>
+    </div>
+  </div>
+  <script is:inline type="application/json" data-places set:html={JSON.stringify(AREA_PLACES)} />
+</zl-area-map>
+
+<script>
+  import '@/components/ui/select/element';
+  import { defineAreaMap } from './area-client';
+  defineAreaMap();
+</script>
+
+<style>
+  .area { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .map { position: relative; overflow: hidden; background: var(--bg-soft); isolation: isolate; touch-action: pan-x pan-y; }
+  .base { position: absolute; inset: 0; transform-origin: 0 0; }
+  .base :global(img) { display: block; width: 100%; height: 100%; }
+  .base :global(.night), :global([data-theme="dark"]) .base :global(.day) { display: none; }
+  :global([data-theme="dark"]) .base :global(.night) { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .base :global(.night) { display: block; }
+    :global(:root:not([data-theme="light"])) .base :global(.day) { display: none; }
+  }
+  .map > svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  .map > svg:active { cursor: grabbing; }
+  .pt { stroke: var(--bg); stroke-width: 1.2; }
+  .same { fill: var(--blue); }
+  .mid { fill: var(--muted); }
+  .far { fill: var(--amber); }
+  .pt:global(.is-on) { stroke: var(--ink); stroke-width: 2.5; }
+  .line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .town { pointer-events: none; }
+  .town circle { fill: var(--blue-fill); stroke: var(--bg); stroke-width: 2; }
+  .town path { stroke: white; stroke-width: 2.4; }
+  .town.off circle { fill: var(--bg); stroke: var(--muted); stroke-dasharray: 3 3; }
+  .town.off path { stroke: var(--muted); }
+  .names { position: absolute; inset: 0; pointer-events: none; }
+  .names :global(span) { position: absolute; font: 500 .75rem/1.2 var(--f-body); color: var(--ink); white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg); }
+  .names .town-name { padding: 1px 6px; background: color-mix(in srgb, var(--bg) 86%, transparent); font-weight: 600; font-size: .875rem; text-shadow: none; }
+  .names :global(.village) { transform: translate(-50%, 8px); }
+  .names .left { transform: translate(calc(-100% - 14px), -50%); }
+  .names .right { transform: translate(14px, -50%); }
+  .names .below { transform: translate(-50%, 14px); }
+  .zoom { position: absolute; top: 10px; right: 10px; display: grid; }
+  .zoom[hidden] { display: none; }
+  .zoom button { display: grid; place-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: 400 1.375rem/1 var(--f-body); cursor: pointer; }
+  .zoom button + button { border-top: 0; }
+  .zoom button:disabled { color: var(--muted); cursor: default; }
+  .zoom button:focus-visible { position: relative; outline: 2px solid var(--blue); outline-offset: 2px; }
+  .osm { position: absolute; right: 0; bottom: 0; padding: 2px 6px; background: color-mix(in srgb, var(--bg) 86%, transparent); font: 400 .75rem/1.4 var(--f-body); color: var(--text); }
+  .gesture { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0; padding: 6px 12px; background: var(--ink); color: var(--on-ink); font: 500 .875rem/1.4 var(--f-body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .gesture:global(.is-on) { opacity: 1; }
+
+  .side { display: grid; gap: 24px; min-width: 0; }
+  fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+  fieldset[hidden], .pick[hidden] { display: none; }
+  legend, .pick label > span { display: block; margin: 0 0 8px; padding: 0; font: 600 1rem/1.4 var(--f-body); color: var(--ink); }
+  fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); font: 500 1rem/1.3 var(--f-body); color: var(--text); cursor: pointer; }
+  fieldset label:has(:checked) { border-color: var(--blue); background: var(--blue-50); color: var(--ink); }
+  fieldset label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  fieldset input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--blue-fill); }
+  .legend { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .legend li { display: flex; gap: 10px; margin: 0; font: 400 .9375rem/1.45 var(--f-body); color: var(--text); }
+  .legend b { display: block; font-weight: 600; color: var(--ink); }
+  .legend svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
+  .status { margin: 0; font: 400 .9375rem/1.5 var(--f-body); color: var(--text); }
+  .card :global(p) { margin: 12px 0 0; font: 400 .9375rem/1.5 var(--f-body); color: var(--text); }
+  .card :global(dl) { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 12px 0 0; font: 400 .9375rem/1.4 var(--f-body); color: var(--text); }
+  .card :global(dt), .card :global(dd) { margin: 0; }
+  .card :global(dd) { font-variant-numeric: tabular-nums; text-align: right; }
+  .card :global(.near) { font-weight: 600; color: var(--ink); }
+  .card :global(.shut) { color: var(--muted); text-decoration: line-through; }
+  @container (max-width: 700px) { .area { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .gesture { transition: none; } }
+</style>

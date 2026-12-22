@@ -1,0 +1,160 @@
+---
+/**
+ * Mapa szpitali I stopnia sieci (<zl-network-map>) z suwakiem odległości: okręgi rosną, a licznik mówi, ile szpitali ma następny
+ * w tym promieniu. Punkty to gminy; dymek mówi tylko, ile jest do następnego szpitala, bez oceny placówek.
+ * Bez JS zostaje statyczna mapa z okręgami 20 km. Stoi w `Figure`.
+ */
+import Select from '@/components/ui/Select.astro';
+import { geo } from '@/lib/mapa/geo';
+import { KM, NETWORK, NETWORK_PLACES } from '@/data/szpitale-powiatowe';
+
+interface Props { /** opis dla czytników ekranu */ caption: string }
+const { caption } = Astro.props;
+const START = 20;
+const MIN = 5;
+const MAX = 40;
+const r = (n: number) => n.toFixed(1);
+const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.round(p.km * 100) / 100, p.next]);
+---
+<zl-network-map class="net" data-km={KM.toFixed(5)} data-total={NETWORK.first}>
+  <div class="control" data-js hidden>
+    <p class="count" aria-hidden="true"><b data-count>{NETWORK.within20}</b> z {NETWORK.first} szpitali ma następny najwyżej <b><span data-km-value>{START}</span> km</b> dalej</p>
+    <input type="range" min={MIN} max={MAX} step="1" value={START} style={`--p:${((START - MIN) / (MAX - MIN)) * 100}%`} aria-label="Odległość do następnego szpitala" />
+    <p class="ends" aria-hidden="true"><span>{MIN} km</span><span>{MAX} km</span></p>
+  </div>
+  <svg viewBox={`0 0 ${geo.width} ${geo.height}`} role="img" aria-label={caption}>
+    <g class="land">{geo.voivodeships.map((v) => <path d={v.d} />)}</g>
+    <g class="reach">{NETWORK_PLACES.map((p) => <circle class:list={[p.km > START && 'out']} cx={r(p.x)} cy={r(p.y)} r={r(START * KM)} />)}</g>
+    <path class="link" data-link />
+    <g class="dot">{NETWORK_PLACES.map((p) => <circle class:list={[p.km > START && 'out']} cx={r(p.x)} cy={r(p.y)} r="2.8" />)}</g>
+  </svg>
+  <p class="key" aria-hidden="true">
+    <span><i class="k-in"></i>ma następny szpital w tej odległości</span>
+    <span><i class="k-out"></i>ma dalej</span>
+  </p>
+  <div class="pick" data-js hidden>
+    <label><span>Sprawdź miejscowość</span>
+      <Select size="sm" search options={[{ value: '', label: 'Wybierz albo dotknij punktu' }, ...NETWORK_PLACES.map((p, i) => ({ value: String(i), label: p.name }))]} />
+    </label>
+    <p class="answer" data-answer aria-live="polite"></p>
+  </div>
+  <script is:inline type="application/json" data-places set:html={JSON.stringify(data)} />
+</zl-network-map>
+
+<script>
+  import '@/components/ui/select/element';
+  import { formatPL, plural } from '@/lib/format';
+
+  /** [miejscowość, x, y, liczba szpitali I stopnia, km do następnego, gdzie] */
+  type Row = [string, number, number, number, number, string];
+
+  class NetworkMap extends HTMLElement {
+    private ready = false;
+
+    connectedCallback() {
+      if (this.ready) return;
+      this.ready = true;
+      const $ = <T extends Element>(q: string) => this.querySelector<T>(q)!;
+      const rows: Row[] = JSON.parse($('[data-places]').textContent!);
+      const km = Number(this.dataset.km);
+      const svg = $<SVGSVGElement>('svg[role="img"]');
+      const rings = [...svg.querySelectorAll<SVGCircleElement>('.reach circle')];
+      const dots = [...svg.querySelectorAll<SVGCircleElement>('.dot circle')];
+      const link = $<SVGPathElement>('[data-link]');
+      const range = $<HTMLInputElement>('input[type="range"]');
+      const pick = $<HTMLSelectElement>('select');
+      const answer = $<HTMLElement>('[data-answer]');
+      // przeglądarka może po odświeżeniu przywrócić wybór z listy i położenie suwaka
+      let chosen = pick.value === '' ? -1 : Number(pick.value);
+      let hovered = -1;
+
+      const update = () => {
+        const v = range.valueAsNumber;
+        let n = 0;
+        rows.forEach((p, i) => {
+          const out = p[4] > v;
+          if (!out) n += p[3];
+          rings[i]!.setAttribute('r', (v * km).toFixed(1));
+          rings[i]!.classList.toggle('out', out);
+          dots[i]!.classList.toggle('out', out);
+        });
+        $('[data-count]').textContent = String(n);
+        $('[data-km-value]').textContent = String(v);
+        range.style.setProperty('--p', `${((v - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`);
+        range.setAttribute('aria-valuetext', `${v} km: ${n} z ${this.dataset.total} szpitali`);
+        svg.setAttribute('aria-label', `Mapa Polski z ${this.dataset.total} szpitalami I stopnia i okręgiem ${v} km wokół każdego. Następny szpital najwyżej ${v} km dalej ma ${n} z nich.`);
+      };
+      const mark = () => {
+        const i = hovered >= 0 ? hovered : chosen;
+        dots.forEach((d, j) => { d.classList.toggle('is-on', j === i); d.setAttribute('r', j === i ? '5' : '2.8'); });
+        if (i < 0) { link.removeAttribute('d'); answer.textContent = ''; return; }
+        const [name, x, y, count, dist, next] = rows[i]!;
+        const many = count > 1 ? ` (${count} ${plural(count, ['szpital', 'szpitale', 'szpitali'])} I stopnia)` : '';
+        const where = dist < 0.05 ? 'następny szpital z sieci jest w tej samej gminie' : `do następnego szpitala z sieci jest ${formatPL(dist, 0)} km w linii prostej (${next})`;
+        answer.textContent = `${name}${many}: ${where}.`;
+        link.setAttribute('d', dist < 0.05 ? '' : `M${x} ${y}m${-dist * km} 0a${dist * km} ${dist * km} 0 1 0 ${2 * dist * km} 0a${dist * km} ${dist * km} 0 1 0 ${-2 * dist * km} 0`);
+      };
+      const hit = (e: MouseEvent, reach: number) => {
+        const box = svg.getBoundingClientRect();
+        const s = svg.viewBox.baseVal.width / box.width;
+        const x = (e.clientX - box.left) * s;
+        const y = (e.clientY - box.top) * s;
+        let best = -1;
+        let d = reach * s;
+        rows.forEach((p, i) => { const q = Math.hypot(p[1] - x, p[2] - y); if (q < d) { d = q; best = i; } });
+        return best;
+      };
+      let touch = false;
+      svg.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; });
+      svg.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const i = hit(e, 14);
+        svg.style.cursor = i >= 0 ? 'pointer' : '';
+        if (i !== hovered) { hovered = i; mark(); }
+      });
+      svg.addEventListener('pointerleave', () => { hovered = -1; mark(); });
+      svg.addEventListener('click', (e) => { hovered = -1; chosen = hit(e, touch ? 24 : 14); pick.value = chosen < 0 ? '' : String(chosen); mark(); });
+      pick.addEventListener('change', () => { chosen = pick.value === '' ? -1 : Number(pick.value); mark(); });
+      range.addEventListener('input', update);
+      this.querySelectorAll<HTMLElement>('[data-js]').forEach((n) => { n.hidden = false; });
+      update();
+      mark();
+    }
+  }
+  if (!customElements.get('zl-network-map')) customElements.define('zl-network-map', NetworkMap);
+</script>
+
+<style>
+  .net { display: block; max-width: 720px; }
+  .control { margin-bottom: 8px; }
+  .control[hidden], .pick[hidden] { display: none; }
+  .count { margin: 0 0 4px; font: 400 1.125rem/1.45 var(--f-body); color: var(--text); font-variant-numeric: tabular-nums; }
+  .count b { font-weight: 600; color: var(--ink); }
+  .count [data-count] { font-size: 1.75rem; }
+  input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+  input::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(var(--blue), var(--blue)) 0 / var(--p, 50%) 100% no-repeat, var(--line-2); }
+  input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; background: var(--blue-fill); border: 0; border-radius: 0; }
+  input::-moz-range-track { height: 4px; background: var(--line-2); }
+  input::-moz-range-thumb { width: 24px; height: 24px; background: var(--blue-fill); border: 0; border-radius: 0; }
+  input:focus-visible { outline: 0; }
+  input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+  input:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ends { display: flex; justify-content: space-between; margin: 0; font: 400 .875rem/1.4 var(--f-body); color: var(--muted); }
+  svg[role] { display: block; width: 100%; height: auto; }
+  .land path { fill: var(--bg-soft); stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .reach circle { fill: var(--blue); fill-opacity: .1; stroke: var(--blue); stroke-opacity: .4; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .reach .out { fill: none; stroke: var(--muted); }
+  .dot circle { fill: var(--blue); }
+  .dot .out { fill: var(--bg); stroke: var(--muted); stroke-width: 1.4; }
+  .dot circle:global(.is-on) { stroke: var(--ink); stroke-width: 1.6; }
+  .link { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+  .key { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 0 0; font: 400 .875rem/1.4 var(--f-body); color: var(--text); }
+  .key span { display: inline-flex; align-items: center; gap: 8px; }
+  .key i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  .k-in { background: var(--blue); }
+  .k-out { border: 1.5px solid var(--muted); }
+  .pick { margin-top: 20px; }
+  .pick label { display: block; max-width: 360px; }
+  .pick label > span { display: block; margin-bottom: 8px; font: 600 1rem/1.4 var(--f-body); color: var(--ink); }
+  .answer { min-height: 1.5em; margin: 12px 0 0; font: 400 1rem/1.5 var(--f-body); color: var(--text-strong); }
+</style>

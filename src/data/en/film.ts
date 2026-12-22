@@ -2,7 +2,7 @@
  * Film „Doba” po angielsku: tylko teksty — słowa lektora, stopki kadrów i podpisy źródeł. Pliki, adresy źródeł
  * i kolejność ujęć z src/data/film.ts (ujęcie N = transcript[N] polskiego filmu). Sam film ma polskiego lektora.
  */
-import { filmDoba, filmLicytacja, type FilmData, type FilmSource } from '@/data/film';
+import { filmDoba, filmLicytacja, filmSzpital, type FilmData, type FilmSource } from '@/data/film';
 
 interface BeatEn {
   text: string;
@@ -214,5 +214,134 @@ export const filmLicytacjaEn: FilmData = {
       sources: beat.sources.map((s, j) => ({ label: en.sources![j], href: s.href })),
       more: en.more,
     };
+  }),
+};
+
+/** Film „Szpital, duma powiatu” po angielsku: tylko teksty — ujęcie N = filmSzpital.transcript[N]. Lektor i napisy w kadrze są po polsku. */
+const BEATS_SZPITAL: BeatEn[] = [
+  {
+    text: '59 hours. Remember this number, because we will keep coming back to it. That is how long the maternity ward in Lesko waited for one birth. The first half of 2025, 74 births. On average, one every two and a half days. And someone has to be on duty all the time: by day, by night and at Christmas. Let’s say one thing straight away: this is not a film about someone there doing a bad job. It is a film about how we have arranged all this. And about whether it can be done better.',
+    note: '74 births from January to June 2025; the ward was suspended from 1 July. 4,344 hours divided by 74 is 59 on average. The ward also provided gynaecological care.',
+    sources: ['NFZ, statement on the ward in Lesko, 21 March 2026'],
+  },
+  {
+    text: 'There is a word that probably everyone who grew up in a small town knows. “Umieralnia” — a place where people go to die. It does not mean that someone there treats patients badly. It means that with a heart attack or a major operation you will go to a bigger city anyway. Those who stay are the ones nobody transfers anywhere any more. Old, very ill. They lie on the internal medicine ward, and on the whole floor there is one doctor and too few nurses. And that “too few” is not our word. The Supreme Audit Office inspected 22 county hospitals. In 18 there were fewer staff than the rules require. Most often, nurses were missing.',
+    note: '“Umieralnia” is a colloquial expression, not a claim about mortality in these hospitals. NIK audited 22 county hospitals.',
+    sources: ['NIK (Supreme Audit Office), “Functioning of county hospitals” (P/22/048)'],
+  },
+  {
+    text: 'Let’s see how many of them there actually are. We take the lowest level of the NFZ hospital network, the smallest ones. 265. And now the question: how far is it from such a hospital to the next one? For more than half, 20 kilometres at most. Half an hour’s drive, and that is behind a tractor. To be fair: a hospital does not treat only its own town but the whole area. Except that in the area there is another town and another hospital. And sometimes two in the same county: Iłża and Pionki, Sokółka and Dąbrowa Białostocka, Czarnków and Trzcianka.',
+    note: '143 of the 265 first-level hospitals have another network hospital within 20 km. Straight line between the centres of municipalities, our own calculations.',
+    sources: ['NFZ regional branches, lists of network hospitals, December 2026'],
+  },
+  {
+    text: 'Let’s go down to the Podkarpacie region. There are 26 hospitals of the basic NFZ network here. Look how close together they stand. Let’s zoom in on the very bottom of the map. Three towns, three counties, three hospitals. From Lesko to Sanok, 16 kilometres. From Lesko to Ustrzyki, 26. Let’s look at Lesko from three sides.',
+    note: 'A point on the map is the centre of a municipality; distances are measured by road.',
+    sources: ['NFZ regional branches, lists of network hospitals, December 2026', 'Routes: OSRM on OpenStreetMap data'],
+  },
+  {
+    text: 'First, debt. More than PLN 130 million. This is a hospital in a town of some 5,000 people. Bailiffs have seized its accounts. Second, it is closing anyway. Only piece by piece. First the maternity ward. In December, planned admissions. Then the emergency department, because the company that staffed it withdrew. And for us this is the heart of the story. People are afraid of merging hospitals. But it is already happening. Only without a plan, ward by ward, in the order in which the money runs out.',
+    note: 'As reported in December 2026. The hospital serves the whole county and its surroundings, not only the town. The remark about mergers is our opinion.',
+    sources: ['“Super Express”, December 2026', 'TVN24, 29 June 2026', 'Sejm, parliamentary question No. 10572'],
+  },
+  {
+    text: 'Third, our 59 hours. These three towns once had three maternity wards. Sanok lost its ward in 2017. Ustrzyki in 2020. Lesko at the end of 2025. Every town had its own. Zero are left. And it could not have broken even. The maternity ward in Lesko cost half a million złoty a month. For one birth the fund pays just under 5,000. To break even on births alone, it would need about 100 a month. There were 12.',
+    note: 'PLN 500,000 is the figure given by the deputy head of the county, PLN 4,900 per birth by a head of ward. The calculation leaves out revenue from gynaecology.',
+    sources: ['Sejm, parliamentary question No. 10572', 'TVN24, 29 June 2026', 'RMF24, 18 September 2025', 'TVN24, 17 April 2026'],
+  },
+  {
+    text: 'Let’s work out what would have happened if they had once agreed on a single ward, in Lesko, because it lies in the middle. In 2025, women living in these three counties had 614 babies. If all of them gave birth there, the ward would wait 14 hours for a birth instead of 59. It would probably not pay for itself. But it would exist. And the journey? Today, from Ustrzyki to the maternity ward in Brzozów it is an hour and a quarter. To Lesko it would be 35 minutes. From Sanok it would also be closer than today. One shared maternity ward would be closer for all three towns than what is left after three separate ones.',
+    note: 'An example: 614 births is an upper limit, because some women would choose another hospital. Driving times without traffic or winter conditions; from the southern Bieszczady it is much further.',
+    sources: ['GUS (Statistics Poland), Local Data Bank', 'Routes: OSRM on OpenStreetMap data'],
+  },
+  {
+    text: 'Let’s take a village between hospitals. Załuż, between Sanok and Lesko. It is 11 minutes from here to the hospital in Lesko and 14 to Sanok. We close the hospital in Sanok. How long does it take to reach the nearest one now? 11. The same as yesterday. And Załuż is no exception. For 223 places in these three counties we calculated how long it takes to reach the nearest hospital today, and how long it would take if only the one in Lesko were left. In 106 nothing changes, because Lesko is already their nearest. The area around Ustrzyki would lose the most, a little over half an hour.',
+    note: 'An example calculation, not a proposal to close anything. It counts places, not residents; driving times without traffic or winter conditions.',
+    sources: ['Routes: OSRM on OpenStreetMap data'],
+    more: { label: 'Map: check every variant (in Polish)', href: '/analizy/szpitale-powiatowe/' },
+  },
+  {
+    text: 'And here the same question always comes up. What if I don’t make it? It is a good question, so let’s stop at it. A birth rarely comes out of the blue. You know the due date months ahead, and from the first contractions to the baby it usually takes a few hours, with a first child often more than ten. 5 minutes to hospital or 20, in most cases it simply does not matter. In most, not always. The Dutch examined more than 700,000 births. Death or a very serious condition of the newborn occurred 6 times in 1,000. With a journey of 20 minutes or more, the risk was about a quarter higher. Small, but it is there.',
+    note: '751,926 births in the Netherlands in 2000–2006. Odds ratio 1.27 (95% CI 1.17–1.38) for a journey of 20 minutes or more; 1.17 for mortality alone.',
+    sources: ['WHO, intrapartum care recommendations, 2018', 'Ravelli et al., BJOG 2011'],
+  },
+  {
+    text: 'That is why, in our opinion, there should be an ambulance in each of these towns. There can be one hospital; ambulances have to be everywhere. Because when something happens suddenly, first aid is not a building. It is a crew that comes to your home and gets to work at once. And here the state has work to do. NIK examined five regions. In each it found areas where more than half of the ambulances arrived after the maximum time. So the order is this: first ambulances, then mergers. Not the other way round.',
+    note: 'An ambulance in every town is our opinion. The NIK finding concerns some areas in each of the five regions audited.',
+    sources: ['NIK, audit P/25/042'],
+  },
+  {
+    text: 'Let’s leave births. The most interesting things happen in an ordinary clinic. Take three small hospitals and 12 specialists, four in each. It is an example, but the numbers are ordinary. A year has 8,760 hours, and through all that time someone has to be on duty. And four doctors, at 48 hours a week, with holidays, will work 8,832. Subtract. 72 hours are left. For the whole year. For all the patients in the clinic.',
+    note: 'A model example: 4 doctors × 48 hours × 46 weeks = 8,832 hours; one round-the-clock duty shift for a year = 8,760.',
+  },
+  {
+    text: 'In real life it looks different, of course, because doctors take on more hours and the hospital buys in duty shifts from outside. So let’s calculate more cautiously. Let everyone work 60 hours a week. Three separate hospitals then have time for 13,700 appointments a year. And now the same people in one hospital. Let’s even put two doctors on duty there instead of one, to be safer. It comes to 31,000. The same people, the same hours. More than twice as many appointments. Because instead of three people watching over three wards, you have two watching over one. The rest can treat patients.',
+    note: 'A model example: 12 doctors × 60 hours × 46 weeks minus duty shifts, 30 minutes per appointment. Exactly 13,680 and 31,200 appointments.',
+  },
+  {
+    text: 'There is also a second thing, and you know it from the post office. Three counters and three queues. You are standing in one, someone in front of you is sending 12 parcels to Australia, and at the next counter the clerk is bored. So someone clever invented one queue for all the counters. Not one clerk was added, not one parcel disappeared. And everyone waits less. We calculated this for three doctors who are busy 90 per cent of the time. One shared queue is more than three times shorter than three separate ones. Provided that there are still as many doctors as before. We will come back to that.',
+    note: 'Queueing model M/M/3 against three M/M/1 at 90% load: the average wait is 2.7 instead of 9 appointment lengths.',
+  },
+  {
+    text: 'Let’s go back to our four doctors. What happens when one leaves? Three are left, and suddenly there is no one to cover the duty shifts. The hospital has to find someone, and needed them yesterday. And 20 kilometres away another hospital is looking for exactly the same person. And so the bidding starts. Five gynaecologists moved from Ostrzeszów to neighbouring Kępno. The ward in Ostrzeszów was suspended. Ostrzeszów talks of higher rates, Kępno denies poaching anyone. Either way, there are no more doctors than before. They changed address.',
+    note: 'The hospital in Kępno denies poaching the doctors: it says they answered its advertisements themselves.',
+    sources: ['TVN24, December 2025'],
+    more: { label: 'The film “Licytacja” (“The bidding war”)', href: '/en/news/film-the-bidding-war/' },
+  },
+  {
+    text: 'And if no one can be hired permanently, a doctor with a suitcase arrives. We did not make that up, that is what the NFZ called it. On Monday they operate in one town, on Tuesday in another. They do their job, issue an invoice and drive on. And in our opinion this is pathological. Because the patient is left with stitches and with the question of whom to call when a fever starts on Wednesday. The surgeon is already two counties away. A large hospital network cannot be kept going without staff. In our opinion, money should go into training specialists, and it goes into patching rosters. And let’s say it plainly: this arrangement pays off for doctors. The more hospitals look for the same person, the higher their rate. That is not an accusation, that is how the market works.',
+    note: 'The expression “suitcase doctors” comes from an NFZ statement. The week on screen is an example; the judgement (“pathological”) and the sentence about training are our opinion.',
+    sources: ['NFZ, statement of 24 September 2026'],
+  },
+  {
+    text: 'And here another objection comes up. So where will specialists train? Except that these hospitals have been standing for years, there was plenty of time, and specialists are still missing. Young doctors choose other places. The same admission round, the same internal medicine: in Mazowsze 51 of 60 residency places were filled, in the Świętokrzyskie region 10. In our opinion the reason is simple: conditions. A future surgeon has to perform at least 500 operations. Where there are few patients, there is nothing to learn on. So, paradoxically, a larger hospital is a place where it is finally worth training.',
+    note: 'Internal medicine, autumn 2026 admission round, our own calculations. The data are for regions, because CMKP does not give results for hospitals. The explanation (“conditions”) is our opinion.',
+    sources: ['CMKP (postgraduate medical education centre), number of places, autumn 2026', 'CMKP, list of admitted doctors, autumn 2026', 'CMKP, general surgery specialisation programme, 2023'],
+  },
+  {
+    text: 'Speaking of money. One doctor on duty, all year round, at PLN 200 an hour, is more than PLN 1,750,000. Whether a patient comes or not. In three hospitals we pay for this three times, that is more than PLN 5 million. In one, once. And that is just one ward. The Association of Polish Counties collected data from 207 hospitals. In 2025 they lost more than PLN 1 billion 260 million in total. 19 made money on treatment alone. Not everything is because there are too many of them. There are statutory pay rises, there are badly priced services. But when a hospital pays for an empty room, no price will save it.',
+    note: 'The rate of PLN 200 an hour is an example: 8,760 × 200 = PLN 1,752,000. With two doctors on duty, the merged hospital would pay twice that, PLN 3,504,000. “Made money” means a profit on sales.',
+    sources: ['Association of Polish Counties (ZPP), report No. 26'],
+    more: { label: 'Hospital debt', href: '/en/data/hospital-debt/' },
+  },
+  {
+    text: 'So if everyone can see it, why does nobody touch it? And here we come to politics. The closest kind, county politics. Back to Lesko. September 2025. The deputy head of the county says that the ward with the maternity unit costs half a million złoty a month. The county council votes on whether to close it. Five votes for, six against, three abstentions. The maternity ward has been defended. True, it had taken no births since July, but it was defended. At the end of the year it closed for good. In our opinion, defending a hospital is the cheapest way to score points with voters in a county. It costs nothing to the person defending it. A photo in front of the entrance, “we will not give up our hospital”, applause. And the bill comes later and is paid by everyone, from one shared contribution. And what does a resident lose when the hospital is 20 minutes away instead of 5? Provided that an ambulance is there, mainly prestige. That the town has its own hospital. We understand that. Except that prestige will not examine anyone.',
+    note: 'The film does not mention the second vote: on 25 November 2025 the council adopted the change it had rejected in September. The sentences starting “in our opinion” are the editors’ view.',
+    sources: ['RMF24, 18 September 2025', 'TVN24, 18 September 2025 — content of and reasons for the draft resolution', 'Rzeczpospolita, 21 March 2026'],
+  },
+  {
+    text: 'There is also the matter of jobs. NIK did not find a single hospital, out of 22, in which the entire management had been chosen in competitions. Hospitals explain that there are no candidates. Sometimes that is probably true. In our opinion, three hospitals mean three managements, three HR departments, three accounting departments and three sets of posts that are easy to give to someone you know. We are not saying it is like that everywhere. We are saying it is hard to find anyone who would benefit from changing it.',
+    note: 'This concerns posts that require a competition, including heads of wards and ward nurses. The sentence about posts is the editors’ opinion, not an accusation against any particular hospital.',
+    sources: ['NIK (Supreme Audit Office), “Functioning of county hospitals” (P/22/048)'],
+  },
+  {
+    text: 'So let’s try it on a map. 429 hospitals from the three basic levels of the network. We take away, one by one, those of the lowest level, starting with the ones that have the fewest people around them. The condition: nobody may have further than 30 kilometres, and anyone who already has further today may not be worse off. The computer removes one, checks the whole of Poland and moves on. It stops at 329. 100 hospitals fewer. And the average journey to hospital? Longer by about a kilometre. This is not a list for closure, and we will not show you which hospitals they are. The computer does not know where there is a new operating theatre and where the roof leaks. It only shows that there is something to talk about. And one more thing. Taking an emergency duty off the map does not mean demolishing the building. There can be clinics there, rehabilitation, beds for those old people from the beginning of the film, with the care they really need. And an ambulance in front of the entrance.',
+    note: 'A model based on NFZ lists. The average journey rises from 7.8 to 9.0 km; 97.6% of residents are within 30 km before and after, and within 15 km 73.4% before and 68.2% after. The journey is a straight line × 1.3, so the result is an estimate.',
+    sources: ['NFZ regional branches, lists of network hospitals, December 2026'],
+  },
+  {
+    text: 'We promised to come back to that condition. England. Between 1997 and 2006 a great many hospitals were merged there. And the queues did not shrink at all. There are signs that they grew, and the debts were larger. Why? Because along the way both beds and people were lost. And our calculation works only if the same doctors stay. Merging the signs and dismissing half of the team is not a reform. It is a sell-off. So if this is to be done, then step by step. First ambulances in every town. Then one shared team of doctors. And the plate on the door can be changed at the end.',
+    note: 'The researchers found almost no benefits from the mergers other than a smaller scale of activity. The order of changes at the end is our opinion.',
+    sources: ['Gaynor, Laudicella, Propper, CMPO, Bristol 2012'],
+  },
+  {
+    text: '59 hours of waiting for one birth. 72 hours a year for the clinic. It is the same problem. We have the people, only we have placed them so that they mostly wait. You can have a hospital on your doorstep. You can have a doctor in it who has time for you. In our opinion, for both, every 20 kilometres, there are simply not enough people. And if you think otherwise, write in the comments. Especially if you live somewhere far from a hospital. zarobkilekarzy.pl',
+    note: 'The figure 59 refers to Lesko in the first half of 2025, and 72 is the example with four doctors.',
+    more: { label: 'The article with maps (in Polish)', href: '/analizy/szpitale-powiatowe/' },
+  },
+];
+
+if (BEATS_SZPITAL.length !== filmSzpital.transcript.length) {
+  throw new Error(`[film] „Szpital, duma powiatu” EN ma ${BEATS_SZPITAL.length} ujęć, polski ${filmSzpital.transcript.length} — popraw src/data/en/film.ts`);
+}
+
+export const filmSzpitalEn: FilmData = {
+  ...filmSzpital,
+  lead: '14 min 47 s, with Polish narration. More than half of the smallest hospitals in the NFZ network have another hospital no more than 20 km away, and each has to staff its own round-the-clock duty shifts. The film shows what this means for patients, doctors and the shared health contribution. The editors’ opinions are marked as such.',
+  size: '25.3 MB',
+  transcript: filmSzpital.transcript.map((beat, i) => {
+    const en = BEATS_SZPITAL[i]!;
+    if ((en.sources?.length ?? 0) !== beat.sources.length) throw new Error(`[film] „Szpital, duma powiatu” EN, ujęcie ${i + 1}: inna liczba źródeł niż w polskim`);
+    return { text: en.text, note: en.note, sources: beat.sources.map((s, j) => ({ label: en.sources![j]!, href: s.href })), more: en.more };
   }),
 };

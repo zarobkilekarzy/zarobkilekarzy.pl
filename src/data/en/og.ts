@@ -14,7 +14,7 @@ import { pseudonymDemo } from '@/data/en/postulat';
 import sorOgSnapshot from '@/data/sor/migawka-og.json';
 import { frozenLayer } from '@/lib/sor/map';
 import { pusteMiejscaMapEn } from '@/lib/puste-miejsca/map';
-import { columnChart, FAULT_CARD_H, faultCard, svg, visitList } from '@/lib/og/charts';
+import { columnChart, FAULT_CARD_H, faultCard, FRONT_PAGE_H, frontPage, svg, visitList } from '@/lib/og/charts';
 import { gradeTwo } from '@/lib/og/ocena';
 import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
@@ -96,6 +96,11 @@ export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | '
   '/aktualnosci/limity-plac-medykow-w-sejmie/': { bars: LIMITY_BARS },
   '/aktualnosci/sejm-uchwalil-limity-plac-medykow/': { panels: VOTE_PANEL },
   '/aktualnosci/puste-miejsca-specjalizacyjne/': { map: EMPTY_PLACES_MAP },
+  '/aktualnosci/kalendarium-afer/': { panels: [{ height: FRONT_PAGE_H, svg: svg(MEDIA_W, FRONT_PAGE_H, frontPage({
+    strap: ['SPECIAL EDITION', 'HEALTHCARE'],
+    lead: ['33 temporary hospitals', 'cost PLN 941.6 million'],
+    columns: [['NIK: 134 shifts', 'of over 40 hours'], ['NFZ: 858 of 860', 'operations disputed']],
+  })) }] },
   // artykuły
   '/analizy/puste-miejsca-specjalizacyjne/': { map: EMPTY_PLACES_MAP },
   '/mechanizmy/no-fault/': { panels: [{ head: 'A system that does not rule on fault', height: FAULT_CARD_H, svg: svg(MEDIA_W, FAULT_CARD_H, faultCard([['Harm', 'established'], ['Money', 'paid to the patient']], ['Fault', 'not determined'], MEDIA_W)) }] },

@@ -294,6 +294,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   // aktualność o tym tekście: ten sam czepek zamiast domyślnej ilustracji wpisu
   // wpis o tekście o pustych miejscach: ta sama mapa obsady rezydentur co na obrazku artykułu
   '/aktualnosci/puste-miejsca-specjalizacyjne/': { map: { layer: pusteMiejscaMap.layers[0], theme: 'ciemny', legend: [[0, 'poniżej 50% obsadzonych'], [1, '50–70%'], [2, '70–90%']] } },
+  // wpis o kalendarium afer: ta sama pierwsza strona gazety co na obrazku kalendarium
+  '/aktualnosci/kalendarium-afer/': { panels: [{ height: FRONT_PAGE_H, svg: svg(MEDIA_W, FRONT_PAGE_H, frontPage(casesFrontPage)) }] },
   '/aktualnosci/zarobki-pielegniarek/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, nurseCap(MEDIA_W, PANEL_H)) }] },
 };
 

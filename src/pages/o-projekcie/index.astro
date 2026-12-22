@@ -3,7 +3,7 @@
  * /o-projekcie/ — cel serwisu, zasady pracy, jak powstają teksty, finansowanie, sprostowania. Bez informacji,
  * kto prowadzi serwis (decyzja redakcji z 15.10.2026) — o zaufaniu (YMYL) mówi to, jak pracujemy; kotwice
  * #zasady, #sprostowania i #finansowanie są w danych strukturalnych wydawcy (data/seo/identity.ts).
- * Rejestr sprostowań zbiera wpisy `correction: true` z historii zmian artykułów. Dane: src/data/o-serwisie.ts.
+ * Zbiorczej listy sprostowań nie ma: poprawki stoją w historii zmian pod tekstami. Dane: src/data/o-serwisie.ts.
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Section from '@/components/layout/Section.astro';
@@ -14,7 +14,6 @@ import NumberedList from '@/components/blocks/NumberedList.astro';
 import Figure from '@/components/blocks/Figure.astro';
 import MiniStats from '@/components/blocks/MiniStats.astro';
 import ActivityCalendar from '@/components/blocks/ActivityCalendar.astro';
-import Changelog from '@/components/article/Changelog.astro';
 import { contact, editorialRules, legalPages } from '@/data/o-serwisie';
 import { commitHistory } from '@/lib/historia';
 import { articleHref, getPublishedArticles } from '@/lib/content';
@@ -35,11 +34,6 @@ async function changedTexts(files: Record<string, string[]>) {
   for (const n of await getNews()) if (n.filePath) texts.set(n.filePath, { label: n.data.title, href: newsHref(n) });
   return Object.fromEntries(Object.entries(files).map(([day, paths]) => [day, paths.flatMap((p) => texts.get(p) ?? [])]));
 }
-// Rejestr sprostowań: wpisy-poprawki błędów z historii zmian opublikowanych tekstów, od najnowszego
-const corrections = (await getPublishedArticles())
-  .filter((a) => !a.data.noindex)
-  .flatMap((a) => (a.data.changelog ?? []).filter((e) => e.correction).map((e) => ({ date: e.date, text: `[${a.data.title}](${articleHref(a)}#historia-zmian): ${e.text}` })))
-  .sort((a, b) => b.date.getTime() - a.date.getTime());
 
 const history = commitHistory();
 const historyStats = history && await (async () => {
@@ -105,10 +99,7 @@ const historyStats = history && await (async () => {
 
       <h2 id="sprostowania">Sprostowania i kontakt</h2>
       <p>Widzisz błąd, nieaktualną liczbę albo źródło, które przestało działać? Napisz na <a href={mail}>{contact.email}</a>. Sprawdzamy każde zgłoszenie.</p>
-      <p>Każda zmiana merytoryczna — nowe dane, zmiana opisywanej sprawy, poprawka błędu — ma wpis z datą w historii zmian pod tekstem, a data aktualizacji tekstu to data ostatniego takiego wpisu. Literówek i zmian wyglądu nie odnotowujemy. Poprawki błędów zbieramy też tutaj:</p>
-      {corrections.length > 0
-        ? <Changelog title="Rejestr sprostowań" id="rejestr-sprostowan" entries={corrections} />
-        : <p>Na razie nie publikowaliśmy sprostowań.</p>}
+      <p>Każda zmiana merytoryczna — nowe dane, zmiana opisywanej sprawy, poprawka błędu — ma wpis z datą w historii zmian pod tekstem, a data aktualizacji tekstu to data ostatniego takiego wpisu. Poprawki naszych błędów mają tam etykietę „Poprawka”. Literówek i zmian wyglądu nie odnotowujemy.</p>
       <p>Serwis ma charakter informacyjny i nie udziela porad medycznych ani prawnych. Jak traktujemy dane, opisuje <a href="/prywatnosc/">polityka prywatności</a>, a na najczęstsze zarzuty odpowiadamy w <a href="/faq/">osobnym tekście</a>.</p>
     </Prose>
   </Section>

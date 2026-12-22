@@ -16,7 +16,7 @@ import { ogSchema } from './lib/og/schema';
 const changelogEntry = z.object({
   date: z.coerce.date(),
   text: z.string(),
-  /** sprostowanie: poprawka błędu w opublikowanej treści — oznaczone przy wpisie i zebrane na /o-projekcie/#sprostowania */
+  /** poprawka naszego błędu w opublikowanej treści — etykieta „Poprawka” przy wpisie. */
   correction: z.boolean().default(false),
 });
 
@@ -195,7 +195,7 @@ const articlesEn = defineCollection({
     summary: z.string(),
     keyPoints: z.array(z.string()).optional(),
     editorial: z.array(z.string()).min(1).optional(),
-    /** „Change history” — tłumaczenie `changelog` oryginału (te same daty i sprostowania, tekst po angielsku) */
+    /** „Change history” — tłumaczenie `changelog` oryginału (te same daty i poprawki, tekst po angielsku) */
     changelog: z.array(changelogEntry).min(1).optional(),
     seoTitle: z.string().optional(),
     description: z.string().optional(),

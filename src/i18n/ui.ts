@@ -59,7 +59,7 @@ const pl = {
     toc: 'W tym artykule',
     editorial: 'Dlaczego to nasz temat',
     fixTitle: 'Widzisz błąd?',
-    fixText: 'Poprawki publikujemy w rejestrze sprostowań z datą i opisem zmiany. Opisujemy mechanizmy, a nie konkretne osoby.',
+    fixText: 'Sprawdzamy każde zgłoszenie. Poprawka ma wpis z datą w historii zmian pod tekstem. Opisujemy mechanizmy, a nie konkretne osoby.',
     fixLink: 'Zgłoś sprostowanie',
     fixHref: '/o-projekcie/#sprostowania',
     share: 'Pomóż nagłośnić',
@@ -74,8 +74,8 @@ const pl = {
     changelogId: 'historia-zmian',
     /** podgląd w zwiniętej historii zmian: „ostatnia zmiana 28.10.2026 · …” */
     changelogLatest: 'ostatnia zmiana',
-    /** etykieta wpisu-sprostowania (poprawka błędu) */
-    correction: 'Sprostowanie',
+    /** etykieta wpisu z poprawką naszego błędu */
+    correction: 'Poprawka',
     /** podpis w nagłówku artykułu (link do opisu pracy redakcji); bez „AI” obok „Przypisy … ze źródłami” — AI nie jest źródłem */
     byline: 'Opracowanie',
     bylineText: 'Redakcja',
@@ -201,7 +201,7 @@ const en: Ui = {
     toc: 'In this article',
     editorial: 'Why this is our subject',
     fixTitle: 'Spotted an error?',
-    fixText: 'We publish corrections in a register, with the date and a description of each change. We describe mechanisms, not individuals.',
+    fixText: 'We check every report. A correction gets a dated entry in the change history below the text. We describe mechanisms, not individuals.',
     fixLink: 'Report a correction',
     fixHref: '/en/about/#corrections',
     share: 'Help spread the word',

@@ -62,8 +62,6 @@ const KNOWN_MISSING: Record<string, number[]> = {
   '/en/analysis/taiwan-healthcare-transparency/': [21_700],
   // „w roku 2024–25 429 267 dolarów” — polski zapis zlewa koniec roku rozliczeniowego z kwotą; po angielsku jest „CAD 429,267”
   '/en/analysis/canada-healthcare-system/': [25_429_267],
-  // rejestr sprostowań: korekta wykresu z /mechanizmy/ustawa-podwyzkowa/ („8,5 mld zł (było 8,4)”) — ta strona jest tylko po polsku
-  '/en/about/': [8_500_000_000, 8.4],
 };
 
 /** Słowa z polskimi literami, które w angielskim tekście są w porządku. */

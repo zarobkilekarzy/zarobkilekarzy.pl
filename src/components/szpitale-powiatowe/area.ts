@@ -7,8 +7,6 @@ export type Open = [boolean, boolean, boolean];
 export type Kind = 'same' | 'mid' | 'far';
 
 export const TOWNS = ['Sanok', 'Lesko', 'Ustrzyki Dolne'] as const;
-/** „do Sanoka” */
-export const TO = ['do Sanoka', 'do Leska', 'do Ustrzyk Dolnych'] as const;
 
 export const timesOf = (p: Place): [number, number, number] => [p[3], p[4], p[5]];
 

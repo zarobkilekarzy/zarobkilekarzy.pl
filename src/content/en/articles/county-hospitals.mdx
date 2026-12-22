@@ -1,0 +1,290 @@
+---
+title: "County hospitals in Poland: what they cost and who treats patients there"
+seoTitle: "Polish county hospitals: cost and staff"
+summary: "More than half of the smallest hospitals in Poland’s public network have another hospital no more than 20 km away. Each must staff its own round-the-clock duty shift, so the same few doctors keep watch over wards instead of seeing patients."
+description: "How close together Poland’s county hospitals stand, what round-the-clock duty costs, why doctors are short and what merging wards could change."
+keyPoints:
+  - "143 of the 265 first-level network hospitals have another hospital within 20 km."
+  - "In our example, four doctors who staff a round-the-clock duty shift have 72 hours a year left for the outpatient clinic."
+  - "In our example, twelve doctors have time for 13,680 appointments a year in three small hospitals, and for 31,200 in one shared hospital."
+  - "Merging does not work by itself: in England, beds and staff were lost after mergers, and waiting times, if anything, grew longer rather than shorter."
+editorial:
+  - >-
+    In our opinion the merging of county hospitals is already under way, only without a plan: ward by ward, in the order in which the money
+    and the doctors run out. It is better to plan it in advance and to start with ambulances, which must be stationed in every town, including
+    those that will have no emergency duty.
+  - >-
+    Defending a hospital costs little to those who defend it, while everyone pays the bill from the shared contribution. We understand people’s
+    attachment to the hospital in their own town. We believe, however, that there are simply not enough people for a full hospital every
+    20 kilometres and for a doctor who has time for the patient in it.
+translation:
+  of: szpitale-powiatowe
+  files: [src/data/szpitale-powiatowe.ts]
+  hash: "4af0cca46631"
+  date: 2026-12-22
+---
+import StatRow from '@/components/blocks/StatRow.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import DotRows from '@/components/blocks/DotRows.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Verdict from '@/components/blocks/Verdict.astro';
+import NumberedList from '@/components/blocks/NumberedList.astro';
+import Aside from '@/components/blocks/Aside.astro';
+import Money from '@/components/ui/Money.astro';
+import NetworkMap from '@/components/szpitale-powiatowe/NetworkMap.astro';
+import AreaMap from '@/components/szpitale-powiatowe/AreaMap.astro';
+import { formatEN } from '@/lib/format';
+import { LINKS, NETWORK, LESKO, hoursPerBirth, breakEven, BIRTHS, sharedHours, PLACES, YEAR_HOURS, FOUR, VISITS, DUTY_YEAR, QUEUE, MODEL } from '@/data/szpitale-powiatowe';
+
+{/* Tłumaczenie src/content/articles/szpitale-powiatowe.mdx; liczby liczy wspólny moduł src/data/szpitale-powiatowe.ts, napisy map: components/szpitale-powiatowe/text.ts */}
+export const pct = (v) => `${formatEN(v, 1)}%`;
+
+There are {NETWORK.first} hospitals at the lowest level of the network run by the National Health Fund (NFZ), and more than half of them have another hospital no more than 20 km away. Each has to be ready around the clock: by day, by night and on public holidays, even when nobody comes. That readiness takes doctors and nurses, and they are in short supply.
+
+The maternity ward in Lesko, in the Bieszczady mountains, shows what this looks like in an extreme case. In the first half of 2025 it waited on average **{hoursPerBirth} hours** for one birth, or two and a half days.[^nfz-lesko] But this text is not about one hospital, nor about anyone there doing a bad job. It is about how we have spread hospitals across the whole country and what follows for patients, doctors and the shared health contribution.
+
+<StatRow
+  label="County hospitals in numbers"
+  items={[
+    { value: NETWORK.first, unit: 'hospitals', desc: 'at the first level, the lowest in the NFZ network', accuracy: 'exact', source: 'Lists of NFZ branches, 12.2026', href: LINKS.psz },
+    { value: NETWORK.within20, unit: 'of them', desc: 'have another network hospital no more than 20 km away', accuracy: 'est', source: 'Own calculations, NFZ lists', href: LINKS.psz },
+    { value: 18, unit: 'of 22', desc: 'audited county hospitals had fewer staff than the rules require', accuracy: 'exact', source: 'Supreme Audit Office (NIK), P/22/048', href: LINKS.nik },
+    { value: 1.26, decimals: 2, prefix: '>', unit: 'billion PLN', desc: 'combined net loss of 207 county hospitals in 2025', accuracy: 'exact', source: 'Association of Polish Counties, report no. 26', href: LINKS.zpp },
+  ]}
+/>
+
+## How far it is to the next hospital
+
+Hospitals with a contract for basic hospital care are divided into three levels. The first is for the smallest: at least two basic wards are enough, for example internal medicine and surgery, plus an admissions room or a hospital emergency department (SOR).[^usoz95l] Today there are {NETWORK.first} such hospitals.[^psz] Most of them are what people in Poland commonly call county hospitals.
+
+We calculated the distance from each of them to the next hospital in the network. For **{NETWORK.within20} of {NETWORK.first}** it is no more than 20 km, for {NETWORK.within30} no more than 30 km.
+
+<Figure
+  title="Small hospitals stand so close together that their areas overlap"
+  note="Straight-line distance between the centres of municipalities, so the journey by road is longer. The next hospital may be at any of the three network levels; the map shows only first-level hospitals, and several in one municipality are one point."
+  source={[{ label: 'Lists of network hospitals, 16 NFZ branches, as of 12.2026 (in Polish)', href: LINKS.psz }, { label: 'Boundaries: National Register of Boundaries, GUGiK (in Polish)', href: LINKS.prg }]}
+>
+  <NetworkMap caption={`Map of Poland with ${NETWORK.first} first-level hospitals and a 20 km circle around each. In most of the country the circles overlap. ${NETWORK.within20} hospitals have another one no more than 20 km away, ${NETWORK.within30} no more than 30 km away.`} />
+</Figure>
+
+A hospital treats not only its own town but the whole area around it. Usually, though, that area contains the next town with the next hospital. Sometimes both are in the same county, like Iłża and Pionki, Sokółka and Dąbrowa Białostocka, or Czarnków and Trzcianka.[^psz]
+
+## Four doctors and one duty shift
+
+Every ward that admits patients around the clock starts from the same sum. A year has {formatEN(YEAR_HOURS)} hours, and someone has to be on site for all of them. Four doctors who work 48 hours a week and take their holidays will work {formatEN(FOUR.work)} hours in that time.
+
+<Verdict
+  label="Example"
+  title="Four doctors are enough for the duty shift and almost nothing else"
+  steps={[
+    { value: formatEN(FOUR.work), desc: 'hours worked by four doctors in a year' },
+    { value: formatEN(YEAR_HOURS), desc: 'hours taken up by one round-the-clock duty shift' },
+    { value: String(FOUR.spare), desc: 'hours are left for the outpatient clinic' },
+  ]}
+  text="Assumptions: 48 hours a week, 46 working weeks a year, one doctor on duty."
+/>
+
+In practice doctors work longer, and hospitals buy in extra duty shifts from outside. So let us count more cautiously: twelve doctors, each working 60 hours a week. In three separate hospitals, four doctors in each, once duty shifts are subtracted they have time for {formatEN(VISITS.separate)} half-hour appointments a year. In one shared hospital, even with **two doctors on duty** instead of one, for {formatEN(VISITS.joint)}.
+
+<Figure
+  title="The same doctors and the same hours, but more than twice as many appointments"
+  note="An example, not a forecast: 12 doctors × 60 hours × 46 weeks minus duty shifts (three with one doctor each, or one with two), a 30-minute appointment. The sum leaves out work on the ward and assumes that the whole team stays after the merger."
+  source={{ label: 'Own calculations' }}
+>
+  <BarChart
+    size="lg"
+    unit="appointments a year"
+    max={VISITS.joint}
+    rows={[
+      { label: 'Three separate hospitals', note: 'three duty shifts, one doctor each', value: VISITS.separate, display: formatEN(VISITS.separate) },
+      { label: 'One shared hospital', note: 'one duty shift, two doctors', value: VISITS.joint, display: formatEN(VISITS.joint), highlight: true },
+    ]}
+    caption={`Possible number of appointments a year with twelve doctors: three separate hospitals ${formatEN(VISITS.separate)}, one shared hospital ${formatEN(VISITS.joint)}.`}
+  />
+</Figure>
+
+The shortages are not only in the examples. The Supreme Audit Office (NIK) audited 22 county hospitals and in 18 found fewer staff than the rules require. Most often it was nurses who were missing.[^nik]
+
+## One queue instead of three
+
+The second gain from merging is familiar from the post office. Three counters and three separate queues mean that in one of them somebody is waiting behind a customer with twelve parcels, while at another counter there is nobody. With a single queue, the first person goes to the first free counter. There are no more counters than before, yet the wait is shorter.
+
+Outpatient clinics work in a similar way. When three doctors are busy 90% of the time, one shared queue cuts the average wait more than threefold.
+
+<Figure
+  title="In a shared queue for three doctors the wait is more than three times shorter"
+  note="A simplified queueing model (M/M/1 and M/M/3): patients arrive at random, and doctors are busy 90% of the time. It shows the mechanism, not the queue at any particular clinic."
+  source={{ label: 'Own calculations' }}
+>
+  <BarChart
+    unit="appointment lengths"
+    max={QUEUE.separate}
+    rows={[
+      { label: 'Three separate queues', value: QUEUE.separate, display: formatEN(QUEUE.separate, 1) },
+      { label: 'One shared queue', value: QUEUE.joint, display: formatEN(QUEUE.joint, 1), highlight: true },
+    ]}
+    caption={`Average wait, measured in lengths of one appointment: three separate queues ${formatEN(QUEUE.separate, 1)}, one shared queue ${formatEN(QUEUE.joint, 1)}.`}
+  />
+</Figure>
+
+## When one doctor leaves
+
+A team of four has no reserve. When one person leaves, there is nobody to staff the duty shifts, and the neighbouring hospital is often looking for the same specialist. That is what happened in Ostrzeszów: at the end of 2025 five gynaecologists handed in their notice to move to the hospital in Kępno, and the ward had to be suspended. Ostrzeszów spoke of much higher rates at its neighbour. The hospital in Kępno replied that it had not poached anyone, because the doctors had themselves responded to its advertisements.[^ostrzeszow] The area gained no doctors as a result.
+
+When nobody can be hired permanently, a doctor comes in on a contract. The NFZ has called such specialists “suitcase doctors”.[^nfz-walizka] They operate in several towns in turn, and care after the procedure is left to the local staff. The more hospitals are looking for the same person, the stronger that person’s position when the rate is discussed. This is not a charge against doctors but the effect of a system in which every hospital staffs its duty shifts separately. We write about working in many places at once in our text on [multiple jobs](/en/mechanisms/multiple-jobs-parallel-contracts/).
+
+<Aside title="Where specialists will train">
+A common argument for small hospitals is that without them there will be nowhere to train doctors. Places alone, however, are not enough. In the autumn 2026 round for residencies in internal medicine, the Mazowieckie and Świętokrzyskie voivodeships had 60 places each. In Mazowieckie 51 were filled, in Świętokrzyskie 10.[^cmkp] These are figures for voivodeships, because the Centre of Postgraduate Medical Education (CMKP) does not give results for individual hospitals. What a trainee can see and do on site matters too: a future general surgeon must personally perform at least 500 operations.[^chirurgia] More in our text on [why specialist training places stay empty](/en/analysis/empty-specialist-training-places/).
+</Aside>
+
+## What an empty room costs
+
+One doctor on duty all year round, at an example rate of <Money value={200} year={2026} /> per hour, costs **<Money value={DUTY_YEAR} year={2026} />**, whether or not a patient comes. In three hospitals that amount is paid three times, which makes <Money value={3 * DUTY_YEAR} year={2026} />. In a shared one, with two doctors on duty, twice. Where the rates come from and who pays them is described in our text [On-call duty in a county hospital](/en/analysis/county-hospital-on-call-duty/).
+
+The Association of Polish Counties collected the 2025 financial statements of 207 county hospitals. Their combined loss was more than <Money value={1260000000} scale="billion" decimals={2} year={2025} />, and 19 made a profit on sales, that is, on their activity itself.[^zpp] The number of hospitals is not the only cause. Costs are also pushed up by [statutory pay rises](/mechanizmy/ustawa-podwyzkowa/) (in Polish), and some services are [badly priced](/en/mechanisms/pricing-of-healthcare-services/). Among the other causes of the poor situation of county hospitals, however, NIK explicitly named the “excessive number” of such facilities.[^nik]
+
+## What it looks like in practice: three towns in the Bieszczady
+
+It is clearest on maternity wards, because fewer and fewer children are born, while a duty shift costs the same. In 2010 there were 406 maternity wards in the whole of Poland; in 2025 there were 305.[^porodowki] What this means for one area is shown by Sanok, Lesko and Ustrzyki Dolne: three towns, three counties and three hospitals. It is 16 km from Lesko to Sanok and 26 km to Ustrzyki.[^osrm] Each had its own maternity ward and none has one any more: Sanok lost its ward in 2017, Ustrzyki in 2020,[^interpelacja] and Lesko at the end of 2025.[^zol]
+
+In Lesko, according to the deputy head of the county, the ward cost **<Money value={LESKO.monthlyCost} year={2025} /> a month**.[^rmf] For a birth the NFZ paid about <Money value={LESKO.perBirth} year={2025} />.[^wycena-porodu] To cover the cost with births alone, about {breakEven} a month would be needed, and there were twelve on average. This is a simplification, because the ward also treated gynaecological patients.
+
+In September 2025, when the ward was already suspended, the county council rejected a resolution to replace it with gynaecology alone (5 votes in favour, 6 against, 3 abstentions).[^rmf][^tvn-glosowanie] In November it passed one.[^rp] The hospital’s troubles did not end there: in December 2026, with a debt of <Money value={135000000} scale="million" decimals={0} year={2026} />, it halted planned admissions and suspended its emergency department. Only then was it announced that the ambulance in Lesko would operate 24 hours a day instead of 12.[^sztab]
+
+### If there were one maternity ward
+
+In 2025, women living in the three counties had {BIRTHS} babies.[^bdl] If all of them had been born on one shared ward, it would have waited on average {sharedHours} hours for a birth instead of {hoursPerBirth}. This is the best case, because some women would choose another hospital. Such a ward could still make a loss, but it would cost once, not three times.
+
+<Figure
+  title="A shared maternity ward would wait four times less for a birth"
+  note="The shared ward is an example: it assumes that all women living in the Sanok, Lesko and Bieszczady counties give birth there."
+  source={[{ label: 'NFZ, births in Lesko in 2025 (in Polish)', href: LINKS.nfzLesko }, { label: 'Statistics Poland (GUS), Local Data Bank, live births in 2025', href: LINKS.bdl }]}
+>
+  <DotRows
+    unitLabel="1 dot = 1 hour between births"
+    cols={24}
+    rows={[
+      { label: 'Maternity ward in Lesko, first half of 2025', value: hoursPerBirth, display: `${hoursPerBirth} hrs` },
+      { label: 'One for three counties', value: sharedHours, display: `${sharedHours} hrs`, kind: 'mid', note: 'example' },
+    ]}
+    caption={`Average time between births: Lesko in the first half of 2025, ${hoursPerBirth} hours; one shared maternity ward for three counties, ${sharedHours} hours (example).`}
+  />
+</Figure>
+
+From the three towns, the nearest place to give birth today is Brzozów. Each of them would be closer to a single maternity ward in Lesko.
+
+<Figure
+  title="Three separate maternity wards are gone, and one shared ward would be closer than Brzozów"
+  note="Journey by car without traffic or winter conditions. From the south of the Bieszczady it takes much longer."
+  source={{ label: 'Driving times: OSRM on OpenStreetMap data, own calculations', href: LINKS.osrm }}
+>
+  <Comparison
+    table={{
+      columns: ['', 'Own maternity ward', 'Today, to Brzozów', 'To a shared one in Lesko'],
+      rows: [
+        { cells: ['Sanok', 'until 2017', '31 min', '22 min'] },
+        { cells: ['Lesko', 'until 2025', '44 min', 'on site'] },
+        { cells: ['Ustrzyki Dolne', 'until 2020', '75 min', '35 min'] },
+      ],
+    }}
+  />
+</Figure>
+
+### If there were one hospital
+
+The same question can be asked about the whole hospital. Take Załuż, a village between Sanok and Lesko. From there it is 11 minutes to the hospital in Lesko and 14 to Sanok. If the hospital in Sanok disappeared, the nearest one would still be 11 minutes away.[^osrm]
+
+We did this for all {PLACES.all} places in the three counties: how long it takes to reach the nearest of the three hospitals today, and how long it would take if only the one in Lesko remained. For **{PLACES.same}** nothing would change, because Lesko is already the nearest. The area around Ustrzyki Dolne would lose the most, up to {PLACES.max} minutes. We chose Lesko only because it lies in the middle. The calculation shows location, not which of the three hospitals is in the best condition. On the map you can check every other variant.
+
+<Figure
+  title={`If only the hospital in Lesko remained, ${PLACES.same} of ${PLACES.all} places would not be a minute further away`}
+  note="An example calculation, not a proposal to close anything. We count places, not residents: Sanok itself, the largest town in the area, is one point. Times without traffic or winter conditions, from the place to the hospital building."
+  source={[{ label: 'Map: © OpenStreetMap contributors, ODbL licence, as of 22.12.2026', href: LINKS.osm }, { label: 'Driving times: OSRM, own calculations', href: LINKS.osrm }]}
+>
+  <AreaMap caption={`Map of the Sanok, Lesko and Bieszczady counties. Of ${PLACES.all} places, ${PLACES.same} already have Lesko as their nearest hospital, ${PLACES.upTo15} would have a journey up to 15 minutes longer, mainly around Sanok, and ${PLACES.more} longer still, by at most ${PLACES.max} minutes: the area of Ustrzyki Dolne and Sanok itself.`} />
+</Figure>
+
+## What if labour starts suddenly
+
+Labour usually takes hours. According to the WHO, the active phase generally does not exceed 12 hours with a first child and 10 with later ones.[^who] So most often a journey longer by a dozen or so minutes does not decide how it goes.
+
+Most often does not mean always. A Dutch study of more than 750,000 births showed that the death or a very serious condition of the newborn occurred six times per thousand. When the journey took at least 20 minutes, the odds of such an event were about 27% higher.[^ravelli] The risk is small, but it grows with distance and has to be taken into account in every plan.
+
+In an emergency, what comes first is not the hospital but the ambulance crew. Here there is room for improvement: NIK checked five voivodeships and in each found areas where more than half of the ambulances arrived after the maximum time laid down in the act.[^nik-karetki] So a ward can be moved safely only once an ambulance is stationed locally and arrives on time.
+
+## Why it is hard to change
+
+Decisions about a county hospital are usually made by the county, and its councillors are elected by residents, who see what disappears from their town. That the neighbouring county is paying for the same empty duty shift cannot be seen from any council chamber. The example of Lesko shows that the decision gets made anyway, only at a point when the ward has not been working for months.
+
+Every separate hospital also means separate management, human resources and accounting. Among the 22 hospitals it audited, NIK did not find a single one in which all the managerial posts that require a competition had been filled through competitions. The hospitals explained this by a lack of candidates and the time the procedure takes.[^nik]
+
+## A hundred fewer hospitals on the map
+
+We checked on a map of the whole of Poland how much extra travel a sparser network would cost. From the {MODEL.before} places with hospitals of the three basic levels we removed the smallest one by one, starting with those that have the fewest residents around them. There was one condition: nobody may be further away than 30 km, and those who already are must not be worse off. The calculation stopped at {MODEL.after}.
+
+<Figure
+  title="A hundred fewer hospitals, and the average journey just over a kilometre longer"
+  note="The journey is the straight line between the centres of municipalities plus 30%, so the result is an estimate. The model knows nothing about the condition of buildings, equipment, teams or the number of beds."
+  source={{ label: 'Own calculations based on NFZ lists, 12.2026, and the population of municipalities (GUS)', href: LINKS.psz }}
+>
+  <Comparison
+    table={{
+      columns: ['', 'Today', 'In the model'],
+      rows: [
+        { cells: ['Places with a hospital of level I–III', String(MODEL.before), String(MODEL.after)] },
+        { cells: ['Average journey to the nearest', `${formatEN(MODEL.avg[0], 1)} km`, `${formatEN(MODEL.avg[1], 1)} km`] },
+        { cells: ['Residents within 15 km', pct(MODEL.within15[0]), pct(MODEL.within15[1])] },
+        { cells: ['Residents within 30 km', pct(MODEL.within30[0]), pct(MODEL.within30[1])] },
+      ],
+    }}
+    style="--cmp-th: 46%"
+  />
+</Figure>
+
+This is not a list of hospitals to close, which is why we do not say which ones the model removed. A computer does not know where there is a new operating theatre and where the roof leaks. The change also has its price: the share of residents who have a hospital within 15 km would fall by more than five percentage points.
+
+The end of emergency duty does not have to mean the end of the building. It can house outpatient clinics, rehabilitation and long-term care. In Lesko more than 25 people were waiting for the 10 such beds opened in July 2026.[^zol]
+
+## What England teaches
+
+Between 1997 and 2006 roughly half of the general hospitals in England were merged. The researchers who examined the effects found almost no benefits other than a smaller scale of activity. The number of admissions, beds and staff fell by about 11–12%, productivity did not rise and deficits were larger. There are also signs that waiting times grew longer, and the researchers saw no improvement in the quality of care.[^anglia]
+
+This is the most important caveat to the calculations in this text. They work only if **the same doctors and nurses stay after the merger**. A merger used as an occasion for redundancies produces a smaller hospital and a longer queue. The English example and the NIK audits therefore point to an order of steps.
+
+<NumberedList
+  layout="columns"
+  items={[
+    { title: 'Ambulances first.', text: 'An ambulance crew is stationed in every town and arrives within the statutory time before any ward disappears.' },
+    { title: 'Then a shared team.', text: 'Doctors from neighbouring hospitals do duty shifts together, and the hours saved go to outpatient clinics.' },
+    { title: 'The signs last.', text: 'Only once the team works are the managements merged and the buildings given a new purpose.' },
+  ]}
+/>
+
+## What is not known
+
+It is not known how many hours doctors work on duty in all hospitals together, or how many of them serve several counties at once, because we have not found such a compilation. That is why the examples with four and twelve doctors show a mechanism, not the result of a particular hospital. A real plan for three neighbouring counties would need their rotas, costs and patient numbers, and those data are held by the hospitals and the NFZ.
+
+[^nfz-lesko]: NFZ, [“<span lang="pl">Informacja dotycząca statusu oddziału ginekologiczno-położniczego w Lesku</span>”](https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/informacja-dotyczaca-statusu-oddzialu-ginekologiczno-polozniczego-w-lesku,8910.html) (“Statement on the status of the gynaecology and obstetrics ward in Lesko”, in Polish), 21.03.2026 — 74 births in 2025, all before the ward was suspended on 1 July; 181 days are 4,344 hours.
+[^usoz95l]: Act on publicly funded healthcare services, [Article 95l(4)(1) and Article 95m(3) and (6)](https://api.sejm.gov.pl/eli/acts/DU/2025/1461/text.pdf) (in Polish; consolidated text Dz.U. 2025 item 1461) — the profiles of a first-level hospital, the requirement of at least two of them and of a contract for a hospital emergency department (SOR) or an admissions room.
+[^psz]: NFZ regional branches, lists of hospitals qualified for the basic hospital care network, as of 12.2026, e.g. the [Podkarpackie branch](https://www.nfz.gov.pl/biuletyn-informacji-publicznej-podkarpackiego-ow-nfz/wykaz-szpitali-zakwalifikowanych-do-psz) (in Polish) — own calculations based on the lists of all 16 branches; a hospital operating in two municipalities is counted in each of them.
+[^osrm]: Routes and driving times to hospital buildings: [OSRM](https://project-osrm.org/) on [OpenStreetMap](https://www.openstreetmap.org/copyright) data, own calculations, 12.2026.
+[^interpelacja]: Sejm of the Republic of Poland, [parliamentary question no. 10572](https://api.sejm.gov.pl/sejm/term10/interpellations/10572/body) (in Polish) — the closed maternity wards in Sanok and Ustrzyki Dolne.
+[^porodowki]: Bankier.pl, [“<span lang="pl">Znikające polskie porodówki</span>”](https://www.bankier.pl/wiadomosc/Znikajace-polskie-porodowki-Zamknieto-ponad-100-w-mniej-w-15-lat-9081732.html) (“Poland’s vanishing maternity wards”, in Polish), 15.02.2026 — the number of maternity wards in 2010 and 2025 according to Ministry of Health data.
+[^zol]: TVN24, [“<span lang="pl">Lesko. Zamiast zamkniętej porodówki zakład opiekuńczo-leczniczy</span>”](https://tvn24.pl/rzeszow/lesko-zamiast-porodowki-zaklad-opiekunczo-leczniczy-st9118966) (“Lesko. A long-term care facility instead of the closed maternity ward”, in Polish), 29.06.2026.
+[^rmf]: RMF24, [“<span lang="pl">Co dalej z porodówką w Lesku? Radni podjęli decyzję</span>”](https://www.rmf24.pl/regiony/rzeszow/news-co-dalej-z-porodowka-w-lesku-radni-podjeli-decyzje,nId,8022138) (“What next for the maternity ward in Lesko? Councillors have decided”, in Polish), 18.09.2025 — the cost of the ward according to the deputy head of the county and the result of the vote.
+[^wycena-porodu]: TVN24, [“<span lang="pl">Za poród 4900 złotych, za usunięcie polipa 6 tysięcy</span>”](https://tvn24.pl/zdrowie/za-porod-4-900-zlotych-za-usuniecie-polipa-6-tysiecy-resort-zapowiada-nowa-wycene-procedur-polozniczych-st9001920) (“4,900 złoty for a birth, 6 thousand for removing a polyp”, in Polish), 17.04.2026 — the amount comes from a statement by a head of ward.
+[^rp]: Rzeczpospolita, [“<span lang="pl">Ministerstwo Zdrowia reaguje na doniesienia o porodówce w Lesku</span>”](https://www.rp.pl/ochrona-zdrowia/art44006491-ministerstwo-zdrowia-reaguje-na-doniesienia-o-porodowce-w-lesku) (“Ministry of Health responds to reports about the maternity ward in Lesko”, in Polish), 21.03.2026 — the suspension of the ward, the council votes of 18 September and 25 November 2025, the termination of the contract with the NFZ.
+[^tvn-glosowanie]: TVN24, [“<span lang="pl">Lesko. Chcieli ginekologii zamiast porodówki, dla oszczędności. Radni zagłosowali</span>”](https://tvn24.pl/rzeszow/lesko-chcieli-ginekologii-zamiast-porodowki-dla-oszczednosci-radni-zaglosowali-st8653941) (“Lesko. They wanted gynaecology instead of a maternity ward, to save money. Councillors have voted”, in Polish), 18.09.2025 — the content of the draft resolution and the reasons given for it.
+[^sztab]: Rynek Zdrowia, [“<span lang="pl">Sztab kryzysowy w Lesku. Dramatyczna sytuacja szpitala, nie wiadomo, co z pacjentami</span>”](https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Sztab-kryzysowy-w-Lesku-Dramatyczna-sytuacja-szpitala-nie-wiadomo-co-z-pacjentami,292798,1.html) (“Crisis team in Lesko. Dramatic situation of the hospital, unclear what will happen to patients”, in Polish), 22.12.2026 — the debt, halted admissions, suspended emergency department and ambulance hours; as of the date of the source.
+[^bdl]: Statistics Poland (GUS), [Local Data Bank](https://bdl.stat.gov.pl), live births in 2025 by the mother’s place of residence — counties: Sanok 410, Lesko 120, Bieszczady 84.
+[^who]: WHO, [Intrapartum care for a positive childbirth experience](https://www.who.int/publications/i/item/9789241550215), 2018 — duration of the active phase of the first stage of labour.
+[^ravelli]: A.C.J. Ravelli et al., [Travel time from home to hospital and adverse perinatal outcomes in women at term in the Netherlands](https://europepmc.org/article/MED/21138515), BJOG 2011 — 751,926 births in 2000–2006; odds ratio 1.27 (95% CI 1.17–1.38) for a journey of 20 minutes or more, 1.17 for mortality alone; travel time calculated from the postcode.
+[^nik-karetki]: Supreme Audit Office (NIK), [report on the results of audit P/25/042](https://www.nik.gov.pl/kontrole/wyniki-kontroli-nik/pobierz,kzd~p_25_042_202505211032541747816374~01,typ,kk.pdf) (in Polish), 2025 — response times of ambulance crews in five voivodeships.
+[^nik]: Supreme Audit Office (NIK), [“<span lang="pl">Funkcjonowanie szpitali powiatowych</span>”](https://www.nik.gov.pl/plik/id,28082,vp,30905.pdf) (“Functioning of county hospitals”, in Polish), P/22/048, 2023 — staffing standards (pp. 27–28), competitions for the posts listed in Article 49(1) of the act on medical activity, including heads of wards and ward nurses (pp. 20–21), causes of the poor situation.
+[^ostrzeszow]: TVN24, [“<span lang="pl">Lekarze przechodzą do innego szpitala. Oddziały zawieszone</span>”](https://tvn24.pl/poznan/ostrzeszow-lekarze-przechodza-do-innego-szpitala-oddzialy-zawieszone-st8797075) (“Doctors move to another hospital. Wards suspended”, in Polish), 12.2025.
+[^nfz-walizka]: NFZ, [“<span lang="pl">Zmiany w chirurgii i rozszerzenie modelu płacenia za jakość od 2027 r.</span>”](https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/nfz-zmiany-w-chirurgii-i-rozszerzenie-modelu-placenia-za-jakosc-od-2027-r-,9018.html) (“Changes in surgery and an extension of the pay-for-quality model from 2027”, in Polish), 24.09.2026.
+[^cmkp]: Centre of Postgraduate Medical Education (CMKP), [number of places](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) and [list of doctors admitted](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) (both in Polish), autumn 2026 — own calculations.
+[^chirurgia]: CMKP, [“<span lang="pl">Program specjalizacji w dziedzinie chirurgii ogólnej</span>”](https://www.cmkp.edu.pl/wp-content/uploads/2023/04/0703-program-1-2.pdf) (“Specialist training programme in general surgery”, in Polish), 2023.
+[^zpp]: Association of Polish Counties, [“<span lang="pl">Szpitale powiatowe w kryzysie — analiza sytuacji finansowej w 2025 roku</span>”](https://www.zpp.pl/storage/files/2026-04//08462406e31e01f9efb3252bc7e4b9c91626.pdf) (“County hospitals in crisis — an analysis of the financial situation in 2025”, in Polish), report no. 26, April 2026.
+[^anglia]: M. Gaynor, M. Laudicella, C. Propper, [Can governments do it better? Merger mania and hospital outcomes in the English NHS](https://www.bristol.ac.uk/media-library/sites/cmpo/migrated/documents/wp281.pdf), CMPO, University of Bristol, 2012.

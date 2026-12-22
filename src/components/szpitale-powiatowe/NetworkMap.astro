@@ -6,20 +6,24 @@
  */
 import Select from '@/components/ui/Select.astro';
 import { geo } from '@/lib/mapa/geo';
+import { localeOf } from '@/i18n/locales';
+import { MAP_TEXT } from './text';
 import { KM, NETWORK, NETWORK_PLACES } from '@/data/szpitale-powiatowe';
 
 interface Props { /** opis dla czytników ekranu */ caption: string }
 const { caption } = Astro.props;
+const { pick, pickEmpty, net: text } = MAP_TEXT[localeOf(Astro.url.pathname)];
 const START = 20;
 const MIN = 5;
 const MAX = 40;
+const count = text.count(`<b data-count>${NETWORK.within20}</b>`, NETWORK.first, `<b><span data-km-value>${START}</span> km</b>`);
 const r = (n: number) => n.toFixed(1);
 const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.round(p.km * 100) / 100, p.next]);
 ---
 <zl-network-map class="net" data-km={KM.toFixed(5)} data-total={NETWORK.first}>
   <div class="control" data-js hidden>
-    <p class="count" aria-hidden="true"><b data-count>{NETWORK.within20}</b> z {NETWORK.first} szpitali ma następny najwyżej <b><span data-km-value>{START}</span> km</b> dalej</p>
-    <input type="range" min={MIN} max={MAX} step="1" value={START} style={`--p:${((START - MIN) / (MAX - MIN)) * 100}%`} aria-label="Odległość do następnego szpitala" />
+    <p class="count" aria-hidden="true" set:html={count} />
+    <input type="range" min={MIN} max={MAX} step="1" value={START} style={`--p:${((START - MIN) / (MAX - MIN)) * 100}%`} aria-label={text.range} />
     <p class="ends" aria-hidden="true"><span>{MIN} km</span><span>{MAX} km</span></p>
   </div>
   <svg viewBox={`0 0 ${geo.width} ${geo.height}`} role="img" aria-label={caption}>
@@ -29,12 +33,12 @@ const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.
     <g class="dot">{NETWORK_PLACES.map((p) => <circle class:list={[p.km > START && 'out']} cx={r(p.x)} cy={r(p.y)} r="2.8" />)}</g>
   </svg>
   <p class="key" aria-hidden="true">
-    <span><i class="k-in"></i>ma następny szpital w tej odległości</span>
-    <span><i class="k-out"></i>ma dalej</span>
+    <span><i class="k-in"></i>{text.inside}</span>
+    <span><i class="k-out"></i>{text.outside}</span>
   </p>
   <div class="pick" data-js hidden>
-    <label><span>Sprawdź miejscowość</span>
-      <Select size="sm" search options={[{ value: '', label: 'Wybierz albo dotknij punktu' }, ...NETWORK_PLACES.map((p, i) => ({ value: String(i), label: p.name }))]} />
+    <label><span>{pick}</span>
+      <Select size="sm" search options={[{ value: '', label: pickEmpty }, ...NETWORK_PLACES.map((p, i) => ({ value: String(i), label: p.name }))]} />
     </label>
     <p class="answer" data-answer aria-live="polite"></p>
   </div>
@@ -43,7 +47,8 @@ const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.
 
 <script>
   import '@/components/ui/select/element';
-  import { formatPL, plural } from '@/lib/format';
+  import { pageLocale } from '@/i18n/client';
+  import { MAP_TEXT } from './text';
 
   /** [miejscowość, x, y, liczba szpitali I stopnia, km do następnego, gdzie] */
   type Row = [string, number, number, number, number, string];
@@ -56,6 +61,8 @@ const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.
       this.ready = true;
       const $ = <T extends Element>(q: string) => this.querySelector<T>(q)!;
       const rows: Row[] = JSON.parse($('[data-places]').textContent!);
+      const text = MAP_TEXT[pageLocale()].net;
+      const total = this.dataset.total!;
       const km = Number(this.dataset.km);
       const svg = $<SVGSVGElement>('svg[role="img"]');
       const rings = [...svg.querySelectorAll<SVGCircleElement>('.reach circle')];
@@ -81,17 +88,15 @@ const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.
         $('[data-count]').textContent = String(n);
         $('[data-km-value]').textContent = String(v);
         range.style.setProperty('--p', `${((v - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`);
-        range.setAttribute('aria-valuetext', `${v} km: ${n} z ${this.dataset.total} szpitali`);
-        svg.setAttribute('aria-label', `Mapa Polski z ${this.dataset.total} szpitalami I stopnia i okręgiem ${v} km wokół każdego. Następny szpital najwyżej ${v} km dalej ma ${n} z nich.`);
+        range.setAttribute('aria-valuetext', text.value(v, n, total));
+        svg.setAttribute('aria-label', text.aria(v, n, total));
       };
       const mark = () => {
         const i = hovered >= 0 ? hovered : chosen;
         dots.forEach((d, j) => { d.classList.toggle('is-on', j === i); d.setAttribute('r', j === i ? '5' : '2.8'); });
         if (i < 0) { link.removeAttribute('d'); answer.textContent = ''; return; }
         const [name, x, y, count, dist, next] = rows[i]!;
-        const many = count > 1 ? ` (${count} ${plural(count, ['szpital', 'szpitale', 'szpitali'])} I stopnia)` : '';
-        const where = dist < 0.05 ? 'następny szpital z sieci jest w tej samej gminie' : `do następnego szpitala z sieci jest ${formatPL(dist, 0)} km w linii prostej (${next})`;
-        answer.textContent = `${name}${many}: ${where}.`;
+        answer.textContent = text.answer(name, count, dist, next);
         link.setAttribute('d', dist < 0.05 ? '' : `M${x} ${y}m${-dist * km} 0a${dist * km} ${dist * km} 0 1 0 ${2 * dist * km} 0a${dist * km} ${dist * km} 0 1 0 ${-2 * dist * km} 0`);
       };
       const hit = (e: MouseEvent, reach: number) => {
@@ -129,8 +134,8 @@ const data = NETWORK_PLACES.map((p) => [p.name, +r(p.x), +r(p.y), p.count, Math.
   .control { margin-bottom: 8px; }
   .control[hidden], .pick[hidden] { display: none; }
   .count { margin: 0 0 4px; font: 400 1.125rem/1.45 var(--f-body); color: var(--text); font-variant-numeric: tabular-nums; }
-  .count b { font-weight: 600; color: var(--ink); }
-  .count [data-count] { font-size: 1.75rem; }
+  .count :global(b) { font-weight: 600; color: var(--ink); }
+  .count :global([data-count]) { font-size: 1.75rem; }
   input { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
   input::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(var(--blue), var(--blue)) 0 / var(--p, 50%) 100% no-repeat, var(--line-2); }
   input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; background: var(--blue-fill); border: 0; border-radius: 0; }

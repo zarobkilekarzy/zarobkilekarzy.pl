@@ -113,6 +113,7 @@ export const cards: Record<string, CardEn> = {
   'apteka-pieniadz-publiczny': { stat: { of: '30,0', value: '30.0', unit: 'PLN billion of NFZ reimbursement in 2025' } },
   'covid-pieniadz-publiczny': { stat: { of: '~190', value: '~190', unit: 'PLN billion spent by the COVID-19 Fund' } },
   'lekarze-radni': { stat: { of: '632,6', value: '632.6', unit: 'PLN thousand — median income from work for 2025 (113 checked declarations)' } },
+  'szpitale-powiatowe': { stat: { of: '143 z 265', value: '143 of 265', unit: 'small hospitals have another within 20 km' } },
   'dyzur-w-szpitalu-powiatowym': { stat: { of: '8 760', value: '8,760', unit: 'hours a year for one on-call post' } },
   'dlaczego-brakuje-lekarzy': { stat: { of: '62%', value: '62%', unit: 'of specialist training places empty in autumn 2025' } },
   'zadowolenie-z-ochrony-zdrowia': { stat: { of: '19–38%', value: '19–38%', unit: 'of Poles rate their healthcare well, depending on the survey and the question' } },

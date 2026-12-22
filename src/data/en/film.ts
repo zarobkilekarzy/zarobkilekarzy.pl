@@ -258,7 +258,7 @@ const BEATS_SZPITAL: BeatEn[] = [
     text: 'Let’s take a village between hospitals. Załuż, between Sanok and Lesko. It is 11 minutes from here to the hospital in Lesko and 14 to Sanok. We close the hospital in Sanok. How long does it take to reach the nearest one now? 11. The same as yesterday. And Załuż is no exception. For 223 places in these three counties we calculated how long it takes to reach the nearest hospital today, and how long it would take if only the one in Lesko were left. In 106 nothing changes, because Lesko is already their nearest. The area around Ustrzyki would lose the most, a little over half an hour.',
     note: 'An example calculation, not a proposal to close anything. It counts places, not residents; driving times without traffic or winter conditions.',
     sources: ['Routes: OSRM on OpenStreetMap data'],
-    more: { label: 'Map: check every variant (in Polish)', href: '/analizy/szpitale-powiatowe/' },
+    more: { label: 'Map: check every variant', href: '/en/analysis/county-hospitals/' },
   },
   {
     text: 'And here the same question always comes up. What if I don’t make it? It is a good question, so let’s stop at it. A birth rarely comes out of the blue. You know the due date months ahead, and from the first contractions to the baby it usually takes a few hours, with a first child often more than ten. 5 minutes to hospital or 20, in most cases it simply does not matter. In most, not always. The Dutch examined more than 700,000 births. Death or a very serious condition of the newborn occurred 6 times in 1,000. With a journey of 20 minutes or more, the risk was about a quarter higher. Small, but it is there.',
@@ -327,7 +327,7 @@ const BEATS_SZPITAL: BeatEn[] = [
   {
     text: '59 hours of waiting for one birth. 72 hours a year for the clinic. It is the same problem. We have the people, only we have placed them so that they mostly wait. You can have a hospital on your doorstep. You can have a doctor in it who has time for you. In our opinion, for both, every 20 kilometres, there are simply not enough people. And if you think otherwise, write in the comments. Especially if you live somewhere far from a hospital. zarobkilekarzy.pl',
     note: 'The figure 59 refers to Lesko in the first half of 2025, and 72 is the example with four doctors.',
-    more: { label: 'The article with maps (in Polish)', href: '/analizy/szpitale-powiatowe/' },
+    more: { label: 'The article with maps', href: '/en/analysis/county-hospitals/' },
   },
 ];
 

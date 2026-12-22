@@ -10,10 +10,13 @@ import Select from '@/components/ui/Select.astro';
 import day from '@/assets/articles/bieszczady-osm-dzien.webp';
 import night from '@/assets/articles/bieszczady-osm-noc.webp';
 import { AREA, AREA_PLACES, PLACES } from '@/data/szpitale-powiatowe';
+import { localeOf } from '@/i18n/locales';
 import { kindOf, nearestOf, SHAPE, TOWNS, type Open } from './area';
+import { MAP_TEXT } from './text';
 
 interface Props { /** opis dla czytników ekranu */ caption: string }
 const { caption } = Astro.props;
+const { pick, pickEmpty, area: text } = MAP_TEXT[localeOf(Astro.url.pathname)];
 const [x0, y0, w, h] = AREA.viewBox as [number, number, number, number];
 const START: Open = [false, true, false];
 /** px mapy w szerokości 560 px na jednostkę — rozmiar punktów bez JS */
@@ -26,12 +29,12 @@ const repeated = new Set(AREA_PLACES.map((p) => p[0]).filter((n, i, a) => a.inde
 const label = (p: (typeof AREA_PLACES)[number]) => {
   if (!repeated.has(p[0])) return p[0];
   const n = nearestOf(p, [true, true, true]);
-  return `${p[0]} (${Math.round(n.minutes)} min do szpitala: ${TOWNS[n.to]})`;
+  return text.repeated(p[0], Math.round(n.minutes), TOWNS[n.to]!);
 };
 const legend = [
-  { kind: 'same', key: 'same', title: 'ani minuty dłużej', n: PLACES.same },
-  { kind: 'mid', key: 'upTo15', title: 'do 15 minut dłużej', n: PLACES.upTo15 },
-  { kind: 'far', key: 'more', title: 'ponad 15 minut dłużej', n: PLACES.more },
+  { kind: 'same', key: 'same', title: text.legend.same, n: PLACES.same },
+  { kind: 'mid', key: 'upTo15', title: text.legend.upTo15, n: PLACES.upTo15 },
+  { kind: 'far', key: 'more', title: text.legend.more, n: PLACES.more },
 ];
 ---
 <zl-area-map class="area" data-box={AREA.viewBox.join(' ')}>
@@ -54,25 +57,25 @@ const legend = [
     </svg>
     <div class="names" data-names aria-hidden="true">{TOWNS.map((t, i) => <span class={`town-name ${side[i]}`} style={at(hospitals[i]!)}>{t}</span>)}</div>
     <div class="zoom" data-js hidden>
-      <button type="button" data-zoom="in" aria-label="Przybliż mapę">+</button>
-      <button type="button" data-zoom="out" aria-label="Oddal mapę">−</button>
+      <button type="button" data-zoom="in" aria-label={text.zoomIn}>+</button>
+      <button type="button" data-zoom="out" aria-label={text.zoomOut}>−</button>
     </div>
     <p class="gesture" data-gesture aria-hidden="true"></p>
-    <a class="osm" href={AREA.source.url}>© autorzy OpenStreetMap</a>
+    <a class="osm" href={AREA.source.url}>{text.credit}</a>
   </div>
 
   <div class="side">
     <fieldset data-js hidden>
-      <legend>Które szpitale działają?</legend>
+      <legend>{text.question}</legend>
       {TOWNS.map((t, i) => <label><input type="checkbox" data-town={i} checked={START[i]} /><span>{t}</span></label>)}
     </fieldset>
     <ul class="legend">
-      {legend.map((l) => <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><path class={l.kind} d={SHAPE[l.kind as 'same']} /></svg><span><b>{l.title}</b><span data-n={l.key}>{l.n} miejscowości</span></span></li>)}
+      {legend.map((l) => <li><svg viewBox="-6 -6 12 12" aria-hidden="true"><path class={l.kind} d={SHAPE[l.kind as 'same']} /></svg><span><b>{l.title}</b><span data-n={l.key}>{text.places(l.n)}</span></span></li>)}
     </ul>
-    <p class="status" data-status aria-live="polite">Najwięcej: o {PLACES.max} min dłużej.</p>
+    <p class="status" data-status aria-live="polite">{text.most(PLACES.max)}</p>
     <div class="pick" data-js hidden>
-      <label><span>Sprawdź miejscowość</span>
-        <Select data-place size="sm" search options={[{ value: '', label: 'Wybierz albo dotknij punktu' }, ...AREA_PLACES.map((p, i) => ({ value: String(i), label: label(p) }))]} />
+      <label><span>{pick}</span>
+        <Select data-place size="sm" search options={[{ value: '', label: pickEmpty }, ...AREA_PLACES.map((p, i) => ({ value: String(i), label: label(p) }))]} />
       </label>
       <div class="card" data-card aria-live="polite"></div>
     </div>

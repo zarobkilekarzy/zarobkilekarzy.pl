@@ -1,13 +1,13 @@
 /** Zachowanie mapy trzech powiatów (<zl-area-map>, AreaMap.astro): przełączniki szpitali, wybór miejscowości, przybliżanie. */
 import { select } from 'd3-selection';
 import { zoom as d3zoom, zoomIdentity, zoomTransform, type ZoomTransform } from 'd3-zoom';
-import { plural } from '@/lib/format';
-import { kindOf, nearestOf, SHAPE, tally, timesOf, TO, TOWNS, type Open, type Place } from './area';
+import { pageLocale } from '@/i18n/client';
+import { kindOf, nearestOf, SHAPE, tally, timesOf, TOWNS, type Open, type Place } from './area';
+import { MAP_TEXT } from './text';
 
 const MAX_ZOOM = 5;
 /** zasięg trafienia w punkt, px ekranu */
 const REACH = { mouse: 14, touch: 24 };
-const places = (n: number) => `${n} ${plural(n, ['miejscowość', 'miejscowości', 'miejscowości'])}`;
 
 class AreaMap extends HTMLElement {
   private ready = false;
@@ -15,6 +15,7 @@ class AreaMap extends HTMLElement {
   connectedCallback() {
     if (this.ready) return;
     this.ready = true;
+    const text = MAP_TEXT[pageLocale()].area;
     const $ = <T extends Element>(q: string) => this.querySelector<T>(q)!;
     const data: Place[] = JSON.parse($('[data-places]').textContent!);
     const [x0, y0, w, h] = this.dataset.box!.split(' ').map(Number) as [number, number, number, number];
@@ -58,14 +59,13 @@ class AreaMap extends HTMLElement {
       timesOf(p).forEach((t, i) => {
         const dt = document.createElement('dt');
         const dd = document.createElement('dd');
-        dt.textContent = TO[i]!;
+        dt.textContent = text.to[i]!;
         dd.textContent = `${Math.round(t)} min`;
         dt.className = dd.className = !open[i] ? 'shut' : i === near.to ? 'near' : '';
         dl.append(dt, dd);
       });
       const note = document.createElement('p');
-      const extra = Math.round(near.extra);
-      note.textContent = near.extra <= 0 ? `${p[0]}: bez zmiany.` : `${p[0]}: ${extra < 1 ? 'niecałą minutę' : `o ${extra} min`} dłużej niż do najbliższego z\u00a0trzech.`;
+      note.textContent = text.card(p[0], near.extra);
       card.append(dl, note);
     };
 
@@ -79,10 +79,11 @@ class AreaMap extends HTMLElement {
       });
       towns.forEach((t, i) => t.classList.toggle('off', !open[i]));
       const sum = tally(data, open);
-      for (const key of ['same', 'upTo15', 'more'] as const) $(`[data-n="${key}"]`).textContent = places(sum[key]);
+      for (const key of ['same', 'upTo15', 'more'] as const) $(`[data-n="${key}"]`).textContent = text.places(sum[key]);
       const running = TOWNS.filter((_, i) => open[i]);
-      status.textContent = running.length === 3 ? 'W tym wariancie działają wszystkie trzy szpitale.' : `${running.length === 1 ? 'Działa' : 'Działają'}: ${running.join(' i ')}. Najwięcej: o\u00a0${sum.max}\u00a0min dłużej.${running.length === 1 ? ' Żeby go wyłączyć, włącz najpierw inny.' : ''}`;
-      svg.setAttribute('aria-label', `Mapa powiatów sanockiego, leskiego i bieszczadzkiego. Wariant: ${running.length === 1 ? 'działa' : 'działają'} ${running.join(', ')}. Z ${data.length} miejscowości ${sum.same} nie ma dalej ani o minutę, ${sum.upTo15} ma do 15 minut dłużej, a ${sum.more} ponad 15 minut dłużej.`);
+      const one = running.length === 1;
+      status.textContent = running.length === 3 ? text.allOpen : `${text.open(running)} ${text.most(sum.max)}${one ? ` ${text.lastOne}` : ''}`;
+      svg.setAttribute('aria-label', text.aria(running, sum));
       // ostatniego działającego szpitala nie da się wyłączyć
       boxes.forEach((b) => { b.disabled = b.checked && running.length === 1; });
       mark();
@@ -131,8 +132,8 @@ class AreaMap extends HTMLElement {
     // Gesty jak w innych mapach: jeden palec i samo kółko przewijają stronę.
     const gesture = $<HTMLElement>('[data-gesture]');
     let hide = 0;
-    const hint = (text: string) => {
-      gesture.textContent = text;
+    const hint = (message: string) => {
+      gesture.textContent = message;
       gesture.classList.add('is-on');
       clearTimeout(hide);
       hide = window.setTimeout(() => gesture.classList.remove('is-on'), 1200);
@@ -142,7 +143,7 @@ class AreaMap extends HTMLElement {
       .filter((e: MouseEvent | TouchEvent) => {
         if (e.type === 'wheel') {
           if (e.ctrlKey || e.metaKey) return true;
-          hint(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ + kółko przybliża mapę' : 'Ctrl + kółko przybliża mapę');
+          hint(text.wheel(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'));
           return false;
         }
         if ('touches' in e) return e.touches.length >= 2;

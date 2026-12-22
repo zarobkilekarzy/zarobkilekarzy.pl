@@ -56,6 +56,7 @@ import { svgUri } from '@/lib/og/atomy';
 import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
 import { site } from '@/data/navigation';
 import { svgToPng } from '@/lib/svg-png';
+import { CUP_VIEWBOX, METAL, cupShapes } from './puchar';
 import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
 
 export { FORMATS, SCALE, THEMES, fileSize, type FormatKey, type Palette, type ThemeKey } from './rama';
@@ -2260,12 +2261,9 @@ export interface Podium {
   places: PodiumPlace[];
 }
 
-/** Złoto, srebro, brąz: jasny, główny i ciemny odcień — te same w obu motywach. */
-const METAL = [['#F7D372', '#E5AE2B', '#B27C0B'], ['#DDE2EA', '#B4BCCB', '#7F899C'], ['#E0AE84', '#C08450', '#8A5729']];
-
-const cup = (w: number, [light, mid, dark]: string[]): Node => h('img', {
+const cup = (w: number, metal: string[]): Node => h('img', {
   width: w, height: w * 1.1,
-  src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="220" viewBox="0 0 200 220"><path d="M52 34H22c-4 0-6 3-6 7 0 34 17 57 48 62M148 34h30c4 0 6 3 6 7 0 34-17 57-48 62" fill="none" stroke="${mid}" stroke-width="13" stroke-linecap="round"/><path d="M46 12h108v52c0 42-22 72-54 72S46 106 46 64z" fill="${mid}"/><path d="M46 12h30v52c0 34 8 60 24 72-32 0-54-30-54-72z" fill="${light}"/><rect x="38" y="4" width="124" height="16" rx="5" fill="${dark}"/><path d="M90 134h20v28c0 6 6 12 16 16H74c10-4 16-10 16-16z" fill="${dark}"/><rect x="58" y="176" width="84" height="16" rx="3" fill="${mid}"/><rect x="44" y="192" width="112" height="28" rx="3" fill="${dark}"/></svg>`),
+  src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="220" viewBox="${CUP_VIEWBOX}">${cupShapes(metal)}</svg>`),
 });
 
 /** stepH — wysokość najwyższego podestu; niższe w tej samej skali od zera. */

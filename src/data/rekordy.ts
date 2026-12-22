@@ -20,7 +20,8 @@
  * Celowo pominięte (brak drugiego źródła): Żary, Jastrzębie-Zdrój, Płock, Bydgoszcz, Sandomierz i Kutno (półrocze 2025, zestawienie posła — mogą to być spółki,
  * jak sprostowana Sokółka). Zachodniopomorskie 216 643,81 zł to rekordzista z Koszalina (wiersz roczny) — nie dublujemy.
  * Celowo pominięte (jedno miejsce w serwisie): radni-lekarze (Słupsk, Piotrków) → /analizy/lekarze-radni/;
- * sprawa warszawska (postępowanie w toku) → tylko /mechanizmy/wieloetatowosc/, bez kwot; prezes szpitala z Grójca → /analizy/zarobki-dyrektorow-szpitali/.
+ * sprawa warszawska (postępowanie w toku) → tylko /mechanizmy/wieloetatowosc/, bez kwot; prezes szpitala z Grójca → /analizy/zarobki-dyrektorow-szpitali/
+ * (na stronie rekordów tylko akapit pod „Dochody jawne z mocy prawa”: przychód z całej praktyki, nie z jednego szpitala).
  *
  * Wiersze i liczby (MONTHLY, DAILY, YEARLY, MAZOWSZE, REGIONS) czyta też wersja angielska — src/data/en/rekordy.ts.
  */
@@ -544,6 +545,9 @@ export const RANKING_2025 = YEARLY.flatMap((r) => {
   if (!label) throw new Error(`[rekordy] dopisz „${r.id}” do RANK_LABELS`);
   return [{ id: r.id, city: label[0], kind: label[1], value }];
 }).sort((a, b) => b.value - a.value);
+
+/** Wiersze tabeli rocznej z pucharem: pierwsze trzy miejsca rankingu, te same co na infografice „podium”. */
+export const TROPHIES = RANKING_2025.slice(0, 3).map((r) => r.id);
 
 /**
  * Dziesięć najwyższych wynagrodzeń personelu medycznego w szpitalach wojewódzkich Mazowsza za 2025 r.,

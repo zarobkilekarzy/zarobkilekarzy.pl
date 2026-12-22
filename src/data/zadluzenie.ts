@@ -25,7 +25,7 @@ export const LINKS = {
   powiatowe: 'https://www.termedia.pl/mz/Finanse-szpitali-powiatowych-systematyczne-narastanie-strat-,66853.html',
   majatek: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Az-trudno-uwierzyc-W-polowie-zbadanych-szpitali-dlug-przekracza-wartosc-majatku,283326,1.html',
   kaliszZalegle: 'https://portal.abczdrowie.pl/szpital-w-kaliszu-z-37-mln-zl-dlugu-nowy-dyrektor-ujawnia-skale-zaniedban/7183447202130688a',
-  kaliszKontrakty: 'https://calisia.pl/zadluzenie-szpitala-wysokie-wynagrodzenia-lekarzy-i-milionowe-zaleglosci-nfz-mamy-oficjalne-wyjasnienia-dyrektora-placowki,74768',
+  kaliszWynagrodzenia: 'https://bip.umww.pl/artykulyint/1078/pliki/zalacznik1zapytanieradnegol.grabowskiego.pdf',
 } as const;
 
 /**

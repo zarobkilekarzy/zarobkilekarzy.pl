@@ -89,10 +89,10 @@ export const actions = {
 export const infographicsShare = {
   eyebrow: 'Udostępnij',
   title: 'Infografiki do wpisu',
-  aside: 'Najnowsze grafiki z liczbami i źródłami. Na telefonie „Udostępnij” wyśle sam obraz do wybranej aplikacji; na komputerze otworzy wpis na X — grafikę dołączysz z pobranego pliku.',
+  aside: 'Najnowsze grafiki z liczbami i źródłami. Na telefonie „Udostępnij” wyśle sam obraz do wybranej aplikacji; na komputerze otworzy wpis na X — grafikę pobierzesz z podglądu i dołączysz sam.',
   /** ile grafik pokazać (po jednej z najnowszych zestawów /media/) */
   limit: 3,
-  all: { label: 'Wszystkie infografiki, także poziome i ciemne', href: mediaPage.href },
+  all: { label: 'Wszystkie infografiki', href: mediaPage.href },
 };
 
 /* ---------- Napisz do polityka ---------- */

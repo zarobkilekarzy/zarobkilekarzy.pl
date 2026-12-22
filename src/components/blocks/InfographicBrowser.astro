@@ -1,9 +1,10 @@
 ---
 /**
- * Przeglądarka infografik: siatka miniatur i duży podgląd. Jedna w całym serwisie — galeria na /media/ (z filtrem tematów)
- * i sekcja „Infografiki do pobrania” pod artykułami (blocks/Infographics). Siatka służy tylko do przeglądania: klik w grafikę
- * zawsze otwiera podgląd (<dialog>). Tam wybiera się format (pion / poziom) i wersję (jasna / ciemna), a plik pobiera wyłącznie
- * „Pobierz PNG”; pod grafiką link do strony, z której pochodzi (o ile to nie ta sama strona).
+ * Przeglądarka infografik: siatka miniatur i duży podgląd. Jedna w całym serwisie — galeria na /media/ (z filtrem tematów),
+ * sekcja „Infografiki do pobrania” pod artykułami (blocks/Infographics) i karty na /dzialaj/ (blocks/InfographicShare).
+ * Siatka służy tylko do przeglądania: klik w grafikę zawsze otwiera podgląd (<dialog>). Tam wybiera się format (pion / poziom)
+ * i wersję (jasna / ciemna), a plik pobiera wyłącznie „Pobierz PNG”; pod grafiką link do strony, z której pochodzi
+ * (o ile to nie ta sama strona).
  * Miniatury są w wersji zgodnej z motywem strony (dwa obrazy, wybiera CSS; ukryty z loading="lazy" się nie pobiera) i w tej
  * wersji otwiera się podgląd. Własny wybór formatu i wersji zostaje przy następnej grafice, aż do przeładowania strony.
  * Każda grafika ma kotwicę #ig-<zestaw>-<id> — link do niej otwiera podgląd (i zwiniętą sekcję, w której leży).
@@ -21,6 +22,7 @@ import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { typo } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
 import Icon from '@/components/ui/Icon.astro';
+import InfographicShareButton from '@/components/blocks/InfographicShareButton.astro';
 import type { IconName } from '@/icons';
 
 interface Props {
@@ -32,9 +34,11 @@ interface Props {
   source?: boolean | 'others';
   /** bez JS: linki do wszystkich formatów i wersji pod miniaturą */
   files?: boolean;
+  /** większe karty z „Udostępnij” (blocks/InfographicShareButton; tylko po polsku) */
+  share?: boolean;
 }
 
-const { sets, topics = [], source = false, files = false } = Astro.props;
+const { sets, topics = [], source = false, files = false, share = false } = Astro.props;
 const en = localeOf(Astro.url.pathname) === 'en';
 const all = en ? infographicSetsEn : infographicSets;
 const T = en
@@ -72,7 +76,7 @@ const entries = sets.flatMap((ref) => {
 });
 const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) => e.topic === t.key).length]));
 ---
-<zl-ig-browser class="igb" data-home={T.home}>
+<zl-ig-browser class:list={['igb', { 'igb--share': share }]} data-home={T.home}>
   <div class="igb__bar" data-js-only>
     {topics.length > 0 && <div class="igb__switch" role="group" aria-label={T.topic}>
       <button type="button" class="igb__opt" data-topic="" aria-pressed="true">{T.all} <span class="igb__dim">{entries.length}</span></button>
@@ -99,6 +103,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
             <p class="igb__files">PNG: {themes.flatMap((t) => formats.map((f) => <a href={e.files[f][t][0]} download={e.files[f][t][1]}>{`${formatLabel(f)}, ${themeLabel(t).toLowerCase()}`}</a>))}</p>
           </noscript>
         )}
+        {share && <p class="igb__share"><InfographicShareButton title={e.title} route={e.route || Astro.url.pathname} files={e.files.pion} /></p>}
       </li>
     ))}
   </ul>
@@ -141,6 +146,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
 <script>
   import { hashId } from '@/scripts/anchors';
+  import { isDarkTheme } from '@/scripts/site-theme';
 
   type Format = 'pion' | 'poziom';
   type Theme = 'jasny' | 'ciemny';
@@ -165,9 +171,6 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
       // wybór wspólny dla wszystkich grafik: kto pobiera kilka, ustawia format i wersję raz;
       // dopóki nie wybierze wersji, podgląd ma tę samą co miniatura, czyli zgodną z motywem strony
-      const root = document.documentElement;
-      const siteTheme = (): Theme =>
-        (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? 'ciemny' : 'jasny';
       let picked: Theme | undefined;
       let format: Format = 'pion';
       let current: Entry | undefined;
@@ -175,7 +178,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
       const renderDialog = () => {
         if (!current) return;
-        const theme = picked ?? siteTheme();
+        const theme = picked ?? (isDarkTheme() ? 'ciemny' : 'jasny');
         const [url, file] = current.files[format][theme];
         img.src = url;
         img.alt = current.alt;
@@ -290,6 +293,12 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   .igb__files { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; font: 400 0.75rem/1.55 var(--f-mono); color: var(--muted); }
   .igb__files a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 
+  /* do udostępnienia: trzy większe karty, przyciski w jednej linii u dołu */
+  .igb--share .igb__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; }
+  .igb--share .igb__title { font-size: 1.0625rem; }
+  .igb__share { margin-top: auto; padding-top: 16px; }
+  @media (max-width: 1024px) { .igb--share .igb__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
   /* Podgląd w oknie */
   .igb__dialog {
     width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 16px 20px 20px; border: 1px solid var(--line-2);
@@ -321,6 +330,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   @media (max-width: 600px) {
     .igb__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
     .igb__title { font-size: 0.875rem; }
+    .igb--share .igb__grid { grid-template-columns: minmax(0, 1fr); }
     .igb__dialog { padding: 12px; }
     /* pasek okna w dwóch wierszach: format i zamknięcie, pod nimi wersja i pobieranie; bez wymiarów, bo się nie mieszczą */
     .igb__dialog .igb__dim { display: none; }

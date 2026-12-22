@@ -1,0 +1,74 @@
+---
+/**
+ * „Udostępnij” przy infografice (blocks/InfographicBrowser z `share`): tam, gdzie przeglądarka umie przekazać plik
+ * (Web Share z plikiem — głównie telefony), wysyła sam obraz do wybranej aplikacji z tytułem i adresem strony; gdzie
+ * indziej — i bez JS — to zwykły link do wpisu na X z tytułem grafiki i adresem strony (obrazka X przez link dołączyć
+ * nie pozwala). Wysyła pion (pasuje do każdej sieci) w tej wersji, którą widać na miniaturze.
+ */
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  title: string;
+  /** trasa strony, z której pochodzi grafika */
+  route: string;
+  /** pion w obu wersjach: [adres, nazwa pliku] */
+  files: { jasny: [string, string]; ciemny: [string, string] };
+}
+
+const { title, route, files } = Astro.props;
+const url = new URL(route, Astro.site ?? 'https://zarobkilekarzy.pl').href;
+const x = `https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
+---
+<a class="igshare" href={x} target="_blank" rel="noopener" data-ig-share data-files={JSON.stringify(files)} data-title={title} data-url={url}>
+  <Icon name="share" size={16} />Udostępnij<span class="sr-only">: {title} (otwiera się w nowej karcie)</span>
+</a>
+
+<script>
+  import { isDarkTheme, onThemeChange } from '@/scripts/site-theme';
+
+  // Web Share z plikiem: obrazek pobieramy zawczasu (gdy karta jest widoczna), bo navigator.share
+  // musi ruszyć w tym samym kliknięciu — po czekaniu na sieć przeglądarka uzna je za niezamówione
+  const probe = new File([''], 'x.png', { type: 'image/png' });
+  const canShareFiles = typeof navigator.canShare === 'function' && navigator.canShare({ files: [probe] });
+
+  if (canShareFiles) {
+    const ready = new Map<string, File>();
+    const visible = new Set<HTMLElement>();
+    const fileOf = (link: HTMLElement): [string, string] => JSON.parse(link.dataset.files!)[isDarkTheme() ? 'ciemny' : 'jasny'];
+    const load = async (link: HTMLElement) => {
+      const [png, name] = fileOf(link);
+      if (ready.has(png)) return;
+      try {
+        const blob = await (await fetch(png)).blob();
+        ready.set(png, new File([blob], name, { type: 'image/png' }));
+      } catch { /* zostaje zwykły link do X */ }
+    };
+    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const link = e.target as HTMLElement;
+      seen.unobserve(link);
+      visible.add(link);
+      load(link);
+    }), { rootMargin: '200px' });
+    onThemeChange(() => visible.forEach(load));
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-ig-share]')) {
+      seen.observe(link);
+      link.addEventListener('click', (e) => {
+        const file = ready.get(fileOf(link)[0]);
+        if (!file || !navigator.canShare({ files: [file] })) return; // jeszcze się pobiera albo nie da się — link do X
+        e.preventDefault();
+        navigator.share({ files: [file], title: link.dataset.title, text: `${link.dataset.title} ${link.dataset.url}` }).catch(() => {});
+      });
+    }
+  }
+</script>
+
+<style>
+  .igshare {
+    display: inline-flex; align-items: center; gap: 8px; width: fit-content; padding: 10px 16px; font-weight: 500; font-size: 0.9375rem;
+    background: var(--blue-fill); border: 1px solid var(--blue-fill); color: #fff; transition: background .2s, border-color .2s; /* kolor-stały: biel na pełnym kobalcie */
+  }
+  .igshare:hover { background: var(--blue-600); border-color: var(--blue-600); }
+  .igshare:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>

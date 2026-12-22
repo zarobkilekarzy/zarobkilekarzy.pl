@@ -6,6 +6,8 @@
  * z tych samych spisów co strony sekcji (getTopicGroups); okruszki artykułów dalej liczy mainNav.
  * `variant="desktop"` — pasek z panelami pod nagłówkiem; `variant="mobile"` — lista rozwijana w menu mobilnym.
  * Każdy panel stoi w DOM zaraz za swoim przyciskiem (Tab z przycisku wchodzi w panel).
+ * Dział z własną stroną (Dane, Mechanizmy, Analizy, Postulat): nazwa jest linkiem do niej, a daszek osobnym przyciskiem
+ * panelu; link „Wszystkie…” jest więc tylko w menu mobilnym, gdzie nazwa działu rozwija listę. Tematy i Narzędzia nie mają strony zbiorczej (panel to cała lista), więc cała pozycja jest przyciskiem.
  * Bez własnego <script>: obsługa w scripts/mega-nav.ts, dołączana w BaseLayout na końcu <body>
  * (Safari maluje pierwszą klatkę na pierwszym <script>, skrypt w środku nagłówka urywał go w połowie).
  */
@@ -73,8 +75,8 @@ const about = [
 
 /** Panele z listą stron: Narzędzia (dziewięć, trzy kolumny po trzy) i Postulat (cztery w jednym rzędzie) */
 const lists = [
-  { id: 'narzedzia', label: 'Narzędzia', eyebrow: 'Narzędzia — sprawdź sam, na danych ze źródłami', items: tools },
-  { id: 'postulat', label: 'Postulat', eyebrow: 'Postulat — jawne kwoty, chronione nazwiska', items: project },
+  { id: 'narzedzia', href: undefined, label: 'Narzędzia', eyebrow: 'Narzędzia — sprawdź sam, na danych ze źródłami', items: tools },
+  { id: 'postulat', href: '/postulat/', label: 'Postulat', eyebrow: 'Postulat — jawne kwoty, chronione nazwiska', items: project },
 ];
 
 async function section<T extends TopicId>(id: string, href: string, label: string, intro: string, all: string, topics: readonly T[], info: Record<T, { label: string; lead: string }>, extra?: { label: string; href: string }) {
@@ -130,16 +132,18 @@ const isActive = (id: string, href?: string) =>
 
       {sections.map((s) => (
         <li>
-          <button class:list={['mnav__btn', { 'is-active': isActive(s.id, s.href) }]} type="button" aria-expanded="false" aria-controls={`mnav-${s.id}`} aria-current={isActive(s.id, s.href) ? 'true' : undefined} data-mnav-btn>
-            <span class="mnav__label" data-label={s.label}>{s.label}</span><span class="mnav__chev" aria-hidden="true" />
-          </button>
+          <div class:list={['mnav__btn', { 'is-active': isActive(s.id, s.href) }]} data-mnav-item>
+            <a class="mnav__go" href={s.href} aria-current={isActive(s.id, s.href) ? (pathname === s.href ? 'page' : 'true') : undefined} data-mnav-go>
+              <span class="mnav__label" data-label={s.label}>{s.label}</span>
+            </a>
+            <button class="mnav__toggle" type="button" aria-expanded="false" aria-controls={`mnav-${s.id}`} aria-label={`${s.label}: rozwiń menu`} data-mnav-btn><span class="mnav__chev" aria-hidden="true" /></button>
+          </div>
           <div class="mnav__panel" id={`mnav-${s.id}`} hidden data-mnav-panel>
             <div class:list={['wrap mnav__inner mnav__cols', { 'mnav__cols--top': s.groups.length > 4 }]} style={`--groups: ${s.groups.length}`}>
               <div class="mnav__intro">
                 <p class="mnav__eyebrow">{s.label}</p>
                 <p class="mnav__text">{s.intro}</p>
-                <a class="mnav__all" href={s.href}>{s.all}<Icon name="arrow" size={16} /></a>
-                {s.extra && <a class="mnav__all mnav__all--extra" href={s.extra.href}>{s.extra.label}<Icon name="arrow" size={16} /></a>}
+                {s.extra && <a class="mnav__all" href={s.extra.href}>{s.extra.label}<Icon name="arrow" size={16} /></a>}
               </div>
               {s.groups.map((g) => (
                 <div class="mnav__group">
@@ -160,9 +164,18 @@ const isActive = (id: string, href?: string) =>
 
       {lists.map((l) => (
         <li>
-          <button class:list={['mnav__btn', { 'is-active': isActive(l.id) }]} type="button" aria-expanded="false" aria-controls={`mnav-${l.id}`} aria-current={isActive(l.id) ? 'true' : undefined} data-mnav-btn>
-            <span class="mnav__label" data-label={l.label}>{l.label}</span><span class="mnav__chev" aria-hidden="true" />
-          </button>
+          {l.href ? (
+            <div class:list={['mnav__btn', { 'is-active': isActive(l.id) }]} data-mnav-item>
+              <a class="mnav__go" href={l.href} aria-current={isActive(l.id) ? (pathname === l.href ? 'page' : 'true') : undefined} data-mnav-go>
+                <span class="mnav__label" data-label={l.label}>{l.label}</span>
+              </a>
+              <button class="mnav__toggle" type="button" aria-expanded="false" aria-controls={`mnav-${l.id}`} aria-label={`${l.label}: rozwiń menu`} data-mnav-btn><span class="mnav__chev" aria-hidden="true" /></button>
+            </div>
+          ) : (
+            <button class:list={['mnav__btn', { 'is-active': isActive(l.id) }]} type="button" aria-expanded="false" aria-controls={`mnav-${l.id}`} aria-current={isActive(l.id) ? 'true' : undefined} data-mnav-btn>
+              <span class="mnav__label" data-label={l.label}>{l.label}</span><span class="mnav__chev" aria-hidden="true" />
+            </button>
+          )}
           <div class="mnav__panel" id={`mnav-${l.id}`} hidden data-mnav-panel>
             <div class="wrap mnav__inner">
               <p class="mnav__eyebrow">{l.eyebrow}</p>
@@ -237,16 +250,20 @@ const isActive = (id: string, href?: string) =>
     content: attr(data-label); content: attr(data-label) / "";
     height: 0; overflow: hidden; visibility: hidden; font-weight: 600;
   }
-  .mnav__btn:hover, .mnav__link:hover, .mnav__btn[aria-expanded="true"] { color: var(--blue); }
+  .mnav__btn:hover, .mnav__link:hover, .mnav__btn:is([aria-expanded="true"], :has([aria-expanded="true"])) { color: var(--blue); }
+  /* Dział z własną stroną: link i przycisk z daszkiem wypełniają pozycję razem z jej odstępami, więc nie ma martwych miejsc */
+  div.mnav__btn { --px: 12px; gap: 0; padding: 0; align-items: stretch; }
+  .mnav__go { display: flex; align-items: center; padding: 10px 0 10px var(--px); }
+  .mnav__toggle { display: flex; align-items: center; padding: 0 var(--px) 0 6px; }
   .mnav__btn::after, .mnav__link::after {
     content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 1px;
     background: var(--blue); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease);
   }
-  .mnav__btn[aria-expanded="true"]::after, .mnav__link:hover::after { transform: scaleX(1); }
+  .mnav__btn:is([aria-expanded="true"], :has([aria-expanded="true"]))::after, .mnav__link:hover::after { transform: scaleX(1); }
   .mnav__btn.is-active, .mnav__link.is-active { font-weight: 600; color: var(--ink); }
   .mnav__btn.is-active::after, .mnav__link.is-active::after { transform: scaleX(1); background: var(--ink); }
   .mnav__chev { width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; opacity: .6; transition: rotate .2s; }
-  .mnav__btn[aria-expanded="true"] .mnav__chev { rotate: 225deg; margin-top: 3px; }
+  [aria-expanded="true"] > .mnav__chev { rotate: 225deg; margin-top: 3px; }
   .mnav__list :global(.mnav__ext) { opacity: .55; }
 
   /* Dymek zwykłego linku (Wesprzyj): wygląd i zachowanie jak .nav__tip w Header — po najechaniu kursorem i po fokusie
@@ -305,7 +322,6 @@ const isActive = (id: string, href?: string) =>
   .mnav__group { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 0; }
   .mnav__all { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; font: 600 0.875rem/1.3 var(--f-body); color: var(--blue); }
   .mnav__all:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .mnav__all--extra { margin-top: 0; } /* drugi link pod „Wszystkie zestawienia”, odstęp z `gap` kolumny */
   .mnav__group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid var(--line-2); font: 600 1rem/1.3 var(--f-body); color: var(--ink); }
   .mnav__group-head:hover { color: var(--blue); }
   .mnav__count { font: 500 0.75rem/1 var(--f-mono); color: var(--muted); }
@@ -325,7 +341,8 @@ const isActive = (id: string, href?: string) =>
   .mnav__badge { padding: 3px 6px; font: 500 0.625rem/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); border: 1px solid currentColor; }
 
   @media (max-width: 1240px) {
-    .mnav__btn, .mnav__link { padding-inline: 9px; }
+    .mnav__btn:not(div), .mnav__link { padding-inline: 9px; }
+    div.mnav__btn { --px: 9px; }
     .mnav__btn::after, .mnav__link::after { left: 9px; right: 9px; }
     .mnav__cols { grid-template-columns: repeat(var(--groups), 1fr); }
     .mnav__intro { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: baseline; gap: 24px; padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -337,14 +354,18 @@ const isActive = (id: string, href?: string) =>
   @media (max-width: 1140px) {
     .mnav__cols { gap: 24px; }
     .mnav__list { gap: 0; }
-    .mnav__btn, .mnav__link { padding-inline: 6px; gap: 4px; }
+    .mnav__btn:not(div), .mnav__link { padding-inline: 6px; gap: 4px; }
+    div.mnav__btn { --px: 6px; }
+    .mnav__toggle { padding-left: 4px; }
     .mnav__btn::after, .mnav__link::after { left: 6px; right: 6px; }
   }
 
   /* większy tekst: do 1240 px najciaśniejsze odstępy (poniżej 1160 px menu mobilne — Header) */
   @media (max-width: 1240px) {
     :global(:root[data-text-size="lg"]) .mnav__list { gap: 0; }
-    :global(:root[data-text-size="lg"]) .mnav__btn, :global(:root[data-text-size="lg"]) .mnav__link { padding-inline: 6px; gap: 4px; }
+    :global(:root[data-text-size="lg"]) .mnav__btn:not(div), :global(:root[data-text-size="lg"]) .mnav__link { padding-inline: 6px; gap: 4px; }
+    :global(:root[data-text-size="lg"]) div.mnav__btn { --px: 6px; }
+    :global(:root[data-text-size="lg"]) .mnav__toggle { padding-left: 4px; }
     :global(:root[data-text-size="lg"]) .mnav__btn::after, :global(:root[data-text-size="lg"]) .mnav__link::after { left: 6px; right: 6px; }
   }
 

@@ -23,7 +23,7 @@ import { frozenLayer } from '@/lib/sor/map';
 import { pusteMiejscaMap } from '@/lib/puste-miejsca/map';
 import { simulatorOgPanels } from '@/lib/podaz/og';
 import { nurseSimulatorOgPanels } from '@/lib/podaz/pielegniarki/og';
-import { columnChart, FAULT_CARD_H, faultCard, label, magnifier, monthGrid, stageTrack, svg, virus, visitList } from '@/lib/og/charts';
+import { columnChart, FAULT_CARD_H, faultCard, label, magnifier, frontPage, FRONT_PAGE_H, type FrontPageText, monthGrid, stageTrack, svg, virus, visitList } from '@/lib/og/charts';
 import { hemicycle, tallyClubs } from '@/lib/sejm/hemicycle';
 import { tokenColor } from '@/lib/tokens';
 import { CLUBS_LAST, limityVoting } from '@/data/glosowania';
@@ -173,6 +173,13 @@ export function controlPanels(text: typeof CONTROL_PL = CONTROL_PL): OgPage['pan
   return [{ head: text.head, height, svg: svg(MEDIA_W, height, body) }];
 }
 
+/** Kalendarium afer: pierwsza strona gazety z nagłówkami trzech spraw z listy (stałe — na OG nic, co się zmienia). */
+const casesFrontPage: FrontPageText = {
+  strap: ['WYDANIE SPECJALNE', 'OCHRONA ZDROWIA'],
+  lead: ['33 szpitale tymczasowe', 'kosztowały 941,6 mln zł'],
+  columns: [['NIK: 134 dyżury', 'ponad 40 godzin'], ['NFZ: 607 porodów', 'jako ciąża brzuszna']],
+};
+
 /** Podpisy półkola: legenda (za, przeciw, wstrzymało się, nie głosowało) i opis wyniku pod łukiem. */
 const HEMICYCLE_PL = { legend: ['za', 'przeciw', 'wstrz.', 'nie gł.'], result: 'za : przeciw' };
 
@@ -206,6 +213,7 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   // opisy krajów z hubu /kraje/: jedna duża flaga; wpis niżej ma pierwszeństwo
   ...Object.fromEntries(HUB_COUNTRIES.filter((c) => c.text && !c.text.draft).map((c) => [c.text!.href, { flags: [c.flag] }])),
   '/mechanizmy/kontrola-nfz/': { panels: controlPanels() },
+  '/mechanizmy/kalendarium-afer/': { panels: [{ height: FRONT_PAGE_H, svg: svg(MEDIA_W, FRONT_PAGE_H, frontPage(casesFrontPage)) }] },
   '/mechanizmy/fikcyjne-wizyty/': { panels: [{ head: 'Historia wizyt w IKP', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, visitList('Dopisana wizyta', MEDIA_W)) }] },
   // ta sama szafka co na obrazku tekstu: szuflada wystaje poza ramkę (og.overhang)
   '/aktualnosci/izby-lekarskie/': { photo: izbySzafkaOg, overhang: 70 },

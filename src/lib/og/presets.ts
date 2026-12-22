@@ -185,7 +185,7 @@ export function articleOg(article: Article, media: Pick<OgPage, 'bars' | 'panels
   const footer = [
     notes > 0 && `${notes} ${plural(notes, ['przypis', 'przypisy', 'przypisów'])}`,
     when && `${updated ? 'aktualizacja' : 'publikacja'} ${formatDate(when)}`,
-    `${readingMinutes(article)} min czytania`,
+    article.data.readingTime && `${readingMinutes(article)} min czytania`,
   ]
     .filter(Boolean)
     .join(' · ');

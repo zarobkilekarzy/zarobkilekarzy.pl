@@ -1,0 +1,567 @@
+---
+/**
+ * Kalendarium afer z kalendarzem jako nawigacją. Po lewej (przyklejone przy przewijaniu): miesiąc jak w kalendarzyku
+ * ze strzałkami do poprzedniego i następnego miesiąca (także pustego — wtedy „W tym miesiącu nie ma spraw”), dni ze sprawami oznaczone kropkami (do trzech),
+ * lata z liczbą spraw i grupy z liczbami. Klik w rok albo grupę pokazuje dokładnie tyle spraw, ile stoi przy przycisku
+ * (decyzja usera 21.12.2026: „kategoria ma 7 wpisów, klikam i widzę 1”): rok — wszystkie sprawy roku, z siatką miesięcy
+ * w miejscu dni; grupa — wszystkie sprawy grupy ze wszystkich lat (strzałki nieczynne, rok zawęża dalej); etap — wszystkie
+ * sprawy na tym etapie. Grupa i etap łączą się: liczby przy jednym filtrze liczą się w ramach drugiego, a przycisk bez spraw
+ * jest nieczynny. Po prawej sprawy z widoku: dzień, etap (kształt znacznika ten sam co w filtrze; bez etapu — kto działa),
+ * grupa (obramowana etykieta zwykłym krojem po prawej — żeby nie zlewała się z wersalikami etapu), nagłówek, miejsce, tekst,
+ * stan sprawy, „Czytaj więcej” (główne źródło) i nasze teksty jako wyraźne linki, a pod nimi drobno „Inne źródła”
+ * (inne redakcje, wątek z listy — user 21.12.2026: „nie wiadomo, gdzie kliknąć, aby rozwinąć temat”). Klik w dzień
+ * wyróżnia jego sprawy.
+ *
+ * Bez JS: same miesiące jeden pod drugim, od najnowszego (kotwice `#m-RRRR-MM`), bez kalendarza. Skrypt pokazuje
+ * jeden miesiąc (albo rok, albo grupę) i zapisuje widok w adresie: `#m-RRRR-MM`, `#rok-RRRR`, `#grupa-<id>`,
+ * `#etap-<id>` albo `#grupa-<id>&etap-<id>`. Sprawy z samym rokiem mają własny „miesiąc” `RRRR` (na końcu roku).
+ *
+ *   <CaseCalendar events={EVENTS} groups={GROUP_LABEL} stages={STAGE_LABEL} asOf={STAGES_AS_OF} label="Sprawy miesiąc po miesiącu" />
+ */
+import Icon from '@/components/ui/Icon.astro';
+import type { CaseEvent, CaseKind, GroupId, StageId } from '@/data/kalendarium-afer';
+import { plural, typo } from '@/lib/format';
+import { linkAttrs } from '@/lib/links';
+
+interface Props {
+  events: CaseEvent[];
+  /** nazwy grup w kolejności filtra */
+  groups: Record<GroupId, string>;
+  /** nazwy etapów w kolejności filtra */
+  stages: Record<StageId, string>;
+  /** data, na którą sprawdzono etapy, np. „22.12.2026” */
+  asOf: string;
+  /** nazwy rodzajów inne niż domyślne */
+  kindLabels?: Partial<Record<CaseKind, string>>;
+  /** nazwa całości dla czytników ekranu */
+  label: string;
+}
+
+const { events, groups, stages, asOf, kindLabels, label } = Astro.props;
+
+const KIND: Record<CaseKind, string> = {
+  media: 'Media i dane', kontrola: 'Kontrola', prokuratura: 'Prokuratura', sad: 'Sąd', rzad: 'Rząd', lekarze: 'Lekarze', sejm: 'Sejm',
+  ...kindLabels,
+};
+const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+const SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const spraw = (n: number) => `${n} ${plural(n, ['sprawa', 'sprawy', 'spraw'])}`;
+
+/** klucz miesiąca: RRRR-MM, a dla spraw z samym rokiem RRRR */
+const keyOf = (d: string) => (d.length === 4 ? d : d.slice(0, 7));
+const sorted = [...events].sort((a, b) => b.date.localeCompare(a.date));
+const months = [...new Set(sorted.map((e) => keyOf(e.date)))];
+const title = (k: string) => {
+  const [y, m] = k.split('-');
+  if (!m) return `${y}, bez miesiąca`;
+  const name = MONTHS[Number(m) - 1];
+  return `${name[0].toUpperCase()}${name.slice(1)} ${y}`;
+};
+
+/** tylko lata ze sprawami — siatka z liczbami zamiast słupków: jeden rok (bieżący) ma kilkanaście razy więcej spraw
+ *  niż pozostałe i na wspólnej skali przykrywał resztę */
+const years = [...new Set(events.map((e) => Number(e.date.slice(0, 4))))].sort((a, b) => a - b);
+const groupIds = Object.keys(groups) as GroupId[];
+const count = (g: GroupId) => events.filter((e) => e.group === g).length;
+const stageIds = Object.keys(stages) as StageId[];
+
+/** pod sprawą: główne źródło i nasze teksty jako wyraźne linki „dalej”, reszta (inne redakcje, wątek z listy) drobniej */
+const ours = (e: CaseEvent) => e.links?.filter((l) => l.href.startsWith('/')) ?? [];
+const others = (e: CaseEvent) => e.links?.filter((l) => !l.href.startsWith('/')) ?? [];
+
+/** kolumna daty: dzień i skrót miesiąca; gdy wpis ma własny opis daty (`when`) albo nie ma dnia — ten opis */
+function day(e: CaseEvent) {
+  const [y, m, d] = e.date.split('-');
+  if (e.when || !d) return { text: e.when ?? (m ? MONTHS[Number(m) - 1] : y) };
+  return { d: String(Number(d)), m: SHORT[Number(m) - 1] };
+}
+---
+<zl-cases class="cases" data-first={months[0]} aria-label={label} role="region">
+  <div class="cases__wrap">
+    <nav class="cases__nav" aria-label="Kalendarz spraw">
+      <p class="cases__lab cases__lab--side">Kalendarz spraw</p>
+      <div class="cases__head">
+        <button type="button" class="cases__arrow" data-step="1" aria-label="Poprzedni miesiąc"><Icon name="arrow-left" size={16} /></button>
+        <p class="cases__title" aria-live="polite"></p>
+        <button type="button" class="cases__arrow" data-step="-1" aria-label="Następny miesiąc"><Icon name="arrow" size={16} /></button>
+      </div>
+      <p class="cases__count"></p>
+      <div class="cases__grid"></div>
+      <p class="cases__nodate"></p>
+
+      <p class="cases__lab">Sprawy w latach</p>
+      <div class="cases__years">
+        {years.map((y) => <button type="button" data-y={y}><span>{y}</span><span class="cases__yn"></span></button>)}
+      </div>
+
+      <div class="cases__filter">
+        <p class="cases__lab">Mechanizm</p>
+        <div class="cases__groups">
+          <button type="button" data-g="" aria-pressed="true"><span>Wszystkie</span><span>{events.length}</span></button>
+          {groupIds.map((g) => (
+            <button type="button" data-g={g} aria-pressed="false"><span>{groups[g]}</span><span>{count(g)}</span></button>
+          ))}
+        </div>
+        <p class="cases__lab">Etap sprawy <span class="cases__asof">stan na {asOf}</span></p>
+        <div class="cases__groups cases__stages">
+          <button type="button" data-s="" aria-pressed="true"><span>Każdy</span><span>{events.length}</span></button>
+          {stageIds.map((s) => (
+            <button type="button" data-s={s} aria-pressed="false"><span>{stages[s]}</span><span>{events.filter((e) => e.stage === s).length}</span></button>
+          ))}
+        </div>
+      </div>
+    </nav>
+
+    <div class="cases__list">
+      <p class="cases__empty" hidden></p>
+      {months.map((k) => {
+        const items = sorted.filter((e) => keyOf(e.date) === k);
+        return (
+          <section class="cases__month" id={`m-${k}`} data-k={k}>
+            <p class="cases__mh"><span>{title(k)}</span> <span class="cases__mn" data-n={items.length}>{spraw(items.length)}</span></p>
+            <ol class="cases__items">
+              {items.map((e) => {
+                const dd = day(e);
+                return (
+                  <li class:list={['case', e.stage ? `case--${e.stage}` : `case--${e.kind}`, { 'case--when': !dd.d }]} data-d={e.date} data-g={e.group} data-s={e.stage}>
+                    <p class="case__day"><time datetime={e.date}>{dd.d ? <><b>{dd.d}</b> <span>{dd.m}</span></> : <span class="case__when">{dd.text}</span>}</time></p>
+                    <div class="case__body">
+                      <p class="case__meta"><span class="case__kind">{e.stage ? (e.stageLabel ?? stages[e.stage]) : (e.who ?? KIND[e.kind])}</span><span class="case__group">{groups[e.group]}</span></p>
+                      {e.title && <h3 class="case__title" data-no-anchor>{typo(e.title)}</h3>}
+                      {e.place && <p class:list={['case__place', { 'case__place--sub': e.title }]}>{typo(e.place)}</p>}
+                      <p class="case__text">{typo(e.text)}</p>
+                      {e.status && <p class="case__status"><span>Stan sprawy:</span> {typo(e.status)}</p>}
+                      <p class="case__more">
+                        <a {...linkAttrs(e.source.href)}>Czytaj więcej: {typo(e.source.label)}<Icon name="arrow-ne" size={12} /></a>
+                        {ours(e).map((l) => <a href={l.href}>{typo(l.label)}<Icon name="arrow" size={12} /></a>)}
+                      </p>
+                      {others(e).length > 0 && (
+                        <p class="case__src">
+                          <span>Inne źródła:</span>{' '}
+                          {others(e).map((l, i) => (
+                            <>{i > 0 && ' · '}<a {...linkAttrs(l.href)}>{typo(l.label)}<Icon name="arrow-ne" size={10} /></a></>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
+  </div>
+</zl-cases>
+
+<script>
+  const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+  const GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  const DAYS = ['P', 'W', 'Ś', 'C', 'P', 'S', 'N'];
+  const SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const spraw = (n: number) => {
+    const a = n % 10, b = n % 100;
+    return `${n} ${n === 1 ? 'sprawa' : a >= 2 && a <= 4 && !(b >= 12 && b <= 14) ? 'sprawy' : 'spraw'}`;
+  };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  class ZlCases extends HTMLElement {
+    connectedCallback() {
+      const months = [...this.querySelectorAll<HTMLElement>('.cases__month')];
+      const items = [...this.querySelectorAll<HTMLLIElement>('.case')];
+      const list = this.querySelector<HTMLElement>('.cases__list')!;
+      const empty = this.querySelector<HTMLElement>('.cases__empty')!;
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector<T>(s)!;
+      const titleEl = $('.cases__title'), countEl = $('.cases__count'), grid = $('.cases__grid'), nodate = $('.cases__nodate');
+      const yearBtns = [...this.querySelectorAll<HTMLButtonElement>('.cases__years button')];
+      const groupBtns = [...this.querySelectorAll<HTMLButtonElement>('.cases__groups button[data-g]')];
+      const stageBtns = [...this.querySelectorAll<HTMLButtonElement>('.cases__groups button[data-s]')];
+      const nav = this.querySelector<HTMLElement>('.cases__nav')!;
+      const arrows = [...nav.querySelectorAll<HTMLButtonElement>('.cases__arrow')];
+      const wrap = this.querySelector<HTMLElement>('.cases__wrap')!;
+      const filter = nav.querySelector<HTMLElement>('.cases__filter')!;
+      // na szerokim ekranie kalendarz idzie pod spis treści artykułu (lewa kolumna), a lista dostaje całą kolumnę treści;
+      // grupy stają wtedy nad listą w rzędach — dziesięć pozycji pod kalendarzem nie mieści się w kolumnie na ekranie laptopa.
+      // Na wąskim spis jest rozwijany nad tekstem, więc kalendarz z grupami zostaje nad listą
+      const side = document.querySelector<HTMLElement>('.article__toc');
+      const wide = matchMedia('(min-width: 1025px)');
+      const place = () => {
+        const out = wide.matches && !!side;
+        if (out && nav.parentElement !== side) { side!.append(nav); list.prepend(filter); }
+        if (!out && nav.parentElement !== wrap) { wrap.prepend(nav); nav.append(filter); }
+        this.classList.toggle('is-side', out);
+        nav.classList.toggle('cases__nav--side', out);
+        filter.classList.toggle('cases__filter--top', out);
+      };
+      const nameOf = (btns: HTMLButtonElement[], b?: HTMLButtonElement) => (b && b !== btns[0] ? b.querySelector('span')?.textContent ?? '' : '');
+      /** wybrane filtry słowem: „Pacjenci · Kontrola” */
+      const filterName = () => [nameOf(groupBtns, groupBtns.find((b) => b.dataset.g === g)), nameOf(stageBtns, stageBtns.find((b) => b.dataset.s === s))].filter(Boolean).join(' · ');
+
+      /** widok listy: jeden miesiąc (strzałki, dni), jeden rok (przycisk roku) albo wszystkie sprawy z filtra (przycisk grupy
+       *  lub etapu; oba filtry działają razem); klik pokazuje dokładnie tyle spraw, ile stoi przy przycisku */
+      type View = 'month' | 'year' | 'all';
+      let view: View = 'month', g = '', s = '', day = '', yr = 0;
+      let k = this.dataset.first!;
+      const h = location.hash;
+      const hm = h.match(/^#m-(\d{4}(?:-\d{2})?)$/)?.[1];
+      const hy = h.match(/^#rok-(\d{4})$/)?.[1];
+      const hg = h.match(/[#&]grupa-([a-z]+)/)?.[1];
+      const hs = h.match(/[#&]etap-([a-z]+)/)?.[1];
+      if (hm) k = hm;
+      else if (hy && yearBtns.some((b) => b.dataset.y === hy)) { view = 'year'; yr = Number(hy); }
+      else {
+        if (hg && groupBtns.some((b) => b.dataset.g === hg)) { view = 'all'; g = hg; }
+        if (hs && stageBtns.some((b) => b.dataset.s === hs)) { view = 'all'; s = hs; }
+      }
+
+      const inGroup = (li: HTMLElement, x: string) => !x || li.dataset.g === x;
+      const inStage = (li: HTMLElement, x: string) => !x || li.dataset.s === x;
+      const match = (li: HTMLElement) => inGroup(li, g) && inStage(li, s);
+      const yearOf = (key: string) => Number(key.slice(0, 4));
+      /** miesiące ze sprawami pasującymi do filtra, od najnowszego */
+      const keys = () => months.filter((m) => [...m.querySelectorAll<HTMLElement>('.case')].some(match)).map((m) => m.dataset.k!);
+      const inView = (key: string) => view === 'all' || (view === 'year' ? yearOf(key) === yr : key === k);
+      /** kolejne miesiące kalendarza od najnowszego do najstarszego ze sprawami — także puste, jak w zwykłym kalendarzu
+       *  (user 21.12.2026: strzałki „przestają działać”, gdy poprzedni miesiąc nie ma spraw); „miesiąc” RRRR (sprawy
+       *  z samym rokiem) stoi za styczniem swojego roku */
+      const monthSeq = (ks: string[]) => {
+        const dated = ks.filter((x) => x.length === 7);
+        const out: string[] = [];
+        if (dated.length) {
+          let [yy, mm] = dated[0].split('-').map(Number);
+          const [y0, m0] = dated[dated.length - 1].split('-').map(Number);
+          while (yy > y0 || (yy === y0 && mm >= m0)) {
+            out.push(`${yy}-${String(mm).padStart(2, '0')}`);
+            if (mm === 1 && ks.includes(String(yy))) out.push(String(yy));
+            if (--mm === 0) { mm = 12; yy--; }
+          }
+        }
+        return [...out, ...ks.filter((x) => !out.includes(x))];
+      };
+      const arrowText = { month: ['Poprzedni miesiąc', 'Następny miesiąc'], year: ['Wcześniejszy rok ze sprawami', 'Późniejszy rok ze sprawami'] };
+      const dots = (n: number) => `<i>${'<b></b>'.repeat(Math.min(n, 3))}</i>`;
+
+      const draw = () => {
+        const ks = keys(), ms = monthSeq(ks);
+        const ys = [...new Set(ks.map(yearOf))];
+        // poza swoim widokiem miesiąc i rok zostają, jakie były: „Wszystkie” po grupie wraca do tego samego miesiąca
+        if (view === 'month' && !ms.includes(k)) k = ms.find((x) => x <= k) ?? ms[ms.length - 1];
+        if (view === 'year' && !ys.includes(yr)) yr = ys.find((x) => x <= yr) ?? ys[ys.length - 1];
+        const [y, m] = k.split('-').map(Number);
+        const shown = items.filter((li) => inView(li.closest<HTMLElement>('.cases__month')!.dataset.k!) && match(li));
+
+        titleEl.textContent = view === 'all' ? 'Wszystkie lata' : view === 'year' ? String(yr) : m ? `${MONTHS[m - 1]} ${y}` : `${y}, bez miesiąca`;
+        const chosen = filterName();
+        countEl.textContent = spraw(shown.length) + (chosen ? ` · ${chosen}` : '');
+
+        // strzałki: sąsiedni miesiąc (także pusty) albo rok ze sprawami; przy wszystkich sprawach grupy schowane
+        const seq: (string | number)[] = view === 'year' ? ys : ms;
+        const i = view === 'year' ? ys.indexOf(yr) : ms.indexOf(k);
+        arrows.forEach((b) => {
+          const step = Number(b.dataset.step);
+          b.classList.toggle('is-off', view === 'all');
+          b.setAttribute('aria-disabled', String(view === 'all' || seq[i + step] === undefined));
+          b.setAttribute('aria-label', arrowText[view === 'year' ? 'year' : 'month'][step > 0 ? 0 : 1]);
+        });
+
+        // kalendarzyk: dni miesiąca albo miesiące roku ze sprawami — przyciski z kropkami (do trzech)
+        let html = '';
+        if (view === 'month' && m) {
+          html = DAYS.map((d) => `<span class="cases__wd">${d}</span>`).join('');
+          const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+          const last = new Date(y, m, 0).getDate();
+          html += '<span></span>'.repeat(offset);
+          for (let d = 1; d <= last; d++) {
+            const date = `${k}-${String(d).padStart(2, '0')}`;
+            const n = shown.filter((li) => li.dataset.d === date).length;
+            html += n
+              ? `<button type="button" data-d="${date}" aria-pressed="${day === date}" aria-label="${d} ${GEN[m - 1]} ${y}: ${spraw(n)}">${d}${dots(n)}</button>`
+              : `<span>${d}</span>`;
+          }
+        } else if (view === 'year') {
+          for (let mi = 1; mi <= 12; mi++) {
+            const key = `${yr}-${String(mi).padStart(2, '0')}`;
+            const n = shown.filter((li) => li.dataset.d!.startsWith(key)).length;
+            html += n
+              ? `<button type="button" data-k="${key}" aria-label="${MONTHS[mi - 1]} ${yr}: ${spraw(n)}">${SHORT[mi - 1]}${dots(n)}</button>`
+              : `<span>${SHORT[mi - 1]}</span>`;
+          }
+        }
+        grid.innerHTML = html;
+        grid.hidden = !html;
+        grid.classList.toggle('cases__grid--year', view === 'year');
+        const loose = view === 'month'
+          ? shown.filter((li) => li.dataset.d!.length < 10).length
+          : view === 'year' ? shown.filter((li) => li.dataset.d!.length === 4).length : 0;
+        nodate.textContent = view === 'month' && !m ? 'Sprawy z samym rokiem, bez miesiąca'
+          : loose ? `+ ${spraw(loose)} bez dokładnego ${view === 'year' ? 'miesiąca' : 'dnia'}` : '';
+
+        // lata: liczba spraw pasujących do filtra
+        const perYear = new Map<number, number>();
+        items.filter(match).forEach((li) => { const yy = Number(li.dataset.d!.slice(0, 4)); perYear.set(yy, (perYear.get(yy) ?? 0) + 1); });
+        yearBtns.forEach((b) => {
+          const yy = Number(b.dataset.y), n = perYear.get(yy) ?? 0;
+          b.querySelector('.cases__yn')!.textContent = String(n);
+          b.disabled = !n;
+          b.setAttribute('aria-label', `${yy}: ${spraw(n)}`);
+          b.setAttribute('aria-pressed', String(view === 'year' && yy === yr));
+        });
+
+        // liczba przy przycisku = ile spraw pokaże klik, więc grupy liczą się w wybranym etapie, a etapy w wybranej grupie
+        const count = (b: HTMLButtonElement, on: boolean, n: number) => {
+          b.setAttribute('aria-pressed', String(on));
+          b.lastElementChild!.textContent = String(n);
+          b.disabled = !n && !on;
+        };
+        groupBtns.forEach((b) => count(b, b.dataset.g === g, items.filter((li) => inGroup(li, b.dataset.g!) && inStage(li, s)).length));
+        stageBtns.forEach((b) => count(b, b.dataset.s === s, items.filter((li) => inGroup(li, g) && inStage(li, b.dataset.s!)).length));
+
+        // lista: miesiące z widoku, w nich sprawy z filtra; wyróżnione sprawy wybranego dnia
+        months.forEach((sec) => {
+          const own = [...sec.querySelectorAll<HTMLLIElement>('.case')];
+          const n = own.filter(match).length;
+          sec.hidden = !inView(sec.dataset.k!) || !n;
+          if (sec.hidden) return;
+          own.forEach((li) => {
+            li.hidden = !match(li);
+            li.classList.toggle('is-day', view === 'month' && !!day && li.dataset.d === day);
+          });
+          sec.querySelector<HTMLElement>('.cases__mn')!.textContent = spraw(n);
+        });
+        empty.hidden = shown.length > 0;
+        empty.textContent = chosen ? `W tym miesiącu nie ma spraw z filtra „${chosen}”.` : 'W tym miesiącu nie ma spraw.';
+      };
+
+      /** po zmianie widoku lista zaczyna się od góry: przewiń do niej, jeśli jej początek uciekł nad ekran */
+      const toTop = () => {
+        if (list.getBoundingClientRect().top < 0) list.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+      };
+      const show = (next: Partial<{ view: View; k: string; yr: number; g: string; s: string }>) => {
+        ({ view = view, k = k, yr = yr, g = g, s = s } = next);
+        day = '';
+        draw();
+        history.replaceState(null, '', view === 'all' ? `#${[g && `grupa-${g}`, s && `etap-${s}`].filter(Boolean).join('&')}` : view === 'year' ? `#rok-${yr}` : `#m-${k}`);
+        toTop();
+      };
+
+      /** filtr: wszystkie sprawy z grupy i etapu; po zdjęciu obu wraca miesiąc (albo zostaje wybrany rok) */
+      const pick = (f: { g: string; s: string }) => show({ ...f, view: f.g || f.s ? 'all' : view === 'all' ? 'month' : view });
+
+      const onClick = (ev: Event) => {
+        const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button');
+        if (!b) return;
+        if (b.classList.contains('cases__arrow')) {
+          if (b.getAttribute('aria-disabled') === 'true') return;
+          const step = Number(b.dataset.step), ks = keys();
+          if (view === 'year') {
+            const ys = [...new Set(ks.map(yearOf))];
+            show({ yr: ys[ys.indexOf(yr) + step] });
+          } else {
+            const ms = monthSeq(ks);
+            show({ k: ms[ms.indexOf(k) + step] });
+          }
+        } else if (b.dataset.d) {
+          day = day === b.dataset.d ? '' : b.dataset.d;
+          draw();
+          // draw() buduje dni od nowa: fokus wraca na przycisk tego samego dnia, nie na początek strony
+          grid.querySelector<HTMLButtonElement>(`button[data-d="${b.dataset.d}"]`)?.focus();
+          const first = list.querySelector<HTMLElement>('.case.is-day');
+          if (first && (first.getBoundingClientRect().top < 0 || first.getBoundingClientRect().bottom > innerHeight)) {
+            first.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+          }
+        } else if (b.dataset.k) {
+          show({ view: 'month', k: b.dataset.k });
+        } else if (b.dataset.y) {
+          show({ view: 'year', yr: Number(b.dataset.y) });
+        } else if (b.dataset.g !== undefined) {
+          pick({ g: b.dataset.g, s });
+        } else if (b.dataset.s !== undefined) {
+          pick({ g, s: b.dataset.s });
+        }
+      };
+      nav.addEventListener('click', onClick);
+      filter.addEventListener('click', onClick);
+
+      wide.addEventListener('change', place);
+      place();
+      this.classList.add('is-ready');
+      draw();
+    }
+  }
+
+  if (!customElements.get('zl-cases')) customElements.define('zl-cases', ZlCases);
+</script>
+
+<style>
+  .cases { display: block; container-type: inline-size; }
+  .cases__wrap { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+  /* Bez skryptu: sama lista, bez kalendarza */
+  .cases:not(.is-ready) .cases__nav { display: none; }
+  .cases.is-ready .cases__wrap { grid-template-columns: 15rem minmax(0, 1fr); gap: 40px; align-items: start; }
+  .cases.is-ready .cases__nav { position: sticky; top: calc(var(--header-h) + 24px); }
+  /* Kalendarz pod spisem treści (szeroki ekran): lista na całą kolumnę, lewa kolumna przewija się sama, gdy jest wyższa
+     niż ekran — margines z lewej mieści linię postępu spisu, z prawej obrys fokusu */
+  .cases.is-ready.is-side .cases__wrap { grid-template-columns: minmax(0, 1fr); }
+  /* linie jak w reszcie serwisu: `--line-2` i `--line`, nie `--ink` (DESIGN §11, user 21.12.2026: „czemu tak mocno czarne HR”).
+     W lewej kolumnie kalendarz to ramka z tłem, nie kolejna pozycja spisu — inaczej ginie pod spisem (user: „niewidzialny”) */
+  .cases__nav--side { margin-top: 32px; padding: 14px 12px 16px; background: var(--surface); border: 1px solid var(--line-2); }
+  /* „październik 2026” w jednym wierszu przy 220 px kolumny: węższe strzałki */
+  .cases__nav--side .cases__head { grid-template-columns: 28px minmax(0, 1fr) 28px; gap: 6px; }
+  .cases__nav--side .cases__arrow { width: 28px; height: 28px; }
+  .cases__nav--side .cases__title { white-space: nowrap; }
+  .cases__nav--side .cases__years { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* grupy nad listą: przyciski w rzędach, jak na telefonie */
+  .cases__filter--top { margin-bottom: 32px; }
+  .cases__filter--top .cases__lab:first-child { margin-top: 0; }
+  .cases__filter--top .cases__lab:not(:first-child) { margin-top: 18px; }
+  .cases__filter--top .cases__groups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .cases__filter--top .cases__groups button { align-items: baseline; border: 1px solid var(--line-2); }
+  .cases__lab--side { display: none; }
+  .cases__nav--side .cases__lab--side { display: block; margin-top: 0; margin-bottom: 12px; padding-bottom: 0; border-bottom: 0; color: var(--ink); }
+  :global(.article__toc:has(> .cases__nav)) {
+    max-height: calc(100dvh - var(--header-h) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    margin: 0 -6px 0 -18px; padding: 0 6px 8px 18px;
+  }
+  .cases__month[hidden], .case[hidden], .cases__grid[hidden], .cases__empty[hidden] { display: none; }
+  .cases__empty { padding: 24px 0; border-top: 1px solid var(--line-2); font: 400 0.9375rem/1.5 var(--f-body); color: var(--muted); }
+  .cases__arrow.is-off { visibility: hidden; }
+  .cases__month + .cases__month { margin-top: 40px; }
+
+  /* ---------- Kalendarzyk ---------- */
+  .cases__head { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; align-items: center; gap: 8px; }
+  .cases__title { text-align: center; font: 600 1rem/1.2 var(--f-display); color: var(--ink); }
+  .cases__arrow {
+    display: grid; place-items: center; width: 32px; height: 32px; padding: 0; cursor: pointer;
+    border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+  }
+  .cases__arrow:hover { border-color: var(--ink); }
+  .cases__arrow[aria-disabled='true'] { color: var(--line-2); border-color: var(--line); cursor: default; }
+  .cases__count { margin-top: 4px; text-align: center; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); }
+
+  .cases__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 12px; border-top: 1px solid var(--line-2); padding-top: 6px; }
+  /* dni tworzy skrypt — bez atrybutu zakresu stylów, stąd :global */
+  .cases__grid > :global(*) {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px;
+    height: 30px; padding-top: 4px; font: 400 0.75rem/1 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  .cases__grid :global(.cases__wd) { height: 22px; padding-top: 4px; font-size: 0.6875rem; color: var(--muted); }
+  .cases__grid :global(button) { border: 0; background: none; cursor: pointer; font-weight: 600; color: var(--ink); }
+  .cases__grid :global(button:hover) { background: var(--bg-soft); }
+  .cases__grid :global(button[aria-pressed='true']) { background: var(--blue-50); box-shadow: inset 0 0 0 1px var(--blue); }
+  /* widok roku: dwanaście miesięcy w czterech kolumnach zamiast dni */
+  .cases__grid--year { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cases__grid :global(i) { display: flex; gap: 2px; }
+  .cases__grid :global(i b) { width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+  .cases__grid :global(button:focus-visible), .cases__years button:focus-visible, .cases__groups button:focus-visible, .cases__arrow:focus-visible {
+    outline: 2px solid var(--blue); outline-offset: 2px;
+  }
+  .cases__nodate { min-height: 1.2em; margin-top: 4px; text-align: center; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); }
+
+  .cases__lab {
+    margin-top: 16px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ---------- Lata: siatka rok + liczba spraw (jak grupy niżej) ---------- */
+  .cases__years { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 2px; margin-top: 4px; }
+  .cases__years button {
+    display: grid; gap: 2px; padding: 5px 4px; border: 0; background: none; cursor: pointer; text-align: center;
+    font: 400 0.75rem/1.2 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--text-strong);
+  }
+  .cases__yn { font-size: 0.6875rem; color: var(--muted); }
+  .cases__years button:hover { background: var(--bg-soft); }
+  .cases__years button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+  .cases__years button[aria-pressed='true'] .cases__yn { color: var(--on-ink); }
+  .cases__years button:disabled { cursor: default; color: var(--muted); }
+
+  /* ---------- Grupy ---------- */
+  .cases__groups { display: grid; margin-top: 4px; }
+  .cases__groups button {
+    display: flex; justify-content: space-between; gap: 12px; padding: 4px 8px; border: 0; background: none; cursor: pointer;
+    text-align: left; font: 400 0.875rem/1.3 var(--f-body); color: var(--text-strong);
+  }
+  .cases__groups button span:last-child { font: 400 0.75rem/1.6 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .cases__groups button:hover { background: var(--bg-soft); }
+  .cases__groups button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
+  .cases__groups button[aria-pressed='true'] span:last-child { color: var(--on-ink); }
+  .cases__groups button:disabled { cursor: default; background: none; color: var(--muted); }
+  .cases__asof { float: right; letter-spacing: 0; text-transform: none; }
+
+  /* ---------- Lista spraw ---------- */
+  .cases__mh {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-2); font: 600 1.25rem/1.2 var(--f-display); color: var(--ink);
+  }
+  .cases__mn { font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); text-align: right; }
+
+  .case {
+    display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 4px 20px;
+    padding: 16px 0 18px; border-bottom: 1px solid var(--line); scroll-margin-top: 8px;
+  }
+  .case.is-day { background: var(--blue-50); box-shadow: -12px 0 0 var(--blue-50), 12px 0 0 var(--blue-50); }
+  .case__day { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .case__day b { display: block; font: 600 1.375rem/1 var(--f-display); color: var(--ink); }
+  .case__day span { font-size: 0.75rem; }
+  .case__day .case__when { display: block; font-size: 0.6875rem; line-height: 1.35; }
+
+  .case__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .case__kind { display: inline-flex; align-items: center; gap: 8px; }
+  /* kto działa: kształt znacznika jak w Chronology — kwadraty: rząd i prokuratura pełne, sąd w kolorze danych, kontrola
+     i lekarze puste; kółka: Sejm pełne, media puste */
+  .case__kind::before, .cases__stages [data-s]:not([data-s='']) span:first-child::before { content: ""; flex: none; width: 8px; height: 8px; border: 1px solid var(--mk, var(--ink)); }
+  .case--rzad .case__kind::before, .case--prokuratura .case__kind::before { background: var(--ink); }
+  .case--sad .case__kind::before { background: var(--chart); border-color: var(--chart); }
+  .case--sejm .case__kind::before, .case--media .case__kind::before { border-radius: 50%; }
+  .case--sejm .case__kind::before { background: var(--ink); }
+  /* etap sprawy: ujawnione = puste kółko (poza drogą do sądu), dalej kwadrat wypełniany od kontroli do aktu oskarżenia, wyrok w kobalcie */
+  :is(.case--ujawnione .case__kind, .cases__stages [data-s='ujawnione'] span:first-child)::before { border-radius: 50%; }
+  :is(.case--sledztwo .case__kind, .cases__stages [data-s='sledztwo'] span:first-child)::before { background: linear-gradient(to top, var(--mk, var(--ink)) 34%, transparent 34%); }
+  :is(.case--zarzuty .case__kind, .cases__stages [data-s='zarzuty'] span:first-child)::before { background: linear-gradient(to top, var(--mk, var(--ink)) 67%, transparent 67%); }
+  :is(.case--akt .case__kind, .cases__stages [data-s='akt'] span:first-child)::before { background: var(--mk, var(--ink)); }
+  :is(.case--wyrok .case__kind, .cases__stages [data-s='wyrok'] span:first-child)::before { background: var(--blue); border-color: var(--blue); }
+  .cases__stages span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+  .cases__stages button[aria-pressed='true'] { --mk: var(--on-ink); }
+  /* grupa (mechanizm): zwykły krój w ramce, po prawej — etap zostaje wersalikami ze znacznikiem */
+  .case__group {
+    margin-left: auto; padding: 2px 7px; border: 1px solid var(--line-2);
+    font: 400 0.75rem/1.3 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--text);
+  }
+
+  .case__place { margin-top: 6px; font: 600 0.9375rem/1.4 var(--f-body); color: var(--ink); }
+  .case__title { margin: 6px 0 0; font: 600 1.125rem/1.35 var(--f-body); letter-spacing: 0; color: var(--ink); text-wrap: balance; }
+  .case__place--sub { margin-top: 2px; font-weight: 400; font-size: 0.8125rem; color: var(--muted); }
+  .case__place--sub + .case__text { margin-top: 6px; }
+  .case__text { margin-top: 2px; font: 400 0.9375rem/1.55 var(--f-body); color: var(--ink-2); }
+  .case__status { margin-top: 6px; font: 400 0.8125rem/1.45 var(--f-body); color: var(--ink-2); }
+  .case__status span { font: 500 0.6875rem/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .case__more { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 10px; font: 500 0.875rem/1.4 var(--f-body); }
+  .case__more a {
+    display: inline-flex; align-items: center; gap: 5px; color: var(--blue);
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  }
+  .case__more a:hover { color: var(--ink); }
+  .case__src { margin-top: 6px; font: 400 0.75rem/1.4 var(--f-mono); color: var(--muted); }
+  .case__src > span { letter-spacing: .02em; }
+  .case__src a {
+    display: inline-flex; align-items: center; gap: 4px; color: var(--text);
+    text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px;
+  }
+  .case__src a:hover { color: var(--blue); text-decoration-color: currentColor; }
+
+  /* Wąsko (telefon, wąska kolumna): kalendarz nad listą, grupy jako przyciski w wierszach */
+  @container (max-width: 700px) {
+    .cases.is-ready .cases__wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .cases.is-ready .cases__nav { position: static; }
+    .cases__groups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .cases__groups button { border: 1px solid var(--line-2); }
+    .cases__groups button { align-items: baseline; }
+  }
+  @container (max-width: 420px) {
+    .case { grid-template-columns: 2.25rem minmax(0, 1fr); gap: 4px 12px; }
+    /* data opisowa („sierpień 2026”, „6–8.07.2026”) nie mieści się w kolumnie dnia: osobny wiersz nad treścią */
+    .case--when .case__day { grid-column: 1 / -1; }
+    .case--when .case__body { grid-column: 2; }
+  }
+</style>

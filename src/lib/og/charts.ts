@@ -148,6 +148,47 @@ export function virus(size: number): string {
     + `<path d="${inner}" stroke="#fff" stroke-opacity=".45" stroke-width="${stroke}" fill="none"/>${dots}`;
 }
 
+/* ---------- Kalendarium afer: pierwsza strona gazety ---------- */
+
+export const FRONT_PAGE_H = 518;
+
+export interface FrontPageText {
+  /** pasek pod winietą: z lewej i z prawej */
+  strap: [string, string];
+  /** główny nagłówek: wiersz atramentem i wiersz w kobalcie, każdy do ~30 znaków */
+  lead: [string, string];
+  /** dwie szpalty na dole: nagłówek w dwóch wierszach, do ~19 znaków w wierszu */
+  columns: [[string, string], [string, string]];
+}
+
+/** Pierwsza strona gazety (rysunek): prawdziwe nagłówki, zamiast zdjęcia zapis EKG, zamiast tekstu szare kreski. Kolumna mediów 470 px, wysokość: FRONT_PAGE_H. */
+export function frontPage(t: FrontPageText): string {
+  const x = 14, y = 4, w = 430, h = 500, pad = 24, left = x + pad, inner = w - 2 * pad, right = left + inner, half = left + inner / 2;
+  const rect = (rx: number, ry: number, rw: number, rh: number, fill: string, extra = '') => `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${fill}"${extra}/>`;
+  const lines = (lx: number, ly: number, widths: number[]) => widths.map((lw, i) => rect(lx, ly + i * 16, lw, 8, c('line-2'))).join('');
+  // dwie kartki pod spodem, na wierzchu pierwsza strona z winietą
+  let s = [14, 7].map((d) => rect(x + d, y + d - 1, w, h, '#fff', ` stroke="${c('line-2')}" stroke-width="2"`)).join('')
+    + rect(x, y, w, h, '#fff', ` stroke="${c('ink')}" stroke-width="2.5"`)
+    + rect(left, y + 22, inner, 6, c('ink'))
+    + label(left, y + 51, t.strap[0], ['strong']) + label(right, y + 51, t.strap[1], [], 'end')
+    + rect(left, y + 64, inner, 1.5, c('ink'))
+    + label(left, y + 104, t.lead[0], ['big', 'strong']) + label(left, y + 136, t.lead[1], ['big', 'blue']);
+  // „zdjęcie”: zapis EKG, linia tylko łamana (miterlimit jak w znaku, inaczej szczyt się ścina)
+  const photoY = y + 160, photoW = 214, photoH = 140;
+  s += rect(left, photoY, photoW, photoH, c('blue'))
+    + `<path d="M${left} ${photoY + 82}h54l12 -20 14 20h12l14 -54 20 92 14 -38h74" stroke="#fff" stroke-width="5" stroke-linejoin="miter" stroke-miterlimit="14" fill="none"/>`
+    + lines(left + photoW + 18, photoY + 2, [150, 144, 150, 132, 150, 148, 120, 150, 86]);
+  const bottom = photoY + photoH + 22;
+  s += rect(left, bottom, inner, 1.5, c('line-2'))
+    + `<line x1="${half}" x2="${half}" y1="${bottom + 16}" y2="${y + h - 22}" stroke="${c('line-2')}" stroke-width="1.5"/>`;
+  t.columns.forEach(([first, second], i) => {
+    const cx = i ? half + 16 : left;
+    s += label(cx, bottom + 32, first, ['strong']) + label(cx, bottom + 52, second, ['strong'])
+      + lines(cx, bottom + 68, i ? [158, 150, 160, 146, 96] : [160, 152, 158, 160, 110]);
+  });
+  return s;
+}
+
 /* ---------- Dopisywanie wizyt: historia wizyt jak w IKP ---------- */
 
 /** Ołówek: grot w (x, y), korpus w górę i w prawo pod kątem 45°. */

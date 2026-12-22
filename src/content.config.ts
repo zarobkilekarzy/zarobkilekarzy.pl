@@ -88,6 +88,8 @@ const articles = defineCollection({
       description: z.string().optional(),
       /** materiał z treścią, który nie ma trafić do wyszukiwarek (noindex, poza sitemapą) */
       noindex: z.boolean().default(false),
+      /** `false` ukrywa czas czytania w nagłówku i na OG — gdy główna treść stoi w komponencie z danymi, którego licznik słów nie widzi */
+      readingTime: z.boolean().default(true),
       /**
        * Tekst gościnny: podpis w nagłówku zamiast „Redakcja” i karta X pod treścią zamiast noty „Jak powstał ten tekst”.
        * `role` = etykieta podpisu („Autorka”, „Autor”); `name`, `bio`, `avatar` — tylko to, co jest w profilu X.

@@ -37,6 +37,7 @@ import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue } from '@/data/lekarze-walizkowi';
 import { MAZOWSZE, RANKING_2025 } from '@/data/rekordy';
+import { DAYS_2024, FULL_TIME_2024, HOURS_2024, HOURS_RECORDS, type HoursRecord } from '@/data/rekordy-godzin';
 import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -1326,6 +1327,26 @@ const walizkaWeeks: CalendarCell[][] = Array.from({ length: WEEKS }, (_, w) => [
 const walizkaTotal = Math.round(MONTH_VALUE / 1e4) * 10;
 const walizkaPoint = formatPL(POINT_PRICE, 2);
 
+// rekordy godzin: podium i jedna liczba, te same dane (data/rekordy-godzin.ts)
+const GODZINY_SZPITAL: Record<HoursRecord['id'], [city: string, kind: string]> = {
+  braniewo: ['Braniewo', 'powiatowy'],
+  bielsk: ['Bielsk Podlaski', 'powiatowy'],
+  polsat: ['Nazwy nie podano', 'z reportażu Polsatu'],
+  sosnowiec: ['Sosnowiec', 'miejski'],
+  ostrowiec: ['Ostrowiec Św.', 'powiatowy'],
+  warszawa: ['Warszawa', 'miejski'],
+};
+/** liczba w grafikach i tekście: odstęp dopiero od pięciu cyfr („7530”, „11 577”) */
+const godz = (n: number) => (n < 10_000 ? String(n) : formatPL(n));
+const godzinyMiejsca = HOURS_RECORDS.map((r) => {
+  const [label, kind] = GODZINY_SZPITAL[r.id];
+  return { label, sub: `szpital ${kind}${r.year ? ` · ${r.year}` : ''}`, value: r.hours, display: godz(r.hours) };
+});
+const godzinyRekord = HOURS_RECORDS[0];
+const godzinyDoba = formatPL(godzinyRekord.hours / DAYS_2024, 1);
+const godzinyLista = godzinyMiejsca.map((x, n) => `${n + 1}. ${x.label} (${x.sub.replace(' ·', ',')}) ${x.display}`);
+const godzinyUwaga = 'To godziny wykazane w dokumentach, a nie potwierdzony czas pracy: część mogła być liczona w kilku miejscach naraz, np. w Braniewie i Bielsku Podlaskim. Szpital z reportażu Polsat News podał najpierw 7161 godzin, a po pytaniach dziennikarzy poprawił na 5345; roku źródło nie podaje.';
+
 const wieloetatowosc: InfographicSet = {
   route: '/mechanizmy/wieloetatowosc/',
   page: 'Mechanizm: Wieloetatowość i równoległe kontrakty',
@@ -1349,6 +1370,43 @@ const wieloetatowosc: InfographicSet = {
       },
       sources: `Model: ${PER_VISIT} zabiegi na wizytę · wyceny z katalogu JGP NFZ (zarządzenie ${JGP_ORDER}), 1 pkt to ok.${NBSP}${walizkaPoint}${NBSP}zł · NFZ, komunikat z ${NOTICE_DATE}`,
       alt: `Infografika w formie kalendarza „Lekarz walizkowy przyjeżdża, operuje i wyjeżdża. Dalsza opieka zostaje na miejscu.” Przykład modelowy, nie konkretny przypadek: ortopeda przez ${WEEKS} tygodnie objeżdża cztery szpitale powiatowe, w każdym bywa raz w tygodniu i wykonuje ${PER_VISIT} zabiegi: ${VISITS.map((v) => `szpital ${v.hospital} — ${v.name} (grupa ${v.jgp}, ${formatPL(v.points)} pkt), ok. ${walizkaK(visitValue(v))} tys. zł za wizytę`).join('; ')}. Od piątku do niedzieli bez zabiegów. Razem ${PROCEDURES} zabiegów, ${formatPL(MONTH_POINTS)} pkt, czyli ok. ${walizkaTotal} tys. zł wyceny w NFZ — to przychód szpitali, nie pensja lekarza. Zero dyżurów: opiekę po zabiegu i powikłania przejmuje personel oddziału. Cytat prezesa Towarzystwa Chirurgów Polskich z komunikatu NFZ: „Nie wybrałbym placówki, w której chirurg pojawia się raz w tygodniu”. Wartości punktowe z katalogu JGP (zarządzenie Prezesa NFZ ${JGP_ORDER}); przeliczenie po ok. ${walizkaPoint} zł za punkt to szacunek, bo cena punktu zależy od umowy szpitala. Definicja lekarza walizkowego: NFZ, komunikat z ${NOTICE_DATE}.`,
+    },
+    {
+      id: 'podium-godzin',
+      title: 'Podium godzin:',
+      titleAccent: `${godz(godzinyRekord.hours)} w roku, który miał ${godz(HOURS_2024)}`,
+      titleAccentTone: 'blue',
+      measure: 'Godziny jednego lekarza w jednym szpitalu za rok · część może się nakładać',
+      podium: {
+        // na liście pod podium samo „powiatowy · 2023”: z dłuższą nazwą miasta pełny podpis się nie mieści
+        places: godzinyMiejsca.map((x, n) => (n < 3 ? x : { ...x, sub: x.sub.replace('szpital ', '') })),
+        facts: [
+          { display: godz(HOURS_2024), label: 'tyle godzin miał cały 2024 r., z nocami i świętami' },
+          { display: godz(FULL_TIME_2024), label: 'tyle godzin wynosił w 2024 r. pełny etat' },
+        ],
+      },
+      sources: 'Źródła: Interia, Bielsk.eu, Polsat News, TVN24, naOSTRO.info, TVN Warszawa · wymiar etatu: nasze obliczenie według Kodeksu pracy',
+      alt: `Infografika „Podium godzin: ${godz(godzinyRekord.hours)} w roku, który miał ${godz(HOURS_2024)}”. Najwyższe znane liczby godzin jednego lekarza w jednym szpitalu za rok: ${godzinyLista.join('; ')}. Trzy pierwsze miejsca stoją na podium z pucharami, wysokość podestu odpowiada liczbie godzin. Dla porównania: cały 2024 r. miał ${godz(HOURS_2024)} godziny, a pełny etat wynosił w nim ${godz(FULL_TIME_2024)} godzin (nasze obliczenie). ${godzinyUwaga}`,
+    },
+    {
+      id: 'jeden-lekarz-godziny',
+      title: 'Jeden lekarz. Jeden szpital. Jeden rok.',
+      measure: 'najwyższa znana liczba godzin · szpital powiatowy w Braniewie, 2024 r.',
+      poster: {
+        display: godz(godzinyRekord.hours),
+        unit: 'godzin',
+        facts: [
+          { display: `${godzinyDoba} godz.`, label: 'średnio na dobę, która ma 24. Część godzin może się nakładać' },
+          { display: `${godz(HOURS_2024)} godz.`, label: 'miał cały 2024 r., z nocami i świętami' },
+          { display: `${godz(FULL_TIME_2024)} godz.`, label: 'wynosił w 2024 r. pełny etat' },
+        ],
+        next: {
+          heading: 'Kolejne szpitale · godziny za rok',
+          places: godzinyMiejsca.slice(1).map((x) => ({ ...x, sub: x.sub.replace('szpital z reportażu Polsatu', 'za Polsat News').replace('szpital ', '') })),
+        },
+      },
+      sources: 'Źródła: Interia, Bielsk.eu, Polsat News, TVN24, naOSTRO.info, TVN Warszawa · średnia i wymiar etatu: nasze obliczenia',
+      alt: `Infografika „Jeden lekarz. Jeden szpital. Jeden rok.” z jedną dużą liczbą: ${godz(godzinyRekord.hours)} godzin. Tyle wykazano za 2024 r. przy jednym lekarzu w szpitalu powiatowym w Braniewie. To średnio ${godzinyDoba} godziny na dobę, która ma 24 (nasze obliczenie). Cały 2024 r. miał ${godz(HOURS_2024)} godziny, a pełny etat wynosił w nim ${godz(FULL_TIME_2024)} godzin (nasze obliczenie). Pod spodem kolejne szpitale: ${godzinyLista.slice(1).join('; ')}. ${godzinyUwaga}`,
     },
   ],
 };

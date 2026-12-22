@@ -2259,6 +2259,8 @@ export interface PodiumPlace {
 /** Styl „podium”: miejsca od najwyższego; trzy pierwsze na podestach, reszta (do 8) na liście. Jednostka w `measure`. */
 export interface Podium {
   places: PodiumPlace[];
+  /** punkty odniesienia pod listą, gdy miejsc jest mało: liczba i zdanie */
+  facts?: { display: string; label: string }[];
 }
 
 const cup = (w: number, metal: string[]): Node => h('img', {
@@ -2268,8 +2270,8 @@ const cup = (w: number, metal: string[]): Node => h('img', {
 
 /** stepH — wysokość najwyższego podestu; niższe w tej samej skali od zera. */
 const PODIUM_G = {
-  pion: { stepW: 300, gap: 18, stepH: 352, cup: [168, 134, 134], num: 104, label: 30, sub: 15, place: 56, padTop: 22, rowH: 54, rowN: 24, rowLabel: 23, rowSub: 13, rowNum: 38, nW: 44, listGap: 16 },
-  poziom: { stepW: 204, gap: 14, stepH: 222, cup: [98, 78, 78], num: 62, label: 20, sub: 11, place: 34, padTop: 12, rowH: 42, rowN: 17, rowLabel: 17, rowSub: 10, rowNum: 30, nW: 30, listGap: 40 },
+  pion: { stepW: 300, gap: 18, stepH: 352, cup: [168, 134, 134], num: 104, label: 30, sub: 15, place: 56, padTop: 22, rowH: 54, rowN: 24, rowLabel: 23, rowSub: 13, rowNum: 38, nW: 44, listGap: 16, factNum: 46, factLabel: 20, factGap: 40 },
+  poziom: { stepW: 204, gap: 14, stepH: 222, cup: [98, 78, 78], num: 62, label: 20, sub: 11, place: 34, padTop: 12, rowH: 42, rowN: 17, rowLabel: 17, rowSub: 10, rowNum: 30, nW: 30, listGap: 40, factNum: 32, factLabel: 14, factGap: 16 },
 };
 
 interface RankG { rowH: number; rowN: number; rowLabel: number; rowSub: number; rowNum: number; nW: number }
@@ -2301,22 +2303,30 @@ function podiumLayout(set: InfographicSet, i: Infographic, p: Podium, f: FormatK
   const top = p.places.slice(0, 3);
   const rest = p.places.slice(3);
   if (top.length < 3 || rest.length > 8) throw new Error(`[infografiki] podium „${i.id}”: potrzeba 3–11 miejsc, jest ${p.places.length}`);
-  const scale = pg.stepH / top[0].value;
+  // mniej wierszy listy = wyższe podium (pion); przy pełnych czterech wierszach bez zmian
+  const factsH = p.facts ? pg.factNum * 1.1 + pg.factLabel * 1.35 * 2 + 40 : 0;
+  // z punktami odniesienia podium jest wyższe, a puchary mniejsze: najniższy podest ma zmieścić podpis
+  const maxStep = pion ? pg.stepH + Math.max(0, (4 - Math.ceil(rest.length / 2)) * pg.rowH - factsH) + (p.facts ? 44 : 0) : pg.stepH + (p.facts ? 42 : 0);
+  const cups = p.facts ? (pion ? [146, 120, 120] : [80, 68, 68]) : pg.cup;
+  const scale = maxStep / top[0].value;
+  // cyfry na podeście: ok. 0,56 em na cyfrę i 0,2 em na odstęp; dłuższa liczba zmniejsza wszystkie trzy
+  const em = [...top[0].display].reduce((w, ch) => w + (/\d/.test(ch) ? 0.56 : 0.2), 0);
+  const num = Math.min(pg.num, (pg.stepW * 0.92) / em / 1.25);
   const stageW = 3 * pg.stepW + 2 * pg.gap;
-  const stageH = pg.stepH + Math.round(pg.cup[0] * 1.1);
+  const stageH = Math.round(maxStep + cups[0] * 1.1);
 
   // kolejność na podium: drugie, pierwsze, trzecie miejsce
   const steps = [1, 0, 2].flatMap((k, pos) => {
     const x = top[k];
     const left = pos * (pg.stepW + pg.gap);
     const stepH = Math.round(x.value * scale);
-    const cw = pg.cup[k];
+    const cw = cups[k];
     const first = k === 0;
     const fg = first ? onBlue : C.ink;
-    const place = first ? pg.place * 1.2 : pg.place;
+    const place = (first ? pg.place * 1.2 : pg.place) * (cups[0] / pg.cup[0]);
     return [
       h('div', { style: { position: 'absolute', left, bottom: 0, width: pg.stepW, height: stepH, paddingTop: pg.padTop, flexDirection: 'column', alignItems: 'center', background: first ? C.blue : C.soft, color: fg } },
-        h('span', { style: { fontFamily: DISPLAY, fontWeight: 300, fontSize: first ? pg.num * 1.25 : pg.num, lineHeight: 1, letterSpacing: '-0.05em' } }, x.display),
+        h('span', { style: { fontFamily: DISPLAY, fontWeight: 300, fontSize: first ? num * 1.25 : num, lineHeight: 1, letterSpacing: '-0.05em' } }, x.display),
         h('span', { style: { marginTop: pion ? 12 : 6, fontFamily: BODY, fontWeight: 600, fontSize: pg.label } }, typo(x.label)),
         h('span', { style: { marginTop: pion ? 6 : 3, fontFamily: MONO, fontSize: pg.sub, letterSpacing: '0.04em', textTransform: 'uppercase' } }, typo(x.sub))),
       h('div', { style: { position: 'absolute', left: left + (pg.stepW - cw) / 2, bottom: stepH } }, cup(cw, METAL[k])),
@@ -2328,7 +2338,13 @@ function podiumLayout(set: InfographicSet, i: Infographic, p: Podium, f: FormatK
 
   // pion: dwie kolumny pod podium (najpierw lewa z góry na dół), poziom: jedna obok
   const listW = pion ? inner : inner - stageW - pg.listGap;
-  const list = h('div', { style: { width: listW, marginTop: pion ? pg.listGap : 0 } }, rankList(rest, 4, listW, pion ? 2 : 1, pg, C));
+  const factW = p.facts && pion ? (listW - (p.facts.length - 1) * pg.factGap) / p.facts.length : listW;
+  const facts = p.facts && h('div', { style: { flexDirection: pion ? 'row' : 'column', justifyContent: 'space-between', width: listW, marginTop: pion ? 12 : 10 } },
+    ...p.facts.map((x, n) => h('div', { style: { flexDirection: 'column', width: factW, marginTop: !pion && n ? pg.factGap : 0, paddingTop: pion ? 14 : 10, borderTop: `1px solid ${C.line}` } },
+      h('span', { style: { fontFamily: DISPLAY, fontWeight: 400, fontSize: pg.factNum, lineHeight: 1.1, letterSpacing: '-0.045em', color: C.ink } }, typo(x.display)),
+      h('span', { style: { marginTop: pion ? 6 : 3, fontFamily: BODY, fontSize: pg.factLabel, lineHeight: 1.35, color: C.muted } }, typo(x.label)))));
+  const ranks = rankList(rest, 4, listW, pion ? 2 : 1, pg, C);
+  const list = h('div', { style: { flexDirection: 'column', width: listW, marginTop: pion ? pg.listGap : 0 } }, ranks, facts);
 
   return frame(set, i, f, theme, h('div', { style: pion ? { flexDirection: 'column', width: inner } : { width: inner, alignItems: 'flex-end', justifyContent: 'space-between' } }, stage, list));
 }
@@ -2359,10 +2375,13 @@ function posterLayout(set: InfographicSet, i: Infographic, p: Poster, f: FormatK
   if (p.next && p.next.places.length > 10) throw new Error(`[infografiki] „jedna liczba” „${i.id}”: najwyżej 10 dalszych miejsc, jest ${p.next.places.length}`);
   const mainW = pion || !p.next ? inner : inner - pg.listW - 48;
   const factW = (mainW - (p.facts.length - 1) * pg.factGap) / p.facts.length;
+  // dłuższa liczba (np. „11 577”) zmniejsza się tak, żeby razem z jednostką zmieściła się w kolumnie
+  const em = [...p.display].reduce((w, ch) => w + (ch === '1' ? 0.32 : /\d/.test(ch) ? 0.5 : 0.2), 0);
+  const numSize = Math.min(pg.num, (mainW - pg.gap - pg.shift - (p.prefix ? pg.unitLong : pg.unit) * 0.47 * p.unit.length) / em);
   // jednostka za liczbą; waluta (EN: „PLN”) nad jednostką, bo przed liczbą się nie mieści
   const unit = { fontSize: p.prefix ? pg.unitLong : pg.unit, lineHeight: 1, letterSpacing: '-0.03em' };
   const number = h('div', { style: { alignItems: 'baseline', marginLeft: pg.shift, color: C.blue, fontFamily: DISPLAY, fontWeight: 500 } },
-    h('span', { style: { fontSize: pg.num, lineHeight: 0.8, letterSpacing: '-0.06em' } }, p.display),
+    h('span', { style: { fontSize: numSize, lineHeight: 0.8, letterSpacing: '-0.06em' } }, p.display),
     h('div', { style: { position: 'relative', marginLeft: pg.gap } },
       p.prefix && h('span', { style: { ...unit, position: 'absolute', left: 0, bottom: pg.unitLong * 1.08 } }, typo(p.prefix)),
       h('span', { style: unit }, typo(p.unit))));

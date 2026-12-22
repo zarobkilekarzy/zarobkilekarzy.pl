@@ -37,6 +37,7 @@ import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEA
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { MAZOWSZE } from '@/data/rekordy';
+import { DAYS_2024, FULL_TIME_2024, HOURS_2024, HOURS_RECORDS, type HoursRecord } from '@/data/rekordy-godzin';
 import { RANKING_EN } from '@/data/en/rekordy';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/data/en/dochody-w-pit';
@@ -1227,6 +1228,24 @@ const records: InfographicSet = {
   ],
 };
 
+// rekordy godzin — jak po polsku
+const HOURS_HOSPITAL: Record<HoursRecord['id'], [city: string, kind: string]> = {
+  braniewo: ['Braniewo', 'county hospital'],
+  bielsk: ['Bielsk Podlaski', 'county hospital'],
+  polsat: ['Not named', 'hospital in a Polsat report'],
+  sosnowiec: ['Sosnowiec', 'city hospital'],
+  ostrowiec: ['Ostrowiec Św.', 'county hospital'],
+  warszawa: ['Warsaw', 'city hospital'],
+};
+const hoursPlaces = HOURS_RECORDS.map((r) => {
+  const [label, kind] = HOURS_HOSPITAL[r.id];
+  return { label, sub: `${kind}${r.year ? ` · ${r.year}` : ''}`, value: r.hours, display: formatEN(r.hours) };
+});
+const hoursTop = HOURS_RECORDS[0];
+const hoursDay = formatEN(hoursTop.hours / DAYS_2024, 1);
+const hoursList = hoursPlaces.map((x, n) => `${n + 1}. ${x.label} (${x.sub.replace(' ·', ',')}) ${x.display}`);
+const hoursNote = 'These are hours reported in documents, not confirmed working time: some may have been counted in several places at once, for example in Braniewo and Bielsk Podlaski. The hospital in the Polsat News report first gave 7,161 hours and corrected the figure to 5,345 after reporters asked; the source does not give the year.';
+
 const multipleJobs: InfographicSet = {
   route: '/en/mechanisms/multiple-jobs-parallel-contracts/',
   page: 'Mechanism: Multiple jobs and parallel contracts',
@@ -1251,6 +1270,42 @@ const multipleJobs: InfographicSet = {
       },
       sources: `Model: ${PER_VISIT} procedures per visit · values from the NFZ JGP catalogue (order ${JGP_ORDER}), 1 point is about PLN ${suitcasePoint} · NFZ notice of ${suitcaseDate}`,
       alt: `Infographic in the form of a calendar: “The suitcase doctor arrives, operates and leaves. Aftercare stays behind.” A model example, not a specific case: over ${WEEKS} weeks an orthopaedic surgeon tours four county hospitals, visiting each once a week and performing ${PER_VISIT} procedures: ${VISITS.map((v) => `hospital ${v.hospital} — ${SUITCASE_NAMES[v.jgp]} (group ${v.jgp}, ${formatEN(v.points)} points), about PLN ${suitcaseVisit(v)} per visit`).join('; ')}. No procedures from Friday to Sunday. In total ${PROCEDURES} procedures, ${formatEN(MONTH_POINTS)} points, or about PLN ${suitcaseTotal} thousand in the NFZ tariff — hospitals’ revenue, not the doctor’s pay. Zero on-call shifts: aftercare and complications are left to the ward staff. Quote from the president of the Association of Polish Surgeons in an NFZ notice: “I wouldn’t choose a facility where the surgeon turns up once a week”. Point values from the JGP catalogue (order of the NFZ President ${JGP_ORDER}); the conversion at about PLN ${suitcasePoint} per point is an estimate, because the point price depends on the hospital’s contract. Definition of a suitcase doctor: NFZ notice of ${suitcaseDate}.`,
+    },
+    {
+      id: 'hours-podium',
+      title: 'The hours podium:',
+      titleAccent: `${formatEN(hoursTop.hours)} in a year that had ${formatEN(HOURS_2024)}`,
+      titleAccentTone: 'blue',
+      measure: 'One doctor’s hours in one hospital in a year · some may overlap',
+      podium: {
+        places: hoursPlaces.map((x, n) => (n < 3 ? x : { ...x, sub: x.sub.replace(' hospital', '') })),
+        facts: [
+          { display: formatEN(HOURS_2024), label: 'hours in the whole of 2024, nights included' },
+          { display: formatEN(FULL_TIME_2024), label: 'hours in a full-time job in Poland in 2024' },
+        ],
+      },
+      sources: 'Sources: Interia, Bielsk.eu, Polsat News, TVN24, naOSTRO.info, TVN Warszawa · full-time hours: our calculation under the Labour Code',
+      alt: `Infographic “The hours podium: ${formatEN(hoursTop.hours)} in a year that had ${formatEN(HOURS_2024)}”. The highest known numbers of hours of one doctor in one hospital in a year: ${hoursList.join('; ')}. The first three stand on a podium with trophies; the height of each step corresponds to the number of hours. For comparison: the whole of 2024 had ${formatEN(HOURS_2024)} hours, and a full-time job in Poland that year came to ${formatEN(FULL_TIME_2024)} hours (our calculation). ${hoursNote}`,
+    },
+    {
+      id: 'one-doctor-hours',
+      title: 'One doctor. One hospital. One year.',
+      measure: 'highest known number of hours · county hospital in Braniewo, 2024',
+      poster: {
+        display: formatEN(hoursTop.hours),
+        unit: 'hours',
+        facts: [
+          { display: `${hoursDay} hours`, label: 'a day on average, and a day has 24. Some hours may overlap' },
+          { display: `${formatEN(HOURS_2024)} hours`, label: 'in the whole of 2024, nights and holidays included' },
+          { display: `${formatEN(FULL_TIME_2024)} hours`, label: 'in a full-time job in Poland in 2024' },
+        ],
+        next: {
+          heading: 'Next hospitals · hours a year',
+          places: hoursPlaces.slice(1).map((x) => ({ ...x, sub: x.sub.replace('hospital in a Polsat report', 'via Polsat News').replace(' hospital', '') })),
+        },
+      },
+      sources: 'Sources: Interia, Bielsk.eu, Polsat News, TVN24, naOSTRO.info, TVN Warszawa · average and full-time hours: our calculations',
+      alt: `Infographic “One doctor. One hospital. One year.” with a single large number: ${formatEN(hoursTop.hours)} hours. That is how many were reported for 2024 for one doctor at the county hospital in Braniewo. On average it is ${hoursDay} hours a day, and a day has 24 (our calculation). The whole of 2024 had ${formatEN(HOURS_2024)} hours, and a full-time job in Poland that year came to ${formatEN(FULL_TIME_2024)} hours (our calculation). Below, the next hospitals: ${hoursList.slice(1).join('; ')}. ${hoursNote}`,
     },
   ],
 };

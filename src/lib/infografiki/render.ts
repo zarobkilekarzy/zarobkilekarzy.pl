@@ -42,6 +42,8 @@
  * „podium” (pole `podium`): trzy najwyższe wartości jako podesty z pucharami, wysokość podestu = wartość od zera,
  * dalsze miejsca na liście (zob. podiumLayout); „jedna liczba” (pole `poster`): liczba na całą szerokość na kobaltowym tle
  * (ciemna: tło strony i liczba w kobalcie) i trzy przeliczenia pod nią, opcjonalnie dalsze miejsca na liście (zob. posterLayout).
+ * „głębokość” (pole `depth`, ./glebokosc.ts): jedna skala od pni palm nad wodą po dno — niebo, woda i stopka na dnie to
+ * jeden obraz, więc grafika ma jedną wersję kolorów (pole `single`: bez pary jasna/ciemna, po jednym pliku na format).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
 import satori from 'satori';
@@ -57,7 +59,8 @@ import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
 import { site } from '@/data/navigation';
 import { svgToPng } from '@/lib/svg-png';
 import { CUP_VIEWBOX, METAL, cupShapes } from './puchar';
-import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type Palette, type ThemeKey } from './rama';
+import { depthLayout, type Depth } from './glebokosc';
+import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type FrameSource, type Palette, type ThemeKey } from './rama';
 
 export { FORMATS, SCALE, THEMES, fileSize, type FormatKey, type Palette, type ThemeKey } from './rama';
 
@@ -418,6 +421,10 @@ export interface Infographic {
   podium?: Podium;
   /** zamiast wierszy: jedna liczba na całą szerokość i jej przeliczenia */
   poster?: Poster;
+  /** zamiast wierszy: dwie wyspy nad wodą i poziomy pod nią w jednej skali (./glebokosc.ts); wymaga `single` */
+  depth?: Depth;
+  /** jedna wersja kolorów zamiast pary jasna/ciemna: po jednym pliku na format, w podglądzie bez wyboru wersji */
+  single?: boolean;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
   measure: string;
   /** jednostka za każdą liczbą, mniejszym stopniem (np. „%”) */
@@ -430,11 +437,18 @@ export interface Infographic {
   sources: string;
   /** tekst alternatywny podglądu — pełne liczby */
   alt: string;
+  /** źródła z linkami w podglądzie grafiki — gdy zestaw nie ma własnej strony z przypisami (`slug`) */
+  links?: { label: string; href: string }[];
 }
 
 export interface InfographicSet {
   /** trasa strony, np. /analizy/odpowiedzialnosc-zawodowa-lekarzy/ */
   route: string;
+  /**
+   * zestaw bez własnej strony: `route` to /media/ (/en/media/), `slug` = klucz zestawu — z niego adres plików, a kod QR
+   * i link pod grafiką otwierają jej podgląd (#ig-…), w którym są źródła z linkami (`links` grafiki)
+   */
+  slug?: string;
   /** nazwa tej strony w linku pod grafiką na /media/ */
   page: string;
   /** początek nazwy pobieranego pliku */
@@ -465,22 +479,37 @@ export function setEntries(all: Record<string, InfographicSet>, refs: string[]) 
   });
 }
 
+/** Wersje kolorów grafiki: para jasna/ciemna albo jedna (`single`; plik bez przyrostka, jak jasna). */
+export const themesOf = (item: Infographic): ThemeKey[] => (item.single ? ['jasny'] : (Object.keys(THEMES) as ThemeKey[]));
+
+/** Które wersje kolorów ma zestaw grafik — do opisów: każda dwie, część jedną, każda jedną. */
+export const versionsIn = (items: Infographic[]): 'pairs' | 'mixed' | 'single' =>
+  items.every((x) => x.single) ? 'single' : items.some((x) => x.single) ? 'mixed' : 'pairs';
+
 /** Akapit nad siatką infografik: formaty i to, co jest na grafice. */
-export const infographicsLead = (count: number) =>
-  `${count > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use}), w wersji jasnej i ciemnej. Źródła, adres strony i kod QR do niej są na grafice.`;
+const VERSIONS = { pairs: 'w wersji jasnej i ciemnej', mixed: 'w wersji jasnej i ciemnej (niektóre w jednej wersji kolorów)', single: 'w jednej wersji kolorów' };
+export const infographicsLead = (items: Infographic[]) =>
+  `${items.length > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use}), ${VERSIONS[versionsIn(items)]}. Źródła, adres strony i kod QR do niej są na grafice.`;
 
 /** Do czego pasuje format — po angielsku (strony /en/; po polsku `FORMATS[f].use`). */
 export const FORMAT_USE_EN: Record<FormatKey, string> = { pion: 'Instagram, Facebook, X', poziom: 'X, LinkedIn, presentations' };
 
 /** Akapit nad siatką infografik po angielsku (blocks/Infographics, /en/media/). */
-export const infographicsLeadEn = (count: number) =>
-  `${count > 1 ? 'Graphics' : 'A graphic'} to share in two formats — portrait ${fileSize('pion')} (${FORMAT_USE_EN.pion}) and landscape ${fileSize('poziom')} (${FORMAT_USE_EN.poziom}) — light and dark. The sources, the page address and a QR code to the page are on the graphic.`;
+const VERSIONS_EN = { pairs: 'light and dark', mixed: 'light and dark (some in one colour version)', single: 'in one colour version' };
+export const infographicsLeadEn = (items: Infographic[]) =>
+  `${items.length > 1 ? 'Graphics' : 'A graphic'} to share in two formats — portrait ${fileSize('pion')} (${FORMAT_USE_EN.pion}) and landscape ${fileSize('poziom')} (${FORMAT_USE_EN.poziom}) — ${VERSIONS_EN[versionsIn(items)]}. The sources, the page address and a QR code to the page are on the graphic.`;
 
-const setSlug = (route: string) => route.replace(/^\/|\/$/g, '').split('/').pop()!;
+const setSlug = (set: InfographicSet) => set.slug ?? set.route.replace(/^\/|\/$/g, '').split('/').pop()!;
+
+/** Kotwica podglądu grafiki w blocks/InfographicBrowser. */
+export const previewId = (key: string, id: string) => `ig-${key}-${id}`;
+
+/** Dokąd prowadzi grafika (kod QR, link pod podglądem, udostępnianie): strona zestawu albo podgląd na /media/ (`slug`). */
+export const graphicRoute = (set: InfographicSet, id: string) => (set.slug ? `${set.route}#${previewId(set.slug, id)}` : set.route);
 
 /** Adres PNG: /infografiki/[en/]<ostatni człon trasy>/<id>-<szer>x<wys>[-ciemny].png */
 export const infographicUrl = (set: InfographicSet, id: string, f: FormatKey, theme: ThemeKey = 'jasny') =>
-  `/infografiki/${set.locale === 'en' ? 'en/' : ''}${setSlug(set.route)}/${id}-${FORMATS[f].width}x${FORMATS[f].height}${theme === 'jasny' ? '' : `-${theme}`}.png`;
+  `/infografiki/${set.locale === 'en' ? 'en/' : ''}${setSlug(set)}/${id}-${FORMATS[f].width}x${FORMATS[f].height}${theme === 'jasny' ? '' : `-${theme}`}.png`;
 
 /** Flaga kraju z ui/flags (4:3, jak w hubie /kraje/ i na OG), SVG jako <img> jak kod QR. */
 const FLAG_FILES = import.meta.glob<string>('/src/components/ui/flags/*.svg', { query: '?raw', import: 'default', eager: true });
@@ -491,9 +520,13 @@ function flag(code: string, w: number, C: Palette): Node {
   return flagBox(svg, w, C);
 }
 
+/** Strona zestawu dla ramy: adres w stopce, kod QR, język i konto X serwisu. */
+const sourceOf = (set: InfographicSet, i: Infographic): FrameSource =>
+  ({ route: set.route, qrRoute: graphicRoute(set, i.id), locale: set.locale, handle: site.twitter });
+
 /** Rama z ./rama.ts z kontem X serwisu — wywołanie jak dotąd: frame(set, i, f, theme, body). */
 const frame = (set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey, body: Node, colors?: Palette): Node =>
-  frameBase({ route: set.route, locale: set.locale, handle: site.twitter }, i, f, theme, body, colors);
+  frameBase(sourceOf(set, i), i, f, theme, body, colors);
 
 const LOOSE_ROWS = 4;
 /** Gęsty układ (5–8 wierszy): nazwa | liczba | pasek w jednej linii także w pionie; wiersze dzielą `rowsH`. */
@@ -2400,6 +2433,7 @@ function posterLayout(set: InfographicSet, i: Infographic, p: Poster, f: FormatK
 
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
+  if (i.depth && !i.single) throw new Error(`[infografiki] „${i.id}”: styl „głębokość” ma jedną wersję kolorów — dodaj \`single: true\``);
   const tree = i.quote
     ? quoteLayout(set, i, i.quote, f, theme)
     : i.map
@@ -2442,6 +2476,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? podiumLayout(set, i, i.podium, f, theme)
               : i.poster
               ? posterLayout(set, i, i.poster, f, theme)
+              : i.depth
+              ? depthLayout(sourceOf(set, i), i, i.depth, f)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

@@ -12,7 +12,7 @@ import type { HTMLAttributes } from 'astro/types';
 import Infographics from '@/components/blocks/Infographics.astro';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
-import { setEntries, withAlso } from '@/lib/infografiki/render';
+import { setEntries, versionsIn, withAlso } from '@/lib/infografiki/render';
 import { plural } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
 
@@ -25,20 +25,23 @@ const { set, class: className, ...rest } = Astro.props;
 const en = localeOf(Astro.url.pathname) === 'en';
 const all = en ? infographicSetsEn : infographicSets;
 const keys = withAlso(all, set);
-const count = setEntries(all, keys).length;
+const items = setEntries(all, keys).map((e) => e.item);
+const count = items.length;
 if (!count) throw new Error(`[infografiki] nieznany albo pusty zestaw „${set}”`);
+// grafiki w jednej wersji kolorów (`single`) nie mają pary jasna/ciemna
+const single = versionsIn(items) === 'single';
 ---
 <details class:list={['igs', className]} {...rest}>
   <summary>
     {en ? (
       <>
         <h2 id="infographics">{count > 1 ? 'Infographics' : 'Infographic'} to download</h2>
-        <span class="igs__count">{count} {count > 1 ? 'graphics' : 'graphic'} · portrait and landscape, light and dark</span>
+        <span class="igs__count">{count} {count > 1 ? 'graphics' : 'graphic'} · portrait and landscape{single ? '' : ', light and dark'}</span>
       </>
     ) : (
       <>
         <h2 id="infografiki">{count > 1 ? 'Infografiki' : 'Infografika'} do pobrania</h2>
-        <span class="igs__count">{count} {plural(count, ['grafika', 'grafiki', 'grafik'])} · pion i poziom, jasna i ciemna</span>
+        <span class="igs__count">{count} {plural(count, ['grafika', 'grafiki', 'grafik'])} · pion i poziom{single ? '' : ', jasna i ciemna'}</span>
       </>
     )}
   </summary>

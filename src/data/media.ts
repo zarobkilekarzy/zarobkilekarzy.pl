@@ -12,7 +12,7 @@ export const mediaPage = {
   seoTitle: 'Materiały medialne: filmy i infografiki',
   lead: 'Filmy, infografiki, dane i logo do artykułu, posta albo prezentacji. Liczby pochodzą z tych samych danych co teksty w serwisie, a źródła, adres strony i kod QR do niej są na każdej grafice.',
   description: 'Filmy zarobkilekarzy.pl, infografiki w formatach pionowym i poziomym, dane w plikach CSV i logo do pobrania, ze źródłami. Licencja CC BY 4.0.',
-  updated: '15.12.2026',
+  updated: '22.12.2026',
   /**
    * „Historia zmian” pod przeglądarką infografik: poprawki w grafikach, które już były do pobrania
    * (nie nowe grafiki). Zapis wpisu: lib/inline.
@@ -50,11 +50,11 @@ export const mediaPage = {
   topics: [
     { key: 'zarobki', label: 'Zarobki', sets: ['rekordy', 'dochody-w-pit', 'ustawa-podwyzkowa', 'zarobki-pielegniarek', 'rozklad-wynagrodzen', 'film-doba'] },
     { key: 'kadry', label: 'Kadry i studia', sets: ['lekarze-ze-wschodu', 'ciecie-limitow-na-medycyne', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'reglamentacja-dostepu', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'english-division', 'symulator-podazy-lekarzy', 'egzamin'] },
-    { key: 'nfz', label: 'NFZ i szpitale', sets: ['wieloetatowosc', 'kraje', 'budzet-nfz', 'zadluzenie-szpitali', 'zadowolenie-z-ochrony-zdrowia'] },
+    { key: 'nfz', label: 'NFZ i szpitale', sets: ['sucha-beskidzka', 'wieloetatowosc', 'kraje', 'budzet-nfz', 'zadluzenie-szpitali', 'zadowolenie-z-ochrony-zdrowia'] },
     { key: 'nadzor', label: 'Samorząd i nadzór', sets: ['odpowiedzialnosc-zawodowa-lekarzy', 'nil-a-kontrakty-lekarskie', 'konstelacja'] },
   ],
   /** klucze zestawów infografik, od najnowszego */
-  sets: ['rekordy', 'wieloetatowosc', 'dochody-w-pit', 'ustawa-podwyzkowa', 'zarobki-pielegniarek', 'kraje', 'lekarze-ze-wschodu', 'ciecie-limitow-na-medycyne', 'rozklad-wynagrodzen', 'konstelacja', 'zadowolenie-z-ochrony-zdrowia', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'film-doba', 'reglamentacja-dostepu', 'nil-a-kontrakty-lekarskie', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'zadluzenie-szpitali', 'budzet-nfz', 'english-division', 'symulator-podazy-lekarzy', 'egzamin', 'odpowiedzialnosc-zawodowa-lekarzy'],
+  sets: ['sucha-beskidzka', 'rekordy', 'wieloetatowosc', 'dochody-w-pit', 'ustawa-podwyzkowa', 'zarobki-pielegniarek', 'kraje', 'lekarze-ze-wschodu', 'ciecie-limitow-na-medycyne', 'rozklad-wynagrodzen', 'konstelacja', 'zadowolenie-z-ochrony-zdrowia', 'dlaczego-brakuje-lekarzy', 'studia-lekarskie', 'film-doba', 'reglamentacja-dostepu', 'nil-a-kontrakty-lekarskie', 'odsiew-na-medycynie', 'pielegniarstwo-w-polsce', 'zadluzenie-szpitali', 'budzet-nfz', 'english-division', 'symulator-podazy-lekarzy', 'egzamin', 'odpowiedzialnosc-zawodowa-lekarzy'],
   film: {
     /** opis obok nagłówka „Filmy” na /media/ */
     lead: 'Filmy z lektorem, w formacie 16:9, część także w pionie. Źródło każdej liczby jest w stopce kadru i w napisach na stronie filmu.',

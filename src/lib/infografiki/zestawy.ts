@@ -38,6 +38,7 @@ import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue } from '@/data/lekarze-walizkowi';
 import { MAZOWSZE, RANKING_2025 } from '@/data/rekordy';
 import { DAYS_2024, FULL_TIME_2024, HOURS_2024, HOURS_RECORDS, type HoursRecord } from '@/data/rekordy-godzin';
+import { AS_OF as SUCHA_AS_OF, EMPLOYEES as SUCHA_EMPLOYEES, LIABILITIES as SUCHA_DEBT, OVERDUE as SUCHA_OVERDUE, PAYROLL as SUCHA_PAY, SOCIAL_FUND_2026, SOURCES as SUCHA_SOURCES, TRIPS as SUCHA_TRIPS, TRIPS_TOTAL, suchaDebt, suchaDebtRange } from '@/data/sucha-beskidzka';
 import { formatPL, plural } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 import { monitoringMap, opennessP } from '@/lib/monitoring/map';
@@ -1452,7 +1453,69 @@ const rekordy: InfographicSet = {
   ],
 };
 
+/* ---------- Szpital w Suchej Beskidzkiej: wycieczki, najwyższe wynagrodzenie i zobowiązania w jednej skali ---------- */
+
+const suchaMln = (v: number, d = 1) => formatPL(v / 1e6, d);
+const suchaTys = (v: number) => `${formatPL(v / 1e3, 1)} tys. zł`;
+const suchaTrip = (year: number) => suchaTys(SUCHA_TRIPS.find((t) => t.year === year)!.value);
+const suchaLast = SUCHA_DEBT[SUCHA_DEBT.length - 1];
+const suchaPlateau = suchaDebtRange(2021, 2024);
+
+const sucha: InfographicSet = {
+  route: '/media/',
+  slug: 'sucha-beskidzka',
+  page: 'Materiały medialne: grafika ze źródłami',
+  filePrefix: 'zarobkilekarzy-sucha-beskidzka',
+  items: [
+    {
+      id: 'wycieczki',
+      single: true,
+      title: 'Nad wodą wycieczki.',
+      titleAccent: 'Pod wodą dług.',
+      titleAccentTone: 'blue',
+      measure: `Szpital w Suchej Beskidzkiej · stan na ${SUCHA_AS_OF}`,
+      depth: {
+        palms: [
+          {
+            value: TRIPS_TOTAL,
+            pre: 'ok.',
+            display: suchaMln(TRIPS_TOTAL),
+            unit: 'mln zł',
+            label: 'na wycieczki pracowników',
+            detail: `2021 r.: ${suchaTrip(2021)}, 2026 r.: ${suchaTrip(2026)}, na\u00a02027 r. na razie ${suchaTrip(2027)}`,
+          },
+          {
+            value: SUCHA_PAY.max,
+            display: suchaMln(SUCHA_PAY.max, 2),
+            unit: 'mln zł',
+            label: 'dla jednego lekarza w 2025 r.',
+            detail: `na kontrakcie; mediana ${formatPL(SUCHA_PAY.median / 1e3)} tys. zł, powyżej 500 tys. zł: ${SUCHA_PAY.over500k} z ${SUCHA_PAY.doctors} lekarzy`,
+          },
+        ],
+        mark: { value: SUCHA_OVERDUE.jul2026, display: suchaMln(SUCHA_OVERDUE.jul2026), unit: 'mln zł', text: `zaległości w lipcu 2026 r.; w grudniu 2025 r. było ${suchaMln(SUCHA_OVERDUE.dec2025)} mln zł` },
+        total: { display: suchaMln(suchaLast.value), unit: 'mln zł', text: `zobowiązań szpitala na koniec ${suchaLast.year} r.` },
+        levels: [
+          { value: suchaDebt(2018), label: 'zobowiązania na koniec 2018 r.', display: `${suchaMln(suchaDebt(2018))} mln zł` },
+          { value: suchaDebt(2019), label: 'koniec 2019 r.', display: `${suchaMln(suchaDebt(2019))} mln zł` },
+          { value: suchaDebt(2020), label: 'koniec 2020 r.', display: `${suchaMln(suchaDebt(2020))} mln zł` },
+          { value: suchaPlateau[1], label: 'koniec lat 2021–2024', display: `${suchaMln(suchaPlateau[0])}–${suchaMln(suchaPlateau[1])} mln zł` },
+          { value: suchaLast.value, label: `koniec ${suchaLast.year} r.`, display: `${suchaMln(suchaLast.value)} mln zł` },
+        ],
+        notes: [
+          { q: 'Kto płaci?', a: `Szpital: fundusz socjalny (ok.\u00a0${formatPL(SOCIAL_FUND_2026 / 1e3)} tys. zł w 2026 r.) i uczestnicy. Starosta: długów z funduszu spłacać nie\u00a0wolno.` },
+          { q: 'Kto pojechał?', a: `Szpital: zapisać się może każdy z ok.\u00a0${SUCHA_EMPLOYEES} zatrudnionych na\u00a0etacie. **Ilu lekarzy pojechało, nie podał.**` },
+        ],
+        scale: 'Pnie palm i głębokość wody w jednej skali. Wycieczki: wartość umów z wpłatami uczestników, wstępne zestawienie Konrada Krajewskiego (Nowa\u00a0Nadzieja).',
+      },
+      sources: 'Źródła: BIP szpitala, Watchdog Polska, medonet.pl, radiokrakow.pl, wp.pl, se.pl, beskidzka24.pl',
+      links: SUCHA_SOURCES.map(({ label, href }) => ({ label, href })),
+      alt: `Infografika „Nad wodą wycieczki. Pod wodą dług.” o szpitalu w Suchej Beskidzkiej, stan na ${SUCHA_AS_OF}. Nad wodą dwie wyspy z palmami, pod wodą kolejne poziomy zobowiązań — wszystko w jednej skali. Wycieczki pracowników: umowy na ok. ${suchaMln(TRIPS_TOTAL)} mln zł, rok po roku: ${SUCHA_TRIPS.map((t) => `${t.year}: ${formatPL(t.value)} zł`).join(', ')} (na 2027 r. na razie jedna umowa); to wartość umów razem z wpłatami uczestników, według wstępnego zestawienia Konrada Krajewskiego z Nowej Nadziei. Najwyższe wynagrodzenie jednego lekarza w 2025 r.: ${formatPL(SUCHA_PAY.max)} zł na kontrakcie; mediana ${formatPL(SUCHA_PAY.median)} zł, powyżej 500 tys. zł ${SUCHA_PAY.over500k} z ${SUCHA_PAY.doctors} lekarzy. Zaległości, czyli zobowiązania po terminie płatności: ${suchaMln(SUCHA_OVERDUE.jul2026)} mln zł w lipcu 2026 r., ${suchaMln(SUCHA_OVERDUE.dec2025)} mln zł w grudniu 2025 r. Zobowiązania na koniec roku: ${SUCHA_DEBT.map((x) => `${x.year}: ${suchaMln(x.value)} mln zł`).join(', ')}. Szpital podaje, że wyjazdy opłacają fundusz socjalny (ok. ${formatPL(SOCIAL_FUND_2026 / 1e3)} tys. zł w 2026 r.) i uczestnicy, a zapisać się może każdy z ok. ${SUCHA_EMPLOYEES} zatrudnionych na etacie; nie podał, ilu lekarzy pojechało. Starosta: pieniędzy funduszu nie wolno wydać na spłatę długów.`,
+    },
+  ],
+};
+
 export const infographicSets: Record<string, InfographicSet> = {
+  'sucha-beskidzka': sucha,
   'dochody-w-pit': dochodyWPit,
   'zarobki-pielegniarek': zarobkiPielegniarek,
   'ustawa-podwyzkowa': ustawaPodwyzkowa,

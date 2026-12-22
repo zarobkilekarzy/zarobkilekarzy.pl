@@ -44,6 +44,7 @@ import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE, nameEn as pitNameEn } from '@/d
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue, type Visit } from '@/data/lekarze-walizkowi';
 import { SESSIONS as SPEC_SESSIONS, RES_TOTAL as SPEC_RES_TOTAL } from '@/data/puste-miejsca-specjalizacyjne';
 import { sessionEn } from '@/data/en/puste-miejsca-specjalizacyjne';
+import { AS_OF as SUCHA_AS_OF, EMPLOYEES as SUCHA_EMPLOYEES, LIABILITIES as SUCHA_DEBT, OVERDUE as SUCHA_OVERDUE, PAYROLL as SUCHA_PAY, SOCIAL_FUND_2026, SOURCES as SUCHA_SOURCES, TRIPS as SUCHA_TRIPS, TRIPS_TOTAL, suchaDebt, suchaDebtRange } from '@/data/sucha-beskidzka';
 import { dateEN, formatEN } from '@/lib/format';
 import type { CalendarCell, ComparisonRow, DataTable, InfographicSet, SplitBar, SplitSegment, SpreadRow, TableSeries, ViewPart } from './render';
 
@@ -1344,7 +1345,70 @@ const emptyPlaces: InfographicSet = {
   ],
 };
 
+/* ---------- Szpital w Suchej Beskidzkiej — jak po polsku ---------- */
+
+const suchaM = (v: number, d = 1) => formatEN(v / 1e6, d);
+const suchaTrip = (year: number) => `PLN\u00a0${formatEN(SUCHA_TRIPS.find((t) => t.year === year)!.value)}`;
+const suchaLast = SUCHA_DEBT[SUCHA_DEBT.length - 1];
+const suchaPlateau = suchaDebtRange(2021, 2024);
+
+const sucha: InfographicSet = {
+  route: '/en/media/',
+  slug: 'sucha-beskidzka',
+  page: 'Media resources: graphic with sources',
+  filePrefix: 'zarobkilekarzy-sucha-beskidzka',
+  locale: 'en',
+  items: [
+    {
+      id: 'trips',
+      single: true,
+      title: 'Trips above water.',
+      titleAccent: 'Debt below.',
+      titleAccentTone: 'blue',
+      measure: `Hospital in Sucha Beskidzka · ${dateEN(SUCHA_AS_OF)}`,
+      depth: {
+        palms: [
+          {
+            value: TRIPS_TOTAL,
+            pre: 'about PLN',
+            display: suchaM(TRIPS_TOTAL),
+            unit: 'm',
+            label: 'for staff trips',
+            detail: `2021: ${suchaTrip(2021)}, 2026: ${suchaTrip(2026)}, for\u00a02027 so far ${suchaTrip(2027)}`,
+          },
+          {
+            value: SUCHA_PAY.max,
+            pre: 'PLN',
+            display: suchaM(SUCHA_PAY.max, 2),
+            unit: 'm',
+            label: 'for one doctor in 2025',
+            detail: `B2B contract; median PLN\u00a0${formatEN(SUCHA_PAY.median)}, over PLN\u00a0500,000: ${SUCHA_PAY.over500k} of ${SUCHA_PAY.doctors} doctors`,
+          },
+        ],
+        mark: { value: SUCHA_OVERDUE.jul2026, pre: 'PLN', display: suchaM(SUCHA_OVERDUE.jul2026), unit: 'm', text: `overdue in July 2026; in December 2025 it was PLN ${suchaM(SUCHA_OVERDUE.dec2025)}m` },
+        total: { pre: 'PLN', display: suchaM(suchaLast.value), unit: 'm', text: `hospital liabilities at\u00a0the\u00a0end of ${suchaLast.year}` },
+        levels: [
+          { value: suchaDebt(2018), label: 'liabilities at the end of 2018', display: `PLN ${suchaM(suchaDebt(2018))}m` },
+          { value: suchaDebt(2019), label: 'end of 2019', display: `PLN ${suchaM(suchaDebt(2019))}m` },
+          { value: suchaDebt(2020), label: 'end of 2020', display: `PLN ${suchaM(suchaDebt(2020))}m` },
+          { value: suchaPlateau[1], label: 'end of each year 2021–2024', display: `PLN ${suchaM(suchaPlateau[0])}–${suchaM(suchaPlateau[1])}m` },
+          { value: suchaLast.value, label: `end of ${suchaLast.year}`, display: `PLN ${suchaM(suchaLast.value)}m` },
+        ],
+        notes: [
+          { q: 'Who pays?', a: `Hospital: the staff social fund (about PLN\u00a0${formatEN(SOCIAL_FUND_2026)} in 2026) and participants. County head: the fund cannot repay debts.` },
+          { q: 'Who went?', a: `Hospital: any of the approx.\u00a0${SUCHA_EMPLOYEES} staff on employment contracts can sign up. **It did not say how many doctors went.**` },
+        ],
+        scale: 'Palm trunks and water depth share one scale. Trips: contract value with participants’ payments, preliminary list by Konrad Krajewski (Nowa\u00a0Nadzieja party).',
+      },
+      sources: 'Sources: hospital, Watchdog Polska, medonet.pl, radiokrakow.pl, wp.pl, se.pl, beskidzka24.pl',
+      links: SUCHA_SOURCES.map(({ labelEn, href }) => ({ label: `${labelEn} (in Polish)`, href })),
+      alt: `Infographic “Trips above water. Debt below.” about the hospital in Sucha Beskidzka, as of ${dateEN(SUCHA_AS_OF)}. Two islands with palm trees above the water and successive levels of liabilities below it, all on one scale. Staff trips: contracts worth about PLN ${suchaM(TRIPS_TOTAL)} million, year by year: ${SUCHA_TRIPS.map((t) => `${t.year}: PLN ${formatEN(t.value)}`).join(', ')} (for 2027 one contract so far); this is the value of contracts including participants’ payments, according to a preliminary list by Konrad Krajewski of the Nowa Nadzieja party. The highest pay of one doctor in 2025: PLN ${formatEN(SUCHA_PAY.max)} on a B2B contract; the median was PLN ${formatEN(SUCHA_PAY.median)}, and ${SUCHA_PAY.over500k} of ${SUCHA_PAY.doctors} doctors received more than PLN 500,000. Overdue liabilities: PLN ${suchaM(SUCHA_OVERDUE.jul2026)} million in July 2026, PLN ${suchaM(SUCHA_OVERDUE.dec2025)} million in December 2025. Liabilities at the end of the year: ${SUCHA_DEBT.map((x) => `${x.year}: PLN ${suchaM(x.value)} million`).join(', ')}. The hospital says the trips are paid for by the staff social fund (about PLN ${formatEN(SOCIAL_FUND_2026)} in 2026) and by participants, and that any of its approx. ${SUCHA_EMPLOYEES} staff on employment contracts can sign up; it did not say how many doctors went. The county head says the fund must not be used to repay debt.`,
+    },
+  ],
+};
+
 export const infographicSetsEn: Record<string, InfographicSet> = {
+  'sucha-beskidzka': sucha,
   'puste-miejsca-specjalizacyjne': emptyPlaces,
   'dochody-w-pit': doctorIncomeTax,
   'zarobki-pielegniarek': nursesPay,

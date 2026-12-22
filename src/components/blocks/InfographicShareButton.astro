@@ -11,8 +11,8 @@ interface Props {
   title: string;
   /** trasa strony, z której pochodzi grafika */
   route: string;
-  /** pion w obu wersjach: [adres, nazwa pliku] */
-  files: { jasny: [string, string]; ciemny: [string, string] };
+  /** pion w każdej wersji: [adres, nazwa pliku]; grafika w jednej wersji kolorów ma tylko `jasny` */
+  files: { jasny: [string, string]; ciemny?: [string, string] };
 }
 
 const { title, route, files } = Astro.props;
@@ -34,7 +34,10 @@ const x = `https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${enc
   if (canShareFiles) {
     const ready = new Map<string, File>();
     const visible = new Set<HTMLElement>();
-    const fileOf = (link: HTMLElement): [string, string] => JSON.parse(link.dataset.files!)[isDarkTheme() ? 'ciemny' : 'jasny'];
+    const fileOf = (link: HTMLElement): [string, string] => {
+      const files = JSON.parse(link.dataset.files!);
+      return (isDarkTheme() && files.ciemny) || files.jasny;
+    };
     const load = async (link: HTMLElement) => {
       const [png, name] = fileOf(link);
       if (ready.has(png)) return;

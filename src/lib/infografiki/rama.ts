@@ -108,6 +108,33 @@ export const COBALT: Palette = {
   ...THEMES.jasny.colors, bg: THEMES.jasny.colors.blue, ink: '#fff', muted: 'rgba(255,255,255,.92)', line: 'rgba(255,255,255,.45)', blue: '#fff',
 };
 
+/** Nagłówek z tytułem: logo, tytuł z dopiskiem i miara. `o` — odstępy nad tytułem i nad miarą oraz rozmiary tytułu i miary, gdy układ potrzebuje innych. */
+export function frameHead(i: FrameItem, f: FormatKey, C: Palette, o: { title: number; measure: number; size?: number; measureSize?: number } = f === 'pion' ? { title: 52, measure: 18 } : { title: 22, measure: 10 }): Node {
+  const g = G[f];
+  const titleStyle = { marginTop: o.title, fontFamily: DISPLAY, fontWeight: 400, fontSize: o.size ?? g.title, lineHeight: 1.04, letterSpacing: '-0.04em', color: C.ink };
+  return h('div', { style: { flexDirection: 'column' } },
+    logo(C),
+    i.titleAccent
+      ? h('div', { style: { ...titleStyle, flexWrap: 'wrap', ...(i.solo && f === 'pion' ? { flexDirection: 'column' as const } : {}) } }, h('span', { style: { marginRight: '0.25em' } }, typo(i.title)), h('span', { style: { color: i.titleAccentTone === 'blue' ? C.blue : C.bad } }, typo(i.titleAccent)))
+      : h('div', { style: titleStyle }, typo(i.title)),
+    h('div', { style: { marginTop: o.measure, fontFamily: MONO, fontSize: o.measureSize ?? g.measure, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue } }, typo(i.measure)));
+}
+
+/** Stopka: adres strony, „Obserwuj na X”, źródła i kod QR (`night` — na ciemnym albo kolorowym tle QR dostaje białe pole). */
+export function frameFoot(set: FrameSource, i: FrameItem, f: FormatKey, C: Palette, night: boolean): Node {
+  const g = G[f];
+  const pion = f === 'pion';
+  // adres z `site` w astro.config — ten sam, z którego Astro buduje adresy kanoniczne
+  const pageUrl = new URL(set.route, import.meta.env.SITE).href;
+  const qrUrl = set.qrRoute ? new URL(set.qrRoute, import.meta.env.SITE).href : pageUrl;
+  return h('div', { style: { alignItems: 'center', justifyContent: 'space-between', paddingTop: pion ? 20 : 12, borderTop: `1px solid ${C.ink}`, fontFamily: MONO } },
+    h('div', { style: { flexDirection: 'column', paddingRight: 24 } },
+      h('span', { style: { fontSize: g.url, color: C.ink } }, pageUrl.replace(/^https:\/\/|\/$/g, '')),
+      followX(C, g.src + 2, set.handle, { marginTop: pion ? 8 : 5 }, set.locale),
+      h('span', { style: { marginTop: pion ? 8 : 5, fontSize: i.sourcesSize ?? g.src, lineHeight: 1.4, color: C.muted } }, typo(i.sources))),
+    h('div', { style: { flexShrink: 0 } }, qr(qrUrl, night ? g.qr - 2 * Math.round(g.qr / 12) : g.qr, night, set.qrEcc)));
+}
+
 /**
  * Rama wspólna dla wszystkich stylów: logo, tytuł i miara — treść — adres strony, „Obserwuj na X”, źródła i kod QR.
  * `colors` — paleta inna niż w motywie (COBALT); kod QR ma wtedy białe pole jak w wersji ciemnej.
@@ -115,13 +142,8 @@ export const COBALT: Palette = {
 export function frame(set: FrameSource, i: FrameItem, f: FormatKey, theme: ThemeKey, body: Node, colors?: Palette): Node {
   const { width, height } = FORMATS[f];
   const C = colors ?? THEMES[theme].colors;
-  const night = theme === 'ciemny' || !!colors;
   const g = G[f];
   const pion = f === 'pion';
-  // adres z `site` w astro.config — ten sam, z którego Astro buduje adresy kanoniczne
-  const pageUrl = new URL(set.route, import.meta.env.SITE).href;
-  const qrUrl = set.qrRoute ? new URL(set.qrRoute, import.meta.env.SITE).href : pageUrl;
-  const titleStyle = { marginTop: pion ? 52 : 22, fontFamily: DISPLAY, fontWeight: 400, fontSize: g.title, lineHeight: 1.04, letterSpacing: '-0.04em', color: C.ink };
 
   return h('div', { style: { width, height, padding: `${g.padY}px ${g.padX}px`, background: C.bg, flexDirection: 'column', justifyContent: 'space-between', fontFamily: BODY } },
     // cytat nie ma tytułu: bohaterem jest wypowiedź, nad nią tylko logo i etykieta w jednym wierszu
@@ -129,17 +151,7 @@ export function frame(set: FrameSource, i: FrameItem, f: FormatKey, theme: Theme
       ? h('div', { style: { alignItems: 'center', justifyContent: 'space-between', paddingBottom: pion ? 28 : 18, borderBottom: `1px solid ${C.line}` } },
           logo(C),
           h('span', { style: { fontFamily: MONO, fontSize: g.measure, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.muted } }, typo(i.measure)))
-      : h('div', { style: { flexDirection: 'column' } },
-      logo(C),
-      i.titleAccent
-        ? h('div', { style: { ...titleStyle, flexWrap: 'wrap', ...(i.solo && pion ? { flexDirection: 'column' as const } : {}) } }, h('span', { style: { marginRight: '0.25em' } }, typo(i.title)), h('span', { style: { color: i.titleAccentTone === 'blue' ? C.blue : C.bad } }, typo(i.titleAccent)))
-        : h('div', { style: titleStyle }, typo(i.title)),
-      h('div', { style: { marginTop: pion ? 18 : 10, fontFamily: MONO, fontSize: g.measure, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.blue } }, typo(i.measure))),
+      : frameHead(i, f, C),
     body,
-    h('div', { style: { alignItems: 'center', justifyContent: 'space-between', paddingTop: pion ? 20 : 12, borderTop: `1px solid ${C.ink}`, fontFamily: MONO } },
-      h('div', { style: { flexDirection: 'column', paddingRight: 24 } },
-        h('span', { style: { fontSize: g.url, color: C.ink } }, pageUrl.replace(/^https:\/\/|\/$/g, '')),
-        followX(C, g.src + 2, set.handle, { marginTop: pion ? 8 : 5 }, set.locale),
-        h('span', { style: { marginTop: pion ? 8 : 5, fontSize: i.sourcesSize ?? g.src, lineHeight: 1.4, color: C.muted } }, typo(i.sources))),
-      h('div', { style: { flexShrink: 0 } }, qr(qrUrl, night ? g.qr - 2 * Math.round(g.qr / 12) : g.qr, night, set.qrEcc))));
+    frameFoot(set, i, f, C, theme === 'ciemny' || !!colors));
 }

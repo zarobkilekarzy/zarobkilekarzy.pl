@@ -20,7 +20,7 @@ import { mediaPageEn as page } from '@/data/en/media';
 import { contact } from '@/data/o-serwisie';
 import { identity } from '@/data/seo/identity';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
-import { infographicsLeadEn } from '@/lib/infografiki/render';
+import { infographicsLeadEn, setEntries } from '@/lib/infografiki/render';
 import { pagePairOf } from '@/i18n/pages';
 import type { Crumb, SeoInput } from '@/lib/seo';
 
@@ -30,7 +30,8 @@ const topics = mediaPage.topics.map((t) => {
   if (!label) throw new Error(`[i18n] /en/media/: brak etykiety tematu „${t.key}” w src/data/en/media.ts`);
   return { key: t.key, label, sets: t.sets.filter((key) => infographicSetsEn[key]) };
 });
-const count = sets.reduce((n, key) => n + infographicSetsEn[key].items.length, 0);
+const graphics = setEntries(infographicSetsEn, sets).map((e) => e.item);
+const count = graphics.length;
 
 const crumbs: Crumb[] = [{ label: 'Home', href: '/en/' }, { label: page.title }];
 const seo: SeoInput = {
@@ -57,7 +58,7 @@ const mail = `mailto:${contact.email}`;
 
   <Section space="bottom" aria-labelledby="infographics">
     <PageTranslationNote />
-    <SectionHead eyebrow="To download" title="Infographics" id="infographics" aside={infographicsLeadEn(count)} />
+    <SectionHead eyebrow="To download" title="Infographics" id="infographics" aside={infographicsLeadEn(graphics)} />
     <InfographicBrowser sets={sets} topics={topics} />
     <Prose class="media-more">
       <p>Films, CSV data files and the logo are on the <a href="/media/" hreflang="pl">Polish media page</a> (in Polish).</p>

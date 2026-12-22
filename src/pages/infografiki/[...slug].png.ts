@@ -1,6 +1,6 @@
-/** Infografiki do pobrania generowane w buildzie: /infografiki/[en/]<strona>/<id>-<szer>x<wys>[-ciemny].png — zob. lib/infografiki/render.ts */
+/** Infografiki do pobrania generowane w buildzie: /infografiki/[en/]<strona>/<id>-<szer>x<wys>[-ciemny].png — zob. lib/infografiki/render.ts (grafika z `single` nie ma pliku -ciemny) */
 import type { APIRoute, GetStaticPaths, InferGetStaticPropsType } from 'astro';
-import { FORMATS, THEMES, infographicUrl, renderInfographic, type FormatKey, type ThemeKey } from '@/lib/infografiki/render';
+import { FORMATS, infographicUrl, renderInfographic, themesOf, type FormatKey } from '@/lib/infografiki/render';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 
@@ -8,7 +8,7 @@ export const getStaticPaths = (() =>
   [...Object.values(infographicSets), ...Object.values(infographicSetsEn)].flatMap((set) =>
     set.items.flatMap((item) =>
       (Object.keys(FORMATS) as FormatKey[]).flatMap((format) =>
-        (Object.keys(THEMES) as ThemeKey[]).map((theme) => ({
+        themesOf(item).map((theme) => ({
           params: { slug: infographicUrl(set, item.id, format, theme).replace(/^\/infografiki\/|\.png$/g, '') },
           props: { set, item, format, theme },
         })),

@@ -1,14 +1,16 @@
 ---
 /**
- * Przeglądarka infografik (strona /media/): siatka miniatur wszystkich grafik z filtrem tematów i jednym przełącznikiem
- * wersji (jasna / ciemna) dla całej siatki. Pod miniaturą pobieranie pionu i poziomu w wybranej wersji; klik w miniaturę
- * otwiera duży podgląd (<dialog>) z wyborem formatu, pobieraniem i linkiem do strony, z której grafika pochodzi.
+ * Przeglądarka infografik (strona /media/): siatka miniatur wszystkich grafik z filtrem tematów. Siatka służy tylko do
+ * przeglądania: klik w grafikę zawsze otwiera duży podgląd (<dialog>). Tam wybiera się format (pion / poziom) i wersję
+ * (jasna / ciemna), a plik pobiera wyłącznie „Pobierz PNG”; pod grafiką link do strony, z której pochodzi.
+ * Wybrany format i wersja zostają przy następnej grafice, aż do przeładowania strony.
  * Każda grafika ma kotwicę #ig-<zestaw>-<id> — link do niej otwiera podgląd.
  *
  *   <InfographicBrowser sets={mediaPage.sets} topics={mediaPage.topics} />
  *
  * Na stronach /en/ (/en/media/) te same klucze wskazują zestawy angielskie (lib/infografiki/zestawy-en.ts), napisy po angielsku.
- * Bez JS: siatka w wersji jasnej, miniatura i przyciski to zwykłe linki do plików PNG; filtr i przełącznik są ukryte.
+ * Bez JS: miniatura to zwykły link do pliku PNG (pion, wersja jasna), filtr i podpowiedź są ukryte; wszystkie formaty
+ * i wersje są wtedy na stronie, z której grafika pochodzi (blocks/Infographics).
  */
 import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, infographicUrl, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
 import { infographicSets } from '@/lib/infografiki/zestawy';
@@ -29,8 +31,8 @@ const { sets, topics } = Astro.props;
 const en = localeOf(Astro.url.pathname) === 'en';
 const all = en ? infographicSetsEn : infographicSets;
 const T = en
-  ? { topic: 'Topic', all: 'All', version: 'Graphic version', preview: 'Preview', download: 'Download PNG', close: 'Close preview', home: 'infographics' }
-  : { topic: 'Temat', all: 'Wszystkie', version: 'Wersja grafik', preview: 'Podgląd', download: 'Pobierz PNG', close: 'Zamknij podgląd', home: 'infografiki' };
+  ? { topic: 'Topic', all: 'All', version: 'Version', hint: 'Click a graphic to choose the format and version.', preview: 'Preview', download: 'Download PNG', close: 'Close preview', home: 'infographics' }
+  : { topic: 'Temat', all: 'Wszystkie', version: 'Wersja', hint: 'Kliknij grafikę, żeby wybrać format i wersję.', preview: 'Podgląd', download: 'Pobierz PNG', close: 'Zamknij podgląd', home: 'infografiki' };
 const formats = Object.keys(FORMATS) as FormatKey[];
 const themes = Object.keys(THEMES) as ThemeKey[];
 const formatIcon: Record<FormatKey, IconName> = { pion: 'format-pion', poziom: 'format-poziom' };
@@ -61,7 +63,7 @@ const entries = sets.flatMap((key) => {
 });
 const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) => e.topic === t.key).length]));
 ---
-<zl-ig-browser class="igb" data-theme-pick="jasny" data-home={T.home}>
+<zl-ig-browser class="igb" data-home={T.home}>
   <div class="igb__bar" data-js-only>
     <div class="igb__switch" role="group" aria-label={T.topic}>
       <button type="button" class="igb__opt" data-topic="" aria-pressed="true">{T.all} <span class="igb__dim">{entries.length}</span></button>
@@ -69,32 +71,19 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
         <button type="button" class="igb__opt" data-topic={t.key} aria-pressed="false">{t.label} <span class="igb__dim">{counts[t.key]}</span></button>
       ))}
     </div>
-    <div class="igb__switch" role="group" aria-label={T.version}>
-      {themes.map((t) => (
-        <button type="button" class="igb__opt" data-theme-key={t} aria-pressed={t === 'jasny' ? 'true' : 'false'}>
-          <Icon name={themeIcon[t]} size={18} />
-          <span>{themeLabel(t)}</span>
-        </button>
-      ))}
-    </div>
+    <p class="igb__hint">{T.hint}</p>
   </div>
 
   <ul class="igb__grid">
     {entries.map((e) => (
       <li class="igb__item" id={e.key} data-topic={e.topic}>
-        <a class="igb__thumb" href={e.files.pion.jasny[0]} data-open={e.key} aria-label={`${T.preview}: ${e.title}`}>
-          <img src={e.files.pion.jasny[0]} width={FORMATS.pion.width} height={FORMATS.pion.height} alt={e.alt} loading="lazy" decoding="async" data-thumb />
-          <span class="igb__zoom" aria-hidden="true"><Icon name="expand" size={16} /></span>
+        <a class="igb__open" href={e.files.pion.jasny[0]} data-open={e.key} aria-label={`${T.preview}: ${e.title}`}>
+          <span class="igb__thumb">
+            <img src={e.files.pion.jasny[0]} width={FORMATS.pion.width} height={FORMATS.pion.height} alt={e.alt} loading="lazy" decoding="async" />
+            <span class="igb__zoom" aria-hidden="true"><Icon name="expand" size={16} /></span>
+          </span>
+          <span class="igb__title">{text(e.title)}</span>
         </a>
-        <p class="igb__title">{text(e.title)}</p>
-        <p class="igb__dl">
-          {formats.map((f) => (
-            <a href={e.files[f].jasny[0]} download={e.files[f].jasny[1]} data-format={f} aria-label={`${T.download}: ${e.title}, ${formatLabel(f).toLowerCase()} ${fileSize(f)}`} title={`${formatLabel(f)} ${fileSize(f)} — ${useOf(f)}`}>
-              <Icon name={formatIcon[f]} size={18} />
-              <span>{formatLabel(f)}</span>
-            </a>
-          ))}
-        </p>
       </li>
     ))}
   </ul>
@@ -106,6 +95,14 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
           <button type="button" class="igb__opt" data-format-key={f} aria-pressed={f === 'pion' ? 'true' : 'false'} title={useOf(f)}>
             <Icon name={formatIcon[f]} size={18} />
             <span>{formatLabel(f)} <span class="igb__dim">{fileSize(f)}</span></span>
+          </button>
+        ))}
+      </div>
+      <div class="igb__switch" role="group" aria-label={T.version}>
+        {themes.map((t) => (
+          <button type="button" class="igb__opt" data-theme-key={t} aria-pressed={t === 'jasny' ? 'true' : 'false'}>
+            <Icon name={themeIcon[t]} size={18} />
+            <span>{themeLabel(t)}</span>
           </button>
         ))}
       </div>
@@ -151,27 +148,11 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       const title = dialog.querySelector<HTMLElement>('[data-title]')!;
       const route = dialog.querySelector<HTMLAnchorElement>('[data-route]')!;
 
+      // wybór wspólny dla wszystkich grafik: kto pobiera kilka, ustawia format i wersję raz
       let theme: Theme = 'jasny';
       let format: Format = 'pion';
       let current: Entry | undefined;
       this.dataset.ready = '';
-
-      // wersja jasna / ciemna: miniatury i przyciski pobierania w całej siatce
-      const applyTheme = () => {
-        this.dataset.themePick = theme;
-        themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeKey === theme)));
-        items.forEach((li) => {
-          const e = byKey.get(li.id)!;
-          li.querySelector<HTMLImageElement>('[data-thumb]')!.src = e.files.pion[theme][0];
-          li.querySelector<HTMLAnchorElement>('[data-open]')!.href = e.files.pion[theme][0];
-          li.querySelectorAll<HTMLAnchorElement>('[data-format]').forEach((a) => {
-            const [url, file] = e.files[a.dataset.format as Format][theme];
-            a.href = url;
-            a.download = file;
-          });
-        });
-        if (current) renderDialog();
-      };
 
       const renderDialog = () => {
         if (!current) return;
@@ -186,12 +167,12 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
         route.textContent = current.page;
         dialog.dataset.format = format;
         formatBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.formatKey === format)));
+        themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeKey === theme)));
       };
 
       const open = (key: string) => {
         current = byKey.get(key);
         if (!current) return;
-        format = 'pion';
         renderDialog();
         if (!dialog.open) dialog.showModal();
         history.replaceState(null, '', `#${key}`);
@@ -204,7 +185,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
           items.forEach((li) => (li.hidden = topic !== '' && li.dataset.topic !== topic));
         }),
       );
-      themeBtns.forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeKey as Theme; applyTheme(); }));
+      themeBtns.forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeKey as Theme; renderDialog(); }));
       formatBtns.forEach((b) => b.addEventListener('click', () => { format = b.dataset.formatKey as Format; renderDialog(); }));
       this.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) =>
         a.addEventListener('click', (e) => {
@@ -238,7 +219,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
 <style>
   .igb { display: block; margin-top: 24px; }
-  /* filtr i przełącznik działają tylko ze skryptem: do gotowości skryptu niewidoczne, ale z zarezerwowanym miejscem
+  /* filtr i podgląd działają tylko ze skryptem: do gotowości skryptu niewidoczne, ale z zarezerwowanym miejscem
      (siatka pod nimi nie przeskakuje); bez skryptów schowane całkiem */
   .igb:not([data-ready]) [data-js-only] { visibility: hidden; }
   @media (scripting: none) { .igb [data-js-only] { display: none; } }
@@ -256,27 +237,25 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   .igb__opt[aria-pressed='true'] { background: var(--blue-50); color: var(--blue); }
   .igb__opt[aria-pressed='true'] :global(.icon) { color: var(--blue); }
   .igb__opt:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .igb__hint { color: var(--muted); }
   .igb__dim { color: var(--muted); }
 
   /* Siatka: małe miniatury, bo duży podgląd jest po kliknięciu */
   .igb__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 32px 20px; margin-top: 24px; padding: 0; list-style: none; }
   .igb__item { display: flex; flex-direction: column; min-width: 0; scroll-margin-top: calc(var(--header-h) + 24px); }
   .igb__item[hidden] { display: none; }
+  .igb__open { display: block; color: inherit; text-decoration: none; }
   .igb__thumb { position: relative; display: block; line-height: 0; border: 1px solid var(--line); transition: border-color .2s; }
   .igb__thumb img { display: block; width: 100%; height: auto; }
-  .igb__thumb:hover, .igb__item:target .igb__thumb { border-color: var(--blue); }
-  .igb__thumb:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .igb__open:hover .igb__thumb, .igb__item:target .igb__thumb { border-color: var(--blue); }
+  .igb__open:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
   .igb__zoom {
     position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px;
     background: var(--surface); color: var(--blue); border: 1px solid var(--line-2); opacity: 0; transition: opacity .2s;
   }
-  .igb__thumb:hover .igb__zoom, .igb__thumb:focus-visible .igb__zoom { opacity: 1; }
-  .igb__title { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ink); font: 500 0.9375rem/1.35 var(--f-display); letter-spacing: -0.01em; color: var(--ink); }
-  .igb__dl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 10px; font: 400 0.75rem/1.55 var(--f-mono); }
-  .igb__dl a { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 3px 5px; border: 1px solid var(--line-2); color: var(--text-strong); text-decoration: none; transition: color .2s, border-color .2s; }
-  .igb__dl a :global(.icon) { color: var(--blue); }
-  .igb__dl a:hover { color: var(--blue); border-color: var(--blue); }
-  .igb__dl a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .igb__open:hover .igb__zoom, .igb__open:focus-visible .igb__zoom { opacity: 1; }
+  .igb__title { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ink); font: 500 0.9375rem/1.35 var(--f-display); letter-spacing: -0.01em; color: var(--ink); transition: color .2s; }
+  .igb__open:hover .igb__title { color: var(--blue); }
 
   /* Podgląd w oknie */
   .igb__dialog {
@@ -309,5 +288,9 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
     .igb__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
     .igb__title { font-size: 0.875rem; }
     .igb__dialog { padding: 12px; }
+    /* pasek okna w dwóch wierszach: format i zamknięcie, pod nimi wersja i pobieranie; bez wymiarów, bo się nie mieszczą */
+    .igb__dialog .igb__dim { display: none; }
+    .igb__close { order: 1; }
+    .igb__dialog-bar .igb__switch + .igb__switch, .igb__download { order: 2; }
   }
 </style>

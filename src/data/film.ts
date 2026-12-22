@@ -212,11 +212,12 @@ export const filmDoba: FilmData = {
     },
     {
       text: 'Według doniesień w Braniewie lekarz rozliczał właśnie takie doby.',
-      note: 'W 2024 r. 11 577 godzin, przy 8760 godzinach w roku. Śledztwo dotyczy byłego prezesa spółki prowadzącej szpital, nie lekarza; zawieszone, bez zarzutów.',
+      note: 'W 2024 r. 11 577 godzin, przy 8784 godzinach w roku. Prokuratura bada działania byłego prezesa spółki prowadzącej szpital i działanie lekarza; śledztwo zawieszone, bez zarzutów.',
       sources: [
         { label: 'Interia', href: REKORDY.interiaBraniewo },
         { label: 'Dziennik Elbląski', href: REKORDY.deBraniewo },
         { label: 'Prokuratura Rejonowa w Elblągu', href: REKORDY.prokElblag },
+        { label: 'Radio Gdańsk', href: REKORDY.rgBraniewo },
       ],
       more: { label: 'Rekordy wynagrodzeń', href: '/dane/rekordy/' },
     },

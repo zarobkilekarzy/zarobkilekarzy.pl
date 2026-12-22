@@ -50,8 +50,8 @@ const BEATS: BeatEn[] = [
   },
   {
     text: 'According to reports, a doctor in Braniewo billed exactly such days.',
-    note: 'In 2024: 11,577 hours, against 8,760 hours in a year. The investigation concerns the former president of the company running the hospital, not the doctor; it has been suspended, with no charges.',
-    sources: ['Interia', 'Dziennik Elbląski', 'District Prosecutor’s Office in Elbląg'],
+    note: 'In 2024: 11,577 hours, against 8,784 hours in that year. Prosecutors are examining the actions of the former president of the company running the hospital and those of the doctor; the investigation has been suspended, with no charges.',
+    sources: ['Interia', 'Dziennik Elbląski', 'District Prosecutor’s Office in Elbląg', 'Radio Gdańsk'],
     more: { label: 'Record doctor payments', href: '/en/data/record-doctor-payments/' },
   },
   {

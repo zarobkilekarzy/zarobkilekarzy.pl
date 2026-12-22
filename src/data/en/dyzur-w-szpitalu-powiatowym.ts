@@ -27,7 +27,7 @@ export const dutyTable: CompareTable = {
     { cells: ['Rate', `As for overtime: a 50% supplement on weekdays, 100% at night, on Sundays and public holidays. At a specialist’s minimum, about PLN ${formatEN(SPECIALIST_FLOOR.dutyDay)}–${formatEN(SPECIALIST_FLOOR.dutyNight)} per hour`, 'From the doctor’s bid in a competition in which the only criterion is sometimes price'] },
     { cells: ['Standby (on call by phone)', 'Half the hourly base rate', 'As set out in the contract'] },
     { cells: ['Limit on hours', 'On average 48 hours a week, more with written consent (opt-out clause, repealed with effect from 1 January 2028)', 'No limit from the Labour Code'] },
-    { cells: ['What is public', 'The statutory minimum pay, known to the grosz', 'Usually only the result of the competition, without the rate'] },
+    { cells: ['What is public', 'The statutory minimum pay, known to the grosz', 'Usually only the result of the competition, without the rate; from 4 January 2027 also the amounts bid'] },
   ],
 };
 

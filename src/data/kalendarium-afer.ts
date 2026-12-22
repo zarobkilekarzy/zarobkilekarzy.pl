@@ -2,6 +2,7 @@
  * Kalendarium afer w ochronie zdrowia. Sprawy z dwóch miejsc: z „Patologicznej listy przebojów polskiej służby zdrowia”, którą
  * od 5.12.2026 publikuje na X Bartosz Czekała (@UniversOfMemory) — przy nich link „Lista, nr N” — oraz z przeglądu prasy
  * („Baza źródeł”, /artykuly/) z poprzedniej wersji strony (do 16.10.2026; wpisy: git show 5484973:src/content/articles/).
+ * Sprawy z końca 2026 r. dochodzą z bieżącego przeglądu prasy.
  * Do kalendarium trafia sprawa z twardym stanem: wyrok, akt oskarżenia, zarzut, śledztwo, ustalenia kontroli (NFZ, NIK, PIP,
  * ZUS), dane ujawnione przez szpital albo fakt legislacyjny. Data = dzień zdarzenia ze źródła; gdy kontrola nie ma daty,
  * dzień, w którym jej wyniki ujawniono. Nazwisk lekarzy nie podajemy (wyjątek: Dawid K.).
@@ -583,10 +584,10 @@ export const EVENTS: CaseEvent[] = [
     stage: 'ujawnione',
     title: 'Szpital zbiera od mieszkańców ziemniaki i marchew dla pacjentów',
     place: 'Krasnystaw, szpital powiatowy',
-    text: 'Szpital z 29,3 mln zł zobowiązań zbiera od mieszkańców i rolników okolicznych gmin ziemniaki i marchew dla pacjentów; dyrektor mówi, że to wieloletnia tradycja. W 2025 r. najwyższy kontrakt lekarski przekroczył 1,24 mln zł brutto; według dyrektora bez takich stawek nie obsadzi oddziałów, a NFZ nie zapłacił za część wykonanych świadczeń.',
-    status: 'dane dyrektora szpitala',
+    text: 'Szpital z 29,3 mln zł zobowiązań zbiera od mieszkańców i rolników okolicznych gmin ziemniaki i marchew dla pacjentów; dyrektor mówi, że to wieloletnia tradycja. W 2025 r. najwyższy kontrakt lekarski przekroczył 1,24 mln zł brutto; według dyrektora bez takich stawek nie obsadzi oddziałów, a NFZ nie zapłacił za część wykonanych świadczeń. W grudniu neurochirurg z tym kontraktem wypowiedział umowę, a szpital wstrzymał zabiegi neurochirurgiczne; według starosty na operację czeka kilkadziesiąt osób.',
+    status: 'dane dyrektora szpitala; odejście lekarza starosta tłumaczy krytyką po nagłośnieniu zarobków',
     source: { label: 'PAP Samorząd', href: 'https://samorzad.pap.pl/kategoria/aktualnosci/szpital-powiatowy-w-krasnymstawie-prosi-gminy-o-pomoc-chodzi-o-zywnosc-dla' },
-    links: [{ label: 'Dziennik Wschodni (odpowiedź dyrekcji)', href: 'https://www.dziennikwschodni.pl/artykul/394012,szpital-w-krasnymstawie-zbiera-warzywa-od-mieszkancow-dyrekcja-odpowiada-na-medialna-burze' }, { label: 'Polskie Radio 24', href: 'https://polskieradio24.pl/polska/szpital-blaga-ludzi-o-warzywa-dla-pacjentow-lekarz-rekordzista-zarabia-12-mln-zl' }, { label: 'Lista, nr 84', href: 'https://x.com/UniversOfMemory/status/2129501104903979262' }],
+    links: [{ label: 'Nowy Tydzień (odejście lekarza, 18.12.2026)', href: 'https://www.nowytydzien.pl/doktor-od-miliona-podziekowal/' }, { label: 'Dziennik Wschodni (odpowiedź dyrekcji)', href: 'https://www.dziennikwschodni.pl/artykul/394012,szpital-w-krasnymstawie-zbiera-warzywa-od-mieszkancow-dyrekcja-odpowiada-na-medialna-burze' }, { label: 'Polskie Radio 24', href: 'https://polskieradio24.pl/polska/szpital-blaga-ludzi-o-warzywa-dla-pacjentow-lekarz-rekordzista-zarabia-12-mln-zl' }, { label: 'Lista, nr 84', href: 'https://x.com/UniversOfMemory/status/2129501104903979262' }],
   },
   {
     date: '2026-11-22',
@@ -1519,6 +1520,55 @@ export const EVENTS: CaseEvent[] = [
     status: 'ustalenia PKA według odpowiedzi ministerstwa; wiosną 2026 r. obie akademie dostały ocenę pozytywną, w Nowym Sączu warunkową na rok',
     source: { label: 'MNiSW, odpowiedź na interpelację nr 12246', href: 'https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDMFJAE/i12246-o1.pdf' },
     links: [{ label: 'Radio Kraków (Nowy Targ)', href: 'https://www.radiokrakow.pl/aktualnosci/nowy-sacz/podhale/medycyna-ponownie-w-ans-w-nowym-targu-uczelnia-rusza-z-rekrutacja/' }, { label: 'Radio Kraków (Nowy Sącz)', href: 'https://www.radiokrakow.pl/aktualnosci/nowy-sacz/sadecka-uczelnia-bedzie-mogla-ksztalcic-lekarzy-jest-poztywna-ocena-pka/' }, { label: 'U nas: Studia lekarskie: jakość kształcenia', href: '/analizy/studia-lekarskie/#wiecej-studentow-a-jakosc-ksztalcenia' }],
+  },
+  /* Z codziennego przeglądu prasy (listopad–grudzień 2026). */
+  {
+    date: '2026-11-30',
+    kind: 'prokuratura',
+    group: 'papier',
+    stage: 'zarzuty',
+    title: 'Śledczy szacują wyłudzenia refundacji leków na ponad 500 mln zł',
+    place: '11 województw, leki recepturowe na dane pensjonariuszy domów opieki',
+    text: 'Policja i skarbówka zatrzymują 14 osób, w tym lekarzy i farmaceutów. Według śledczych lekarze wystawiali recepty na drogie leki recepturowe na dane pensjonariuszy domów opieki, bez badania i bez ich wiedzy, a apteki występowały do NFZ o refundację. Zabezpieczono majątek wart 23,5 mln zł.',
+    status: 'zarzuty, nie wyrok; 3 osoby aresztowane; kwota to szacunek śledczych, a komunikat nie mówi, czy sprawa łączy się z zatrzymaniami z 2025 r. (82 mln zł)',
+    source: { label: 'Centralne Biuro Zwalczania Cyberprzestępczości', href: 'https://cbzc.policja.gov.pl/bzc/aktualnosci/1082,Uderzenie-CBZC-i-KAS-w-grupe-przestepcza-zagrazajaca-bezpieczenstwu-ekonomicznem.html' },
+    links: [{ label: 'Menedżer Zdrowia (przebieg i daty)', href: 'https://www.termedia.pl/mz/Lekarze-farmaceuci-i-pielegniarki-wsrod-podejrzanych-o-wyludzenie-pol-miliarda-zlotych-z-NFZ-,70308.html' }, { label: 'U nas: Leki recepturowe', href: '/analizy/apteka-pieniadz-publiczny/#leki-recepturowe-tu-chodzilo-o-pieniadz-publiczny' }],
+  },
+  {
+    date: '2026-12-21',
+    kind: 'kontrola',
+    who: 'UOKiK',
+    group: 'finanse',
+    stage: 'kontrola',
+    stageLabel: 'Zarzuty UOKiK',
+    title: 'UOKiK: dostawcy karetek mogli umawiać się przed przetargami',
+    place: 'Cała Polska, przetargi na karetki',
+    text: 'Prezes UOKiK stawia sześciu firmom zarzuty podziału rynku i zmowy przetargowej. W latach 2014–2023 startowały one w ponad 1300 przetargach na karetki, a w blisko 90% z nich ofertę składała tylko jedna z tych firm. Według urzędu szpitale i stacje pogotowia mogły przez to płacić więcej.',
+    status: 'zarzuty w postępowaniu UOKiK, bez decyzji; grozi kara do 10% rocznego obrotu',
+    source: { label: 'UOKiK', href: 'https://uokik.gov.pl/na-sygnale-do-zmowy-prezes-uokik-stawia-zarzuty-dostawcom-karetek-do-szpitali-i-stacji-pogotowia-ratunkowego' },
+  },
+  {
+    date: '2026-11-09',
+    kind: 'prokuratura',
+    group: 'dokumenty',
+    stage: 'zarzuty',
+    title: 'Prokuratura: 307 zarzutów za pieniądze i alkohol od opiekunów pacjentów',
+    place: 'Rzeszów, oddział jednego ze szpitali',
+    text: 'Lekarka, która kierowała oddziałem i była biegłą sądową, miała brać od opiekunów pacjentów od 50 do 300 zł albo markowy alkohol za podjęcie leczenia lub przyjęcie na oddział. Według policji prywatne wizyty wykazywała też w innych placówkach jako wykonane w ramach umowy z NFZ.',
+    status: 'zarzuty, nie wyrok; trzymiesięczny areszt',
+    source: { label: 'TVN24', href: 'https://tvn24.pl/rzeszow/rzeszow-za-leczenie-lub-przyjecie-na-oddzial-miala-brac-pieniadze-i-alkohol-uslyszala-307-zarzutow-st9335494' },
+  },
+  {
+    date: '2026-08-25',
+    kind: 'media',
+    group: 'godziny',
+    stage: 'sledztwo',
+    title: 'Lekarz i zastępca dyrektora: 7530 godzin w grafikach w jednym roku',
+    place: 'Bielsk Podlaski, szpital powiatowy',
+    text: 'Zastępca dyrektora, który pracuje też jako lekarz, miał w 2025 r. według grafików 7530 godzin, średnio ponad 20 na dobę, i dostał ponad 2 mln zł za pięć funkcji. Część godzin mogła się pokrywać. Lekarz odpiera zarzuty i tłumaczy liczbę godzin brakiem lekarzy.',
+    status: 'śledztwo od września 2026 r. sprawdza, czy wykazany czas odpowiada przepracowanemu; o zarzutach źródła nie informują',
+    source: { label: 'Bielsk.eu', href: 'https://bielsk.eu/bielsk-podlaski/59579-tak-pracuje-i-zarabia-zastepca-dyrektora-szpitala-w-bielsku-7-5-tys-godzin-pracy-i-ponad-2-mln-zl-rocznie-wykaz-funkcji-i-zaronbkow' },
+    links: [{ label: 'Radio Białystok (śledztwo)', href: 'https://www.radio.bialystok.pl/wiadomosci/index/id/265405' }, { label: 'TVP3 Białystok', href: 'https://bialystok.tvp.pl/95803733/szpital-w-bielsku-podlaskim-zatrudnia-nowych-lekarzy-prokuratura-bada-sprawe-wynagrodzenia-wicedyrektora' }, { label: 'U nas: Wieloetatowość', href: '/mechanizmy/wieloetatowosc/' }],
   },
 ];
 

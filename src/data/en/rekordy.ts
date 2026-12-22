@@ -284,7 +284,7 @@ const TEXT: Record<string, RowText> = {
     note: 'In 2024 the doctor reported 11,577 hours of work — more than there are in a whole year.',
     status: {
       label: 'investigation suspended, no charges',
-      note: 'The District Prosecutor’s Office in Elbląg is investigating the actions of the former CEO of the company running the hospital, not the doctor. The investigation is waiting for an expert opinion.',
+      note: 'The District Prosecutor’s Office in Elbląg is investigating the actions of the former CEO of the company running the hospital and those of the doctor. The investigation is waiting for an expert opinion.',
     },
   },
   'wloclawek-rok': {

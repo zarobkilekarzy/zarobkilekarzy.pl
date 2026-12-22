@@ -63,6 +63,7 @@ export const LINKS = {
   interiaBraniewo: 'https://wydarzenia.interia.pl/kraj/news-lekarz-pracowal-72-godziny-na-dobe-to-bylo-wprost-dojenie-sz,nId,23511769',
   deBraniewo: 'https://dziennikelblaski.pl/artykul/zarobki-lekarza-siegnely-n2405057',
   prokElblag: 'https://www.gov.pl/web/po-elblag/komunikat-rp-o-prowadzeniu-przez-prokurature-rejonowa-w-elblagu-sledztwa-w-sprawie-nieprawidlowosci-w-dzialaniu-powiatowego-centrum-medycznego-sp-zoo-zs-w-braniewie-skutkujacych-wyrzadzeniem-mu-znacznej-szkody-majatkowej-w-kwocie-300000-zl',
+  rgBraniewo: 'https://radiogdansk.pl/wiadomosci/region/elblag/2026/09/18/chirurg-zarabial-18-mln-zl-rocznie-prokuratura-zawiesza-sledztwo/',
   tvnBraniewo: 'https://tvn24.pl/olsztyn/braniewo-sledztwo-w-sprawie-chirurga-zawieszone-mial-wykazywac-72-godziny-pracy-na-dobe-st9237358',
   moneyDolnoslaskie: 'https://www.money.pl/biznes/275-tys-zl-netto-na-miesiac-oto-najwyzsze-zarobki-lekarzy-na-dolnym-slasku-7321135719266432a.html',
   moneyLubuskie: 'https://www.money.pl/praca/miesieczna-pensja-wystarczy-na-auto-z-salonu-mamy-nowe-dane-o-zarobkach-lekarzy-7313338003085376a.html',
@@ -470,13 +471,14 @@ export const YEARLY: RecordRow[] = [
     status: {
       stage: 'sledztwo',
       label: 'śledztwo zawieszone, brak zarzutów',
-      asOf: '15.09.2026',
-      note: 'Prokuratura Rejonowa w Elblągu bada działania byłego prezesa spółki prowadzącej szpital, nie lekarza. Śledztwo czeka na opinię biegłego.',
+      asOf: '18.09.2026',
+      note: 'Prokuratura Rejonowa w Elblągu bada działania byłego prezesa spółki prowadzącej szpital i działanie lekarza. Śledztwo czeka na opinię biegłego.',
     },
     sources: [
       { label: 'Dziennik Elbląski', href: LINKS.deBraniewo },
       { label: 'Prokuratura', href: LINKS.prokElblag },
       { label: 'TVN24', href: LINKS.tvnBraniewo },
+      { label: 'Radio Gdańsk', href: LINKS.rgBraniewo },
     ],
   },
   {

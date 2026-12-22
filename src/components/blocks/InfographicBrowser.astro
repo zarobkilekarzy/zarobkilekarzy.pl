@@ -1,18 +1,21 @@
 ---
 /**
- * Przeglądarka infografik (strona /media/): siatka miniatur wszystkich grafik z filtrem tematów. Siatka służy tylko do
- * przeglądania: klik w grafikę zawsze otwiera duży podgląd (<dialog>). Tam wybiera się format (pion / poziom) i wersję
- * (jasna / ciemna), a plik pobiera wyłącznie „Pobierz PNG”; pod grafiką link do strony, z której pochodzi.
- * Wybrany format i wersja zostają przy następnej grafice, aż do przeładowania strony.
- * Każda grafika ma kotwicę #ig-<zestaw>-<id> — link do niej otwiera podgląd.
+ * Przeglądarka infografik: siatka miniatur i duży podgląd. Jedna w całym serwisie — galeria na /media/ (z filtrem tematów)
+ * i sekcja „Infografiki do pobrania” pod artykułami (blocks/Infographics). Siatka służy tylko do przeglądania: klik w grafikę
+ * zawsze otwiera podgląd (<dialog>). Tam wybiera się format (pion / poziom) i wersję (jasna / ciemna), a plik pobiera wyłącznie
+ * „Pobierz PNG”; pod grafiką link do strony, z której pochodzi (o ile to nie ta sama strona).
+ * Miniatury są w wersji zgodnej z motywem strony (dwa obrazy, wybiera CSS; ukryty z loading="lazy" się nie pobiera) i w tej
+ * wersji otwiera się podgląd. Własny wybór formatu i wersji zostaje przy następnej grafice, aż do przeładowania strony.
+ * Każda grafika ma kotwicę #ig-<zestaw>-<id> — link do niej otwiera podgląd (i zwiniętą sekcję, w której leży).
  *
  *   <InfographicBrowser sets={mediaPage.sets} topics={mediaPage.topics} />
+ *   <InfographicBrowser sets={['egzamin', 'kraje#zgony']} source="others" files />
  *
- * Na stronach /en/ (/en/media/) te same klucze wskazują zestawy angielskie (lib/infografiki/zestawy-en.ts), napisy po angielsku.
- * Bez JS: miniatura to zwykły link do pliku PNG (pion, wersja jasna), filtr i podpowiedź są ukryte; wszystkie formaty
- * i wersje są wtedy na stronie, z której grafika pochodzi (blocks/Infographics).
+ * Na stronach /en/ te same klucze wskazują zestawy angielskie (lib/infografiki/zestawy-en.ts), napisy po angielsku.
+ * Bez JS: miniatura to zwykły link do pliku PNG (pion, wersja jasna), filtr i podpowiedź są ukryte; `files` dokłada wtedy
+ * linki do wszystkich czterech plików (pod artykułami; na /media/ nie, bo to 150 linków).
  */
-import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, infographicUrl, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
+import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, infographicUrl, setEntries, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { typo } from '@/lib/format';
@@ -21,13 +24,17 @@ import Icon from '@/components/ui/Icon.astro';
 import type { IconName } from '@/icons';
 
 interface Props {
-  /** klucze zestawów w kolejności siatki */
+  /** klucze zestawów w kolejności siatki; `klucz#id` = jedna grafika */
   sets: string[];
-  /** tematy filtra; zestaw spoza tematów widać tylko pod „Wszystkie” */
-  topics: { key: string; label: string; sets: string[] }[];
+  /** tematy filtra (bez nich nie ma filtra); zestaw spoza tematów widać tylko pod „Wszystkie” */
+  topics?: { key: string; label: string; sets: string[] }[];
+  /** link do strony źródłowej także pod miniaturą; 'others' — tylko przy zestawach innych niż pierwszy */
+  source?: boolean | 'others';
+  /** bez JS: linki do wszystkich formatów i wersji pod miniaturą */
+  files?: boolean;
 }
 
-const { sets, topics } = Astro.props;
+const { sets, topics = [], source = false, files = false } = Astro.props;
 const en = localeOf(Astro.url.pathname) === 'en';
 const all = en ? infographicSetsEn : infographicSets;
 const T = en
@@ -47,16 +54,18 @@ const fileName = (set: InfographicSet, id: string, f: FormatKey, t: ThemeKey) =>
   `${set.filePrefix}-${infographicUrl(set, id, f, t).split('/').pop()}`;
 
 const topicOf = (key: string) => topics.find((t) => t.sets.includes(key))?.key ?? '';
-const entries = sets.flatMap((key) => {
-  const set = all[key];
-  if (!set) throw new Error(`[infografiki] nieznany zestaw „${key}”`);
-  return set.items.map((item) => ({
+const firstKey = sets[0]?.split('#')[0];
+const entries = sets.flatMap((ref) => {
+  const key = ref.split('#')[0];
+  return setEntries(all, [ref]).map(({ set, item }) => ({
     key: `ig-${key}-${item.id}`,
     topic: topicOf(key),
     title: [item.title, item.titleAccent].filter(Boolean).join(' ').replace(/\n/g, ' '),
     alt: item.alt,
     page: set.page,
-    route: set.route,
+    // na stronie, z której grafika pochodzi, link do niej samej jest zbędny
+    route: set.route === Astro.url.pathname ? '' : set.route,
+    source: source === true || (source === 'others' && key !== firstKey),
     // url i nazwa pliku dla każdej pary format × wersja: { pion: { jasny: […], ciemny: […] }, poziom: … }
     files: Object.fromEntries(formats.map((f) => [f, Object.fromEntries(themes.map((t) => [t, [infographicUrl(set, item.id, f, t), fileName(set, item.id, f, t)]]))])) as Record<FormatKey, Record<ThemeKey, [string, string]>>,
   }));
@@ -65,12 +74,12 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 ---
 <zl-ig-browser class="igb" data-home={T.home}>
   <div class="igb__bar" data-js-only>
-    <div class="igb__switch" role="group" aria-label={T.topic}>
+    {topics.length > 0 && <div class="igb__switch" role="group" aria-label={T.topic}>
       <button type="button" class="igb__opt" data-topic="" aria-pressed="true">{T.all} <span class="igb__dim">{entries.length}</span></button>
       {topics.map((t) => (
         <button type="button" class="igb__opt" data-topic={t.key} aria-pressed="false">{t.label} <span class="igb__dim">{counts[t.key]}</span></button>
       ))}
-    </div>
+    </div>}
     <p class="igb__hint">{T.hint}</p>
   </div>
 
@@ -79,11 +88,17 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       <li class="igb__item" id={e.key} data-topic={e.topic}>
         <a class="igb__open" href={e.files.pion.jasny[0]} data-open={e.key} aria-label={`${T.preview}: ${e.title}`}>
           <span class="igb__thumb">
-            <img src={e.files.pion.jasny[0]} width={FORMATS.pion.width} height={FORMATS.pion.height} alt={e.alt} loading="lazy" decoding="async" />
+            {themes.map((t) => <img class={`igb__img igb__img--${t}`} src={e.files.pion[t][0]} width={FORMATS.pion.width} height={FORMATS.pion.height} alt={e.alt} loading="lazy" decoding="async" />)}
             <span class="igb__zoom" aria-hidden="true"><Icon name="expand" size={16} /></span>
           </span>
           <span class="igb__title">{text(e.title)}</span>
         </a>
+        {e.source && e.route && <p class="igb__from"><a class="igb__source" href={e.route}>{text(e.page)}</a></p>}
+        {files && (
+          <noscript>
+            <p class="igb__files">PNG: {themes.flatMap((t) => formats.map((f) => <a href={e.files[f][t][0]} download={e.files[f][t][1]}>{`${formatLabel(f)}, ${themeLabel(t).toLowerCase()}`}</a>))}</p>
+          </noscript>
+        )}
       </li>
     ))}
   </ul>
@@ -148,14 +163,19 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       const title = dialog.querySelector<HTMLElement>('[data-title]')!;
       const route = dialog.querySelector<HTMLAnchorElement>('[data-route]')!;
 
-      // wybór wspólny dla wszystkich grafik: kto pobiera kilka, ustawia format i wersję raz
-      let theme: Theme = 'jasny';
+      // wybór wspólny dla wszystkich grafik: kto pobiera kilka, ustawia format i wersję raz;
+      // dopóki nie wybierze wersji, podgląd ma tę samą co miniatura, czyli zgodną z motywem strony
+      const root = document.documentElement;
+      const siteTheme = (): Theme =>
+        (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? 'ciemny' : 'jasny';
+      let picked: Theme | undefined;
       let format: Format = 'pion';
       let current: Entry | undefined;
       this.dataset.ready = '';
 
       const renderDialog = () => {
         if (!current) return;
+        const theme = picked ?? siteTheme();
         const [url, file] = current.files[format][theme];
         img.src = url;
         img.alt = current.alt;
@@ -163,6 +183,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
         download.href = url;
         download.download = file;
         title.textContent = current.title;
+        route.hidden = !current.route;
         route.href = current.route;
         route.textContent = current.page;
         dialog.dataset.format = format;
@@ -185,7 +206,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
           items.forEach((li) => (li.hidden = topic !== '' && li.dataset.topic !== topic));
         }),
       );
-      themeBtns.forEach((b) => b.addEventListener('click', () => { theme = b.dataset.themeKey as Theme; renderDialog(); }));
+      themeBtns.forEach((b) => b.addEventListener('click', () => { picked = b.dataset.themeKey as Theme; renderDialog(); }));
       formatBtns.forEach((b) => b.addEventListener('click', () => { format = b.dataset.formatKey as Format; renderDialog(); }));
       this.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) =>
         a.addEventListener('click', (e) => {
@@ -206,6 +227,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       const fromHash = () => {
         const key = hashId();
         if (!byKey.has(key)) return;
+        this.closest('details')?.setAttribute('open', ''); // w zwiniętej sekcji okno by się nie pokazało
         document.getElementById(key)?.scrollIntoView({ block: 'center' });
         open(key);
       };
@@ -246,7 +268,15 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   .igb__item[hidden] { display: none; }
   .igb__open { display: block; color: inherit; text-decoration: none; }
   .igb__thumb { position: relative; display: block; line-height: 0; border: 1px solid var(--line); transition: border-color .2s; }
-  .igb__thumb img { display: block; width: 100%; height: auto; }
+  .igb__img { display: block; width: 100%; height: auto; }
+  /* wersja miniatury = motyw strony (data-theme albo system), jak w blocks/Explainer */
+  .igb__img--ciemny { display: none; }
+  :global(:root[data-theme="dark"]) .igb__img--jasny { display: none; }
+  :global(:root[data-theme="dark"]) .igb__img--ciemny { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .igb__img--jasny { display: none; }
+    :global(:root:not([data-theme="light"])) .igb__img--ciemny { display: block; }
+  }
   .igb__open:hover .igb__thumb, .igb__item:target .igb__thumb { border-color: var(--blue); }
   .igb__open:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
   .igb__zoom {
@@ -256,6 +286,9 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   .igb__open:hover .igb__zoom, .igb__open:focus-visible .igb__zoom { opacity: 1; }
   .igb__title { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ink); font: 500 0.9375rem/1.35 var(--f-display); letter-spacing: -0.01em; color: var(--ink); transition: color .2s; }
   .igb__open:hover .igb__title { color: var(--blue); }
+  .igb__from { margin-top: 6px; line-height: 1.45; }
+  .igb__files { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 10px; font: 400 0.75rem/1.55 var(--f-mono); color: var(--muted); }
+  .igb__files a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 
   /* Podgląd w oknie */
   .igb__dialog {
@@ -280,6 +313,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
   .igb__caption { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
   .igb__dialog-title { font: 500 1rem/1.35 var(--f-display); letter-spacing: -0.015em; color: var(--ink); }
   .igb__source { width: fit-content; font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+  .igb__source[hidden] { display: none; }
   .igb__source:hover { color: var(--blue); text-decoration-color: currentColor; }
   :global(html:has(.igb__dialog[open])) { overflow: hidden; }
 

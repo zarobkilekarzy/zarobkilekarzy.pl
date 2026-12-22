@@ -39,6 +39,9 @@ function line(text: string, cx: number, base: number, k: number): string {
   return out;
 }
 
+/** Cyfry wysokości `size` wyśrodkowane w punkcie (`cx`, `cy`). */
+export const digits = (text: string, cx: number, cy: number, size: number) => line(text, cx, cy + size / 2, size / CAP);
+
 /** Znak na `width` × `height`: tarcza możliwie duża, w środku `amount` (cyfry wyśrodkowane w pionie; przecinek wystaje pod linię). */
 export function speedSign(width: number, height: number, amount: string): string {
   const D = Math.min(width, height) - 4, R = D / 2, cx = width / 2, cy = height / 2;

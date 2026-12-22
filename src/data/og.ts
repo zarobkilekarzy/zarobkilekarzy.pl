@@ -41,6 +41,7 @@ import { pseudonymDemo } from '@/data/postulat';
 import { createHmac } from 'node:crypto';
 import { gradeTwo } from '@/lib/og/ocena';
 import { nurseCap } from '@/lib/og/czepek';
+import { podium } from '@/lib/og/podium';
 import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { COUNTRIES as HUB_COUNTRIES } from '@/data/kraje';
@@ -245,6 +246,8 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
       { head: 'Lekarze dziś według wieku', height: TWO_PANELS_H, svg: svg(MEDIA_W, TWO_PANELS_H, columnChart(ageCols, MEDIA_W, TWO_PANELS_H)) },
     ],
   },
+  // podium z pucharami jak na infografice, bez kwot (te się zmieniają) — lib/og/podium.ts
+  '/dane/rekordy/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, podium(MEDIA_W, PANEL_H)) }] },
   '/dane/dochody-w-pit/': { panels: pitPanels() },
   '/dane/budzet-nfz/': {
     panels: [{ head: 'Koszty w planie NFZ, mld zł', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, columnChart(costCols, MEDIA_W, PANEL_H)) }],

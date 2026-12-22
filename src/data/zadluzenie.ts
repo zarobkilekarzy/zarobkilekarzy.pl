@@ -138,11 +138,10 @@ export const LOSSES: LossRow[] = [
     name: 'Wojewódzki Szpital Specjalistyczny im. NMP',
     city: 'Częstochowa',
     loss: 54_576_624,
-    note: 'Jeden z nielicznych szpitali, których dług jest jawny — ujawnił go organ prowadzący, marszałek województwa śląskiego: 172 mln zł zobowiązań przeterminowanych na koniec 2025 r. (175 mln zł w marcu 2026 r.) i ok. 289 mln zł ogółem. Strata za 2025 r. urosła do ok. 85 mln zł, a sama obsługa długu kosztowała 43 mln zł.',
+    note: 'Jeden z nielicznych szpitali, których dług jest jawny. Według danych podanych przez posła z regionu szpital podległy marszałkowi województwa śląskiego miał na koniec 2025 r. 172 mln zł zobowiązań wymagalnych i ok. 289 mln zł ogółem; według dyrekcji zobowiązania wymagalne sięgnęły w marcu 2026 r. ok. 175 mln zł. Strata za 2025 r. urosła do ok. 85 mln zł, a sama obsługa długu kosztowała 43 mln zł.',
     links: [
-      { label: 'Dziennik.pl', href: 'https://zdrowie.dziennik.pl/aktualnosci/artykuly/599197,parkitka-szpital-czestochowa-lekarze-dyzury.html' },
       { label: 'Życie Częstochowy', href: LINKS.czestochowa },
-      { label: 'interpelacja poselska (X)', href: 'https://x.com/JerzyPolaczek/status/2074742367060394337' },
+      { label: 'wpis posła (X)', href: 'https://x.com/JerzyPolaczek/status/2074742367060394337' },
     ],
   },
   {

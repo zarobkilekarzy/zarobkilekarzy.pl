@@ -68,11 +68,10 @@ export const regionName = (pl: string) => {
 /** Dopowiedzenia pod wierszami rankingu strat (miasto z modułu polskiego → tekst angielski). Nazwy szpitali zostają polskie. */
 const LOSS_NOTES: Record<string, Pick<LossRow, 'note' | 'links'>> = {
   'Częstochowa': {
-    note: `One of the few hospitals whose debt is public — it was disclosed by the body that runs it, the marshal of the Silesian voivodeship (the head of the regional government): ${withEur(172e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} of overdue liabilities at the end of 2025, ${withEur(175e6, 'PLN', r2026, { scale: 'million', decimals: 0 })} in March 2026, and about ${withEur(289e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} in total. The loss for 2025 grew to about ${withEur(85e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}, and debt servicing alone cost ${withEur(43e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}.`,
+    note: `One of the few hospitals whose debt is public. According to figures given by a member of parliament from the region, the hospital, which reports to the marshal of the Silesian voivodeship (the head of the regional government), had ${withEur(172e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} of overdue liabilities at the end of 2025 and about ${withEur(289e6, 'PLN', r2025, { scale: 'million', decimals: 0 })} in total; according to the management, overdue liabilities reached about ${withEur(175e6, 'PLN', r2026, { scale: 'million', decimals: 0 })} in March 2026. The loss for 2025 grew to about ${withEur(85e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}, and debt servicing alone cost ${withEur(43e6, 'PLN', r2025, { scale: 'million', decimals: 0 })}.`,
     links: [
-      { label: 'Dziennik.pl', href: 'https://zdrowie.dziennik.pl/aktualnosci/artykuly/599197,parkitka-szpital-czestochowa-lekarze-dyzury.html' },
       { label: 'Życie Częstochowy', href: LINKS.czestochowa },
-      { label: 'parliamentary question (X)', href: 'https://x.com/JerzyPolaczek/status/2074742367060394337' },
+      { label: 'MP’s post (X)', href: 'https://x.com/JerzyPolaczek/status/2074742367060394337' },
     ],
   },
   'Bełchatów': {

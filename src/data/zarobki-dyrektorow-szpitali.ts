@@ -36,7 +36,7 @@ export const LINKS = {
   moneyTomaszow: 'https://www.money.pl/praca/wykrecil-864-tys-zl-jako-dyrektor-i-lekarz-pracowal-niemal-non-stop-7304920814070176a.html',
   interiaTomaszow: 'https://wydarzenia.interia.pl/lubelskie/news-kolejny-lekarz-z-ogromnymi-zarobkami-to-dyrektor-szpitala-i,nId,23502968',
   bankierTomaszow: 'https://www.bankier.pl/wiadomosc/Szpital-tonie-w-dlugach-dyrektor-z-PiS-zarabia-krocie-864-tys-zl-dla-lekarza-radnego-PiS-9155336.html',
-  ndz24: 'https://ndz24.pl/pl/11_wiadomosci/1800_dzialdowski-szpital-w-agonii-prawda-ukryta-pod-platnymi-certyfikatami.html',
+  olsztynDzialdowo: 'https://www.olsztyn.com.pl/artykul,dzialdowski-szpital-tonie-w-dlugach-a-pensja-dyrektora-idzie-w-gore,47496.html',
   zero: 'https://zero.pl/news/sypie-sie-tynk-i-sypia-sie-premie-pol-miliona-dla-dyrektora-szpitala-to-za-malo',
 };
 
@@ -122,6 +122,16 @@ export const CASES: DirectorCase[] = [
     ],
   },
   {
+    place: 'Działdowo',
+    role: 'dyrektor szpitala',
+    year: 2024,
+    management: { text: '458,4 tys. zł', note: monthly(458_448) },
+    other: { text: '491,2 tys. zł', note: 'z umowy zlecenia jako lekarz w tym samym szpitalu' },
+    total: { text: '949,6 tys. zł' },
+    hospital: 'strata netto 8,4 mln zł w 2025 r.; niecałe 10 tys. zł gotówki na koniec roku',
+    sources: [{ label: 'olsztyn.com.pl', href: LINKS.olsztynDzialdowo }],
+  },
+  {
     place: 'Tychy',
     role: 'prezes miejskiej spółki prowadzącej szpital wojewódzki',
     year: 2024,
@@ -142,16 +152,6 @@ export const CASES: DirectorCase[] = [
       { label: 'Interia', href: LINKS.interiaTomaszow },
       { label: 'Bankier', href: LINKS.bankierTomaszow },
     ],
-  },
-  {
-    place: 'Działdowo',
-    role: 'dyrektor szpitala',
-    year: 2024,
-    management: { text: '335,6 tys. zł', note: monthly(335_648) },
-    other: { text: '351,1 tys. zł', note: 'z kontraktu medycznego' },
-    total: { text: '686,8 tys. zł' },
-    hospital: 'strata netto 8,4 mln zł w 2025 r.; 9,9 tys. zł gotówki na koniec roku',
-    sources: [{ label: 'Nasz Dziennik', href: LINKS.ndz24 }],
   },
   {
     place: 'Suwałki',

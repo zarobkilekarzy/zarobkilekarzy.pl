@@ -1,0 +1,74 @@
+---
+/**
+ * Wejście do postulatu z innych stron: strona główna (pod liczbami w hero), /egzamin/ i podsumowanie testu.
+ * Neutralna karta jak `home/BarometrBanner`, z etykietą „Stanowisko redakcji”, bo to opinia, a nie informacja.
+ * Po lewej wpis z rejestru, o który chodzi: nazwisko zaczernione, kwota jawna. Bez przykładowych liczb.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { postulat } from '@/data/postulat';
+import { typo } from '@/lib/format';
+
+interface Props {
+  title: string;
+  text: string;
+  /** Nowa karta: w oknie testu przejście w tej samej zamknęłoby wynik. */
+  newTab?: boolean;
+  class?: string;
+}
+
+const { title, text, newTab = false, class: className } = Astro.props;
+---
+<a class:list={['pb', className]} href={postulat.primary.href} target={newTab ? '_blank' : undefined}>
+  <span class="pb__card" aria-hidden="true">
+    <span class="pb__row"><span>Nazwisko</span><i class="pb__bar"></i></span>
+    <span class="pb__row"><span>Identyfikator</span><b>stały</b></span>
+    <span class="pb__row"><span>Kwota łącznie</span><b class="pb__open">jawna</b></span>
+  </span>
+  <span class="pb__text">
+    <span class="mono-label pb__label">{postulat.label}</span>
+    <strong class="pb__title">{typo(title)}</strong>
+    <span class="pb__desc">{typo(text)}</span>
+  </span>
+  <span class="pb__go">{postulat.primary.label}<Icon name="arrow" size={16} class="pb__go-icon" /></span>
+</a>
+
+<style>
+  .pb {
+    display: grid; grid-template-columns: 232px minmax(0, 1fr) auto; align-items: center; gap: 0 40px;
+    padding: 28px 32px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text);
+    transition: border-color .3s;
+  }
+  .pb:hover { border-color: var(--ink); }
+  .pb:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+  .pb__card { display: grid; padding: 4px 16px; background: var(--bg-soft); font: 400 0.75rem/1.2 var(--f-mono); color: var(--muted); }
+  .pb__row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; }
+  .pb__row + .pb__row { border-top: 1px solid var(--line); }
+  .pb__row b { font-weight: 500; color: var(--ink); }
+  .pb__row .pb__open { color: var(--blue); }
+  .pb__bar { width: 84px; height: 13px; background: var(--ink); }
+
+  .pb__text { display: grid; }
+  .pb__label { color: var(--blue); }
+  .pb__title { margin: 8px 0 6px; font: 400 1.625rem/1.15 var(--f-display); letter-spacing: -0.025em; color: var(--ink); text-wrap: balance; }
+  .pb__desc { max-width: 60ch; font-size: 0.9375rem; line-height: 1.55; }
+
+  .pb__go {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border: 1px solid var(--ink);
+    color: var(--ink); font-weight: 500; font-size: 0.9375rem; white-space: nowrap; transition: color .2s, border-color .2s;
+  }
+  .pb :global(.pb__go-icon) { transition: transform .3s var(--ease); }
+  .pb:hover .pb__go { color: var(--blue); border-color: var(--blue); }
+  .pb:hover :global(.pb__go-icon) { transform: translateX(3px); }
+
+  @media (max-width: 960px) {
+    .pb { grid-template-columns: 200px minmax(0, 1fr); gap: 20px 28px; padding: 24px; }
+    .pb__go { grid-column: 2; justify-self: start; }
+  }
+  @media (max-width: 600px) {
+    .pb { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px; }
+    .pb__text { order: -1; }
+    .pb__title { font-size: 1.375rem; }
+    .pb__go { grid-column: 1; justify-self: stretch; justify-content: center; }
+  }
+</style>

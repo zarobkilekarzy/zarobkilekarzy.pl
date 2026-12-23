@@ -266,6 +266,7 @@ export function result(ctx: ResultContext, filter: ReviewFilter) {
   return `${hero(ctx)}
     <div class="r-grid">${fields(ctx, threshold)}<div>${origin(ctx, threshold)}${compare(ctx)}</div></div>
     ${shareCard(ctx)}
+    <div data-postulat-slot></div>
     <section class="r-card" aria-labelledby="r-review">
       <h3 class="r-h" id="r-review">Przegląd odpowiedzi <small>kliknij pytanie, żeby zobaczyć klucz i statystykę sali</small></h3>
       <div class="r-filters" data-review-filters role="group" aria-label="Pokaż">${reviewFilters(ctx.session, filter)}</div>

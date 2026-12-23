@@ -840,6 +840,8 @@ class ZlExam extends HTMLElement {
     this.ui.result.hidden = false;
     this.ui['res-title'].textContent = `${s.mode.label} · ${this.ui.session.textContent}`;
     this.ui['res-body'].innerHTML = Res.result(this.resultContext(), this.reviewFilter);
+    const postulat = this.querySelector<HTMLTemplateElement>('[data-res-postulat]');
+    if (postulat) this.ui['res-body'].querySelector('[data-postulat-slot]')?.replaceWith(postulat.content.cloneNode(true));
     this.renderReview();
     this.ui['res-scroll'].scrollTop = 0;
     this.ui['res-body'].querySelector<HTMLElement>('.r-score')?.setAttribute('tabindex', '-1');

@@ -63,35 +63,25 @@
 .xm-bulb::before { /* oprawka */
   content: ''; position: absolute; left: 1.5px; top: -3px; width: 4px; height: 3.5px; background: var(--xm-socket);
 }
-.xm-bulb::after { /* światło: zmienia się sama nieprzezroczystość, bez migania */
+.xm-bulb::after { /* światło: stałe — migające lampki trzymały cały rdzeń procesora, gdy strona rysuje się bez karty graficznej */
   content: ''; position: absolute; inset: 0; border-radius: inherit;
   background: var(--c);
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--c) 75%, transparent), 0 0 14px 3px color-mix(in srgb, var(--c) 30%, transparent);
   opacity: .9;
-  animation: xm-glow var(--d, 3.4s) ease-in-out var(--dl, 0s) infinite;
-  will-change: opacity;
-}
-@keyframes xm-glow {
-  0%, 100% { opacity: .18; }
-  45%, 60% { opacity: 1; }
 }
 
 /* ---------- lampki w kropkowych grafikach (kropki z currentColor) ---------- */
-.xm-dl { --c: var(--xm-c1); color: var(--c) !important; animation: xm-dot var(--d, 3.4s) ease-in-out var(--dl, 0s) infinite; }
+.xm-dl { --c: var(--xm-c1); color: var(--c) !important; }
 .xm-dl.xm-cg { --c: var(--xm-g3); }
 .xm-dl.xm-c3 { --c: var(--xm-c3); }
 .xm-dl.xm-c4 { --c: var(--xm-c4); }
-@keyframes xm-dot {
-  0%, 100% { opacity: .45; filter: none; }
-  45%, 60% { opacity: 1; filter: drop-shadow(0 0 1.6px var(--c)); }
-}
 /* na kobaltowej karcie zieleń byłaby za ciemna */
 .card--blue .xm-dl.xm-cg, .pcard--featured .xm-dl.xm-cg { --c: #8FE0A8; }
 
-/* ---------- Mikołaj ---------- */
+/* ---------- Mikołaj: macha przez pierwsze kilkanaście sekund, potem stoi ---------- */
 .xm-santa {
   position: absolute; right: 10px; bottom: 10px; z-index: 2; pointer-events: none; line-height: 0;
-  animation: xm-hop 4.8s ease-in-out infinite;
+  animation: xm-hop 4.8s ease-in-out 3;
 }
 .xm-santa svg { display: block; }
 .xm-santa--sm svg { width: 50px; height: auto; } /* wąska mapa (telefon): mniejszy, żeby nie zasłaniał danych */
@@ -105,7 +95,7 @@
 .xm-sK { fill: var(--xm-black); }
 .xm-sY { fill: var(--xm-gold); }
 .xm-arm-b { opacity: 0; }
-.xm-arm-a, .xm-arm-b { animation: xm-wave 4.8s steps(1, end) infinite; }
+.xm-arm-a, .xm-arm-b { animation: xm-wave 4.8s steps(1, end) 3; }
 .xm-arm-a { animation-name: xm-wave-a; }
 /* macha trzy razy, potem stoi */
 @keyframes xm-wave   { 0%, 8%, 16% { opacity: 1; } 4%, 12%, 20%, 100% { opacity: 0; } }
@@ -124,21 +114,14 @@
 .xm-cane-white { stroke: #FFFFFF; stroke-width: 5; }
 .xm-cane-red { stroke: var(--xm-red); stroke-width: 5; stroke-dasharray: 3.2 3.6; stroke-linecap: butt; }
 
-/* ---------- padający śnieg: za treścią (z-index -1), karty i sekcje z tłem go zasłaniają ---------- */
-.xm-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* ---------- śnieg: za treścią (z-index -1), karty i sekcje z tłem go zasłaniają; każdy płatek spada raz ---------- */
+.xm-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; animation: xm-snow-in 1s ease-out; }
 .xm-snow i {
-  position: absolute; left: -20px; right: -20px; top: calc(-1 * var(--t)); bottom: 0;
-  background-repeat: repeat;
-  animation: xm-fall var(--dur) linear infinite, xm-sway var(--sway) ease-in-out infinite alternate;
-  will-change: transform;
+  position: absolute; top: -8px; border-radius: 50%; background: var(--xm-flake);
+  animation: xm-fall var(--dur) linear var(--dl) both;
 }
-.xm-snow--sides {
-  --fade: 48px;
-  mask-image: linear-gradient(90deg, #000 calc(var(--xm-l, 0px) - var(--fade)), transparent calc(var(--xm-l, 0px) - 8px),
-    transparent calc(var(--xm-r, 100%) + 8px), #000 calc(var(--xm-r, 100%) + var(--fade)));
-}
-@keyframes xm-fall { to { transform: translate3d(0, var(--t), 0); } }
-@keyframes xm-sway { from { translate: -14px 0; } to { translate: 14px 0; } }
+@keyframes xm-snow-in { from { opacity: 0; } }
+@keyframes xm-fall { to { transform: translate(var(--dx), calc(100vh + 16px)); } }
 
 /* ---------- przełącznik ---------- */
 .xm-toggle {
@@ -162,14 +145,12 @@
 
 /* ---------- wyłączenia ---------- */
 .xm-off .xm-cap, .xm-off .xm-lights, .xm-off .xm-snow, .xm-off .xm-santa, .xm-off .xm-cane { display: none; }
-.xm-off .xm-dl { color: inherit !important; animation: none; }
+.xm-off .xm-dl { color: inherit !important; }
 @media (prefers-reduced-motion: reduce) {
   .xm-snow { display: none; }
-  .xm-bulb::after { animation: none; opacity: .85; }
-  .xm-dl, .xm-santa, .xm-arm-a, .xm-arm-b { animation: none; }
-  .xm-dl { opacity: 1; }
+  .xm-santa, .xm-arm-a, .xm-arm-b { animation: none; }
 }
 @media print {
   .xm-cap, .xm-lights, .xm-snow, .xm-toggle, .xm-santa, .xm-cane { display: none !important; }
-  .xm-dl { color: inherit !important; animation: none; }
+  .xm-dl { color: inherit !important; }
 }

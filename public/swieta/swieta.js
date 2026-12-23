@@ -1,7 +1,9 @@
 /*
  * Nakładka świąteczna zarobkilekarzy.pl — samodzielna: kod strony o niej nie wie, a ona tylko dokłada elementy.
  * Dokłada: śnieg na boxach, świerkową girlandę z lampkami pod nagłówkiem, lampki w kropkowych grafikach,
- * Mikołaja przy mapach i globusach, laskę cukrową na jednym boxie, rzadki śnieg za treścią i przełącznik ❄.
+ * Mikołaja przy mapach i globusach, laskę cukrową na jednym boxie, śnieg za treścią przez kilkanaście sekund
+ * po wejściu i przełącznik ❄. Nic nie rusza się bez końca: stała animacja na cały ekran zatrzymywała Firefoksa,
+ * gdy rysuje bez karty graficznej (2–6 klatek na sekundę; 23.12.2026), a lampki trzymały cały rdzeń procesora.
  * Włącza ją wpis w src/data/nakladki.ts (daty; BaseLayout dodaje swieta.css w <head> i ten skrypt na końcu <body>).
  * Wyłączenie: usuń wpis albo cały katalog public/swieta/. Czytelnik wyłącza ją przyciskiem ❄ (localStorage).
  * Bez animacji przy „ogranicz ruch”; nic przy wysokim kontraście, wymuszonych kolorach i na wydruku.
@@ -16,6 +18,7 @@
     span: 132,        // px — jeden łuk girlandy (2 żarówki na łuk)
     dots: 'svg.dg use.dg__on', // kropki motywu „siatka” (ozdobne, nie wykresy danych)
     dotShare: 0.14,   // tyle kropek w każdej grafice staje się lampkami
+    flakes: 24,       // najwyżej tyle płatków śniegu; każdy spada raz
     santa: 'figure.pm-map, a.wp__globe, .wg-box', // Mikołaj w prawym dolnym rogu map i globusów
     key: 'zl-swieta', // localStorage: 'off' = wyłączone przez czytelnika
   };
@@ -128,7 +131,7 @@
     box.setAttribute('aria-hidden', 'true');
     header.append(box);
     const r = rng(2026);
-    const look = Array.from({ length: 64 }, () => ({ d: f(2.6 + r() * 2.6), dl: f(-r() * 5), tilt: f((r() - 0.5) * 16) }));
+    const tilt = Array.from({ length: 64 }, () => f((r() - 0.5) * 16));
     let lastW = 0;
     const draw = () => {
       const W = header.clientWidth;
@@ -160,8 +163,7 @@
         }
         for (const t of [0.3, 0.7]) {
           const [bx, by] = at(t);
-          const L = look[k % look.length];
-          bulbs += `<span class="xm-bulb xm-c${(k % 4) + 1}" style="left:${f(bx)}px;top:${f(by + 1)}px;--d:${L.d}s;--dl:${L.dl}s;--tilt:${L.tilt}deg"></span>`;
+          bulbs += `<span class="xm-bulb xm-c${(k % 4) + 1}" style="left:${f(bx)}px;top:${f(by + 1)}px;--tilt:${tilt[k % tilt.length]}deg"></span>`;
           k++;
         }
       }
@@ -183,8 +185,6 @@
       on.forEach((dot) => {
         if (r() > CFG.dotShare) return;
         dot.classList.add('xm-dl', ['xm-c1', 'xm-c4', 'xm-cg', 'xm-c3'][k % 4]);
-        dot.style.setProperty('--d', `${f(2.4 + r() * 2.8)}s`);
-        dot.style.setProperty('--dl', `${f(-r() * 5)}s`);
         k++;
       });
     });
@@ -273,41 +273,38 @@
     host.append(el);
   }
 
-  /* ---------- padający śnieg za treścią (sam CSS, układ płatków losuje skrypt) ---------- */
+  /* ---------- śnieg za treścią: pada raz po wejściu i znika ---------- */
+  // Małe, osobne płatki zamiast warstw na cały ekran: przeglądarka przerysowuje tylko miejsce wokół płatka
   function snow() {
+    if (mq('(prefers-reduced-motion: reduce)')) return;
+    // w artykule śnieg pada tylko po bokach kolumny tekstu
+    const text = document.querySelector(CFG.text);
+    const r = text && text.getBoundingClientRect();
+    const lanes = (r ? [[0, r.left - 16], [r.right + 16, innerWidth]] : [[0, innerWidth]]).filter(([a, b]) => b - a >= 40);
+    const width = lanes.reduce((sum, [a, b]) => sum + b - a, 0);
+    const n = Math.min(CFG.flakes, Math.round((width * innerHeight) / 32000));
+    if (!n) return;
     const s = document.createElement('div');
     s.className = 'xm-snow';
     s.setAttribute('aria-hidden', 'true');
-    const layers = [
-      { t: 380, n: 6, r: [1, 1.6], dur: 30, sway: 9, op: 0.55 },
-      { t: 540, n: 4, r: [1.7, 2.3], dur: 25, sway: 11, op: 0.75 },
-      { t: 720, n: 2, r: [2.5, 3.1], dur: 21, sway: 13, op: 0.9 },
-    ];
-    layers.forEach((L, i) => {
-      const r = rng(97 + i * 31);
-      const g = [];
-      for (let k = 0; k < L.n; k++) {
-        const x = f(r() * L.t), y = f(r() * L.t), rad = f(L.r[0] + r() * (L.r[1] - L.r[0]));
-        g.push(`radial-gradient(circle at ${x}px ${y}px, var(--xm-flake) ${f(rad * 0.55)}px, transparent ${f(rad + 1)}px)`);
-      }
+    const rnd = rng(97);
+    for (let k = 0; k < n; k++) {
+      let x = ((k + rnd()) / n) * width; // równomiernie na całą szerokość pasów
+      const lane = lanes.find(([a, b]) => { if (x <= b - a) return true; x -= b - a; return false; }) || lanes[0];
+      const size = f(2.5 + rnd() * 3);
       const el = document.createElement('i');
-      el.style.cssText = `--t:${L.t}px;--dur:${L.dur}s;--sway:${L.sway}s;opacity:${L.op};background-image:${g.join(',')};background-size:${L.t}px ${L.t}px`;
+      // większe płatki spadają szybciej; pierwsze są od razu w połowie drogi, ostatni znika po ok. 15 s
+      el.style.cssText = `left:${f(lane[0] + x)}px;width:${size}px;height:${size}px;--dur:${f(12.5 - size)}s;--dl:${f(-5 + rnd() * 10)}s;--dx:${f((rnd() - 0.5) * 60)}px`;
       s.append(el);
-    });
-    document.body.prepend(s);
-    // w artykule śnieg pada tylko po bokach kolumny tekstu
-    const text = document.querySelector(CFG.text);
-    if (text) {
-      s.classList.add('xm-snow--sides');
-      const fit = () => {
-        const r = text.getBoundingClientRect();
-        s.style.setProperty('--xm-l', `${Math.round(r.left)}px`);
-        s.style.setProperty('--xm-r', `${Math.round(r.right)}px`);
-      };
-      fit();
-      new ResizeObserver(fit).observe(text);
-      addEventListener('resize', fit, { passive: true });
     }
+    s.addEventListener('animationend', (e) => {
+      if (e.target === s) return;
+      e.target.remove();
+      if (!s.childElementCount) s.remove();
+    });
+    // po zmianie szerokości okna płatki mogłyby wejść za tekst
+    if (text) addEventListener('resize', () => s.remove(), { once: true });
+    document.body.prepend(s);
   }
 
   /* ---------- przełącznik ❄ ---------- */

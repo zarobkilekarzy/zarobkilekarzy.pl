@@ -110,9 +110,9 @@ const TEXT: Record<string, Omit<RoadStop, 'id' | 'span' | 'sources'> & { sourceL
     body: [
       'The LEK has <strong>200 test questions</strong>, and the pass mark is <strong>56%</strong> correct answers. On a first attempt, 96.0% passed in autumn 2025 and <strong>87.1%</strong> in autumn 2026. The result also matters later, because it is mainly what sets the order in the ranking for specialist training. That is why some doctors sit it again even though they have already passed.',
       `The internship lasts <strong>13 months</strong>. The fixed part is internal medicine (11 weeks), paediatrics and surgery (8 each), family medicine (6), emergency medicine (3) and intensive care (2), and for 10 weeks the intern trains in a field of their own choice. Since 1 July 2026 the basic pay has been <strong>${pln(8458.38)}</strong> gross per month.`,
-      'The Ministry of Health has prepared a bill that shortens the internship to six months, and the Supreme Medical Council (NRL) opposes it. For now it is only a bill: the government’s legislative agenda plans its adoption for the fourth quarter of 2026.',
+      'The Ministry of Health has prepared a bill that shortens the internship to six months, and the Supreme Medical Council (NRL) opposes it. The shorter internship is to apply to people who begin it on or after 1 October 2027. The government’s legislative agenda plans the adoption of the bill for the fourth quarter of 2026, but on 24 December it was still at the consultation stage.',
     ],
-    sourceLabels: ['Act on the professions of physician and dentist, Dz.U. 2026 item 37', 'Medical Examinations Centre (CEM), LEK results', 'Dz.U. 2023 item 377', 'Ministry of Health, intern pay', 'bill UD384', 'NRL, position 3/26/X'],
+    sourceLabels: ['Act on the professions of physician and dentist, Dz.U. 2026 item 37', 'Medical Examinations Centre (CEM), LEK results', 'Dz.U. 2023 item 377', 'Ministry of Health, intern pay', 'bill UD384', 'Government Legislation Centre (RCL), record of the bill', 'NRL, position 3/26/X'],
     unknown: 'Why fewer people passed on a first attempt in autumn 2026 than a year earlier. CEM does not give a reason for the drop.',
     figure: { value: '87.1', suffix: '%', unit: 'passed the LEK on a first attempt in autumn 2026' },
   },

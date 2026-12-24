@@ -192,7 +192,7 @@ export const stops: RoadStop[] = [
     body: [
       'LEK to <strong>200 pytań</strong> testowych, a zdaje się od <strong>56%</strong> poprawnych odpowiedzi. W pierwszym podejściu zdało jesienią 2025 r. 96,0% zdających, a jesienią 2026 r. <strong>87,1%</strong>. Wynik liczy się też później, bo to przede wszystkim on ustala kolejność w rankingu na specjalizacje. Dlatego część lekarzy podchodzi jeszcze raz, choć już zdała.',
       'Staż trwa <strong>13 miesięcy</strong>. Część stała to choroby wewnętrzne (11 tygodni), pediatria i chirurgia (po 8), medycyna rodzinna (6), medycyna ratunkowa (3) i intensywna terapia (2), a przez 10 tygodni stażysta uczy się w dziedzinie, którą sam wybierze. Od 1 lipca 2026 r. jego wynagrodzenie zasadnicze to <strong>8 458,38 zł</strong> brutto miesięcznie.',
-      'Ministerstwo Zdrowia przygotowało projekt ustawy, który skraca staż do sześciu miesięcy, a Naczelna Rada Lekarska się temu sprzeciwia. Na razie to projekt: jego przyjęcie zaplanowano w wykazie prac rządu na IV kwartał 2026 r.',
+      'Ministerstwo Zdrowia przygotowało projekt ustawy, który skraca staż do sześciu miesięcy, a Naczelna Rada Lekarska się temu sprzeciwia. Krótszy staż ma dotyczyć osób, które zaczną go od 1 października 2027 r. Przyjęcie projektu zaplanowano w wykazie prac rządu na IV kwartał 2026 r., ale 24 grudnia był on nadal na etapie konsultacji.',
     ],
     sources: [
       { label: 'ustawa o zawodach lekarza, Dz.U. 2026 poz. 37', href: 'https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf' },
@@ -200,6 +200,7 @@ export const stops: RoadStop[] = [
       { label: 'Dz.U. 2023 poz. 377', href: 'https://api.sejm.gov.pl/eli/acts/DU/2023/377/text.pdf' },
       { label: 'MZ, wynagrodzenie stażysty', href: 'https://www.gov.pl/web/zdrowie/obwieszczenie-ministra-zdrowia-w-sprawie-wysokosci-zasadniczego-wynagrodzenia-miesiecznego-lekarza-stazysty-i-lekarza-dentysty-stazysty6' },
       { label: 'projekt UD384', href: 'https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-zawodach-lekarza-i-lekarza-dentysty-oraz-niektorych-innych-ustaw8' },
+      { label: 'karta projektu w RCL', href: 'https://legislacja.gov.pl/projekt/12411050' },
       { label: 'NRL, stanowisko 3/26/X', href: 'https://nil.org.pl/articleToPdf/9288' },
     ],
     unknown: 'Dlaczego w pierwszym podejściu jesienią 2026 r. zdało mniej osób niż rok wcześniej. CEM nie podaje przyczyny spadku.',

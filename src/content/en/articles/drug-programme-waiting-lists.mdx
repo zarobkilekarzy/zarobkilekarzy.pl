@@ -39,7 +39,7 @@ import StatRow from '@/components/blocks/StatRow.astro';
 import Money from '@/components/ui/Money.astro';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates } from '@/i18n/money';
+import { chartRates, eurStat } from '@/i18n/money';
 import { LINKS, PROGRAMS as PROGRAMS_DATA, SPENDING as SPENDING_DATA, RHEUMA as RHEUMA_DATA, RHEUMA_AVERAGE } from '@/data/programy-lekowe-kolejki';
 
 {/* Tłumaczenie src/content/articles/programy-lekowe-kolejki.mdx; liczby z modułu polskiego, tu tylko napisy */}
@@ -81,6 +81,7 @@ export const PROGRAMS = PROGRAMS_DATA.map((p) => ({ ...p, label: en(PROGRAM_EN, 
 export const SPENDING = SPENDING_DATA.map((s) => ({ label: String(s.year), value: s.refund / 1e9, display: formatEN(s.refund / 1e9, 2), patients: s.patients }));
 export const RHEUMA = RHEUMA_DATA.map((r) => ({ label: en(REGION_EN, r.region), value: r.share, display: `${r.share}%`, highlight: r.share >= 50 }));
 export const spendingRates = await Promise.all(SPENDING_DATA.map((s) => getRatesFor(s.year)));
+export const r2026 = await getRatesFor(2026);
 
 A drug programme (*program lekowy*) is treatment with an expensive medicine, usually a biological or cancer drug, which the National Health Fund (NFZ) finances in a hospital under strictly defined criteria. In 2025 the NFZ settled **<Money value={15530000000} scale="billion" decimals={2} year={2025} />** in drug programmes, and 337,571 people were treated in them.[^mz19050] At the end of September 2026 hospitals reported to the NFZ **11,935 people** on waiting lists for 141 programmes.[^nfz-pliki]
 
@@ -90,7 +91,7 @@ A drug programme (*program lekowy*) is treatment with an expensive medicine, usu
     { value: 11935, unit: 'people', desc: 'on waiting lists, all hospital reports', accuracy: 'exact', source: 'NFZ, data files', href: LINKS.nfzPliki },
     { value: 9137, unit: 'people', desc: 'after excluding one hospital whose data need explaining', accuracy: 'exact', source: 'NFZ, data files', href: LINKS.nfzPliki },
     { value: 33.2, decimals: 1, unit: 'days', desc: 'average wait of people admitted in September, without that hospital', accuracy: 'exact', source: 'NFZ, data files', href: LINKS.nfzPliki },
-    { value: 1.08, decimals: 2, unit: 'PLN bn', desc: 'of unsettled treatment above contract limits in programmes for the first half of 2026', accuracy: 'exact', source: 'Ministry of Health, reply to interpellation 19419', href: LINKS.mz19419 },
+    eurStat({ value: 1.08, decimals: 2, desc: 'of unsettled treatment above contract limits in programmes for the first half of 2026', accuracy: 'exact', source: 'Ministry of Health, reply to interpellation 19419', href: LINKS.mz19419 }, { rates: r2026, scale: 'billion' }),
   ]}
 />
 

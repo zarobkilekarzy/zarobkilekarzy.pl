@@ -16,7 +16,7 @@ import { PLAN_2026 } from '@/data/sladem-zlotowki';
 import { AOS_LAST } from '@/data/wizyty-prywatne-kolejka-cena';
 import { OTHER_HOSPITALS } from '@/data/zadluzenie';
 import { DATA as LISTS_DATA, LISTS, MEDIAN as LISTS_MEDIAN, OVER_500K, POSITIONS } from '@/data/zarobki-ujawnione-listy';
-import { eurApprox, withEur, type MoneyOptions } from '@/i18n/money';
+import { eurOnly, withEur, type MoneyOptions } from '@/i18n/money';
 import { getRates, getRatesFor, toEur, type Rates } from '@/i18n/rates';
 import { formatEN } from '@/lib/format';
 
@@ -64,7 +64,7 @@ export const startFigures = {
   ratio: formatEN(Math.round((startYearly / PER_PERSON) * 100)),
   visits: `about ${formatEN(Math.round(startYearly / AOS_AVERAGE))}`,
   /** euro do składki rocznej; po ruchu suwaka podmienia je kalkulator (`data-my="yearEur"`) */
-  yearEur: eurApprox(startYearly, 'PLN', rates),
+  yearEur: eurOnly(startYearly, 'PLN', rates),
   person: pln(Math.round(PER_PERSON / 10) * 10),
   aos: pln(Math.round(AOS_AVERAGE), undefined, rAos),
   aosYear: AOS_LAST.year,

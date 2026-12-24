@@ -25,7 +25,7 @@
  * - wyciek polskiego: słowa z polskimi literami pisane małą literą w zwykłym zdaniu — poza lang="pl", przypisami
  *   i listami źródeł oraz poza objaśnieniami (kursywa, cudzysłów, nawias); nazwy własne są w porządku,
  * - terminy: zakazane warianty (TERMS),
- * - euro: kwota „PLN …” w zwykłym tekście bez „(≈ €…)” — na każdej stronie EN, także bez pary; poza nagłówkami,
+ * - euro: kwota „PLN …” w zwykłym tekście bez euro obok — na każdej stronie EN, także bez pary; poza nagłówkami,
  *   wykresami i tabelami (figure, table, svg — tam linijka z kursem), przypisami, polskimi wstawkami i elementami
  *   z `data-no-eur` (złote przeliczone z innej waluty, kwota celowo bez euro). Spisy (HUBS) pokazują same leady — bez euro.
  */
@@ -132,8 +132,8 @@ const EURO_SKIP = /^(?:h[1-6]|figure|table|svg|sup)$/;
 // `(?<![A-Z])` zamiast `\b`: tekst bloków bywa sklejony bez spacji („placementPLN 500”), a kwota nadal jest kwotą
 const PLN_AMOUNT = /(?<![A-Z])PLN[\s\u00a0]\d[\d,.]*(?:[–-]\d[\d,.]*)?(?:[\s\u00a0](?:thousand|million|billion|trillion|bn|m|k)\b)?/g;
 
-/** Euro przed kwotą: „€1,910 (PLN 8,458)” albo „€1,910” i „PLN 8,458” w sąsiednim elemencie. */
-const EUR_BEFORE = /€\d[\d,.]*(?:–\d[\d,.]*)?(?:[\s\u00a0](?:thousand|million|billion|trillion))?[\s\u00a0]*\(?$/;
+/** Euro przed kwotą: „€1,910 (PLN 8,458)” albo w sąsiednim elemencie, także bez spacji — duża liczba StatRow: „€13.7billionPLN 58 billion”, „€56an hourPLN 247.50”. */
+const EUR_BEFORE = /€\d[\d,.]*(?:–\d[\d,.]*)?\+?[\s\u00a0]?(?:thousand|million|billion|trillion)?[\s\u00a0]?(?:an?[\s\u00a0](?:hour|month|year))?[\s\u00a0]*\(?$/;
 
 /** Kwoty „PLN …” w zwykłym tekście strony EN bez przybliżenia w euro zaraz po nich albo tuż przed nimi. */
 function euroMissing(en: ReturnType<typeof extract>): QaIssue[] {

@@ -46,7 +46,7 @@ import Money from '@/components/ui/Money.astro';
 import { GROWTH as Q } from '@/data/kolejki';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates, withEur } from '@/i18n/money';
+import { chartRates, eurOnly, eurStat, withEur } from '@/i18n/money';
 import {
   LINKS,
   USA_PUBLIC,
@@ -79,6 +79,7 @@ export const r2021 = await getRatesFor(2021);
 export const r2023 = await getRatesFor(2023);
 export const r2024 = await getRatesFor(2024);
 export const oopRates = await Promise.all(OOP.map((o) => getRatesFor(o.year)));
+export const r2026 = await getRatesFor(2026);
 
 {/* Tłumaczenie src/content/articles/publiczna-prywatna-ochrona-zdrowia.mdx; liczby i teksty wykresów: src/data/en/publiczna-prywatna-ochrona-zdrowia.ts */}
 
@@ -88,7 +89,7 @@ In the morning, the same orthopaedic surgeon operates at a county hospital; in t
   label="Public money, private market"
   items={[
     { value: Q.budget, decimals: 1, unit: 'times', desc: `the increase in NFZ costs in 2015–2025; the average waiting time for a service grew by ${formatEN(Q.queue)}% over the same period`, accuracy: 'exact', source: 'NFZ, financial plans; WHC Barometer', href: 'https://www.nfz.gov.pl/bip/finanse-nfz/' },
-    { value: NRZ[2024].oop / 1000, decimals: 1, unit: 'PLN bn', desc: `paid by patients out of pocket for treatment in 2024 — alongside ${withEur(NRZ[2024].pub * 1e6, 'PLN', r2024, { scale: 'billion' })} of public money`, accuracy: 'exact', source: 'Statistics Poland (GUS), National Health Accounts', href: LINKS.nrz2024 },
+    eurStat({ value: NRZ[2024].oop / 1000, decimals: 1, desc: `paid by patients out of pocket for treatment in 2024 — alongside ${withEur(NRZ[2024].pub * 1e6, 'PLN', r2024, { scale: 'billion' })} of public money`, accuracy: 'exact', source: 'Statistics Poland (GUS), National Health Accounts', href: LINKS.nrz2024 }, { rates: r2024, scale: 'billion' }),
     { value: 539, unit: 'hospital wards', desc: 'were suspended or closed in 2024–2025; in 321 cases because of staff shortages', accuracy: 'est', source: 'compilation by Menedżer Zdrowia', href: LINKS.oddzialy },
   ]}
 />
@@ -150,7 +151,7 @@ Part of the private market consists of fully commercial facilities with no NFZ c
 
 <KeyFacts
   items={[
-    { value: bn(NRZ[2024].oop), unit: 'PLN bn', label: 'paid by patients out of pocket in 2024, 23% more than a year earlier' },
+    { value: eurOnly(NRZ[2024].oop * 1e6, 'PLN', r2024).split(/\s/)[0], unit: `billion (PLN\u00a0${bn(NRZ[2024].oop)}\u00a0billion)`, label: 'paid by patients out of pocket in 2024, 23% more than a year earlier' },
     { value: '36', unit: '%', label: 'of adults have a medical subscription or a health insurance policy (2025)' },
     { value: '5.8', unit: 'million', label: 'people had private health insurance in 2025 — excluding subscriptions' },
     { value: '×2.5', label: 'the increase in households’ monthly spending on visits and outpatient services in 2019–2025' },
@@ -259,8 +260,8 @@ A hospital does not buy a “doctor” but their hours, and specialists’ hours
     rounds={[
       {
         title: 'Round 1: public hospital versus private practice',
-        left: { pictogram: 'szpital', label: 'Hospital — average offer', value: `PLN ${formatEN(OFFER.hospital)}/h`, sub: 'job offers, 2023' },
-        right: { pictogram: 'gabinet', label: 'Specialist outpatient clinic — average offer', value: `PLN ${formatEN(OFFER.aos)}/h`, sub: 'mostly private' },
+        left: { pictogram: 'szpital', label: 'Hospital — average offer', value: `${eurOnly(OFFER.hospital, 'PLN', r2023)}/h`, sub: `PLN ${formatEN(OFFER.hospital)}; job offers, 2023` },
+        right: { pictogram: 'gabinet', label: 'Specialist outpatient clinic — average offer', value: `${eurOnly(OFFER.aos, 'PLN', r2023)}/h`, sub: `PLN ${formatEN(OFFER.aos)}; mostly private` },
         pull: pullOf(OFFER.hospital, OFFER.aos),
         result: `The private practice offers ${formatEN((OFFER.aos / OFFER.hospital - 1) * 100)}% more per hour. The doctor does not have to choose one place, so the hospital gets the hours left over after the practice — or pays more.`,
       },
@@ -283,11 +284,11 @@ The Supreme Audit Office (NIK) put it most concisely in an audit of a hospital i
 >
   <BidSteps
     steps={[
-      { side: 'left', who: 'Hospital', level: 2, value: 'PLN 150/h', text: 'Announces a call for offers for on-call duty or for staffing a ward. In one of the hospitals audited by NIK, a 2021 contract paid PLN 150 an hour.' },
-      { side: 'right', who: 'Competitor', level: 4, value: 'PLN 249/h', text: 'A private practice or a hospital in the neighbouring county pays more. That was the average offer in specialist outpatient clinics in 2023.' },
+      { side: 'left', who: 'Hospital', level: 2, value: `${eurOnly(150, 'PLN', r2021)}/h`, text: 'Announces a call for offers for on-call duty or for staffing a ward. In one of the hospitals audited by NIK, a 2021 contract paid PLN 150 an hour.' },
+      { side: 'right', who: 'Competitor', level: 4, value: `${eurOnly(249, 'PLN', r2023)}/h`, text: 'A private practice or a hospital in the neighbouring county pays more. PLN 249 an hour was the average offer in specialist outpatient clinics in 2023.' },
       { side: 'team', who: 'Team', level: 4, value: 'resignations', text: 'The ward’s doctors hand in their notice at the same time — as happened in 2025 and 2026 in, among other places, Nowogard, Pińczów and Ełk.' },
       { side: 'left', who: 'Hospital', level: 5, value: '+28.6%', text: 'Raises the rate or suspends the ward. In Opole the doctors’ pay fund rose by 28.6% in 2025; in 2024–2025, 539 wards were suspended or closed.' },
-      { side: 'team', who: 'Market', level: 6, value: 'PLN 240/h', text: 'The new rate becomes a reference point. After the government announced a limit of PLN 240 an hour, some doctors demanded a rise to exactly that amount.' },
+      { side: 'team', who: 'Market', level: 6, value: `${eurOnly(240, 'PLN', r2026)}/h`, text: 'The new rate becomes a reference point. After the government announced a limit of PLN 240 an hour, some doctors demanded a rise to exactly that amount.' },
     ]}
     legend={{ left: 'hospital looking for doctors', right: 'competitor: private practice or another hospital', team: 'doctors' }}
     caption="Diagram of the bidding in five steps: the hospital announces a call for offers (PLN 150/h), a competitor pays more (on average PLN 248.58/h in outpatient clinics), the team hands in its notice, the hospital raises the rate or suspends the ward, the new rate becomes a reference point (demands of PLN 240/h after the limit was announced)."

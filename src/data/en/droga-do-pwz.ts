@@ -5,7 +5,7 @@
  */
 import { FEES, type Citizenship, type Diploma, type Fact, type LicenseRoute, type Question, type RouteStep, type RouteTexts, type Specialist } from '@/data/droga-do-pwz';
 import { INTERN_FLOOR, MEDIANS, NON_SPECIALIST_FLOOR, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
-import { eurFirst, eurOnly, money } from '@/i18n/money';
+import { eurOnly, money, withEur } from '@/i18n/money';
 import { getRatesFor } from '@/i18n/rates';
 
 const rates = await getRatesFor(2026);
@@ -14,7 +14,7 @@ const rates = await getRatesFor(2026);
 const pln = (n: number, to?: number) => money(Math.round(n), 'PLN', { to });
 const eur = (n: number, to?: number) => eurOnly(n, 'PLN', rates, to);
 /** „€1,990 (PLN 8,458)” — kwota w zdaniu */
-const both = (n: number) => eurFirst(Math.round(n), 'PLN', rates);
+const both = (n: number) => withEur(Math.round(n), 'PLN', rates);
 
 export const QUESTIONS: Question[] = [
   { name: 'dyplom', legend: 'Where is your diploma from?', options: [['pl', 'Poland'], ['ue', 'Another EU country'], ['non', 'Outside the EU']] },

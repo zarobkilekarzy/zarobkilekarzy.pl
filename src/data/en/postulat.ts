@@ -11,7 +11,7 @@ import type { Stage, Stat } from '@/types';
 import * as pl from '@/data/postulat';
 import { projekt as projektPl, stages as stagesPl } from '@/data/projekt-ustawy';
 import { getRates, getRatesFor } from '@/i18n/rates';
-import { eurApprox, ratesNoteFor, withEur, type MoneyOptions } from '@/i18n/money';
+import { eurStat, ratesNoteFor, withEur, type MoneyOptions } from '@/i18n/money';
 import { formatDateIn } from '@/lib/format';
 
 const rates = await getRates();
@@ -229,13 +229,11 @@ const EVIDENCE_EN: ((stat: Stat) => Partial<Stat>)[] = [
     source: 'Gazeta Prawna (in Polish)',
   }),
   (stat) => ({
-    unit: 'PLN',
-    desc: `the highest disclosed contract per month (${eurApprox(stat.value, 'PLN', r2025)}) — in a region whose hospitals have ${pln(1_400_000_000, { scale: 'billion' })} of debt`,
+    ...eurStat({ ...stat, desc: `, the highest disclosed contract per month — in a region whose hospitals have ${pln(1_400_000_000, { scale: 'billion' })} of debt` }, { rates: r2025 }),
     source: 'Menedżer Zdrowia (in Polish)',
   }),
   (stat) => ({
-    unit: 'thousand PLN',
-    desc: `median annual income from work of doctor-councillors for 2025 (${eurApprox(stat.value * 1000, 'PLN', r2025)}) — each amount checked against an asset declaration (113 declarations)`,
+    ...eurStat({ ...stat, desc: ', the median annual income from work of doctor-councillors for 2025 — each amount checked against an asset declaration (113 declarations)' }, { rates: r2025, scale: 'thousand' }),
     source: 'zarobkilekarzy.pl, analysis of declarations',
     href: '/en/analysis/doctor-councillors-public-income/',
   }),

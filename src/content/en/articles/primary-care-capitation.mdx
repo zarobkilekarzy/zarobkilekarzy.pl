@@ -36,10 +36,11 @@ import Money from '@/components/ui/Money.astro';
 import { LIST, RATE, RATE_HISTORY_RATES, ageRows, biggest, change, first, listReal, listYear, rateRows } from '@/data/en/poz-pieniadz-za-pacjenta';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates, withEur } from '@/i18n/money';
+import { chartRates, eurStat, withEur } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/poz-pieniadz-za-pacjenta.mdx; wiersze wykresów liczy src/data/en/poz-pieniadz-za-pacjenta.ts z liczb src/data/poz.ts. Adresy przy liczbach w blokach, te same publikacje są w przypisach */}
 export const r2026 = await getRatesFor(2026);
+export const r2025 = await getRatesFor(2025);
 export const LINKS = {
   z65: 'https://baw.nfz.gov.pl/NFZ/document/43917/Zarzadzenie-65_2026_DSOZ',
   sprawozdanie: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Rada-NFZ-przyjela-sprawozdanie-za-2025-r-Ponad-22-mld-zl-na-POZ-i-1-4-mln-bilansow-zdrowia,286203,1.html',
@@ -59,7 +60,7 @@ This is not an abuse but a deliberate choice: capitation is meant to reward care
 
 ### How much the rate is and how it has grown
 
-The base rate (coefficient 1.0) rose in nominal terms from <Money value={154.2} decimals={2} year={2018} /> in 2018 to <Money value={232.56} year={2026} /> from 1 July 2026, i.e. by 50.8% in eight years.[^stawki][^z65] In the first half of 2026 it was <Money value={226.08} year={2026} />. The largest jump came in {biggest.year}: {biggest.label} on the previous year. Since 2022 the rate has been raised every year from 1 July, in 2022 and 2023 together with the statutory pay rises in healthcare.
+The base rate (coefficient 1.0) rose in nominal terms from <Money value={154.2} decimals={2} year={2018} /> in 2018 to <Money value={232.56} year={2026} /> from 1 July 2026, i.e. by 50.8% in zloty in eight years.[^stawki][^z65] In the first half of 2026 it was <Money value={226.08} year={2026} />. The largest jump came in {biggest.year}: {biggest.label} on the previous year. Since 2022 the rate has been raised every year from 1 July, in 2022 and 2023 together with the statutory pay rises in healthcare.
 
 <Figure
   title={`The per-patient rate: ${change(RATE.rate, first.rate)} since ${first.year}, the largest jump in ${biggest.year}`}
@@ -100,9 +101,9 @@ The limit of an active list is about 2,500 patients per doctor; a larger list re
 <StatRow
   label="Capitation from a full list"
   items={[
-    { value: listYear, unit: 'PLN/year', desc: `${formatEN(LIST.patients)} patients × ${withEur(RATE.rate, 'PLN', r2026)} at a coefficient of 1.0`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
-    { prefix: '~', value: Math.round(listReal / 1e4) * 10, unit: 'thousand PLN/year', desc: `at a realistic average age coefficient of the list of about ${formatEN(LIST.avgWeight, 1)}`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
-    { prefix: '~', value: Math.round(listReal / 12 / 1e3), unit: 'thousand PLN/month', desc: 'that is, per month for one list', accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 },
+    eurStat({ value: listYear, desc: `: ${formatEN(LIST.patients)} patients × ${withEur(RATE.rate, 'PLN', r2026)} at a coefficient of 1.0`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 }, { rates: r2026, per: 'a year' }),
+    eurStat({ prefix: '~', value: Math.round(listReal / 1e4) * 10, desc: `at a realistic average age coefficient of the list of about ${formatEN(LIST.avgWeight, 1)}`, accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 }, { rates: r2026, scale: 'thousand', per: 'a year' }),
+    eurStat({ prefix: '~', value: Math.round(listReal / 12 / 1e3), desc: 'for one list', accuracy: 'est', source: 'our model · NFZ rate', href: LINKS.z65 }, { rates: r2026, scale: 'thousand', per: 'a month' }),
   ]}
 />
 
@@ -153,7 +154,7 @@ The public money that comes in for a list can be counted to the grosz. What the 
 <StatRow
   label="Primary care in figures"
   items={[
-    { value: 22.64, decimals: 2, unit: 'PLN bn', desc: 'spent by the NFZ on primary care in 2025; in the plan for 2026 this is about 10.5% of the costs of healthcare services', accuracy: 'exact', source: 'NFZ Council via Rynek Zdrowia', href: LINKS.sprawozdanie },
+    eurStat({ value: 22.64, decimals: 2, desc: 'spent by the NFZ on primary care in 2025; in the plan for 2026 this is about 10.5% of the costs of healthcare services', accuracy: 'exact', source: 'NFZ Council via Rynek Zdrowia', href: LINKS.sprawozdanie }, { rates: r2025, scale: 'billion' }),
     { value: 12216, unit: 'specialists', desc: 'in family medicine — the core of primary care (31.12.2024); services are also provided by internists and paediatricians', accuracy: 'exact', source: 'NIL, table no. 4', href: LINKS.nil },
     { value: 187, unit: 'million consultations', desc: 'were provided in primary care in 2024', accuracy: 'exact', source: 'Statistics Poland (GUS), 2024', href: LINKS.gus },
   ]}

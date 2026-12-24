@@ -70,7 +70,7 @@ export const VISIT = [
 export const visit = (y: number) => VISIT.find((v) => v.year === y)!.value;
 /** płaca minimalna od stycznia, zł */
 export const wage = (y: number) => MIN_WAGE.find((m) => m.year === y)!.value;
-/** „PLN 231.52 (≈ €55)” — do napisów w propsach, gdzie nie da się wstawić ui/Money; kurs roku ceny (2025) */
+/** „€55 (PLN 231.52)” — do napisów w propsach, gdzie nie da się wstawić ui/Money; kurs roku ceny (2025) */
 export const visit2025Text = withEur(visit(2025), 'PLN', r2025);
 
 const mid = (y: number) => y + 0.5;

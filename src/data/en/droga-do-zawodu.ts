@@ -10,7 +10,7 @@ import { specName } from '@/data/en/wedlug-specjalizacji';
 import { FIRST_YEAR, GRADUATES_PL, PES_2025_ALL, pesYear } from '@/data/odsiew-na-medycynie';
 import { AT_LEAST_80, CREDIT, ELA_ROWS, OLD_NEW_N, PLAN_TOTAL, TUITION_2026, UJ_LEKARSKI, UW_LEKARSKI } from '@/data/studia-lekarskie';
 import { AUTUMN_2025, PRIORITY_FIELDS, RESIDENT_PAY, SPECIALTIES } from '@/data/wedlug-specjalizacji';
-import { eurApprox, withEur } from '@/i18n/money';
+import { eurOnly, withEur } from '@/i18n/money';
 import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
 import { formatEN } from '@/lib/format';
 
@@ -46,16 +46,16 @@ export const fields = [...SPECIALTIES]
       months,
       length: lengthLabel(months, 'en'),
       priority: s.priority ? 'Priority field: higher resident pay' : 'Not on the list of priority fields',
-      payFirst: `PLN ${f2(pay.first)}`,
-      payLater: `${eurApprox(pay.first, 'PLN', rates)}; after two years ${withEur(pay.later, 'PLN', rates, { decimals: 2 })}`,
+      payFirst: eurOnly(pay.first, 'PLN', rates),
+      payLater: `PLN ${f2(pay.first)}; after two years ${withEur(pay.later, 'PLN', rates, { decimals: 2 })}`,
       candidates: typeof s.candidates === 'number' ? f2(s.candidates) : s.candidates === 'below-1' ? 'below 1' : 'not given',
       candidatesNote: typeof s.candidates === 'number' ? 'applicants per place' : s.candidates === 'below-1' ? 'fewer applicants than places' : 'CMKP did not give this figure',
       places: formatEN(s.rez + s.nonRez),
       placesNote: `${formatEN(s.rez)} residency, ${formatEN(s.nonRez)} non-residency`,
       pes: s.pes ? `${formatEN((s.pes.passed / s.pes.n) * 100, 1)}%` : 'not given',
       pesNote: s.pes ? `of ${formatEN(s.pes.n)} attempts` : 'CEM does not publish test results',
-      rate: s.rate ? `PLN ${f2(s.rate)}` : 'not given',
-      rateNote: s.rate ? `${eurApprox(s.rate, 'PLN', r2023)}, average per hour, gross` : 'the field is not in the report',
+      rate: s.rate ? eurOnly(s.rate, 'PLN', r2023) : 'not given',
+      rateNote: s.rate ? `PLN ${f2(s.rate)}, average per hour, gross` : 'the field is not in the report',
     };
   });
 

@@ -94,7 +94,7 @@ import {
 } from '@/data/en/budzet-nfz';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { withEur } from '@/i18n/money';
+import { eurStat, withEur } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/budzet-nfz.mdx; wykresy i tabelę liczy src/data/en/budzet-nfz.ts. Kwoty w tekście: komponent Money z wartością bn(x), scale="billion" i rokiem kwoty (`year`) — bn() zaokrągla jak formatMld w wersji polskiej; kursy pod wykresami i tabelami: …_RATES z modułu danych. */}
 
@@ -113,6 +113,7 @@ export const lastMedian = MEDIAN_WAGES.at(-1);
 export const r2015 = await getRatesFor(2015);
 export const r2025 = await getRatesFor(2025);
 export const r2027 = await getRatesFor(2027);
+export const r2026 = await getRatesFor(2026);
 
 The “budget” of the National Health Fund (NFZ) is in practice the Fund’s financial plan, and the plan goes through several versions in the course of a year: the draft, the plan approved before the start of the year, successive amendments and the final plan. After the year comes the report on how the plan was carried out. Each version gives a different amount, which is why figures from different sources easily diverge. Here we count every year the same way and show the other figures alongside, in separate columns.
 
@@ -188,9 +189,9 @@ Until 2019 the NFZ plan contained no general subsidy (dotacja podmiotowa) from t
 <StatRow
   label="State budget subsidy to the NFZ"
   items={[
-    { value: LAST_FINAL.subsidy, decimals: 1, unit: 'PLN bn', desc: `in the final plan for ${LAST_FINAL.year}`, accuracy: 'exact', source: `NFZ, final plan ${LAST_FINAL.year}`, href: LAST_FINAL.href },
-    { value: CURRENT.subsidy, decimals: 1, unit: 'PLN bn', desc: `in the current plan for ${CURRENT.year} — ${formatEN(change(LAST_FINAL.subsidy, CURRENT.subsidy))}% more`, accuracy: 'exact', source: `NFZ, order ${CURRENT_PLAN.ordinance}`, href: LINKS.z107 },
-    { value: DRAFT_2027.subsidy, unit: 'PLN bn', desc: `in the draft plan for 2027; ${withEur(bn(GAP_2027.subsidy), 'PLN', r2027, { scale: 'billion' })} in the draft state budget`, accuracy: 'exact', source: 'Sejm, Health Committee no. 152', href: DRAFT_2027.href },
+    eurStat({ value: LAST_FINAL.subsidy, decimals: 1, desc: `in the final plan for ${LAST_FINAL.year}`, accuracy: 'exact', source: `NFZ, final plan ${LAST_FINAL.year}`, href: LAST_FINAL.href }, { rates: r2025, scale: 'billion' }),
+    eurStat({ value: CURRENT.subsidy, decimals: 1, desc: `in the current plan for ${CURRENT.year} — ${formatEN(change(LAST_FINAL.subsidy, CURRENT.subsidy))}% more in zloty`, accuracy: 'exact', source: `NFZ, order ${CURRENT_PLAN.ordinance}`, href: LINKS.z107 }, { rates: r2026, scale: 'billion' }),
+    eurStat({ value: DRAFT_2027.subsidy, desc: `in the draft plan for 2027; ${withEur(bn(GAP_2027.subsidy), 'PLN', r2027, { scale: 'billion' })} in the draft state budget`, accuracy: 'exact', source: 'Sejm, Health Committee no. 152', href: DRAFT_2027.href }, { rates: r2027, scale: 'billion' }),
   ]}
 />
 
@@ -233,9 +234,9 @@ The NFZ financial plan has no item for “pay of medical staff”. Money for sal
 <StatRow
   label="The cost of pay rises: estimates"
   items={[
-    { value: 58, prefix: '~', unit: 'PLN bn', desc: 'the cumulative cost of the act on minimum pay in healthcare in 2025 — estimate by the Federation of Polish Entrepreneurs', accuracy: 'est', source: 'TVN24', href: LINKS.tvn },
-    { value: 72, prefix: '~', unit: 'PLN bn', desc: 'the same cost in 2026 according to the NFZ vice-president (April 2026)', accuracy: 'est', source: 'Forsal.pl', href: LINKS.forsal },
-    { value: 9.25, decimals: 2, unit: 'PLN bn', desc: 'the rise in NFZ spending over 12 months following the 2026 AOTMiT recommendation — an increase, not total pay', accuracy: 'exact', source: 'Termedia', href: LINKS.termediaAotmit },
+    eurStat({ value: 58, prefix: '~', desc: ', the cumulative cost of the act on minimum pay in healthcare in 2025 — estimate by the Federation of Polish Entrepreneurs', accuracy: 'est', source: 'TVN24', href: LINKS.tvn }, { rates: r2025, scale: 'billion' }),
+    eurStat({ value: 72, prefix: '~', desc: ', the same cost in 2026 according to the NFZ vice-president (April 2026)', accuracy: 'est', source: 'Forsal.pl', href: LINKS.forsal }, { rates: r2026, scale: 'billion' }),
+    eurStat({ value: 9.25, decimals: 2, desc: ', the rise in NFZ spending over 12 months following the 2026 AOTMiT recommendation — an increase, not total pay', accuracy: 'exact', source: 'Termedia', href: LINKS.termediaAotmit }, { rates: r2026, scale: 'billion' }),
   ]}
 />
 
@@ -291,7 +292,7 @@ The table shows the same years in absolute terms, together with inflation and th
   <Comparison table={HISTORY_TABLE} />
 </Figure>
 
-The minimum wage rose from <Money value={wage(FROM)} year={2015} /> in {FROM} to <Money value={wage(TO)} year={2025} /> in {TO}, i.e. {formatEN(GROWTH.minWage, 2)} times, and in 2026 it is <Money value={wage(2026)} year={2026} />.[^placa] We show it as a reference point, because people on the lowest pay also use public healthcare.
+The minimum wage rose from <Money value={wage(FROM)} year={2015} /> in {FROM} to <Money value={wage(TO)} year={2025} /> in {TO}, i.e. {formatEN(GROWTH.minWage, 2)} times in zloty, and in 2026 it is <Money value={wage(2026)} year={2026} />.[^placa] We show it as a reference point, because people on the lowest pay also use public healthcare.
 
 ### Waiting times depend on the specialist
 

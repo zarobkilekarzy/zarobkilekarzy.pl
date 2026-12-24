@@ -35,7 +35,7 @@ export {
 
 const rates = await getRatesFor(2026);
 
-/** „PLN 12,910.16 (≈ €3,040)” */
+/** „€3,040 (PLN 12,910.16)” */
 export const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
 
 /** Data, od której obowiązuje minimum (BASE.from w module płac) — tekst stoi w artykule, więc zmiana zatrzyma build. */
@@ -74,7 +74,7 @@ export const medianCaption = `Median monthly gross pay of doctors under a single
 
 /* ── The most common pay ranges of specialists ────────────────────────────────── */
 
-/** przedział z modułu polskiego → kwoty; podpis z euro: „PLN 10,000–15,000 (≈ €2,270–3,410)” */
+/** przedział z modułu polskiego → kwoty; podpis z euro: „€2,270–3,410 (PLN 10,000–15,000)” */
 const BRACKET_RANGE: Record<string, [number, number]> = {
   '10–15 tys. zł': [10_000, 15_000],
   '15–20 tys. zł': [15_000, 20_000],

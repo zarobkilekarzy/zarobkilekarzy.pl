@@ -75,7 +75,7 @@ export interface Stat {
   value: number;
   decimals?: number;
   /** znak przed liczbą: '~' (około), '>' (ponad) */
-  prefix?: '~' | '>' | '<';
+  prefix?: string;
   unit: string;
   desc: string;
   accuracy: Accuracy;

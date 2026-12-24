@@ -8,7 +8,7 @@
 import type { BarRow, CompareTable } from '@/types';
 import { formatEN, formatPL } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { eurApprox, money, withEur } from '@/i18n/money';
+import { money, withEur } from '@/i18n/money';
 import { ESTIMATE, FEES, LINKS, LUBLIN, UNIVERSITIES, WUM_RATES } from '@/data/english-division';
 
 export { ESTIMATE, LATEST, LINKS } from '@/data/english-division';
@@ -96,8 +96,6 @@ export const FEE_ROWS = FEES.map((f) => {
   };
 });
 
-/** „≈ €114,000” — sześć lat w Poznaniu, do opisu w StatRow */
-export const FEE_TOP_EUR = eurApprox(FEE_AMOUNTS['Uniwersytet Medyczny w Poznaniu']!.total, 'PLN', rates);
 
 /* ── Estimate of tuition revenue (not a reported figure) ──────────────────────── */
 

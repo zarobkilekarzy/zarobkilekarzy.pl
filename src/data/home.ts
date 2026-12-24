@@ -285,4 +285,5 @@ export const homeText = {
   },
   principles: { id: 'zasady', eyebrow: 'Jak pracujemy', title: 'Zasady, którym możesz zaufać', link: { label: 'Metodologia', href: '/o-projekcie/#zasady' } },
 };
-export type HomeText = typeof homeText;
+/** `counter.rate` — ile na sekundę, gdy licznik nie idzie w złotych (strona angielska: euro) */
+export type HomeText = Omit<typeof homeText, 'counter'> & { counter: (typeof homeText)['counter'] & { rate?: number } };

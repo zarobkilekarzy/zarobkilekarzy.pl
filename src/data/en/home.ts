@@ -29,14 +29,14 @@ import { GUS_MAY_2026, LINKS as PAY_LINKS } from '@/data/rozklad-wynagrodzen';
 import { DEBT } from '@/data/zadluzenie';
 import { HEADLINE } from '@/data/zarobki-ujawnione-listy';
 import { facilities } from '@/data/en/zarobki-ujawnione-listy';
-import { getRates } from '@/i18n/rates';
-import { chartRates, eurApprox } from '@/i18n/money';
+import { getRates, toEur } from '@/i18n/rates';
+import { chartRates, eurOnly, eurStat, money } from '@/i18n/money';
 import { dateEN, formatDate, formatEN } from '@/lib/format';
 import { monitoring } from '@/lib/monitoring';
 
-/** „≈ €41,000” — kwoty na stronie głównej po kursie z buildu (spis, bez noty o kursach przy każdej kwocie) */
+/** „€41,000” — kwoty na stronie głównej po kursie z buildu (spis, bez noty o kursach przy każdej kwocie) */
 const dayRates = await getRates();
-const eur = (amount: number) => eurApprox(amount, 'PLN', dayRates);
+const eur = (amount: number) => eurOnly(amount, 'PLN', dayRates);
 
 /** Dzień tłumaczenia stron /en/, /en/data/, /en/mechanisms/, /en/analysis/ (nota o tłumaczeniu). */
 export const translatedOn = new Date('2026-10-27');
@@ -53,7 +53,7 @@ export const keyNumbers: Stat[] = aligned('keyNumbers', keyNumbersPl, [
   { unit: '%', desc: `of public facilities sent a full list of doctors’ pay for ${monitoring.year} (${formatEN(HEADLINE.lists)} of ${formatEN(monitoring.facilities.length)})`, source: 'Watchdog Polska' },
   { unit: '%', desc: 'of specialists work under a B2B or other civil-law contract — nobody publishes the combined amount for one person', source: 'AOTMiT via Rzeczpospolita' },
   { unit: 'months', desc: 'average wait for a specialist, although the NFZ budget has doubled in real terms since 2015', source: 'WHC Barometer 2025' },
-  { unit: 'PLN bn', desc: `of public hospitals’ debt on ${dateEN(formatDate(new Date(DEBT.last.end)))} (${eur(DEBT.last.total)})`, source: 'Ministry of Health, Rynek Zdrowia' },
+  { ...eurStat({ ...keyNumbersPl[3]!, desc: `of public hospitals’ debt on ${dateEN(formatDate(new Date(DEBT.last.end)))}` }, { rates: dayRates, scale: 'billion' }), source: 'Ministry of Health, Rynek Zdrowia' },
 ]);
 
 export const paths: PathCard[] = aligned('paths', pathsPl, [
@@ -115,7 +115,7 @@ const waitingCaption = `Average wait for a specialist appointment under the NFZ:
 export const steps: TextItem[] = aligned('steps', stepsPl, [
   {
     title: 'We all pay.',
-    text: `From our contributions and subsidies from the state budget, the NFZ plans to spend about PLN ${f1(CURRENT.costs)} billion (${eur(bn(CURRENT.costs))}) in 2026. A large part goes to hospitals and clinics, and from there — to pay.`,
+    text: `From our contributions and subsidies from the state budget, the NFZ plans to spend about ${eur(bn(CURRENT.costs))} (PLN ${f1(CURRENT.costs)} billion) in 2026. A large part goes to hospitals and clinics, and from there — to pay.`,
   },
   {
     title: 'Nobody sees the total.',
@@ -152,11 +152,11 @@ export const homeText = {
     stats: 'Four figures to start with',
     chart: {
       bars: [
-        { value: `PLN ${formatEN(PAY_SCALE.poland)}`, label: 'typical pay in Poland' },
-        { value: `PLN ${formatEN(PAY_SCALE.contract)}`, label: 'typical specialist contract in one hospital' },
-        { value: `~PLN ${formatEN(PAY_SCALE.pit / 1000)}k`, label: 'typical doctor in total, from tax returns' },
+        { value: eur(PAY_SCALE.poland), label: `typical pay in Poland (${money(PAY_SCALE.poland, 'PLN', { decimals: 0 })})` },
+        { value: eur(PAY_SCALE.contract), label: `typical specialist contract in one hospital (${money(PAY_SCALE.contract, 'PLN', { decimals: 0 })})` },
+        { value: `~${eur(PAY_SCALE.pit)}`, label: `typical doctor in total, from tax returns (${money(PAY_SCALE.pit, 'PLN', { decimals: 0 })})` },
       ],
-      record: { value: `PLN ${formatEN(PAY_SCALE.record)}`, label: `record: one doctor, one hospital, one month (${eur(PAY_SCALE.record)})`, times: `${RECORD_TIMES} typical salaries` },
+      record: { value: eur(PAY_SCALE.record), label: `record: one doctor, one hospital, one month (${money(PAY_SCALE.record, 'PLN', { decimals: 0 })})`, times: `${RECORD_TIMES} typical salaries` },
       note: [
         'Monthly, gross, on one scale; “typical” = median. A contract is the revenue of the doctor’s business, not a salary.',
         `Tax returns: our estimate from Ministry of Finance data for ${PIT.year} on ${formatEN(PEOPLE)} doctors and dentists: annual total ÷ 12, before costs for those on flat-rate tax. ${chartRates([dayRates])}`,
@@ -172,13 +172,14 @@ export const homeText = {
   counter: {
     id: 'counter',
     title: 'Today, from midnight until now, the NFZ has spent about',
-    unit: 'PLN',
+    unit: 'EUR',
+    rate: toEur(NFZ_PER_SECOND, 'PLN', dayRates),
     cells: [
-      { value: `PLN ${formatEN(NFZ_PER_SECOND)}`, text: `every second (${eur(NFZ_PER_SECOND)}) — almost a whole typical gross monthly salary in Poland` },
-      { value: `PLN ${formatEN(NFZ_PER_DAY / 1e6)} million`, text: `on average every day (${eur(NFZ_PER_DAY)}), holidays included` },
+      { value: eur(NFZ_PER_SECOND), text: `every second (${money(NFZ_PER_SECOND, 'PLN', { decimals: 0 })}) — almost a whole typical gross monthly salary in Poland` },
+      { value: eur(NFZ_PER_DAY), text: `on average every day (PLN ${formatEN(NFZ_PER_DAY / 1e6)} million), holidays included` },
       { value: 'Unknown', text: 'how much of it one doctor receives from all hospitals combined. Nobody publishes that amount', accent: true },
     ],
-    note: `Estimate: PLN ${formatEN(CURRENT.costs, 2)} billion (${eur(bn(CURRENT.costs))}) of costs in the NFZ plan for ${CURRENT.year}, as amended on 5 October 2026, divided evenly over the seconds of the year.`,
+    note: `Estimate: ${eur(bn(CURRENT.costs))} (PLN ${formatEN(CURRENT.costs, 2)} billion) of costs in the NFZ plan for ${CURRENT.year}, as amended on 5 October 2026, divided evenly over the seconds of the year.`,
     link: { label: 'NFZ budget', href: '/en/data/nfz-budget/' },
   },
   /** nota pod liczbami; tylko w wersji angielskiej */

@@ -8,8 +8,7 @@
  *   money(1_600_000, 'PLN', { scale: 'million' }) → „PLN 1.6 million”
  *   money(3300, 'PLN', { to: 8300 })           → „PLN 3,300–8,300”
  *   money(7552.19, 'EUR')                      → „€7,552.19”
- *   withEur(12910.16, 'PLN', rates)            → „PLN 12,910.16 (≈ €2,930)”
- *   eurFirst(12910.16, 'PLN', rates)           → „€2,930 (PLN 12,910.16)” — strony dla czytelnika spoza Polski (przewodnik dla lekarzy)
+ *   withEur(12910.16, 'PLN', rates)            → „€2,930 (PLN 12,910.16)”
  */
 import { formatDateIn, formatEN } from '@/lib/format';
 import { getRatesFor, toEur, type Rates } from './rates';
@@ -73,20 +72,37 @@ export function eurApprox(amount: number, currency: string, rates: Rates, to?: n
   return `≈${NBSP}${money(eur, 'EUR', { scale, decimals, to: eurTo })}`;
 }
 
-/** Kwota w walucie źródła z euro w nawiasie; kwoty w euro bez nawiasu. */
-export const withEur = (amount: number, currency: string, rates: Rates, options?: MoneyOptions) =>
-  currency === 'EUR' ? money(amount, currency, options) : `${money(amount, currency, options)} (${eurApprox(amount, currency, rates, options?.to)})`;
-
-/** Samo euro bez „≈” — tam, gdzie o przybliżeniu mówi nota pod treścią: „€2,930”, „€5,410–5,860”. */
+/** Samo euro bez „≈” — o przybliżeniu mówi nota o kursach pod treścią: „€2,930”, „€5,410–5,860”. */
 export const eurOnly = (amount: number, currency: string, rates: Rates, to?: number) => eurApprox(amount, currency, rates, to).replace(/^≈\s/, '');
 
 /** Euro na pierwszym miejscu, waluta źródła w nawiasie; kwoty w euro bez nawiasu. */
-export const eurFirst = (amount: number, currency: string, rates: Rates, options?: MoneyOptions) =>
+export const withEur = (amount: number, currency: string, rates: Rates, options?: MoneyOptions) =>
   currency === 'EUR' ? money(amount, currency, options) : `${eurOnly(amount, currency, rates, options?.to)} (${money(amount, currency, options)})`;
+
+/**
+ * Duża liczba StatRow w euro, z kwotą źródła na początku opisu: „€13.7 billion” / „PLN 58 billion, the cumulative cost…”.
+ * `item.value` jest w walucie źródła i w skali `scale`; `per` — za co („a month”); opis zaczęty przecinkiem klei się do kwoty.
+ */
+export function eurStat<T extends { value: number; decimals?: number; prefix?: string; desc: string }>(
+  item: T,
+  { rates, currency = 'PLN', scale, per }: { rates: Rates; currency?: string; scale?: Scale; per?: string },
+): T & { unit: string } {
+  const amount = item.value * (scale ? SCALE[scale] : 1);
+  const [, number, unit = ''] = eurOnly(amount, currency, rates).match(/^€([\d.,]+)(?:\s(\w+))?$/)!;
+  const source = `${money(amount, currency, { scale, decimals: item.decimals ?? 0 })}${per ? ` ${per}` : ''}`;
+  return {
+    ...item,
+    prefix: `${item.prefix ?? ''}€`,
+    value: Number(number.replace(/,/g, '')),
+    decimals: number.split('.')[1]?.length ?? 0,
+    unit: [unit, per].filter(Boolean).join(' '),
+    desc: `${source}${item.desc.startsWith(',') ? '' : ' '}${item.desc}`,
+  };
+}
 
 /* ---------- Znaczniki kwot w napisach z frontmattera (keyPoints) ---------- */
 
-const TOKEN = /\{\{([^{}|]+?)(?:\|([^{}|]+?))?(\|eur)?\}\}/g;
+const TOKEN = /\{\{([^{}|]+?)(?:\|([^{}]+?))?\}\}/g;
 const AMOUNT = /^(?:([A-Z]{3})\s|(£|US\$|€))([\d,]+(?:\.\d+)?)(?:[–-]([\d,]+(?:\.\d+)?))?(?:\s(thousand|million|billion|trillion))?$/;
 /** waluty pisane w znaczniku symbolem: „{{£60.0 billion|2024-2025}}” */
 const BY_SYMBOL: Record<string, string> = { '£': 'GBP', 'US$': 'USD', '€': 'EUR' };
@@ -99,12 +115,12 @@ const amountOf = (raw: string) => {
 
 /**
  * Frontmatter nie przyjmuje komponentów, więc kwotę w keyPoints oznacza znacznik `{{PLN 189.8 billion|2020-2022}}`
- * (rok albo okres po kresce; bez niego — kurs z buildu). Napis kwoty zostaje taki, jak go napisano, euro dochodzi w nawiasie.
- * Końcówka `|eur` odwraca kolejność: `{{PLN 23,666|2026|eur}}` → „€5,330 (PLN 23,666)”.
+ * (rok albo okres po kresce; bez niego — kurs z buildu). Euro staje na początku, a napis kwoty
+ * w nawiasie, taki, jak go napisano: `{{PLN 23,666|2026}}` → „€5,330 (PLN 23,666)”.
  */
 export async function moneyTokens(text: string): Promise<string> {
   const parts = await Promise.all(
-    [...text.matchAll(TOKEN)].map(async ([, raw, period, first]) => {
+    [...text.matchAll(TOKEN)].map(async ([, raw, period]) => {
       const m = amountOf(raw);
       if (!m) throw new Error(`[kwoty] nieczytelna kwota w znaczniku „${raw}” (np. {{PLN 189.8 billion|2020-2022}}, {{£164,200|2025}})`);
       const { currency, from, to, scale } = m;
@@ -113,7 +129,7 @@ export async function moneyTokens(text: string): Promise<string> {
       if (currency === 'EUR') return raw;
       const rates = await getRatesFor(period?.trim(), currency);
       const upper = to === undefined ? undefined : num(to);
-      return first ? `${eurOnly(num(from), currency, rates, upper)} (${raw})` : `${raw} (${eurApprox(num(from), currency, rates, upper)})`;
+      return `${eurOnly(num(from), currency, rates, upper)} (${raw})`;
     }),
   );
   let i = 0;
@@ -147,7 +163,7 @@ export function ratesNoteFor({ day, dayDate, periods, dayCurrencies = [] }: { da
     .sort((a, b) => a.period!.localeCompare(b.period!) || a.period!.length - b.period!.length)
     .map((r) => `${r.period}: ${rate(r)}`)
     .join('; ');
-  const yearly = `Euro amounts are approximate. Amounts for past years are converted at the National Bank of Poland average mid rate for the year or period they refer to (${list}).`;
+  const yearly = `Euro amounts are approximate. Amounts for past years are converted at the National Bank of Poland average mid rate for the year or period they refer to (${list}). Percentages and multiples comparing amounts from different years are calculated in the original currency, so the euro amounts may show a different change.`;
   return day && dayDate ? `${yearly} Other amounts are converted at the NBP mid rate of ${dayDate} (table ${day.table}): ${rate(day, dayCurrencies)}.` : yearly;
 }
 

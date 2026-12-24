@@ -9,7 +9,7 @@
 import type { BarRow, CompareTable } from '@/types';
 import { formatDateIn, formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates, eurApprox, withEur, type MoneyOptions } from '@/i18n/money';
+import { chartRates, eurOnly, withEur, type MoneyOptions } from '@/i18n/money';
 import { monitoring } from '@/lib/monitoring';
 import { DATA, DISTRIBUTION, HIGH, OUTCOMES, POSITIONS, THRESHOLDS } from '@/data/zarobki-ujawnione-listy';
 
@@ -43,10 +43,12 @@ const { buckets } = monitoring;
 
 /* ── Formats ──────────────────────────────────────────────────────────────────── */
 
-/** „PLN 180,000 (≈ €42,500)” — kwota z list płac, euro po kursie 2025 r. */
+/** „€42,500 (PLN 180,000)” — kwota z list płac, euro po kursie 2025 r. */
 export const pln = (amount: number, options?: MoneyOptions) => withEur(amount, 'PLN', rates, options);
-/** „≈ €42,500” — samo euro po kursie 2025 r., gdy złote stoją już w liczbie bloku */
-export const listEur = (amount: number) => eurApprox(amount, 'PLN', rates);
+/** „€42,500” — samo euro po kursie 2025 r., gdy złote stoją obok w opisie */
+export const listEur = (amount: number) => eurOnly(amount, 'PLN', rates);
+/** „€45.5” — tysiące euro do dużej liczby KeyFacts (jednostka „thousand” stoi obok, mniejszym drukiem) */
+export const listEurK = (amount: number) => `€${Number(listEur(amount).replace(/[€,]/g, '')) / 1000}`;
 /** „Euro: NBP average rate 2025, 1 EUR = … PLN.” — do podpisów wykresów i tabel w złotych */
 export const CHART_RATES = chartRates([rates]);
 /** udział → procent w zapisie angielskim: 0.1312 → „13.1” */
@@ -131,12 +133,12 @@ export const distCaption = `Distribution of ${formatEN(POSITIONS)} payroll entri
   (b, i) => `${bucketLabel(i)} — ${pct(b.share)}%`,
 ).join(', ')}.`;
 
-/** Przedział, w którym mediana leży na pewno — po angielsku, z euro: „PLN 100,000–200,000 (≈ €23,600–47,200)”. */
+/** Przedział, w którym mediana leży na pewno — po angielsku, z euro: „€23,600–47,200 (PLN 100,000–200,000)”. */
 export const medianBucketLabel = (from: number) => {
   const i = DISTRIBUTION.findIndex((b) => b.from === from);
   if (i === -1) throw new Error('[en] zarobki-ujawnione-listy: brak przedziału mediany');
   const [low, high]: (number | undefined)[] = [buckets[i - 1], buckets[i]];
-  return `${bucketLabel(i)} (${low !== undefined && high !== undefined ? eurApprox(low, 'PLN', rates, high) : eurApprox((low ?? high)!, 'PLN', rates)})`;
+  return `${low !== undefined && high !== undefined ? eurOnly(low, 'PLN', rates, high) : eurOnly((low ?? high)!, 'PLN', rates)} (${bucketLabel(i)})`;
 };
 
 /* ── Thresholds ───────────────────────────────────────────────────────────────── */

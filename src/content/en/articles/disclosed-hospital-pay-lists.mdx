@@ -53,7 +53,7 @@ import {
   statSource,
   figSource,
   pln,
-  listEur,
+  listEurK,
   CHART_RATES,
   pct,
   toThousand,
@@ -67,6 +67,10 @@ import {
   thresholdTable,
 } from '@/data/en/zarobki-ujawnione-listy';
 import { formatEN } from '@/lib/format';
+import { getRatesFor } from '@/i18n/rates';
+import { eurStat } from '@/i18n/money';
+
+export const r2025 = await getRatesFor(2025);
 
 {/* Tłumaczenie src/content/articles/zarobki-ujawnione-listy.mdx; liczby, wykresy i tabelę liczy src/data/zarobki-ujawnione-listy.ts, teksty — src/data/en/zarobki-ujawnione-listy.ts; frontmatter (summary, keyPoints) trzeba poprawić ręcznie */}
 
@@ -79,7 +83,7 @@ Here we combine those lists into a single distribution and describe what follows
   items={[
     { value: LISTS, unit: LISTS === 1 ? 'facility' : 'facilities', desc: `with a full annual payroll list of doctors — out of ${formatEN(DATA.requests)} asked`, accuracy: 'exact', source: statSource, href: DATA.source.url },
     { value: POSITIONS, unit: POSITIONS === 1 ? 'payroll entry' : 'payroll entries', desc: `annual gross amounts for ${DATA.year} on these lists; each is a payment from one facility`, accuracy: 'exact', source: statSource, href: DATA.source.url },
-    { prefix: '~', value: MEDIAN.rounded, unit: 'PLN', desc: `median entry for the year (${listEur(MEDIAN.rounded)}), or about ${pln(toThousand(MEDIAN.rounded / 12))} a month; an estimate from the distribution`, accuracy: 'est', source: statSource, href: DATA.source.url },
+    eurStat({ prefix: '~', value: MEDIAN.rounded, desc: `, the median entry for the year, or about ${pln(toThousand(MEDIAN.rounded / 12))} a month; an estimate from the distribution`, accuracy: 'est', source: statSource, href: DATA.source.url }, { rates: r2025 }),
     { value: (OVER_500K / POSITIONS) * 100, decimals: 1, unit: '%', desc: `of entries exceed ${pln(500000)} a year; over one million — ${entries(OVER_1M)}`, accuracy: 'exact', source: statSource, href: DATA.source.url },
   ]}
 />
@@ -171,8 +175,8 @@ Lists in which the facility itself numbered the doctors are more reliable. One o
   <KeyFacts
     items={[
       { value: formatEN(EXAMPLE.doctors), label: `${EXAMPLE.doctors === 1 ? 'entry' : 'entries'} on the list` },
-      { value: formatEN(toThousand(EXAMPLE.median)), unit: 'PLN', label: 'median' },
-      { value: formatEN(EXAMPLE.max / 1e6, 2), unit: 'million PLN', label: 'highest entry' },
+      { value: listEurK(toThousand(EXAMPLE.median)), unit: `thousand (PLN\u00a0${formatEN(toThousand(EXAMPLE.median))})`, label: 'median' },
+      { value: listEurK(EXAMPLE.max), unit: `thousand (PLN\u00a0${formatEN(EXAMPLE.max / 1e6, 2)}\u00a0million)`, label: 'highest entry' },
       { value: formatEN(EXAMPLE.over500k), label: `${EXAMPLE.over500k === 1 ? 'entry' : 'entries'} above PLN 500,000` },
     ]}
   />

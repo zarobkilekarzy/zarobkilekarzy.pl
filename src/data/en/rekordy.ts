@@ -13,7 +13,7 @@ import { MONTHS_EN } from '@/lib/format';
 import type { CompareTable } from '@/types';
 import { formatEN } from '@/lib/format';
 import { getRates, getRatesFor, type Rates } from '@/i18n/rates';
-import { chartRates, eurApprox, money, type Scale } from '@/i18n/money';
+import { chartRates, eurApprox, eurOnly, money, type Scale } from '@/i18n/money';
 import { DAILY, MAZOWSZE, MONTHLY, RANKING_2025, REGIONS, YEARLY, type CaseStatus, type RecordRow } from '@/data/rekordy';
 
 export { LINKS } from '@/data/rekordy';
@@ -56,12 +56,12 @@ function parseAmount(pl: string) {
 }
 
 /**
- * Kwota wiersza tabeli: „ponad 2 mln zł” → { amount: „over PLN 2 million”, eur: „(≈ €470,000)” }.
+ * Kwota wiersza tabeli: „ponad 2 mln zł” → { amount: „over €470,000”, eur: „(PLN 2 million)” }.
  * Euro idzie do linijki okresu, a nie obok kwoty: kolumna kwoty jest wąska, a kwota się nie łamie.
  */
 const amountEN = (pl: string, r: Rates) => {
   const a = parseAmount(pl);
-  return { amount: `${a.prefix}${money(a.value, 'PLN', a.options)}`, eur: `(${eurApprox(a.value, 'PLN', r)})` };
+  return { amount: `${a.prefix}${eurOnly(a.value, 'PLN', r)}`, eur: `(${money(a.value, 'PLN', a.options)})` };
 };
 
 /** „ponad 55 800 zł” → „over PLN 55,800” (bez euro — do tabel z wieloma kolumnami kwot) */

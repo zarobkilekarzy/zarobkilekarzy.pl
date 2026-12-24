@@ -35,7 +35,7 @@ import {
 } from '@/data/en/apteka-pieniadz-publiczny';
 import { formatEN } from '@/lib/format';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates, withEur } from '@/i18n/money';
+import { chartRates, eurStat, withEur } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/apteka-pieniadz-publiczny.mdx; wykres i tabelę liczy src/data/en/apteka-pieniadz-publiczny.ts. Kwoty w tekście: ui/Money z value={bn(x)}, scale="billion" i rokiem kwoty w `year` — bn()/mn() zaokrąglają jak fmt w wersji polskiej. */}
 
@@ -44,6 +44,8 @@ export const r2019 = await getRatesFor(2019);
 export const r2024 = await getRatesFor(2024);
 export const r2025 = await getRatesFor(2025);
 export const r2022to2024 = await getRatesFor('2022-2024');
+export const r2023 = await getRatesFor(2023);
+export const r2026 = await getRatesFor(2026);
 
 A prescription sets two streams of money in motion at once. Part of the price of a medicine is paid by the National Health Fund (NFZ) as reimbursement, and the rest by the patient at the pharmacy till. In this analysis we separate these streams and give their size according to the NFZ and Statistics Poland (GUS). We also describe two phenomena that are often lumped together. Online prescription services (*receptomaty*), which issue prescriptions on the basis of a questionnaire, earn mainly from patients’ money. Public money, by contrast, was fraudulently obtained through prescriptions for compounded medicines, prepared in the pharmacy.
 
@@ -87,9 +89,9 @@ GUS measures something else: the value of prescription medicines sold in pharmac
 <StatRow
   label="Prescription medicines in pharmacies, 2025"
   items={[
-    { value: GUS_2025.sales, decimals: 1, unit: 'PLN bn', desc: 'value of sales of prescription medicines, reimbursed and full-price', accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus },
-    { value: GUS_2025.refund, decimals: 1, unit: 'PLN bn', desc: `covered by the NFZ — ${fmt(GUS_2025.refundShare)}% of the value of sales (in 2022, ${fmt(GUS_2025.refundShare2022)}%)`, accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus },
-    { value: GUS_2025.patients, decimals: 1, unit: 'PLN bn', desc: 'paid by patients: co-payments for reimbursed medicines and full prices of non-reimbursed medicines', accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus },
+    eurStat({ value: GUS_2025.sales, decimals: 1, desc: ', the value of sales of prescription medicines, reimbursed and full-price', accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus }, { rates: r2025, scale: 'billion' }),
+    eurStat({ value: GUS_2025.refund, decimals: 1, desc: `covered by the NFZ — ${fmt(GUS_2025.refundShare)}% of the value of sales (in 2022, ${fmt(GUS_2025.refundShare2022)}%)`, accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus }, { rates: r2025, scale: 'billion' }),
+    eurStat({ value: GUS_2025.patients, decimals: 1, desc: 'paid by patients: co-payments for reimbursed medicines and full prices of non-reimbursed medicines', accuracy: 'exact', source: 'GUS, 25.06.2026', href: LINKS.gus }, { rates: r2025, scale: 'billion' }),
   ]}
 />
 
@@ -106,7 +108,7 @@ An online prescription service (*receptomat*) is a service in which the patient 
 <StatRow
   label="Online prescription services in 2019 and 2023"
   items={[
-    { value: RECEPTOMATY.value[2023] / 1e6, decimals: 1, unit: 'PLN million', desc: `value of medicines bought on prescriptions from online services in 2023; in 2019, ${withEur(mn(RECEPTOMATY.value[2019] / 1e6), 'PLN', r2019, { scale: 'million' })}`, accuracy: 'exact', source: 'Ministry of Health, team report, 2024', href: LINKS.mzRaport },
+    eurStat({ value: RECEPTOMATY.value[2023] / 1e6, decimals: 1, desc: `, the value of medicines bought on prescriptions from online services in 2023; in 2019, ${withEur(mn(RECEPTOMATY.value[2019] / 1e6), 'PLN', r2019, { scale: 'million' })}`, accuracy: 'exact', source: 'Ministry of Health, team report, 2024', href: LINKS.mzRaport }, { rates: r2023, scale: 'million' }),
     { value: RECEPTOMATY.refundedShare[2023], decimals: 2, unit: '%', desc: `of this value was accounted for by reimbursed medicines; in 2019, ${formatEN(RECEPTOMATY.refundedShare[2019], 2)}%`, accuracy: 'exact', source: 'Ministry of Health, team report, 2024', href: LINKS.mzRaport },
     { value: RECEPTOMATY.prescriptions[2023] / 1e6, decimals: 2, unit: 'million prescriptions', desc: `in 2023, for ${formatEN(RECEPTOMATY.people[2023])} people; ${RECEPTOMATY.firms[2023]} companies`, accuracy: 'exact', source: 'Ministry of Health, team report, 2024', href: LINKS.mzRaport },
   ]}
@@ -127,7 +129,7 @@ The problem with online prescription services therefore concerns above all patie
   label={`The Patient Ombudsman and online prescription services, as of ${dateEN(RPP.asOf)}`}
   items={[
     { value: RPP.decisions, unit: 'decisions', desc: 'ordering the cessation of practices infringing the collective rights of patients', accuracy: 'exact', source: 'Patient Ombudsman, 27.08.2026', href: LINKS.rpp },
-    { prefix: '~', value: RPP.fines, decimals: 1, unit: 'PLN million', desc: 'in fines for failure to comply with these decisions', accuracy: 'est', source: 'Patient Ombudsman, 27.08.2026', href: LINKS.rpp },
+    eurStat({ prefix: '~', value: RPP.fines, decimals: 1, desc: 'in fines for failure to comply with these decisions', accuracy: 'est', source: 'Patient Ombudsman, 27.08.2026', href: LINKS.rpp }, { rates: r2026, scale: 'million' }),
     { value: RPP.complaints, unit: 'complaints', desc: `to the administrative court; ${RPP.judgments} judgments have been issued and none overturned the Ombudsman’s decision`, accuracy: 'exact', source: 'Patient Ombudsman, 27.08.2026', href: LINKS.rpp },
   ]}
 />
@@ -144,7 +146,7 @@ The Ombudsman has also sent about {RPP.professional} notifications to the discip
 
 A compounded medicine, for example an ointment, is prepared by a pharmacist in the pharmacy according to a prescription, and the NFZ may reimburse it. In July 2025 the Fund, the Central Bureau of Investigation of the Police (CBŚP) and the Regional Prosecutor’s Office in Zielona Góra announced that they had broken up groups which, according to investigators, fraudulently obtained reimbursement in this way. In 2022–2024 this was allegedly almost {formatEN(RECEPTURA.prescriptions)},000 prescriptions with false information about the need to prepare a compounded medicine. According to the Fund, the NFZ’s losses amount to at least <Money value={RECEPTURA.loss * 1e6} scale="million" decimals={0} year="2022-2024" />. {RECEPTURA.charged} people have been charged, among them doctors, owners and employees of pharmacies and entrepreneurs.[^nfz-receptura] These are charges, not judgments.
 
-The case was detected by an analysis of reimbursement data. In one primary care clinic, reimbursement of an ointment for pressure sores rose from <Money value={RECEPTURA.ointment2019} year={2019} /> in 2019 to <Money value={mn(RECEPTURA.ointment2022 / 1e6)} scale="million" year={2022} /> in 2022, i.e. about {formatEN(OINTMENT_GROWTH)}-fold. In February 2023 the clinic issued more than {RECEPTURA.febPrescriptions} prescriptions for this ointment, which accounted for {RECEPTURA.febShare}% of such prescriptions in the whole country.[^nfz-receptura] The NFZ is thus able to compare the prescriptions of one facility with data from the whole country. We have not found regularly published compilations of this kind; we know the results of such analyses from announcements made after arrests.
+The case was detected by an analysis of reimbursement data. In one primary care clinic, reimbursement of an ointment for pressure sores rose from <Money value={RECEPTURA.ointment2019} year={2019} /> in 2019 to <Money value={mn(RECEPTURA.ointment2022 / 1e6)} scale="million" year={2022} /> in 2022, i.e. about {formatEN(OINTMENT_GROWTH)}-fold in zloty. In February 2023 the clinic issued more than {RECEPTURA.febPrescriptions} prescriptions for this ointment, which accounted for {RECEPTURA.febShare}% of such prescriptions in the whole country.[^nfz-receptura] The NFZ is thus able to compare the prescriptions of one facility with data from the whole country. We have not found regularly published compilations of this kind; we know the results of such analyses from announcements made after arrests.
 
 Separately, the mgr.farm website described a notification filed by the NFZ on 27 March 2024. It concerned the fraudulent obtaining of more than <Money value={60000000} scale="million" decimals={0} year="2022-2023" /> of reimbursement for compounded medicines in 2022–2023. One of the pharmacies covered by the notification received <Money value={6190000} scale="million" decimals={2} year="2022-2023" /> of reimbursement for medicines prescribed by a single doctor. That doctor allegedly issued prescriptions for social care homes from all over Poland, and the pharmacy allegedly reported production beyond its staffing capacity. According to this description, the mechanism also exploited a difference in VAT: raw materials were bought with 23% tax, and the finished medicine was sold with 8% tax. The notification went to the regional prosecutor’s office, which joined it to an investigation already under way.[^mgrfarm] The case is ongoing. The sources do not show whether it is part of the July 2025 case, so we do not add up the amounts of the two cases.
 

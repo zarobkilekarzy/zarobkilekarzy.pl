@@ -1,0 +1,368 @@
+---
+title: "Jak zostać lekarzem w Polsce z zagranicznym dyplomem"
+seoTitle: "Lekarz z zagranicznym dyplomem w Polsce"
+category: Przewodnik
+topic: ksztalcenie
+date: 2026-12-24
+summary: "O drodze do pracy lekarza w Polsce decydują dwie rzeczy: kraj, który wydał dyplom, i obywatelstwo. Obywatel UE z dyplomem innego kraju UE składa dokumenty w izbie lekarskiej, a lekarz z dyplomem spoza UE przechodzi weryfikację, staż i egzaminy."
+description: "Dyplom z UE, spoza UE, z Ukrainy lub Białorusi: jakie egzaminy, dokumenty, opłaty i terminy dzielą lekarza od prawa wykonywania zawodu w Polsce."
+keyPoints:
+  - "Zarobki: mediana specjalisty w szpitalu to 23 666 zł brutto miesięcznie na etacie i 25 595 zł na kontrakcie, z jednej umowy. To ponad 3 razy więcej niż mediana płac w Polsce."
+  - "Dyplom z innego kraju UE i obywatelstwo UE: bez stażu i egzaminu końcowego, ale ze znajomością polskiego. Izba lekarska ma miesiąc na decyzję od złożenia kompletu dokumentów."
+  - "Dyplom spoza UE: nostryfikacja na uczelni albo egzamin LEW po polsku, potem staż, egzamin LEK i egzamin z języka polskiego."
+  - "Ukraina i Białoruś: osobnego trybu dziś nie ma. Ścieżka dla lekarzy z Ukrainy przyjmowała wnioski do 24 października 2024 r."
+related:
+  - lekarze-ze-wschodu
+  - specjalizacja-lekarska
+---
+import Aside from '@/components/blocks/Aside.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import Steps from '@/components/blocks/Steps.astro';
+import LicenseRoutes from '@/components/droga-do-zawodu/LicenseRoutes.astro';
+import { LINKS as PIT_LINKS, ROWS as PIT, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
+import { AUTUMN_2026, field } from '@/data/puste-miejsca-specjalizacyjne';
+import { B2B, GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
+import { formatPL } from '@/lib/format';
+
+export const POLISH_MEDIAN = GUS_MAY_2026.deciles[4];
+export const payRows = [
+  { group: 'Dla porównania', label: 'Mediana płac w Polsce', value: POLISH_MEDIAN, secondary: true },
+  { group: 'Płaca zasadnicza lekarza, bez dyżurów i dodatków', label: 'Lekarz stażysta', value: 8458.38 },
+  { label: 'Rezydent', note: 'najniższa stawka', value: 10595.24 },
+  { label: 'Rezydent', note: 'najwyższa stawka', value: 12714.29 },
+  { label: 'Specjalista na etacie', note: 'ustawowe minimum', value: SPECIALIST_FLOOR.monthly },
+  { group: 'Mediana z jednej umowy w szpitalu', label: 'Specjalista na etacie', value: MEDIANS.specEtat, highlight: true },
+  { label: 'Specjalista na kontrakcie', value: MEDIANS.specKontrakt, highlight: true },
+].map((row) => ({ ...row, display: `${formatPL(Math.round(row.value))} zł` }));
+export const payCaption = `Miesięczne zarobki lekarzy w Polsce brutto w 2026 r.: ${payRows.map((row) => `${row.label}${row.note ? ` (${row.note})` : ''} — ${row.display}`).join('; ')}.`;
+export const pitTop = [...PIT].sort((a, b) => b.count.total - a.count.total).slice(0, 10).sort((a, b) => b.d[4] - a.d[4]);
+export const pitRows = [
+  ...pitTop.map((row) => ({ label: row.name, note: `górne 10%: od ${formatPL(Math.round(row.d[8] / 1000))} tys. zł`, value: row.d[4], highlight: true })),
+  { label: 'Mediana płac w Polsce', note: 'razy 12 miesięcy', value: POLISH_MEDIAN * 12, secondary: true },
+].map((row) => ({ ...row, display: `${formatPL(Math.round(row.value / 1000))} tys. zł` }));
+export const pitCaption = `Mediana rocznej sumy w PIT za ${PIT_SOURCE.year} r. w dziesięciu najliczniejszych specjalizacjach: ${pitRows.map((row) => `${row.label} ${row.display} (${row.note})`).join('; ')}.`;
+export const pitMedian = (name) => {
+  const row = pitTop.find((r) => r.name === name);
+  if (!row) throw new Error(`[jak-zostac-lekarzem] brak specjalizacji: ${name}`);
+  return `${formatPL(Math.round(row.d[4] / 1000))} tys. zł`;
+};
+export const pitMillion = (() => {
+  const n = pitTop.filter((row) => row.d[8] > 1_000_000).length;
+  if (n !== 6) throw new Error(`[jak-zostac-lekarzem] próg 1 mln zł: ${n} specjalizacji, w tekście 6`);
+  return n;
+})();
+export const FULL_TIME = 160; // godzin w miesiącu, pełny etat w przybliżeniu
+export const emptyResidencies = AUTUMN_2026.residency.offered - AUTUMN_2026.residency.filled;
+export const filledOf = (name) => { const f = field(name); return `${formatPL(f.rezFilled)} z ${formatPL(f.rez)}`; };
+export const contractTable = {
+  columns: ['', 'Etat', 'Kontrakt'],
+  rows: [
+    { cells: ['Kim jesteś', 'Pracownikiem szpitala', 'Właścicielem firmy, który wystawia faktury'] },
+    { cells: ['Stawka', 'Nie niższa niż ustawowe minimum', 'Do uzgodnienia'] },
+    { cells: ['Godziny', 'Limity z przepisów o czasie pracy', 'Do uzgodnienia, bez tych limitów'] },
+    { cells: ['Urlop i choroba', 'Płatne', 'Płatne tylko wtedy, gdy zapiszesz to w umowie albo opłacisz ubezpieczenie'] },
+    { cells: ['Podatki i składki', 'Rozlicza szpital', 'Rozliczasz sam; możesz wybrać ryczałt 14% od przychodu'] },
+  ],
+};
+
+export const fees = {
+  columns: ['Etap', 'Opłata', 'Kiedy'],
+  rows: [
+    { cells: ['Nostryfikacja', 'Ustala uczelnia, najwyżej 4825 zł', 'Według kalendarza uczelni'] },
+    { cells: ['Egzamin LEW', '700 zł', 'Dwa razy w roku; zgłoszenia do 28 lutego i do 31 lipca'] },
+    { cells: ['Egzamin LEK', 'Pierwsze zgłoszenie po polsku bezpłatne, w języku obcym 400 zł', 'Dwa razy w roku; zgłoszenia do 15 lipca i do 30 listopada'] },
+    { cells: ['Egzamin z języka polskiego', '500 zł', 'Terminy ogłasza Naczelna Izba Lekarska'] },
+    { cells: ['Zgoda ministra na zakres czynności', 'Bezpłatnie', 'Bez stałych terminów; projekt ustawy przewiduje koniec przyjmowania wniosków'] },
+  ],
+};
+
+Leczyć w Polsce może osoba z **prawem wykonywania zawodu** (PWZ). Przyznaje je okręgowa rada lekarska, czyli organ samorządu lekarzy w regionie, w którym chcesz pracować.[^uzl-pwz] Odpowiedz na trzy pytania, a zobaczysz swoją drogę.
+
+<LicenseRoutes />
+
+„UE” oznacza tu także Norwegię, Islandię, Liechtenstein i Szwajcarię. Jak obywateli UE ustawa traktuje też m.in. członków ich rodzin, rezydentów długoterminowych UE, uchodźców, osoby z ochroną uzupełniającą i część cudzoziemców z dokumentem pobytowym, który pozwala pracować.[^uzl-ue] Zanim zaczniesz, zapytaj izbę lekarską, do której grupy należysz.
+
+## Dlaczego warto: zarobki
+
+Zarabiasz już na stażu, a pensja rośnie z każdym etapem. Specjalista dostaje w szpitalu ok. **24–26 tys. zł brutto miesięcznie**, czyli ponad 3 razy więcej, niż wynosi mediana płac w Polsce.[^rp-aotmit][^gus-placa]
+
+<Figure
+  title="Od 8,5 tys. zł na stażu do ok. 25 tys. zł u specjalisty"
+  note="Kwoty brutto miesięcznie. Płace zasadnicze od 1 lipca 2026 r., mediany z lutego 2026 r., mediana płac w Polsce z maja 2026 r."
+  source={[
+    { label: 'M.P. 2026 poz. 192 i Dz.U. 2022 poz. 2139 (stażysta, specjalista)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' },
+    { label: 'Dz.U. 2026 poz. 856 (rezydenci)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf' },
+    { label: 'AOTMiT za: Rzeczpospolita, 27.05.2026', href: PAY_LINKS.aotmit },
+    { label: 'GUS, maj 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={payRows} max={30000} unit="zł" caption={payCaption} />
+</Figure>
+
+- **Rezydent** to lekarz w trakcie specjalizacji, zatrudniony na umowę o pracę. Zaczyna od 10 595,24 zł, a więcej dostaje w dziedzinach priorytetowych, np. w chorobach wewnętrznych, pediatrii i psychiatrii: 11 654,76 zł przez pierwsze dwa lata, potem 12 714,29 zł.[^rez-placa]
+- **Etat** daje pensję nie niższą niż ustawowe minimum, a do tego płatny urlop i chorobowe.[^najnizsze]
+- **Kontrakt** to współpraca szpitala z lekarzem, który prowadzi własną firmę. Na kontrakcie albo zleceniu pracuje ok. 73% specjalistów.[^rp-aotmit]
+
+To zarobki po uzyskaniu PWZ. Wcześniej, w czasie nostryfikacji albo przygotowań do LEW i nauki polskiego, nie możesz pracować jako lekarz.
+
+## Kontrakt: stawka do uzgodnienia
+
+Szpitale płacą specjalistom na kontrakcie **{B2B.mid.from}–{B2B.mid.to} zł za godzinę** w średnich miastach, {B2B.big.from}–{B2B.big.to} zł w dużych, a na oddziałach ratunkowych i w intensywnej terapii do {B2B.max} zł.[^wds] Przy {FULL_TIME} godzinach w miesiącu dolny przedział daje {formatPL(B2B.mid.from * FULL_TIME)}–{formatPL(B2B.mid.to * FULL_TIME)} zł. To nasze wyliczenie i kwota na fakturze: podatek, składki i ubezpieczenie opłacasz z niej sam.
+
+<Comparison table={contractTable} />
+
+Możesz podpisać umowy z kilkoma szpitalami i przychodniami albo łączyć kontrakt z etatem. Potrzebujesz firmy wpisanej do rejestru przedsiębiorców (CEIDG), praktyki zarejestrowanej w izbie lekarskiej i ubezpieczenia odpowiedzialności cywilnej.[^praktyka] Ryczałt 14% liczy się od całego przychodu, bez odejmowania kosztów. Tracisz do niego prawo, jeśli w tym samym albo poprzednim roku robiłeś to samo na etacie u tego samego pracodawcy.[^ryczalt]
+
+**Kto może założyć firmę?** Obywatel UE na takich samych zasadach jak Polak. Z pozostałych osób m.in. posiadacze pobytu stałego, pobytu rezydenta długoterminowego UE, Niebieskiej Karty UE i Karty Polaka, małżonkowie obywateli polskich z pobytem czasowym oraz osoby ze statusem uchodźcy, ochroną uzupełniającą lub czasową.[^firma] Jeśli nie należysz do żadnej z grup wymienionych w ustawie, zostaje etat albo zlecenie. Lekarz pracujący [za zgodą ministra](#zgoda-ministra-dla-specjalistow) może być zatrudniony tylko na umowę o pracę.[^uzl-zgoda]
+
+**Co się zmieni.** Ustawa podpisana 11 grudnia 2026 r. ogranicza stawkę zasadniczą za świadczenia finansowane przez NFZ, czyli publicznego płatnika, do 1/20 płacy minimalnej za godzinę. W 2027 r. to **247,50 zł**. Limit nie obejmuje świadczeń opłacanych prywatnie. Szczegóły są w przewodniku [Limity płac medyków](/przewodnik/limity-plac-medykow/), a różnice między umowami w tekście [Kontrakt czy etat](/mechanizmy/kontrakt-vs-etat/).
+
+## Ile lekarze wykazują w PIT
+
+Zeznanie podatkowe (PIT) sumuje zarobki z całego roku i ze wszystkich miejsc pracy. W dziesięciu najliczniejszych specjalizacjach mediana za {PIT_SOURCE.year} r. wynosi od **{pitMedian('Pediatria')}** w pediatrii do **{pitMedian('Radiologia i diagnostyka obrazowa')}** w radiologii. W sześciu z nich górne 10% wykazało ponad **1 mln zł**.[^mf-pit]
+
+<Figure
+  title="Mediana w PIT: od 298 do 618 tys. zł rocznie"
+  note="Suma za 2025 r. przed podatkiem: dochód z etatu, zleceń i firmy, a przy ryczałcie przychód przed odjęciem kosztów. Mediana płac w Polsce: maj 2026 r. razy 12, inna miara, porównanie orientacyjne. Zmiany względem źródła: wybór specjalizacji i zaokrąglenie."
+  source={[
+    { label: `MF, pismo ${PIT_SOURCE.sign}; opracowanie © 2026 KR Consulting, licencja CC BY-NC-SA 4.0`, href: PIT_LINKS.krc },
+    { label: 'GUS, maj 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={pitRows} max={700000} unit="zł" caption={pitCaption} />
+</Figure>
+
+Te kwoty są wyższe niż pensje z jednego szpitala, bo wielu lekarzy łączy kilka miejsc pracy, a część prowadzi prywatny gabinet. Nie są jednak zarobkami na rękę. W większości tych specjalizacji co najmniej połowa osób rozlicza ryczałt, więc do sumy wchodzi ich przychód przed odjęciem kosztów. Lista, z której korzystało ministerstwo, to też nie wszyscy lekarze: przeważają na niej osoby z własną firmą.[^mf-pit] Wszystkie 59 specjalizacji, także stomatologiczne, są w zestawieniu [Dochody lekarzy w PIT](/dane/dochody-w-pit/).
+
+## Dyplom z innego kraju UE i obywatelstwo UE
+
+Dyplom lekarza z innego niż Polska państwa UE jest uznawany bez nostryfikacji, stażu i egzaminu końcowego, jeśli figuruje w [wykazie ministra zdrowia](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf). Wykaz podaje dla każdego kraju nazwę dyplomu i świadectwo, które trzeba do niego dołączyć (świadectwo towarzyszące).[^uzl-pwz][^wykaz-dyplomow] Do okręgowej izby lekarskiej składasz:
+
+- dyplom i świadectwo towarzyszące, jeśli wykaz go wymaga;
+- dokument o stanie zdrowia oraz zaświadczenie z kraju UE o niekaralności i postawie etycznej, wydane najwyżej 3 miesiące wcześniej;
+- oświadczenie o pełnej zdolności do czynności prawnych;
+- potwierdzenie znajomości polskiego.[^uzl-dok]
+
+O brakach formalnych izba zawiadamia w ciągu 14 dni, a decyzję wydaje najpóźniej w miesiąc od złożenia wszystkich dokumentów.[^uzl-termin]
+
+**Nazwy twojego dyplomu nie ma w wykazie?** Poproś właściwy urząd w kraju UE, w którym powstał dyplom, o zaświadczenie, że studia spełniają minimalne wymogi unijne, a dyplom jest tam uznawany za odpowiadający tym z wykazu. Przy starszych dyplomach, ze studiów zaczętych przed datą wskazaną w ustawie dla danego kraju, potrzebne jest zaświadczenie o 3 kolejnych latach praktyki z ostatnich 5 lat.[^uzl-nabyte] Jeśli dyplom jest w wykazie, a brakuje wymaganego świadectwa towarzyszącego, trzeba odbyć staż i zdać LEK.
+
+Lekarz, który przyjeżdża do Polski tylko tymczasowo i okazjonalnie, może pracować bez polskiego PWZ, po złożeniu oświadczenia w Naczelnej Radzie Lekarskiej.[^uzl-uslugi]
+
+## Dyplom spoza UE krok po kroku
+
+Weryfikacja dyplomu, staż i LEK są takie same bez względu na obywatelstwo, także dla Polaków: liczy się kraj wydania dyplomu.
+
+<Steps>
+
+1. **Potwierdź dyplom.** Masz do wyboru dwie możliwości. **Nostryfikację** prowadzi polska uczelnia medyczna: porównuje program studiów i może zlecić egzaminy lub praktyki. Ma na to 90 dni, do których nie wlicza się czasu na te egzaminy i praktyki.[^nostryfikacja] Uczelnie z adresami są na [liście Ministerstwa Zdrowia](https://www.gov.pl/web/zdrowie/wykonywanie-zawodu-bez-zadnych-ograniczen). **Lekarski Egzamin Weryfikacyjny (LEW)** to 200 pytań testowych po polsku; zdaje się go od 60% punktów, a liczba podejść nie jest ograniczona.[^lew]
+
+2. **Zdaj egzamin z języka polskiego** przed Naczelną Radą Lekarską, chyba że masz za sobą studia medyczne po polsku albo jesteś obywatelem UE i masz dokument z wykazu ministra.[^uzl-jezyk]
+
+3. **Odbierz w izbie PWZ na czas stażu i odbądź staż.** Zaczyna się 1 marca albo 1 października, trwa 13 miesięcy i jest płatny: od 1 lipca 2026 r. 8458,38 zł brutto miesięcznie.[^uzl-start][^staz][^placa] Miejsce proponujesz we wniosku, a kieruje cię izba.[^uzl-start] Jeśli masz już za sobą staż lub praktykę poza UE, możesz wystąpić o uznanie ich w całości albo w części. Wniosek do ministra zdrowia składasz przez Centrum Medyczne Kształcenia Podyplomowego (CMKP).[^uzl-staz]
+
+4. **Zdaj Lekarski Egzamin Końcowy (LEK).** To 200 pytań, a próg wynosi 56%.[^lek]
+
+5. **Złóż w izbie wniosek o pełne PWZ.** Nie ogranicza cię ono do jednej placówki ani do wybranych czynności.[^uzl-pwz]
+
+</Steps>
+
+**Od dyplomu minęło ponad 5 lat?** Jeśli dopiero teraz podejmujesz pracę w zawodzie, przed przyznaniem PWZ musisz odbyć przeszkolenie teoretyczne. Program, miejsce i czas określa izba, a koszt ponosisz sam. Nie dotyczy to obywateli UE z dyplomem z wykazu, którzy nie mieli jeszcze polskiego PWZ.[^uzl-5lat]
+
+**Dokumenty.** Do LEW i do uznania stażu potrzebny jest dyplom z apostille i tłumaczenia przysięgłe.[^lew][^uzl-staz] Apostille wydają państwa, które przystąpiły do konwencji haskiej ([lista](https://www.hcch.net/en/instruments/conventions/status-table/?cid=41)). Jeśli twojego kraju na niej nie ma, dyplom legalizuje polski konsul.
+
+**Nie masz dyplomu z powodu wojny lub ucieczki?** Uchodźcy, osoby z ochroną uzupełniającą i czasową mogą wystąpić do uczelni o potwierdzenie, że ukończyły studia. Dołączają dokumenty, które mają, np. o zaliczonych zajęciach, egzaminach i pracy.[^potwierdzenie]
+
+**Inny kraj UE uznał już twój dyplom?** Jeśli masz obywatelstwo UE i 3 lata pracy jako lekarz w tym kraju, możesz wystąpić do ministra zdrowia o uznanie kwalifikacji. Minister może wymagać stażu adaptacyjnego albo testu umiejętności.[^uzl-5c]
+
+Wynik LEW mocno zależy od sesji: 4 listopada 2026 r. zdało **179 z 279 osób (64%)**, a wcześniej zwykle ok. 10%.[^lew-wynik] Dlaczego ten egzamin jest trudniejszy od LEK, wyjaśniamy w analizie [Lekarze ze Wschodu](/analizy/lekarze-ze-wschodu/).
+
+## Dyplom bez nostryfikacji, ale ze stażem
+
+Nostryfikacja i LEW nie są potrzebne, ale zostają staż, LEK i znajomość polskiego. Ta droga dotyczy dwóch grup:
+
+- **Absolwentów polskich uczelni**, bez względu na obywatelstwo, więc także obywateli UE.[^uzl-staz-pl]
+- **Obywateli krajów spoza UE z dyplomem z UE**, także wtedy, gdy w innym kraju UE mają już prawo do pracy.[^uzl-cudz]
+
+Jeśli podejmujesz pracę w zawodzie ponad 5 lat po dyplomie, obowiązuje cię też przeszkolenie teoretyczne określone przez izbę.[^uzl-5lat]
+
+Absolwenci studiów lekarskich po angielsku na polskich uczelniach mogą zdać LEK w języku, w którym studiowali, ale do pracy i tak muszą potwierdzić znajomość polskiego.[^uzl-lek-jezyk] O samych studiach piszemy w tekście [English Division](/analizy/english-division/).
+
+Brytyjski dyplom wydany przed 1 stycznia 2021 r. jest traktowany jak unijny, a obywatele Wielkiej Brytanii z takim dyplomem i świadectwem towarzyszącym nie muszą odbywać stażu ani zdawać LEK.[^uzl-uk]
+
+## Ukraina i Białoruś
+
+**Ukraina.** Od 2022 r. działała osobna ścieżka: minister zdrowia dopuszczał do pracy bez uznania dyplomu. Wnioski przyjmowano do 24 października 2024 r.,[^dz854] a przepis uchylono 5 marca 2026 r.[^ukr] Nowe osoby obowiązują te same zasady co innych lekarzy z dyplomem spoza UE. Co stało się z wydanymi już zgodami i wymogiem certyfikatu B1, opisujemy w analizie [Lekarze ze Wschodu](/analizy/lekarze-ze-wschodu/). Kto już pracuje na podstawie takiej zgody, może wystąpić o uznanie 2 lat pracy zamiast stażu.[^uzl-2lata]
+
+**Białoruś.** W przepisach o zawodzie lekarza nie ma osobnej ścieżki dla Białorusi. Umowa o uznawaniu wykształcenia przestała obowiązywać 3 listopada 2023 r., a dyplomy lekarskie wymagają nostryfikacji.[^bialorus] Zamiast niej można zdać LEW.
+
+## Zgoda ministra dla specjalistów
+
+Specjalista z dyplomem spoza UE może zacząć pracę bez nostryfikacji, stażu i LEK, jeśli:
+
+- przez co najmniej 3 z ostatnich 5 lat pracował jako specjalista;
+- ma zaświadczenie z polskiego szpitala lub przychodni, która chce go zatrudnić;
+- ma dyplom lekarza i dyplom specjalisty z apostille albo legalizacją.[^uzl-zgoda]
+
+Po zgodzie ministra izba wydaje PWZ ograniczone do wskazanej placówki, zakresu czynności i okresu, najwyżej na 5 lat i bez przedłużenia. Placówka zatrudnia cię wtedy **wyłącznie na umowę o pracę**, więc kontrakt nie wchodzi w grę. Wcześniej trzeba pokazać dokument potwierdzający polski na poziomie B1.[^b1] Przez pierwszy rok lekarz pracuje pod nadzorem opiekuna.[^uzl-zgoda]
+
+Równolegle można starać się o pełne PWZ: przez nostryfikację albo LEW, potem LEK i egzamin z polskiego. Zamiast stażu minister może uznać **2 lata pracy w Polsce** z ostatnich 4 lat, w wymiarze pełnego etatu, w placówce finansowanej ze środków publicznych i z pozytywną opinią jej kierownika.[^uzl-2lata]
+
+<Aside variant="info" title="Ta droga może się zamknąć">
+
+Ministerstwo Zdrowia chce zakończyć przyjmowanie wniosków. W projekcie ustawy z czerwca 2026 r. wpisało datę 31 grudnia 2026 r., ale **24 grudnia projekt był nadal na etapie konsultacji**: nie przyjął go rząd i nie trafił do Sejmu.[^ud384] Dopóki zmiana nie wejdzie w życie, wnioski składa się na obecnych zasadach. Aktualny stan sprawdź w ministerstwie, zanim złożysz dokumenty.
+
+Ten sam projekt skraca staż do 6 miesięcy, ale tylko staże rozpoczęte od 1 października 2027 r.[^ud384]
+
+</Aside>
+
+## Wiza, pobyt i zezwolenie na pracę
+
+**Obywatel UE** nie potrzebuje wizy ani zezwolenia na pracę. Jeśli zostaje dłużej niż 3 miesiące, musi zarejestrować pobyt.[^pobyt-ue]
+
+**Obywatel innego kraju** potrzebuje podstawy pobytu, która pozwala pracować, np. wizy wydanej w celu wykonywania pracy albo zezwolenia na pobyt czasowy. Lekarz z PWZ nie musi mieć osobnego zezwolenia na pracę.[^praca-lekarz] Zwolnienie nie zastępuje wizy, a bez PWZ nie działa.
+
+O wizę występuje się do polskiego konsula, a o zezwolenie na pobyt czasowy do wojewody. Uchodźcy, osoby z ochroną uzupełniającą lub czasową i posiadacze pobytu stałego mogą pracować bez dodatkowych zezwoleń, ale jako lekarze dopiero po uzyskaniu PWZ.[^wolny-dostep]
+
+## Jak potwierdzić znajomość polskiego
+
+Egzamin Naczelnej Rady Lekarskiej ma cztery części: dyktando, rozumienie ze słuchu, czytanie i rozmowę z pacjentem odgrywaną przed komisją. Z każdej trzeba zdobyć co najmniej 55%. Zaliczone części przechodzą na kolejne podejście, możliwe po 6 miesiącach.[^egz-jezyk]
+
+Obywatel UE może zamiast tego przedstawić dokument z wykazu ministra, np. polską maturę, LEK lub LEW zdany po polsku albo dokument z innego kraju UE, który potwierdza znajomość polskiego w zakresie potrzebnym do pracy.[^wykaz-jezyk] Zwykły certyfikat B1 wystarcza tylko przy zgodzie ministra.[^b1]
+
+## Ile to kosztuje i ile trwa
+
+<Comparison table={fees} />
+
+Górną granicę opłaty za nostryfikację wyliczyliśmy z przepisów: to połowa minimalnego wynagrodzenia profesora, które w 2026 r. wynosi 9650 zł.[^nostryfikacja][^profesor] Tyle pobiera np. Uniwersytet Medyczny we Wrocławiu.[^umw] Do tego dochodzą tłumaczenia i apostille. Pozostałe kwoty i terminy podają Centrum Egzaminów Medycznych i rozporządzenie o egzaminie z polskiego.[^lew][^lek][^egz-jezyk]
+
+**Dyplom z innego kraju UE i obywatelstwo UE:** decyzja zapada najpóźniej miesiąc po złożeniu kompletu dokumentów.[^uzl-termin] O długości całej drogi decyduje więc nauka polskiego.
+
+**Dyplom spoza UE:** licz co najmniej **ok. półtora roku**, bez nauki języka. To nasz szacunek: do 90 dni nostryfikacji, 13 miesięcy stażu i czekanie na jego początek w marcu albo październiku. Dodatkowe egzaminy na uczelni, powtarzany LEW lub oczekiwanie na sesję LEK wydłużają drogę.
+
+## Jeśli masz już specjalizację
+
+Tytuł specjalisty z UE, który jest w wykazie, obywatelowi UE uznaje się za równoważny z polskim.[^uzl-spec-ue] Przy tytule spoza UE najpierw potrzebne jest PWZ, a potem decyzja ministra. Wniosek składa się przez CMKP, które porównuje czas i program szkolenia z polskim.[^uzl-spec]
+
+Lekarz bez specjalizacji może po uzyskaniu PWZ ubiegać się o miejsce szkoleniowe. Wnioski przyjmuje się w lutym i we wrześniu.[^uzl-nabor] Jak wygląda nabór i szkolenie, opisujemy w tekście [Specjalizacja lekarska](/analizy/specjalizacja-lekarska/).
+
+## Gdzie brakuje lekarzy
+
+- **W większości powiatów.** Na 2027 r. eksperci rynku pracy przewidują niedobór lekarzy w **299 z 380** powiatów, w tym w 33 duży. Nadwyżki nie przewidują nigdzie.[^barometr]
+- **W całych województwach.** W opolskim, podlaskim i świętokrzyskim niedobór ma objąć każdy powiat. Najrzadziej wskazywano go w łódzkim (13 z 24 powiatów) i dolnośląskim (18 z 30).[^barometr]
+- **Tam, gdzie lekarzy jest najmniej.** Na 10 tys. mieszkańców przypada ich 27,1 w lubuskim, 28,1 w opolskim i 28,3 w warmińsko-mazurskim, a w mazowieckim 46,9. Średnia krajowa to 38,5.[^gus-kadry]
+- **Także w dużych miastach.** Duży niedobór prognoza wskazuje m.in. w Warszawie, Gdańsku, Bydgoszczy i Kielcach.[^barometr]
+
+Prognoza jest oceną ekspertów w każdym powiecie, a nie liczbą wolnych etatów, i nie dzieli lekarzy na specjalizacje. O dziedzinach więcej mówi nabór na szkolenie: jesienią 2026 r. po dwóch etapach pustych zostało **{formatPL(emptyResidencies)}** z {formatPL(AUTUMN_2026.residency.offered)} rezydentur. W medycynie ratunkowej obsadzono {filledOf('Medycyna ratunkowa')}, a w chorobach wewnętrznych {filledOf('Choroby wewnętrzne')}.[^cmkp-nabor] To miejsca dla lekarzy, którzy chcą się dopiero specjalizować. Mapę z wyborem dziedziny ma tekst [Dlaczego miejsca na specjalizacjach zostają puste](/analizy/puste-miejsca-specjalizacyjne/).
+
+## Gdzie pytać i szukać pracy
+
+- **Izba lekarska** przyjmuje dokumenty, wydaje PWZ i kieruje na staż. Wybierz tę, na której terenie chcesz pracować: [okręgowe izby lekarskie](https://nil.org.pl/dzialalnosc/izby-okregowe).
+- **Centrum Egzaminów Medycznych** prowadzi [LEW](https://www.cem.edu.pl/lew_info.php) i [LEK](https://www.cem.edu.pl/lek_info.php), a **CMKP** przyjmuje wnioski o uznanie stażu i specjalizacji.
+- **Oferty pracy** publikują szpitale i przychodnie na swoich stronach, a urzędy pracy w rządowej bazie [ePraca](https://oferty.praca.gov.pl/).
+
+[^uzl-pwz]: Ustawa z 5 grudnia 1996 r. o zawodach lekarza i lekarza dentysty, [tekst jednolity Dz.U. 2026 poz. 37](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5 ust. 1–4 i 7 (obywatele UE), art. 6 ust. 1 (właściwa izba), art. 7 ust. 1 i 2 (pozostali cudzoziemcy).
+
+[^uzl-ue]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 3 ust. 2 (państwa EFTA będące stronami umowy o EOG i Szwajcaria) i ust. 3 (pełna lista osób traktowanych jak obywatele UE).
+
+[^uzl-dok]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 6 ust. 1–5 i 9.
+
+[^uzl-termin]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 6a ust. 1 i 1a.
+
+[^uzl-nabyte]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5 ust. 6 (brak świadectwa towarzyszącego), art. 5a pkt 1 i 2 (starsze dyplomy) i pkt 3 (dyplom spoza wykazu).
+
+[^uzl-uslugi]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 9 ust. 2–4.
+
+[^uzl-jezyk]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 6 ust. 2a i art. 7 ust. 3.
+
+[^uzl-staz]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 15j: uznanie stażu odbytego za granicą; ust. 5 (tłumaczenia przysięgłe) i ust. 6 (legalizacja lub apostille).
+
+[^uzl-staz-pl]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5 ust. 3 i 4 (staż i LEK po dyplomie polskiej uczelni) oraz art. 7 ust. 1 (cudzoziemcy spoza UE).
+
+[^uzl-cudz]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 7 ust. 1.
+
+[^uzl-lek-jezyk]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5 ust. 4 (język LEK), art. 7 ust. 1 pkt 5 i ust. 3 (język polski).
+
+[^uzl-uk]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5 ust. 1 pkt 2 lit. f, art. 7 ust. 1 pkt 1 i ust. 1c.
+
+[^uzl-zgoda]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 7 ust. 2a–2k; opis procedury: Ministerstwo Zdrowia, [Uzyskaj prawo wykonywania zawodu na określony zakres czynności, czas i miejsce zatrudnienia](https://www.gov.pl/web/zdrowie/uzyskaj-prawo-wykonywania-zawodu-lekarzalekarza-dentysty-na-okreslony-zakres-czynnosci-zawodowych-czas-i-miejsce-zatrudnienia-w-polsce).
+
+[^uzl-spec-ue]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 16a.
+
+[^uzl-spec]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 16n ust. 1–4.
+
+[^uzl-nabor]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 16c ust. 1a.
+
+[^nostryfikacja]: Ustawa z 20 lipca 2018 r. – Prawo o szkolnictwie wyższym i nauce, [tekst jednolity Dz.U. 2026 poz. 1362](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf), art. 327; [rozporządzenie w sprawie nostryfikacji dyplomów](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) (Dz.U. 2018 poz. 1881).
+
+[^profesor]: Rozporządzenie z 14 kwietnia 2026 r. w sprawie minimalnego wynagrodzenia profesora w uczelni publicznej, [Dz.U. 2026 poz. 525](https://api.sejm.gov.pl/eli/acts/DU/2026/525/text.pdf).
+
+[^lew]: Centrum Egzaminów Medycznych, [Lekarski Egzamin Weryfikacyjny — informacje](https://www.cem.edu.pl/lew_info.php); [ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf), art. 6c–6g.
+
+[^lew-wynik]: Express Ilustrowany, [Aż 64 procent lekarzy obcokrajowców zdało Lekarski Egzamin Weryfikacyjny](https://expressilustrowany.pl/az-64-procent-lekarzy-obcokrajowcow-zdalo-lekarski-egzamin-weryfikacyjny-to-historyczny-wynik-zwykle-zdawalo-okolo-go-ok-10-piszacych/ar/c1p2-29539213), 23.11.2026.
+
+[^lek]: Centrum Egzaminów Medycznych, [Lekarski Egzamin Końcowy — informacje](https://www.cem.edu.pl/lek_info.php).
+
+[^egz-jezyk]: Rozporządzenie w sprawie egzaminu z języka polskiego dla lekarzy, [Dz.U. 2025 poz. 446](https://api.sejm.gov.pl/eli/acts/DU/2025/446/text.pdf).
+
+[^wykaz-jezyk]: Obwieszczenie Ministra Zdrowia w sprawie wykazu dokumentów potwierdzających znajomość języka polskiego, [M.P. 2023 poz. 524](https://api.sejm.gov.pl/eli/acts/MP/2023/524/text.pdf).
+
+[^b1]: Ministerstwo Zdrowia, [Wykaz dokumentów poświadczających znajomość języka polskiego minimum na poziomie B1](https://www.gov.pl/web/zdrowie/komunikat-w-sprawie-ogloszenia-wykazu-dokumentow-poswiadczajacych-znajomosc-jezyka-polskiego-minimum-na-poziomie-b1), 24.10.2024; podstawa: art. 7 ust. 23 ustawy o zawodach lekarza i lekarza dentysty.
+
+[^bialorus]: Ministerstwo Nauki i Szkolnictwa Wyższego, [Umowy dwustronne dotyczące uznawalności wykształcenia](https://www.gov.pl/web/nauka/umowy-dwustronne-dotyczace-uznawalnosci-wyksztalcenia).
+
+[^dz854]: Ustawa z 15 maja 2024 r. o zmianie ustawy o pomocy obywatelom Ukrainy w związku z konfliktem zbrojnym na terytorium tego państwa oraz niektórych innych ustaw, [Dz.U. 2024 poz. 854](https://api.sejm.gov.pl/eli/acts/DU/2024/854/text.pdf) — art. 1 pkt 46 (art. 61 specustawy: 32 miesiące zamiast 28), art. 5 (nowe art. 7 ust. 1d, 23 i 24 ustawy o zawodach lekarza), art. 30 ust. 1 i 4 (wnioski złożone do 24 października 2024 r., certyfikat B1 do 1 maja 2026 r. pod rygorem utraty prawa wykonywania zawodu).
+
+[^ukr]: Ustawa z 23 stycznia 2026 r. o wygaszeniu rozwiązań wynikających z ustawy o pomocy obywatelom Ukrainy w związku z konfliktem zbrojnym na terytorium tego państwa, [Dz.U. 2026 poz. 203](https://api.sejm.gov.pl/eli/acts/DU/2026/203/text.pdf) — art. 17 pkt 44 (uchylenie m.in. art. 61), art. 50 ust. 1 (osoby ze zgodą z art. 61 — przepisy art. 7 ust. 9–22 ustawy o zawodach lekarza), art. 54 (wejście w życie 5 marca 2026 r.).
+
+[^ud384]: Kancelaria Prezesa Rady Ministrów, [Projekt ustawy o zmianie ustawy o zawodach lekarza i lekarza dentysty oraz niektórych innych ustaw (UD384)](https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-zawodach-lekarza-i-lekarza-dentysty-oraz-niektorych-innych-ustaw8), wykaz prac legislacyjnych Rady Ministrów, wersja z 18.08.2026 — planowany termin przyjęcia przez Radę Ministrów: IV kwartał 2026 r.; Rządowe Centrum Legislacji, [karta i dokumenty projektu](https://legislacja.gov.pl/projekt/12411050) — ostatni etap w rejestrze: konsultacje publiczne; brak wśród [druków sejmowych](https://api.sejm.gov.pl/sejm/term10/prints); odczyt 24.12.2026. W projekcie z 3.06.2026: art. 1 pkt 7 (wnioski do 31 grudnia 2026 r.) i art. 9 (nowe zasady dla staży rozpoczynających się po 30 września 2027 r.).
+
+[^staz]: Rozporządzenie Ministra Zdrowia z 24 lutego 2023 r. w sprawie stażu podyplomowego lekarza i lekarza dentysty, [Dz.U. 2023 poz. 377](https://api.sejm.gov.pl/eli/acts/DU/2023/377/text.pdf), § 3 i załącznik nr 1.
+
+[^placa]: Minister Zdrowia, [obwieszczenie z 22 kwietnia 2026 r. w sprawie wysokości zasadniczego wynagrodzenia miesięcznego lekarza stażysty](https://www.gov.pl/web/zdrowie/obwieszczenie-ministra-zdrowia-w-sprawie-wysokosci-zasadniczego-wynagrodzenia-miesiecznego-lekarza-stazysty-i-lekarza-dentysty-stazysty6), pkt 2; kwota to 95% przeciętnego wynagrodzenia w 2025 r. (8903,56 zł, [M.P. 2026 poz. 192](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf)) — współczynnik 0,95 dla stażysty z załącznika do ustawy o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych, tekst jednolity [Dz.U. 2022 poz. 2139](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf), lp. 4.
+
+[^rez-placa]: Rozporządzenie Ministra Zdrowia z 25 czerwca 2026 r. w sprawie wysokości zasadniczego wynagrodzenia miesięcznego lekarzy i lekarzy dentystów odbywających specjalizacje w ramach rezydentury, [Dz.U. 2026 poz. 856](https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf), § 1 i 2; dziedziny priorytetowe — rozporządzenie Ministra Zdrowia w sprawie określenia priorytetowych dziedzin medycyny, tekst jednolity [Dz.U. 2024 poz. 791](https://api.sejm.gov.pl/eli/acts/DU/2024/791/text.pdf).
+
+[^rp-aotmit]: Rzeczpospolita, [625 lekarzy w Polsce zarabia powyżej 100 tys. zł. Dotarliśmy do wyliczeń](https://www.rp.pl/ochrona-zdrowia/art44466691-625-lekarzy-w-polsce-zarabia-powyzej-100-tys-zl-dotarlismy-do-wyliczen), 27.05.2026 — dane AOTMiT z lutego 2026 r.: mediany według formy zatrudnienia, najliczniejsze przedziały płac, 625 kontraktów (1,2%) i 49 etatów (0,2%) powyżej 100 tys. zł, udział umów cywilnoprawnych (73,16%) i etatu (25%) wśród specjalistów. Dane dotyczą pojedynczych umów z konkretnym szpitalem.
+
+[^mf-pit]: Ministerstwo Finansów, odpowiedź z 17 grudnia 2026 r. na wniosek o udostępnienie informacji publicznej, znak BMI1.0123.4169.2026, załącznik „Tabele”, arkusze „decyle” i „liczebności”; pismo nieopublikowane, liczby za: KR Consulting, [Zarobki lekarzy 2010–2025](https://krconsulting.pl/lekarze.html), sekcja „Specjalizacje · 2025”, licencja CC BY-NC-SA 4.0, dostęp 18.12.2026.
+
+[^gus-placa]: GUS, [Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html), 4.11.2026, tabl. 15: górne granice decyli miesięcznego wynagrodzenia brutto.
+
+[^najnizsze]: Ustawa z 8 czerwca 2017 r. o sposobie ustalania najniższego wynagrodzenia zasadniczego niektórych pracowników zatrudnionych w podmiotach leczniczych, [art. 3a i załącznik](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (t.j. Dz.U. 2022 poz. 2139) — współczynnik 1,45 dla lekarza specjalisty; kwota bazowa: [komunikat Prezesa GUS z 9.02.2026](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf) (M.P. 2026 poz. 192), przeciętne wynagrodzenie w 2025 r. 8903,56 zł.
+
+[^wykaz-dyplomow]: Obwieszczenie Ministra Zdrowia z 26 czerwca 2013 r. w sprawie wykazu dyplomów, świadectw i innych dokumentów poświadczających formalne kwalifikacje do wykonywania zawodu lekarza i lekarza dentysty, [M.P. 2013 poz. 567](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf), wydane na podstawie art. 6b ustawy o zawodach lekarza i lekarza dentysty.
+
+[^uzl-start]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 15 ust. 8 i 9 (początek stażu; w uzasadnionych przypadkach izba może zgodzić się na inny termin) oraz art. 15d (wniosek i skierowanie na staż).
+
+[^uzl-5lat]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 10 ust. 1 i 4.
+
+[^potwierdzenie]: [Prawo o szkolnictwie wyższym i nauce](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf) — art. 327 ust. 3 i 4; [rozporządzenie w sprawie nostryfikacji dyplomów](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) — § 9.
+
+[^uzl-5c]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 5c ust. 1 pkt 2 i ust. 2, art. 5f.
+
+[^uzl-2lata]: [Ustawa o zawodach lekarza i lekarza dentysty](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) — art. 7 ust. 1d.
+
+[^pobyt-ue]: Ustawa z 14 lipca 2006 r. o wjeździe na terytorium Rzeczypospolitej Polskiej, pobycie oraz wyjeździe z tego terytorium obywateli państw członkowskich Unii Europejskiej i członków ich rodzin, [tekst jednolity Dz.U. 2025 poz. 1164](https://api.sejm.gov.pl/eli/acts/DU/2025/1164/text.pdf) — art. 15, 16, 20 i 21; brak wymogu zezwolenia na pracę: Urząd do Spraw Cudzoziemców, [Wykonywanie pracy bez zezwolenia](https://mos.cudzoziemcy.gov.pl/kategorie-informacji/wykonywanie-pracy/wykonywanie-pracy-bez-koniecznosci-posiadania-zezwolenia-na-prace/).
+
+[^praca-lekarz]: Rozporządzenie Ministra Rodziny, Pracy i Polityki Społecznej z 20 listopada 2025 r., [Dz.U. 2025 poz. 1620](https://api.sejm.gov.pl/eli/acts/DU/2025/1620/text.pdf) — § 1 pkt 26; o wymaganym tytule pobytowym: [odpowiedź ministerstwa na interpelację nr 9866](https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDL5JBF/i09866-o1.pdf), wydana pod rządami poprzedniego rozporządzenia, w którym zwolnienie było takie samo.
+
+[^wolny-dostep]: Ustawa z 20 marca 2025 r. o warunkach dopuszczalności powierzania pracy cudzoziemcom, [Dz.U. 2025 poz. 621](https://api.sejm.gov.pl/eli/acts/DU/2025/621/text.pdf) — art. 3 ust. 1; cele wydania wizy i zezwolenie na pobyt czasowy i pracę: ustawa z 12 grudnia 2013 r. o cudzoziemcach, [tekst jednolity Dz.U. 2025 poz. 1079](https://api.sejm.gov.pl/eli/acts/DU/2025/1079/text.pdf) — art. 60 i 114.
+
+[^umw]: Uniwersytet Medyczny we Wrocławiu, [zarządzenie nr 68/XVI R/2026 z 13 maja 2026 r.](https://www.umw.edu.pl/sites/default/files/2026-05/ZR%202026__068.pdf) — opłata za postępowanie nostryfikacyjne 4825 zł.
+
+[^wds]: Wsparcie dla Szpitala, [Ile zarabia lekarz w szpitalu 2026?](https://wsparciedlaszpitala.pl/personel-medyczny/dyzur-lekarski-szpital-stawki-opt-out-czas-pracy/), stan na wrzesień 2026 — widełki stawek kontraktowych specjalistów w szpitalach. To dane portalu branżowego: stawek kontraktowych nie zbiera żaden publiczny rejestr.
+
+[^praktyka]: Ustawa z 15 kwietnia 2011 r. o działalności leczniczej, [tekst jednolity Dz.U. 2026 poz. 156](https://api.sejm.gov.pl/eli/acts/DU/2026/156/text.pdf) — art. 18 ust. 4 i 6 (praktyka wyłącznie w zakładzie leczniczym na podstawie umowy: PWZ, wpis do CEIDG, ubezpieczenie OC), art. 106 ust. 1 pkt 2 (rejestr praktyk prowadzi okręgowa rada lekarska).
+
+[^ryczalt]: Ustawa z 20 listopada 1998 r. o zryczałtowanym podatku dochodowym od niektórych przychodów osiąganych przez osoby fizyczne, [tekst jednolity Dz.U. 2025 poz. 843](https://api.sejm.gov.pl/eli/acts/DU/2025/843/text.pdf) — art. 12 ust. 1 pkt 2a lit. a (usługi w zakresie opieki zdrowotnej), art. 8 ust. 2 (usługi dla byłego lub obecnego pracodawcy).
+
+[^firma]: Ustawa z 6 marca 2018 r. o zasadach uczestnictwa przedsiębiorców zagranicznych i innych osób zagranicznych w obrocie gospodarczym na terytorium Rzeczypospolitej Polskiej, [tekst jednolity Dz.U. 2026 poz. 1313](https://api.sejm.gov.pl/eli/acts/DU/2026/1313/text.pdf) — art. 4 ust. 1–3; Niebieska Karta UE to zezwolenie z art. 127 ustawy o cudzoziemcach.
+
+[^barometr]: Barometr zawodów, [prognoza na 2027 r. dla zawodu „lekarze”, mapa powiatów](https://barometrzawodow.pl/modul/prognozy-na-mapach-wyniki?map_type=country&map_details=counties&profession%5B%5D=13956&year%5B%5D=2027&relation=1), odczyt 24.12.2026 — deficyt w 266 powiatach, duży deficyt w 33, równowaga w 81; zestawienie według województw — obliczenia własne. Rok wcześniej deficyt lub duży deficyt prognozowano w 323 powiatach.
+
+[^gus-kadry]: GUS, [„Zasoby kadrowe w wybranych zawodach medycznych na podstawie źródeł administracyjnych w 2025 r.”](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2025-r-,28,5.html), 27.08.2026 — lekarze pracujący bezpośrednio z pacjentem na 10 tys. ludności, stan na 31 grudnia 2025 r.
+
+[^cmkp-nabor]: CMKP, [ostateczne wyniki rekrutacji na specjalizacje w sesji jesień 2026](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026), [wykaz miejsc](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) i [lista zakwalifikowanych](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) — obsada według dziedzin policzona przez redakcję; łącznie lekarze i lekarze dentyści.

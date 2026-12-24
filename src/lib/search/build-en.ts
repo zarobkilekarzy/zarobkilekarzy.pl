@@ -28,7 +28,9 @@ async function articleDoc({ article, source }: Translated, full: boolean): Promi
 }
 
 async function collectDocs(full: boolean): Promise<SearchDoc[]> {
-  const [translations, glossary] = await Promise.all([getTranslations(), getGlossary()]);
+  const [all, glossary] = await Promise.all([getTranslations(), getGlossary()]);
+  // szkic (noindex) ma stronę, ale nie trafia do wyszukiwarki — jak w polskiej wersji
+  const translations = all.filter((tr) => !tr.article.data.noindex);
   return [
     ...(await Promise.all(translations.map((tr) => articleDoc(tr, full)))),
     // hasło zostaje po polsku (tak jak na /en/glossary/), objaśnienie po angielsku

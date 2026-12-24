@@ -1,0 +1,368 @@
+---
+title: "How to work as a doctor in Poland with a foreign medical degree"
+seoTitle: "Working in Poland as a foreign doctor"
+summary: "Two things decide your route to working as a doctor in Poland: the country that issued your diploma and your citizenship. An EU citizen with a diploma from another EU country submits documents to a medical chamber, while a doctor with a non-EU diploma goes through verification, an internship and examinations."
+description: "EU, non-EU, Ukrainian or Belarusian diploma: the exams, documents, fees and deadlines that stand between a foreign doctor and a licence in Poland."
+keyPoints:
+  - "Pay: the median for a hospital specialist is {{PLN 23,666|2026}} gross a month on an employment contract and {{PLN 25,595|2026}} on a civil-law (B2B) contract, from a single contract. That is more than 3 times the median wage in Poland."
+  - "Diploma from another EU country and EU citizenship: no internship and no final examination, but you must know Polish. The medical chamber has one month to decide once your documents are complete."
+  - "Non-EU diploma: nostrification at a university or the LEW examination in Polish, then an internship, the LEK examination and a Polish language examination."
+  - "Ukraine and Belarus: there is no separate procedure today. The route for doctors from Ukraine accepted applications until 24 October 2024."
+translation:
+  of: jak-zostac-lekarzem-w-polsce
+  files: [src/data/droga-do-pwz.ts]
+  hash: "70e168b53c19"
+  date: 2026-12-24
+---
+import Aside from '@/components/blocks/Aside.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import Steps from '@/components/blocks/Steps.astro';
+import LicenseRoutes from '@/components/droga-do-zawodu/LicenseRoutes.astro';
+import Money from '@/components/ui/Money.astro';
+import { LINKS as PIT_LINKS, ROWS as PIT, SOURCE as PIT_SOURCE, nameEn } from '@/data/en/dochody-w-pit';
+import { AUTUMN_2026, field } from '@/data/puste-miejsca-specjalizacyjne';
+import { B2B, GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
+import { chartRates, money } from '@/i18n/money';
+import { getRatesFor } from '@/i18n/rates';
+import { formatEN } from '@/lib/format';
+
+export const r2025 = await getRatesFor(2025); // Tłumaczenie src/content/articles/jak-zostac-lekarzem-w-polsce.mdx; wybór drogi — src/data/en/droga-do-pwz.ts
+export const r2026 = await getRatesFor(2026);
+export const POLISH_MEDIAN = GUS_MAY_2026.deciles[4];
+export const payRows = [
+  { group: 'For comparison', label: 'Median wage in Poland', value: POLISH_MEDIAN, secondary: true },
+  { group: 'A doctor’s base salary, without on-call duty and allowances', label: 'Intern', value: 8458.38 },
+  { label: 'Resident', note: 'lowest rate', value: 10595.24 },
+  { label: 'Resident', note: 'highest rate', value: 12714.29 },
+  { label: 'Specialist, salaried', note: 'statutory minimum', value: SPECIALIST_FLOOR.monthly },
+  { group: 'Median from a single hospital contract', label: 'Specialist, salaried', value: MEDIANS.specEtat, highlight: true },
+  { label: 'Specialist, contractor', value: MEDIANS.specKontrakt, highlight: true },
+].map((row) => ({ ...row, display: money(Math.round(row.value), 'PLN') }));
+export const payCaption = `Doctors’ gross monthly pay in Poland in 2026: ${payRows.map((row) => `${row.label}${row.note ? ` (${row.note})` : ''} — ${row.display}`).join('; ')}.`;
+export const thousands = (value) => Math.round(value / 1000) * 1000;
+export const pitTop = [...PIT].sort((a, b) => b.count.total - a.count.total).slice(0, 10).sort((a, b) => b.d[4] - a.d[4]);
+export const pitRows = [
+  ...pitTop.map((row) => ({ label: row.name, note: `top 10%: from ${money(thousands(row.d[8]), 'PLN')}`, value: row.d[4], highlight: true })),
+  { label: 'Median wage in Poland', note: 'times 12 months', value: POLISH_MEDIAN * 12, secondary: true },
+].map((row) => ({ ...row, display: money(thousands(row.value), 'PLN') }));
+export const pitCaption = `Median annual total in tax returns for ${PIT_SOURCE.year} in the ten largest specialties: ${pitRows.map((row) => `${row.label} ${row.display} (${row.note})`).join('; ')}.`;
+export const pitMedian = (name) => {
+  const row = pitTop.find((r) => r.name === nameEn(name));
+  if (!row) throw new Error(`[work-as-a-doctor-in-poland] brak specjalizacji: ${name}`);
+  return thousands(row.d[4]);
+};
+export const FULL_TIME = 160; // godzin w miesiącu, pełny etat w przybliżeniu
+export const emptyResidencies = AUTUMN_2026.residency.offered - AUTUMN_2026.residency.filled;
+export const filledOf = (name) => { const f = field(name); return `${formatEN(f.rezFilled)} of ${formatEN(f.rez)}`; };
+export const contractTable = {
+  columns: ['', 'Employment contract', 'B2B contract'],
+  rows: [
+    { cells: ['Who you are', 'A hospital employee', 'A business owner who issues invoices'] },
+    { cells: ['Rate', 'No lower than the statutory minimum', 'Negotiable'] },
+    { cells: ['Hours', 'Limits from working-time law', 'Negotiable, without those limits'] },
+    { cells: ['Holiday and sickness', 'Paid', 'Paid only if you write it into the contract or pay for insurance'] },
+    { cells: ['Taxes and contributions', 'Handled by the hospital', 'You settle them yourself; you may choose a lump-sum tax of 14% of revenue'] },
+  ],
+};
+
+export const fees = {
+  columns: ['Stage', 'Fee', 'When'],
+  rows: [
+    { cells: ['Nostrification', 'Set by the university, PLN 4,825 at most', 'According to the university’s calendar'] },
+    { cells: ['LEW examination', 'PLN 700', 'Twice a year; registration by 28 February and by 31 July'] },
+    { cells: ['LEK examination', 'First registration in Polish free, in a foreign language PLN 400', 'Twice a year; registration by 15 July and by 30 November'] },
+    { cells: ['Polish language examination', 'PLN 500', 'Dates are announced by the Supreme Medical Chamber'] },
+    { cells: ['Minister’s consent for a scope of activities', 'Free', 'No fixed dates; a draft act provides for an end to applications'] },
+  ],
+};
+
+To treat patients in Poland you need a **licence to practise** (*prawo wykonywania zawodu*, PWZ). It is granted by the regional medical council, a body of the doctors’ self-government in the region where you want to work.[^uzl-pwz] Answer three questions to see your route.
+
+<LicenseRoutes />
+
+Here “EU” also covers Norway, Iceland, Liechtenstein and Switzerland. The act also treats as EU citizens, among others, members of their families, EU long-term residents, refugees, people with subsidiary protection and some foreigners with a residence document that allows them to work.[^uzl-ue] Before you start, ask the medical chamber which group you belong to.
+
+## Why consider it: pay
+
+You earn from the internship onwards, and pay rises with each stage. A specialist in a hospital receives about **<Money value={24000} to={26000} year={2026} /> gross a month**, more than 3 times the median wage in Poland.[^rp-aotmit][^gus-placa]
+
+<Figure
+  title="From PLN 8,500 as an intern to about PLN 25,000 as a specialist"
+  note={`Gross amounts per month. Base salaries from 1 July 2026, medians from February 2026, median wage in Poland from May 2026. ${chartRates([r2026])}`}
+  source={[
+    { label: 'M.P. 2026 item 192 and Dz.U. 2022 item 2139 (intern, specialist)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' },
+    { label: 'Dz.U. 2026 item 856 (residents)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf' },
+    { label: 'AOTMiT via Rzeczpospolita, 27.05.2026', href: PAY_LINKS.aotmit },
+    { label: 'GUS, May 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={payRows} max={30000} unit="PLN" caption={payCaption} />
+</Figure>
+
+- **A resident** is a doctor in specialist training, employed under an employment contract. Pay starts at <Money value={10595.24} year={2026} /> and is higher in priority fields such as internal medicine, paediatrics and psychiatry: <Money value={11654.76} year={2026} /> for the first two years, then <Money value={12714.29} year={2026} />.[^rez-placa]
+- **An employment contract** gives you a salary no lower than the statutory minimum, plus paid holiday and sick pay.[^najnizsze]
+- **A civil-law (B2B) contract** (*kontrakt*) is an arrangement between a hospital and a doctor who runs their own business. About 73% of specialists work under a B2B contract or a contract of mandate (*umowa zlecenie*).[^rp-aotmit]
+
+This is what you can earn once you have a licence. Before that, during nostrification or while you prepare for the LEW and learn Polish, you cannot work as a doctor.
+
+## B2B contract: a negotiable rate
+
+Hospitals pay specialists on B2B contracts **<Money value={B2B.mid.from} to={B2B.mid.to} year={2026} /> an hour** in medium-sized cities, <Money value={B2B.big.from} to={B2B.big.to} year={2026} /> in large ones, and up to <Money value={B2B.max} year={2026} /> in emergency departments and intensive care.[^wds] At {FULL_TIME} hours a month, the lowest range gives <Money value={B2B.mid.from * FULL_TIME} to={B2B.mid.to * FULL_TIME} year={2026} />. This is our calculation and the amount on the invoice: you pay tax, contributions and insurance out of it yourself.
+
+<Comparison table={contractTable} />
+
+You can sign contracts with several hospitals and clinics, or combine a B2B contract with employment. You need a business entered in the register of entrepreneurs (CEIDG), a practice registered with the medical chamber and third-party liability insurance.[^praktyka] The lump-sum tax of 14% is charged on all revenue, without deducting costs. You lose the right to it if in the same or the previous year you did the same work as an employee of the same employer.[^ryczalt]
+
+**Who can set up a business?** An EU citizen, on the same terms as a Pole. Among other people: holders of permanent residence, of EU long-term resident status, of the EU Blue Card and of the Pole’s Card (*Karta Polaka*), spouses of Polish citizens with a temporary residence permit, and people with refugee status, subsidiary protection or temporary protection.[^firma] If you do not belong to any of the groups listed in the act, you are left with an employment contract or a contract of mandate. A doctor working [with the minister’s consent](#ministerial-consent-for-specialists) may be engaged only under an employment contract.[^uzl-zgoda]
+
+**What will change.** An act signed on 11 December 2026 limits the base rate for services financed by the National Health Fund (NFZ), the public payer, to 1/20 of the minimum wage per hour. In 2027 that is **<Money value={247.5} decimals={2} year={2027} />**. The limit does not cover services paid for privately. For details, see the guide [Pay limits for health professionals](/en/guides/medical-pay-limits-act-explained/); the differences between the forms of work are described in [Contract or employment](/en/mechanisms/contract-vs-employment/).
+
+## What doctors report in tax returns
+
+A personal income tax return (PIT) adds up earnings from the whole year and from all places of work. In the ten largest specialties the median for {PIT_SOURCE.year} ranges from **<Money value={pitMedian('Pediatria')} year={2025} />** in paediatrics to **<Money value={pitMedian('Radiologia i diagnostyka obrazowa')} year={2025} />** in radiology. In six of them the top 10% reported more than **<Money value={1000000} scale="million" decimals={0} year={2025} />**.[^mf-pit]
+
+<Figure
+  title="Median in tax returns: from PLN 298,000 to 618,000 a year"
+  note={`Total for 2025 before tax: income from employment, contracts of mandate and a business, and under the lump-sum tax, revenue before costs. Median wage in Poland: May 2026 times 12, a different measure, for rough comparison only. Changes from the source: selection of specialties, rounding and translation. ${chartRates([r2025, r2026])}`}
+  source={[
+    { label: `Ministry of Finance, letter ${PIT_SOURCE.sign}; compilation © 2026 KR Consulting, licence CC BY-NC-SA 4.0`, href: PIT_LINKS.krc },
+    { label: 'GUS, May 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={pitRows} max={700000} unit="PLN" caption={pitCaption} />
+</Figure>
+
+These amounts are higher than the pay from one hospital, because many doctors combine several places of work and some run a private practice. They are not take-home pay, however. In most of these specialties at least half of the people pay the lump-sum tax, so the total includes their revenue before costs. Nor does the list used by the ministry cover all doctors: it is dominated by people with their own business.[^mf-pit] All 59 specialties, including dental ones, are in [Doctors’ income in tax returns](/en/data/doctor-income-tax-returns/).
+
+## Diploma from another EU country and EU citizenship
+
+A medical diploma from an EU country other than Poland is recognised without nostrification, an internship or a final examination if it appears on the [list of the minister of health](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf) (in Polish). For each country, the list gives the name of the diploma and the certificate that has to accompany it.[^uzl-pwz][^wykaz-dyplomow] You submit to the regional medical chamber:
+
+- the diploma and the accompanying certificate, if the list requires one;
+- a document on your state of health and a certificate from an EU country of no criminal record and ethical conduct, issued no more than 3 months earlier;
+- a declaration of full legal capacity;
+- proof of knowledge of Polish.[^uzl-dok]
+
+The chamber notifies you of missing documents within 14 days and issues its decision no later than one month after all the documents have been submitted.[^uzl-termin]
+
+**Is the name of your diploma missing from the list?** Ask the competent authority of the EU country where the diploma was issued for a certificate that your studies meet the minimum EU requirements and that the diploma is regarded there as equivalent to the one on the list. For older diplomas, from studies begun before the date the act sets for the country, you need a certificate of 3 consecutive years of practice in the last 5 years.[^uzl-nabyte] If the diploma is on the list but the required accompanying certificate is missing, you must complete the internship and pass the LEK.
+
+A doctor who comes to Poland only temporarily and occasionally may work without a Polish licence after submitting a declaration to the Supreme Medical Council.[^uzl-uslugi]
+
+## Non-EU diploma step by step
+
+Verification of the diploma, the internship and the LEK are the same regardless of citizenship, for Poles too: what counts is the country that issued the diploma.
+
+<Steps>
+
+1. **Have your diploma verified.** You can choose between two options. **Nostrification** (*nostryfikacja*) is carried out by a Polish medical university: it compares the study programme and may order examinations or placements. It has 90 days, not counting the time taken by those examinations and placements.[^nostryfikacja] The universities and their addresses are on a [list of the Ministry of Health](https://www.gov.pl/web/zdrowie/wykonywanie-zawodu-bez-zadnych-ograniczen) (in Polish). **The Medical Verification Examination (LEW)** consists of 200 test questions in Polish; the pass mark is 60% of the points, and the number of attempts is not limited.[^lew]
+
+2. **Pass the Polish language examination** before the Supreme Medical Council, unless you completed medical studies in Polish or you are an EU citizen with a document from the minister’s list.[^uzl-jezyk]
+
+3. **Collect a licence for the internship from the chamber and complete the internship.** It starts on 1 March or 1 October, lasts 13 months and is paid: <Money value={8458.38} year={2026} /> gross a month from 1 July 2026.[^uzl-start][^staz][^placa] You propose the place in your application, and the chamber refers you.[^uzl-start] If you have already completed an internship or practice outside the EU, you may apply for it to be recognised in full or in part. You submit the application to the minister of health through the Centre of Postgraduate Medical Education (CMKP).[^uzl-staz]
+
+4. **Pass the Medical Final Examination (LEK).** It has 200 questions, and the pass mark is 56%.[^lek]
+
+5. **Apply to the chamber for the full licence.** It does not tie you to one facility or to selected activities.[^uzl-pwz]
+
+</Steps>
+
+**Did you graduate more than 5 years ago?** If you are only now taking up work in the profession, you must complete theoretical training before the licence is granted. The chamber sets the programme, place and time, and you pay for it yourself. This does not apply to EU citizens with a diploma from the list who have not yet held a Polish licence.[^uzl-5lat]
+
+**Documents.** For the LEW and for recognition of an internship you need a diploma with an apostille and sworn translations.[^lew][^uzl-staz] Apostilles are issued by states that have joined the Hague Convention ([list](https://www.hcch.net/en/instruments/conventions/status-table/?cid=41)). If your country is not on it, a Polish consul legalises the diploma.
+
+**Have you lost your diploma because of war or flight?** Refugees and people with subsidiary or temporary protection may ask a university to confirm that they completed their studies. They attach the documents they have, for example on completed courses, examinations and work.[^potwierdzenie]
+
+**Has another EU country already recognised your diploma?** If you are an EU citizen with 3 years of work as a doctor in that country, you may apply to the minister of health for recognition of your qualifications. The minister may require an adaptation period or an aptitude test.[^uzl-5c]
+
+LEW results vary greatly between sessions: on 4 November 2026, **179 of 279 people (64%)** passed, whereas earlier it was usually about 10%.[^lew-wynik] Why this examination is harder than the LEK is explained in the analysis [Doctors from the East](/en/analysis/doctors-from-outside-the-eu/).
+
+## No nostrification, but an internship
+
+Nostrification and the LEW are not needed, but the internship, the LEK and knowledge of Polish still are. This route applies to two groups:
+
+- **Graduates of Polish universities**, regardless of citizenship, so EU citizens too.[^uzl-staz-pl]
+- **Citizens of non-EU countries with an EU diploma**, even if they already have the right to work in another EU country.[^uzl-cudz]
+
+If you take up work in the profession more than 5 years after graduating, you must also complete theoretical training set by the chamber.[^uzl-5lat]
+
+Graduates of medical studies in English at Polish universities may take the LEK in the language in which they studied, but to work they still have to prove their knowledge of Polish.[^uzl-lek-jezyk] The studies themselves are described in [English Division](/en/analysis/english-division-medical-studies/).
+
+A British diploma issued before 1 January 2021 is treated like an EU one, and citizens of the United Kingdom with such a diploma and an accompanying certificate do not have to complete the internship or pass the LEK.[^uzl-uk]
+
+## Ukraine and Belarus
+
+**Ukraine.** From 2022 there was a separate route: the minister of health admitted doctors to work without recognition of their diploma. Applications were accepted until 24 October 2024,[^dz854] and the provision was repealed on 5 March 2026.[^ukr] New applicants are subject to the same rules as other doctors with a non-EU diploma. What happened to the consents already issued and to the B1 certificate requirement is described in the analysis [Doctors from the East](/en/analysis/doctors-from-outside-the-eu/). Those already working on the basis of such consent may apply for 2 years of work to be recognised instead of the internship.[^uzl-2lata]
+
+**Belarus.** The law on the medical profession has no separate route for Belarus. The agreement on the recognition of education ceased to apply on 3 November 2023, and medical diplomas require nostrification.[^bialorus] The LEW can be taken instead.
+
+## Ministerial consent for specialists
+
+A specialist with a non-EU diploma may start work without nostrification, the internship and the LEK if they:
+
+- have worked as a specialist for at least 3 of the last 5 years;
+- have a certificate from a Polish hospital or clinic that wants to employ them;
+- have a medical diploma and a specialist diploma with an apostille or legalisation.[^uzl-zgoda]
+
+After the minister’s consent, the chamber issues a licence limited to the named facility, scope of activities and period, for 5 years at most and with no extension. The facility then employs you **only under an employment contract**, so a B2B contract is not an option. Before that you must present a document proving Polish at B1 level.[^b1] For the first year the doctor works under a mentor’s supervision.[^uzl-zgoda]
+
+At the same time you can work towards the full licence: through nostrification or the LEW, then the LEK and the Polish language examination. Instead of the internship, the minister may recognise **2 years of work in Poland** in the last 4 years, full-time, in a publicly funded facility and with a positive opinion from its head.[^uzl-2lata]
+
+<Aside variant="info" title="This route may close">
+
+The Ministry of Health wants to stop accepting applications. Its draft act of June 2026 sets the date at 31 December 2026, but **on 24 December the draft was still at the consultation stage**: the government had not adopted it and it had not reached the Sejm, the lower house of parliament.[^ud384] Until the change enters into force, applications are made under the current rules. Check the position with the ministry before you submit your documents.
+
+The same draft shortens the internship to 6 months, but only for internships that begin on or after 1 October 2027.[^ud384]
+
+</Aside>
+
+## Visa, residence and work permit
+
+**An EU citizen** needs neither a visa nor a work permit. If they stay longer than 3 months, they must register their residence.[^pobyt-ue]
+
+**A citizen of another country** needs a basis for residence that allows them to work, for example a visa issued for the purpose of work or a temporary residence permit. A doctor with a Polish licence does not need a separate work permit.[^praca-lekarz] The exemption does not replace a visa, and it does not apply without the licence.
+
+You apply for a visa to a Polish consul, and for a temporary residence permit to the voivode (*wojewoda*, the government’s representative in a province). Refugees, people with subsidiary or temporary protection and holders of permanent residence may work without additional permits, but as doctors only after obtaining the licence.[^wolny-dostep]
+
+## How to prove your knowledge of Polish
+
+The examination of the Supreme Medical Council has four parts: dictation, listening comprehension, reading and a conversation with a patient acted out before the examiners. You need at least 55% in each. Parts you have passed carry over to the next attempt, which is possible after 6 months.[^egz-jezyk]
+
+An EU citizen may instead present a document from the minister’s list, for example the Polish secondary school-leaving examination (*matura*), the LEK or LEW passed in Polish, or a document from another EU country that confirms knowledge of Polish to the extent needed for work.[^wykaz-jezyk] An ordinary B1 certificate is enough only for the minister’s consent.[^b1]
+
+## What it costs and how long it takes
+
+<Comparison table={fees} />
+
+We calculated the upper limit of the nostrification fee from the regulations: it is half of a professor’s minimum salary, which in 2026 is <Money value={9650} year={2026} />.[^nostryfikacja][^profesor] Wroclaw Medical University, for example, charges the maximum.[^umw] Translations and the apostille are extra. The other amounts and dates are given by the Medical Examinations Centre and the regulation on the Polish language examination.[^lew][^lek][^egz-jezyk]
+
+**Diploma from another EU country and EU citizenship:** the decision is made no later than one month after a complete set of documents is submitted.[^uzl-termin] So the length of the whole route depends on learning Polish.
+
+**Non-EU diploma:** allow at least **about a year and a half**, not counting language learning. This is our estimate: up to 90 days of nostrification, 13 months of internship and the wait for it to start in March or October. Additional examinations at the university, a repeated LEW or waiting for a LEK session make the route longer.
+
+## If you are already a specialist
+
+For an EU citizen, a specialist title from the EU that is on the list is recognised as equivalent to the Polish one.[^uzl-spec-ue] For a title from outside the EU, you first need the licence and then a decision of the minister. The application goes through CMKP, which compares the length and programme of the training with the Polish ones.[^uzl-spec]
+
+A doctor without a specialty may apply for a training place after obtaining the licence. Applications are accepted in February and in September.[^uzl-nabor] Recruitment and training are described in [Specialist training for doctors](/en/analysis/specialist-training-for-doctors/).
+
+## Where doctors are needed
+
+- **In most counties.** For 2027, labour market experts forecast a shortage of doctors in **299 of 380** counties (*powiaty*), including a severe one in 33. They do not forecast a surplus anywhere.[^barometr]
+- **Across whole provinces.** In the Opolskie, Podlaskie and Świętokrzyskie voivodeships (provinces) the shortage is forecast in every county. It was indicated least often in Łódzkie (13 of 24 counties) and Dolnośląskie (18 of 30).[^barometr]
+- **Where there are fewest doctors.** There are 27.1 doctors per 10,000 inhabitants in Lubuskie, 28.1 in Opolskie and 28.3 in Warmińsko-Mazurskie, compared with 46.9 in Mazowieckie. The national average is 38.5.[^gus-kadry]
+- **In large cities too.** The forecast indicates a severe shortage in, among others, Warsaw, Gdańsk, Bydgoszcz and Kielce.[^barometr]
+
+The forecast is the experts’ assessment for each county, not a number of vacancies, and it does not divide doctors by specialty. Recruitment for specialist training says more about the fields: in autumn 2026, after two stages, **{formatEN(emptyResidencies)}** of {formatEN(AUTUMN_2026.residency.offered)} residency places remained empty. In emergency medicine {filledOf('Medycyna ratunkowa')} were filled, and in internal medicine {filledOf('Choroby wewnętrzne')}.[^cmkp-nabor] These are places for doctors who have yet to specialise. A map with a choice of field is in [Why specialist training places stay empty](/en/analysis/empty-specialist-training-places/).
+
+## Where to ask and look for work
+
+- **The medical chamber** accepts documents, issues the licence and refers you to the internship. Choose the one in the area where you want to work: [regional medical chambers](https://nil.org.pl/dzialalnosc/izby-okregowe) (in Polish).
+- **The Medical Examinations Centre** (CEM) runs the [LEW](https://www.cem.edu.pl/lew_info.php) and the [LEK](https://www.cem.edu.pl/lek_info.php) (both pages in Polish), and **CMKP** accepts applications for recognition of internships and specialties.
+- **Job offers** are published by hospitals and clinics on their websites, and by job centres in the government database [ePraca](https://oferty.praca.gov.pl/).
+
+[^uzl-pwz]: Act of 5 December 1996 on the professions of doctor and dentist, [consolidated text Dz.U. 2026 item 37](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (Journal of Laws, in Polish) — Article 5(1)–(4) and (7) (EU citizens), Article 6(1) (competent chamber), Article 7(1) and (2) (other foreigners).
+
+[^uzl-ue]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 3(2) (EFTA states that are parties to the EEA Agreement, and Switzerland) and (3) (full list of people treated as EU citizens).
+
+[^uzl-dok]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 6(1)–(5) and (9).
+
+[^uzl-termin]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 6a(1) and (1a).
+
+[^uzl-nabyte]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 5(6) (no accompanying certificate), Article 5a points 1 and 2 (older diplomas) and point 3 (diploma not on the list).
+
+[^uzl-uslugi]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 9(2)–(4).
+
+[^uzl-jezyk]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 6(2a) and Article 7(3).
+
+[^uzl-staz]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 15j: recognition of an internship completed abroad; (5) (sworn translations) and (6) (legalisation or apostille).
+
+[^uzl-staz-pl]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 5(3) and (4) (internship and LEK after a diploma from a Polish university) and Article 7(1) (non-EU foreigners).
+
+[^uzl-cudz]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 7(1).
+
+[^uzl-lek-jezyk]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 5(4) (language of the LEK), Article 7(1) point 5 and (3) (Polish language).
+
+[^uzl-uk]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 5(1) point 2 letter f, Article 7(1) point 1 and (1c).
+
+[^uzl-zgoda]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 7(2a)–(2k); description of the procedure: Ministry of Health, [“<span lang="pl">Uzyskaj prawo wykonywania zawodu na określony zakres czynności, czas i miejsce zatrudnienia</span>”](https://www.gov.pl/web/zdrowie/uzyskaj-prawo-wykonywania-zawodu-lekarzalekarza-dentysty-na-okreslony-zakres-czynnosci-zawodowych-czas-i-miejsce-zatrudnienia-w-polsce) (“Obtain a licence to practise for a defined scope of activities, period and place of employment”, in Polish).
+
+[^uzl-spec-ue]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 16a.
+
+[^uzl-spec]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 16n(1)–(4).
+
+[^uzl-nabor]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 16c(1a).
+
+[^nostryfikacja]: Act of 20 July 2018 – Law on Higher Education and Science, [consolidated text Dz.U. 2026 item 1362](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf) (in Polish), Article 327; [regulation on the nostrification of diplomas](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) (Dz.U. 2018 item 1881, in Polish).
+
+[^profesor]: Regulation of 14 April 2026 on the minimum salary of a professor at a public university, [Dz.U. 2026 item 525](https://api.sejm.gov.pl/eli/acts/DU/2026/525/text.pdf) (in Polish).
+
+[^lew]: Medical Examinations Centre (CEM), [“<span lang="pl">Lekarski Egzamin Weryfikacyjny — informacje</span>”](https://www.cem.edu.pl/lew_info.php) (“Medical Verification Examination: information”, in Polish); [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish), Articles 6c–6g.
+
+[^lew-wynik]: Express Ilustrowany, [“<span lang="pl">Aż 64 procent lekarzy obcokrajowców zdało Lekarski Egzamin Weryfikacyjny</span>”](https://expressilustrowany.pl/az-64-procent-lekarzy-obcokrajowcow-zdalo-lekarski-egzamin-weryfikacyjny-to-historyczny-wynik-zwykle-zdawalo-okolo-go-ok-10-piszacych/ar/c1p2-29539213) (“As many as 64 per cent of foreign doctors passed the Medical Verification Examination”, in Polish), 23.11.2026.
+
+[^lek]: Medical Examinations Centre (CEM), [“<span lang="pl">Lekarski Egzamin Końcowy — informacje</span>”](https://www.cem.edu.pl/lek_info.php) (“Medical Final Examination: information”, in Polish).
+
+[^egz-jezyk]: Regulation on the Polish language examination for doctors, [Dz.U. 2025 item 446](https://api.sejm.gov.pl/eli/acts/DU/2025/446/text.pdf) (in Polish).
+
+[^wykaz-jezyk]: Announcement of the Minister of Health on the list of documents confirming knowledge of Polish, [M.P. 2023 item 524](https://api.sejm.gov.pl/eli/acts/MP/2023/524/text.pdf) (in Polish).
+
+[^b1]: Ministry of Health, [“<span lang="pl">Wykaz dokumentów poświadczających znajomość języka polskiego minimum na poziomie B1</span>”](https://www.gov.pl/web/zdrowie/komunikat-w-sprawie-ogloszenia-wykazu-dokumentow-poswiadczajacych-znajomosc-jezyka-polskiego-minimum-na-poziomie-b1) (“List of documents certifying knowledge of Polish at least at B1 level”, in Polish), 24.10.2024; legal basis: Article 7(23) of the Act on the professions of doctor and dentist.
+
+[^bialorus]: Ministry of Science and Higher Education, [“<span lang="pl">Umowy dwustronne dotyczące uznawalności wykształcenia</span>”](https://www.gov.pl/web/nauka/umowy-dwustronne-dotyczace-uznawalnosci-wyksztalcenia) (“Bilateral agreements on the recognition of education”, in Polish).
+
+[^dz854]: Act of 15 May 2024 amending the Act on assistance to citizens of Ukraine in connection with the armed conflict on the territory of that state and certain other acts, [Dz.U. 2024 item 854](https://api.sejm.gov.pl/eli/acts/DU/2024/854/text.pdf) (in Polish) — Article 1 point 46 (Article 61 of the special act: 32 months instead of 28), Article 5 (new Article 7(1d), (23) and (24) of the Act on the professions of doctor and dentist), Article 30(1) and (4) (applications filed by 24 October 2024, B1 certificate by 1 May 2026 on pain of losing the licence to practise).
+
+[^ukr]: Act of 23 January 2026 on phasing out the solutions arising from the Act on assistance to citizens of Ukraine in connection with the armed conflict on the territory of that state, [Dz.U. 2026 item 203](https://api.sejm.gov.pl/eli/acts/DU/2026/203/text.pdf) (in Polish) — Article 17 point 44 (repeal of, among others, Article 61), Article 50(1) (persons with consent under Article 61 — provisions of Article 7(9)–(22) of the Act on the professions of doctor and dentist), Article 54 (entry into force on 5 March 2026).
+
+[^ud384]: Chancellery of the Prime Minister, [“<span lang="pl">Projekt ustawy o zmianie ustawy o zawodach lekarza i lekarza dentysty oraz niektórych innych ustaw (UD384)</span>”](https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-zawodach-lekarza-i-lekarza-dentysty-oraz-niektorych-innych-ustaw8) (“Draft act amending the Act on the professions of doctor and dentist and certain other acts”, in Polish), list of legislative work of the Council of Ministers, version of 18.08.2026 — planned date of adoption by the Council of Ministers: Q4 2026; Government Legislation Centre, [record and documents of the draft](https://legislacja.gov.pl/projekt/12411050) (in Polish) — latest stage in the register: public consultation; not among the [Sejm prints](https://api.sejm.gov.pl/sejm/term10/prints) (in Polish); accessed 24.12.2026. In the draft of 3.06.2026: Article 1 point 7 (applications until 31 December 2026) and Article 9 (new rules for internships beginning after 30 September 2027).
+
+[^staz]: Regulation of the Minister of Health of 24 February 2023 on the postgraduate internship of doctors and dentists, [Dz.U. 2023 item 377](https://api.sejm.gov.pl/eli/acts/DU/2023/377/text.pdf) (in Polish), § 3 and Annex 1.
+
+[^placa]: Minister of Health, [announcement of 22 April 2026 on the amount of the basic monthly salary of a medical intern](https://www.gov.pl/web/zdrowie/obwieszczenie-ministra-zdrowia-w-sprawie-wysokosci-zasadniczego-wynagrodzenia-miesiecznego-lekarza-stazysty-i-lekarza-dentysty-stazysty6) (in Polish), point 2; the amount is 95% of average pay in 2025 (PLN 8,903.56, [M.P. 2026 item 192](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf), in Polish) — coefficient 0.95 for an intern from the annex to the Act on the method of setting the minimum base pay of certain employees of healthcare providers, consolidated text [Dz.U. 2022 item 2139](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (in Polish), row 4.
+
+[^rez-placa]: Regulation of the Minister of Health of 25 June 2026 on the amount of the basic monthly salary of doctors and dentists undergoing specialist training as residents, [Dz.U. 2026 item 856](https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf) (in Polish), §§ 1 and 2; priority fields — Regulation of the Minister of Health on designating priority fields of medicine, consolidated text [Dz.U. 2024 item 791](https://api.sejm.gov.pl/eli/acts/DU/2024/791/text.pdf) (in Polish).
+
+[^rp-aotmit]: Rzeczpospolita, [“<span lang="pl">625 lekarzy w Polsce zarabia powyżej 100 tys. zł. Dotarliśmy do wyliczeń</span>”](https://www.rp.pl/ochrona-zdrowia/art44466691-625-lekarzy-w-polsce-zarabia-powyzej-100-tys-zl-dotarlismy-do-wyliczen) (“625 doctors in Poland earn over PLN 100,000. We have obtained the calculations”, in Polish), 27.05.2026 — AOTMiT data of February 2026: medians by form of employment, the most common pay ranges, 625 contracts (1.2%) and 49 employment contracts (0.2%) above PLN 100,000, the share of civil-law contracts (73.16%) and employment contracts (25%) among specialists. The data concern individual contracts with a specific hospital.
+
+[^mf-pit]: Ministry of Finance, reply of 17 December 2026 to a request for access to public information, ref. BMI1.0123.4169.2026, annex “<span lang="pl">Tabele</span>” (“Tables”), sheets “<span lang="pl">decyle</span>” (“deciles”) and “<span lang="pl">liczebności</span>” (“counts”); the letter is unpublished, figures from: KR Consulting, [“<span lang="pl">Zarobki lekarzy 2010–2025</span>”](https://krconsulting.pl/lekarze.html) (“Doctors’ earnings 2010–2025”, in Polish), section “<span lang="pl">Specjalizacje · 2025</span>”, licence CC BY-NC-SA 4.0, accessed 18.12.2026.
+
+[^gus-placa]: Statistics Poland (GUS), [“<span lang="pl">Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.</span>”](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html) (“Distribution of wages in the national economy in May 2026”, in Polish), 4.11.2026, table 15: upper limits of the deciles of monthly gross pay.
+
+[^najnizsze]: Act of 8 June 2017 on the method of setting the minimum base pay of certain employees of healthcare providers, [Article 3a and the annex](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (in Polish; consolidated text Dz.U. 2022 item 2139) — coefficient 1.45 for a specialist doctor; base amount: [announcement of the President of Statistics Poland (GUS) of 9.02.2026](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf) (in Polish; M.P. 2026 item 192), average pay in 2025 PLN 8,903.56.
+
+[^wykaz-dyplomow]: Announcement of the Minister of Health of 26 June 2013 on the list of diplomas, certificates and other documents attesting formal qualifications to practise as a doctor or dentist, [M.P. 2013 item 567](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf) (in Polish), issued under Article 6b of the Act on the professions of doctor and dentist.
+
+[^uzl-start]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 15(8) and (9) (start of the internship; in justified cases the chamber may agree to another date) and Article 15d (application and referral to the internship).
+
+[^uzl-5lat]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 10(1) and (4).
+
+[^potwierdzenie]: [Law on Higher Education and Science](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf) (in Polish) — Article 327(3) and (4); [regulation on the nostrification of diplomas](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) (in Polish) — § 9.
+
+[^uzl-5c]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 5c(1) point 2 and (2), Article 5f.
+
+[^uzl-2lata]: [Act on the professions of doctor and dentist](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (in Polish) — Article 7(1d).
+
+[^pobyt-ue]: Act of 14 July 2006 on the entry into, residence in and exit from the Republic of Poland of nationals of the European Union Member States and their family members, [consolidated text Dz.U. 2025 item 1164](https://api.sejm.gov.pl/eli/acts/DU/2025/1164/text.pdf) (in Polish) — Articles 15, 16, 20 and 21; no work permit requirement: Office for Foreigners, [“<span lang="pl">Wykonywanie pracy bez zezwolenia</span>”](https://mos.cudzoziemcy.gov.pl/kategorie-informacji/wykonywanie-pracy/wykonywanie-pracy-bez-koniecznosci-posiadania-zezwolenia-na-prace/) (“Working without a permit”, in Polish).
+
+[^praca-lekarz]: Regulation of the Minister of Family, Labour and Social Policy of 20 November 2025, [Dz.U. 2025 item 1620](https://api.sejm.gov.pl/eli/acts/DU/2025/1620/text.pdf) (in Polish) — § 1 point 26; on the residence title required: [the ministry’s reply to parliamentary question No. 9866](https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDL5JBF/i09866-o1.pdf) (in Polish), given under the previous regulation, in which the exemption was the same.
+
+[^wolny-dostep]: Act of 20 March 2025 on the conditions for entrusting work to foreigners, [Dz.U. 2025 item 621](https://api.sejm.gov.pl/eli/acts/DU/2025/621/text.pdf) (in Polish) — Article 3(1); purposes for which a visa is issued and the temporary residence and work permit: Act of 12 December 2013 on foreigners, [consolidated text Dz.U. 2025 item 1079](https://api.sejm.gov.pl/eli/acts/DU/2025/1079/text.pdf) (in Polish) — Articles 60 and 114.
+
+[^umw]: Wroclaw Medical University, [Order No. 68/XVI R/2026 of 13 May 2026](https://www.umw.edu.pl/sites/default/files/2026-05/ZR%202026__068.pdf) (in Polish) — fee for nostrification proceedings PLN 4,825.
+
+[^wds]: Wsparcie dla Szpitala, [“<span lang="pl">Ile zarabia lekarz w szpitalu 2026?</span>”](https://wsparciedlaszpitala.pl/personel-medyczny/dyzur-lekarski-szpital-stawki-opt-out-czas-pracy/) (“How much does a hospital doctor earn in 2026?”, in Polish), as of September 2026 — ranges of contract rates for specialists in hospitals. These are figures from a trade portal: no public register collects contract rates.
+
+[^praktyka]: Act of 15 April 2011 on medical activity, [consolidated text Dz.U. 2026 item 156](https://api.sejm.gov.pl/eli/acts/DU/2026/156/text.pdf) (in Polish) — Article 18(4) and (6) (practice solely at a healthcare establishment under a contract: licence, entry in CEIDG, liability insurance), Article 106(1) point 2 (the register of practices is kept by the regional medical council).
+
+[^ryczalt]: Act of 20 November 1998 on lump-sum income tax on certain revenues earned by natural persons, [consolidated text Dz.U. 2025 item 843](https://api.sejm.gov.pl/eli/acts/DU/2025/843/text.pdf) (in Polish) — Article 12(1) point 2a letter a (healthcare services), Article 8(2) (services for a former or current employer).
+
+[^firma]: Act of 6 March 2018 on the rules of participation of foreign entrepreneurs and other foreign persons in trade in the territory of the Republic of Poland, [consolidated text Dz.U. 2026 item 1313](https://api.sejm.gov.pl/eli/acts/DU/2026/1313/text.pdf) (in Polish) — Article 4(1)–(3); the EU Blue Card is the permit under Article 127 of the Act on foreigners.
+
+[^barometr]: Occupational Barometer (Barometr zawodów), [forecast for 2027 for the occupation “<span lang="pl">lekarze</span>” (doctors), map of counties](https://barometrzawodow.pl/modul/prognozy-na-mapach-wyniki?map_type=country&map_details=counties&profession%5B%5D=13956&year%5B%5D=2027&relation=1) (in Polish), accessed 24.12.2026 — shortage in 266 counties, severe shortage in 33, balance in 81; breakdown by voivodeship — our calculations. A year earlier a shortage or severe shortage was forecast in 323 counties.
+
+[^gus-kadry]: Statistics Poland (GUS), [“<span lang="pl">Zasoby kadrowe w wybranych zawodach medycznych na podstawie źródeł administracyjnych w 2025 r.</span>”](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2025-r-,28,5.html) (“Human resources in selected medical professions based on administrative sources in 2025”, in Polish), 27.08.2026 — doctors working directly with patients per 10,000 population, as of 31 December 2025.
+
+[^cmkp-nabor]: CMKP, [final results of specialist training recruitment in the autumn 2026 session](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026), [list of places](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) and [list of qualified doctors](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) (all in Polish) — fill rates by field counted by the editorial team; doctors and dentists combined.

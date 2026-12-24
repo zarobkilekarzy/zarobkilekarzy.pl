@@ -26,6 +26,8 @@ const UI = [
   '[aria-hidden="true"]', '[hidden]',
   // przeglądarka infografik: filtr z podpowiedzią (działa tylko ze skryptem) i druga miniatura tej samej grafiki na tryb nocny
   '[data-js-only]', '.igb__img--ciemny',
+  // wybór drogi do PWZ: 11 z 12 dróg pokazuje dopiero odpowiedź na pytania, a treść jest w sekcjach artykułu
+  '.lr__route--other',
   // pod treścią: stanowisko redakcji (PostulatCta w ostatniej sekcji layoutu; „Czytaj dalej” to `nav` w kolumnie tekstu);
   // nie całe `section--space-both` — z takich sekcji są zbudowane strony jak /postulat/
   'main > section:last-child:has(.cta-status)',

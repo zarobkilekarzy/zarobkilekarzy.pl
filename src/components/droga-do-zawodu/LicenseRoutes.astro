@@ -1,0 +1,143 @@
+---
+/**
+ * Wybór drogi do prawa wykonywania zawodu: trzy pytania (dyplom, obywatelstwo, specjalizacja) → kroki,
+ * czas, opłaty, pierwsza pensja i lista dokumentów. Dane: `src/data/droga-do-pwz.ts`, na stronach /en/ `src/data/en/droga-do-pwz.ts`.
+ * Bez skryptu: serwer renderuje wszystkie 12 dróg, a CSS (`:has(:checked)`) pokazuje jedną. Odhaczone
+ * dokumenty zostają więc po zmianie odpowiedzi. Klasa `lr__route--other` (wszystkie poza domyślną) jest dla
+ * eksportu do Markdownu (`integrations/markdown/convert.ts`); atrybut `hidden` blokowałby je na stałe (base.css).
+ */
+import type { HTMLAttributes } from 'astro/types';
+import * as pl from '@/data/droga-do-pwz';
+import * as en from '@/data/en/droga-do-pwz';
+import { localeOf } from '@/i18n/locales';
+import { typo } from '@/lib/format';
+
+type Props = HTMLAttributes<'div'>;
+const { class: className, ...rest } = Astro.props;
+
+const { DEFAULT } = pl;
+const { QUESTIONS, ROUTES, TEXTS } = localeOf(Astro.url.pathname) === 'en' ? en : pl;
+const isDefault = (r: pl.LicenseRoute) =>
+  r.diploma === DEFAULT.dyplom && r.citizenship === DEFAULT.obywatelstwo && r.specialist === DEFAULT.specjalista;
+---
+<div class:list={['lr', className]} {...rest}>
+  <div class="lr__form">
+    {QUESTIONS.map((q) => (
+      <fieldset class="lr__q">
+        <legend>{q.legend}</legend>
+        <div class="lr__opts">
+          {q.options.map(([value, label]) => (
+            <label class="lr__opt">
+              <input type="radio" name={q.name} value={value} checked={DEFAULT[q.name] === value} />{typo(label)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+  </div>
+  {ROUTES.map((r) => (
+    <div
+      class:list={['lr__route', !isDefault(r) && 'lr__route--other']}
+      data-dyplom={r.diploma}
+      data-obywatelstwo={r.citizenship}
+      data-specjalista={r.specialist}
+    >
+      <p class="lr__label">{typo(TEXTS.yourRoute(r))}</p>
+      <p class="lr__title">{typo(r.title)}</p>
+      <dl class="lr__facts">
+        {r.facts.map((f) => (
+          <div><dt>{f.label}</dt><dd><span class="lr__value">{typo(f.value)}</span><span class="lr__small">{typo(f.note)}</span></dd></div>
+        ))}
+      </dl>
+      <ol class="lr__steps">
+        {r.steps.map((s) => (
+          <li>
+            <div>
+              <p class="lr__step">{typo(s.title)}</p>
+              <p class="lr__text">{typo(s.text)}</p>
+            </div>
+            {s.meta && <p class="lr__meta">{typo(s.meta)}{s.metaNote && <span> {typo(s.metaNote)}</span>}</p>}
+          </li>
+        ))}
+      </ol>
+      {r.warning && <p class="lr__warning"><strong>{typo(r.warning.title)}</strong> {typo(r.warning.text)}</p>}
+      <p class="lr__label lr__label--docs">{TEXTS.documents}</p>
+      <ul class="lr__docs">
+        {r.documents.map((d) => <li><label><input type="checkbox" autocomplete="off" />{typo(d)}</label></li>)}
+      </ul>
+      <p class="lr__more">{TEXTS.more} <a href={`#${r.more.id}`}>{typo(r.more.label)}</a></p>
+    </div>
+  ))}
+  <p class="lr__note">{TEXTS.note}</p>
+</div>
+
+<style>
+  .lr { container-type: inline-size; }
+  .lr p, .lr dl, .lr dd, .lr ol, .lr ul { margin: 0; padding: 0; }
+
+  .lr__form { display: grid; gap: 18px; padding-bottom: 24px; }
+  .lr__q { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 8px 20px; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .lr__q legend { float: left; padding: 0; font: 500 1rem/1.35 var(--f-display); color: var(--ink); }
+  .lr__opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lr__opt {
+    position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px;
+    border: 1px solid var(--line-2); background: var(--surface); color: var(--text-strong);
+    font: 500 0.9375rem/1.35 var(--f-body); cursor: pointer;
+  }
+  .lr__opt:hover { border-color: var(--blue); }
+  .lr__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .lr__opt:has(input:checked) { border-color: var(--blue); background: var(--blue-50); color: var(--ink); box-shadow: inset 0 -3px 0 var(--blue); }
+  .lr__opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* Jedna droga naraz: widoczna ta, która pasuje do wszystkich trzech odpowiedzi */
+  .lr__route { display: block; padding-top: 24px; border-top: 1px solid var(--ink); }
+  .lr:has([name='dyplom'][value='pl']:checked) .lr__route:not([data-dyplom='pl']),
+  .lr:has([name='dyplom'][value='ue']:checked) .lr__route:not([data-dyplom='ue']),
+  .lr:has([name='dyplom'][value='non']:checked) .lr__route:not([data-dyplom='non']),
+  .lr:has([name='obywatelstwo'][value='ue']:checked) .lr__route:not([data-obywatelstwo='ue']),
+  .lr:has([name='obywatelstwo'][value='non']:checked) .lr__route:not([data-obywatelstwo='non']),
+  .lr:has([name='specjalista'][value='nie']:checked) .lr__route:not([data-specjalista='nie']),
+  .lr:has([name='specjalista'][value='tak']:checked) .lr__route:not([data-specjalista='tak']) { display: none; }
+
+  .lr__label, .lr__facts dt { font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .lr .lr__label--docs { margin-top: 28px; }
+  .lr .lr__title { margin-top: 6px; font: 400 1.75rem/1.2 var(--f-display); letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+
+  .lr .lr__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; border-block: 1px solid var(--line); }
+  .lr__facts > div { padding: 16px 16px 16px 0; }
+  .lr__facts > div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+  .lr__value { display: block; margin-top: 6px; font: 300 1.5rem/1.2 var(--f-display); letter-spacing: -.02em; color: var(--ink); }
+  .lr__small { display: block; margin-top: 4px; font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); }
+
+  .lr__steps { counter-reset: step; list-style: none; }
+  .lr__steps li { counter-increment: step; display: grid; grid-template-columns: 40px minmax(0, 1fr) 170px; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .lr__steps li::before { content: counter(step, decimal-leading-zero); font: 300 1.375rem/1.2 var(--f-display); color: var(--blue); }
+  .lr__step { font: 500 1rem/1.4 var(--f-body); color: var(--ink); }
+  .lr .lr__text { margin-top: 2px; font: 400 0.9375rem/1.5 var(--f-body); color: var(--text); }
+  .lr__meta { font: 500 0.875rem/1.5 var(--f-body); color: var(--text-strong); text-align: right; }
+  .lr__meta span { display: block; font-weight: 400; color: var(--muted); }
+
+  .lr .lr__warning { margin-top: 20px; padding: 14px 16px; background: var(--blue-50); font: 400 0.9375rem/1.55 var(--f-body); color: var(--text-strong); }
+  .lr__warning strong { font-weight: 600; color: var(--ink); }
+
+  .lr .lr__docs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 6px; list-style: none; }
+  .lr__docs label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; font: 400 0.9375rem/1.45 var(--f-body); color: var(--text-strong); cursor: pointer; }
+  .lr__docs input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--blue-fill); }
+  .lr__docs label:has(input:checked) { color: var(--muted); text-decoration: line-through; }
+
+  .lr .lr__more { margin-top: 20px; font: 400 0.9375rem/1.5 var(--f-body); color: var(--text); }
+  .lr__more a { color: var(--blue); }
+  .lr .lr__note { margin-top: 14px; font: 400 0.8125rem/1.5 var(--f-body); color: var(--muted); }
+
+  @container (max-width: 560px) {
+    .lr__q { display: block; }
+    .lr__q legend { float: none; margin-bottom: 8px; }
+    .lr .lr__title { font-size: 1.5rem; }
+    .lr .lr__facts, .lr .lr__docs { grid-template-columns: minmax(0, 1fr); }
+    .lr__facts > div { padding: 12px 0; }
+    .lr__facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    .lr__steps li { grid-template-columns: 32px minmax(0, 1fr); }
+    .lr__meta { grid-column: 2; text-align: left; }
+    .lr__meta span { display: inline; margin-left: 4px; }
+  }
+</style>

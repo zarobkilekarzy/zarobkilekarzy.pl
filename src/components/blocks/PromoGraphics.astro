@@ -1,0 +1,53 @@
+---
+/**
+ * Gotowe grafiki promocyjne do pobrania: kafle z podglądem, tytułem i przyciskiem pobrania pliku w pełnej rozdzielczości.
+ * Infografiki z danych (generowane w buildzie) — `Infographics`; tu są pliki z src/assets. Teksty grafik są po angielsku,
+ * więc na polskiej stronie tytuł i opis mają `lang="en"`.
+ *
+ *   <PromoGraphics items={PROMO} />
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage, Image } from 'astro:assets';
+import Icon from '@/components/ui/Icon.astro';
+import { localeOf } from '@/i18n/locales';
+import { raw } from '@/lib/images';
+
+interface Props {
+  items: { src: ImageMetadata; title: string; alt: string; file: string }[];
+}
+
+const en = localeOf(Astro.url.pathname) === 'en';
+const items = await Promise.all(Astro.props.items.map(async (item) => {
+  const { width, height, format } = raw(item.src);
+  const full = await getImage({ src: item.src, width, format: format === 'jpg' ? 'jpeg' : format, quality: 92 });
+  return { ...item, href: full.src, label: `${format === 'png' ? 'PNG' : 'JPG'} · ${width}×${height}` };
+}));
+---
+<ul class="promo">
+  {items.map((item) => (
+    <li>
+      <Image src={item.src} alt={item.alt} lang="en" widths={[480, 960]} sizes="(min-width: 640px) 460px, 100vw" loading="lazy" />
+      <p class="promo__title" lang="en">{item.title}</p>
+      <a class="promo__dl" href={item.href} download={item.file} aria-label={`${en ? 'Download' : 'Pobierz'}: ${item.title}, ${item.label}`}>
+        <Icon name="doc" size={18} /><span>{en ? 'Download' : 'Pobierz'} {item.label}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .promo { display: grid; gap: 28px 24px; margin: 28px 0 0; padding: 0; list-style: none; }
+  @media (min-width: 640px) { .promo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .promo li { display: flex; flex-direction: column; margin: 0; padding: 0; }
+  .promo li::before { content: none; }
+  .promo img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+  .promo .promo__title { margin: 12px 0 0; font: 500 1rem/1.35 var(--f-display); color: var(--ink); }
+  .promo .promo__dl {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 8px 4px 6px;
+    border: 1px solid var(--line-2); font: 400 0.75rem/1.55 var(--f-mono); color: var(--text-strong); text-decoration: none;
+    transition: color .2s, border-color .2s;
+  }
+  .promo__dl :global(.icon) { color: var(--blue); }
+  .promo .promo__dl:hover { color: var(--blue); border-color: var(--blue); }
+  .promo__dl:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+</style>

@@ -18,6 +18,8 @@ og:
   image: ../../assets/promo/praca-lekarza/karta-og-pl.png
 changelog:
   - date: 2026-12-24
+    text: "Dodane: sekcja „Dlaczego warto być lekarzem w Polsce” oraz linki do urzędowych opisów spraw, list i materiałów do egzaminów przy kolejnych krokach."
+  - date: 2026-12-24
     text: "Dodana sekcja „Grafiki do pobrania” z szacunkiem, ile wykazuje co dziesiąty lekarz."
 ---
 import Aside from '@/components/blocks/Aside.astro';
@@ -28,9 +30,11 @@ import PromoGraphics from '@/components/blocks/PromoGraphics.astro';
 import Steps from '@/components/blocks/Steps.astro';
 import LicenseRoutes from '@/components/droga-do-zawodu/LicenseRoutes.astro';
 import { LINKS as PIT_LINKS, ROWS as PIT, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
+import { PENALTIES, PENALTIES_MILD, PENALTIES_TOTAL, total as revocations } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { PROMO, PROMO_EUR, PROMO_SHARE } from '@/data/promo-praca-lekarza';
 import { AUTUMN_2026, field } from '@/data/puste-miejsca-specjalizacyjne';
 import { B2B, GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
+import { getRates } from '@/i18n/rates';
 import { formatPL } from '@/lib/format';
 
 export const POLISH_MEDIAN = GUS_MAY_2026.deciles[4];
@@ -60,6 +64,8 @@ export const pitMillion = (() => {
   if (n !== 6) throw new Error(`[jak-zostac-lekarzem] próg 1 mln zł: ${n} specjalizacji, w tekście 6`);
   return n;
 })();
+export const eur = (await getRates()).mid.EUR;
+export const mildShare = Math.round((PENALTIES_MILD / PENALTIES_TOTAL) * 100);
 export const FULL_TIME = 160; // godzin w miesiącu, pełny etat w przybliżeniu
 export const emptyResidencies = AUTUMN_2026.residency.offered - AUTUMN_2026.residency.filled;
 export const filledOf = (name) => { const f = field(name); return `${formatPL(f.rezFilled)} z ${formatPL(f.rez)}`; };
@@ -91,7 +97,15 @@ Leczyć w Polsce może osoba z **prawem wykonywania zawodu** (PWZ). Przyznaje je
 
 „UE” oznacza tu także Norwegię, Islandię, Liechtenstein i Szwajcarię. Jak obywateli UE ustawa traktuje też m.in. członków ich rodzin, rezydentów długoterminowych UE, uchodźców, osoby z ochroną uzupełniającą i część cudzoziemców z dokumentem pobytowym, który pozwala pracować.[^uzl-ue] Zanim zaczniesz, zapytaj izbę lekarską, do której grupy należysz.
 
-## Dlaczego warto: zarobki
+## Dlaczego warto być lekarzem w Polsce
+
+- **Lekarzy brakuje.** Na 2027 r. eksperci rynku pracy przewidują niedobór w **299 z 380** powiatów, a nadwyżki nigdzie.[^barometr] Pracę można więc znaleźć nie tylko w dużych miastach: [zobacz, gdzie brakuje najbardziej](#gdzie-brakuje-lekarzy).
+- **Zarobki są wysokie.** Mediana specjalisty w szpitalu to ponad **3 razy** tyle co mediana płac w Polsce.[^rp-aotmit][^gus-placa] Ponad 1 mln zł w PIT wykazał, według naszego szacunku, [około 1 na 10 lekarzy](#grafiki-do-pobrania) z listy ministerstwa.[^mf-pit]
+- **O stawkę dyżuru można negocjować już na początku kariery.** Prezes szpitala mówił Polsat News, że lekarze po dwóch latach pracy oczekują za godzinę dyżuru 300–350 zł, a nawet **400 zł** <span data-i18n-skip>(ok. {Math.round(400 / eur)} euro)</span>. Sam nazwał to patologią.[^polsat] To relacja z jednego szpitala, nie cennik, a stawki za świadczenia z NFZ [ograniczy ustawa](#kontrakt-stawka-do-uzgodnienia).
+- **Na oddziałach ratunkowych jest miejsce dla początkujących.** Jesienią 2026 r. obsadzono tylko {filledOf('Medycyna ratunkowa')} rezydentur z medycyny ratunkowej, czyli płatnych miejsc szkoleniowych dla lekarzy bez specjalizacji.[^cmkp-nabor]
+- **Prawo do zawodu rzadko się traci.** W latach 2010–2025 sądy lekarskie odebrały je prawomocnie **{revocations('pl')} lekarzom**, a {mildShare}% kar z lat {PENALTIES.period} to upomnienie, nagana albo kara pieniężna.[^nil-sady] Przestępstwa osądzają osobno sądy karne, które też mogą zakazać wykonywania zawodu. Więcej w analizie [Najwyższa kara, której prawie się nie orzeka](/analizy/odpowiedzialnosc-zawodowa-lekarzy/).
+
+## Zarobki na każdym etapie
 
 Zarabiasz już na stażu, a pensja rośnie z każdym etapem. Specjalista dostaje w szpitalu ok. **24–26 tys. zł brutto miesięcznie**, czyli ponad 3 razy więcej, niż wynosi mediana płac w Polsce.[^rp-aotmit][^gus-placa]
 
@@ -122,7 +136,7 @@ Szpitale płacą specjalistom na kontrakcie **{B2B.mid.from}–{B2B.mid.to} zł 
 
 Możesz podpisać umowy z kilkoma szpitalami i przychodniami albo łączyć kontrakt z etatem. Potrzebujesz firmy wpisanej do rejestru przedsiębiorców (CEIDG), praktyki zarejestrowanej w izbie lekarskiej i ubezpieczenia odpowiedzialności cywilnej.[^praktyka] Ryczałt 14% liczy się od całego przychodu, bez odejmowania kosztów. Tracisz do niego prawo, jeśli w tym samym albo poprzednim roku robiłeś to samo na etacie u tego samego pracodawcy.[^ryczalt]
 
-**Kto może założyć firmę?** Obywatel UE na takich samych zasadach jak Polak. Z pozostałych osób m.in. posiadacze pobytu stałego, pobytu rezydenta długoterminowego UE, Niebieskiej Karty UE i Karty Polaka, małżonkowie obywateli polskich z pobytem czasowym oraz osoby ze statusem uchodźcy, ochroną uzupełniającą lub czasową.[^firma] Jeśli nie należysz do żadnej z grup wymienionych w ustawie, zostaje etat albo zlecenie. Lekarz pracujący [za zgodą ministra](#zgoda-ministra-dla-specjalistow) może być zatrudniony tylko na umowę o pracę.[^uzl-zgoda]
+**Kto może założyć firmę?** Obywatel UE na takich samych zasadach jak Polak. Z pozostałych osób m.in. posiadacze pobytu stałego, pobytu rezydenta długoterminowego UE, Niebieskiej Karty UE i Karty Polaka, małżonkowie obywateli polskich z pobytem czasowym oraz osoby ze statusem uchodźcy, ochroną uzupełniającą lub czasową.[^firma] Jeśli nie należysz do żadnej z grup wymienionych w ustawie, zostaje etat albo zlecenie. Lekarz pracujący [za zgodą ministra](#zgoda-ministra-dla-specjalistow) może być zatrudniony tylko na umowę o pracę.[^uzl-zgoda] Co przygotować do rejestracji, wyjaśnia rządowy serwis <span data-i18n-skip>[Biznes.gov.pl](https://www.biznes.gov.pl/pl/portal/00120)</span>.
 
 **Co się zmieni.** Ustawa podpisana 11 grudnia 2026 r. ogranicza stawkę zasadniczą za świadczenia finansowane przez NFZ, czyli publicznego płatnika, do 1/20 płacy minimalnej za godzinę. W 2027 r. to **247,50 zł**. Limit nie obejmuje świadczeń opłacanych prywatnie. Szczegóły są w przewodniku [Limity płac medyków](/przewodnik/limity-plac-medykow/), a różnice między umowami w tekście [Kontrakt czy etat](/mechanizmy/kontrakt-vs-etat/).
 
@@ -145,7 +159,7 @@ Te kwoty są wyższe niż pensje z jednego szpitala, bo wielu lekarzy łączy ki
 
 ## Dyplom z innego kraju UE i obywatelstwo UE
 
-Dyplom lekarza z innego niż Polska państwa UE jest uznawany bez nostryfikacji, stażu i egzaminu końcowego, jeśli figuruje w [wykazie ministra zdrowia](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf). Wykaz podaje dla każdego kraju nazwę dyplomu i świadectwo, które trzeba do niego dołączyć (świadectwo towarzyszące).[^uzl-pwz][^wykaz-dyplomow] Do okręgowej izby lekarskiej składasz:
+Dyplom lekarza z innego niż Polska państwa UE jest uznawany bez nostryfikacji, stażu i egzaminu końcowego, jeśli figuruje w [wykazie ministra zdrowia](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf). Wykaz podaje dla każdego kraju nazwę dyplomu i świadectwo, które trzeba do niego dołączyć (świadectwo towarzyszące).[^uzl-pwz][^wykaz-dyplomow] Do [okręgowej izby lekarskiej](https://nil.org.pl/dzialalnosc/izby-okregowe) składasz:
 
 - dyplom i świadectwo towarzyszące, jeśli wykaz go wymaga;
 - dokument o stanie zdrowia oraz zaświadczenie z kraju UE o niekaralności i postawie etycznej, wydane najwyżej 3 miesiące wcześniej;
@@ -164,13 +178,13 @@ Weryfikacja dyplomu, staż i LEK są takie same bez względu na obywatelstwo, ta
 
 <Steps>
 
-1. **Potwierdź dyplom.** Masz do wyboru dwie możliwości. **Nostryfikację** prowadzi polska uczelnia medyczna: porównuje program studiów i może zlecić egzaminy lub praktyki. Ma na to 90 dni, do których nie wlicza się czasu na te egzaminy i praktyki.[^nostryfikacja] Uczelnie z adresami są na [liście Ministerstwa Zdrowia](https://www.gov.pl/web/zdrowie/wykonywanie-zawodu-bez-zadnych-ograniczen). **Lekarski Egzamin Weryfikacyjny (LEW)** to 200 pytań testowych po polsku; zdaje się go od 60% punktów, a liczba podejść nie jest ograniczona.[^lew]
+1. **Potwierdź dyplom.** Masz do wyboru dwie możliwości. **Nostryfikację** prowadzi polska uczelnia medyczna: porównuje program studiów i może zlecić egzaminy lub praktyki. Ma na to 90 dni, do których nie wlicza się czasu na te egzaminy i praktyki.[^nostryfikacja] Uczelnie z adresami są na [liście Ministerstwa Zdrowia](https://www.gov.pl/web/zdrowie/wykonywanie-zawodu-bez-zadnych-ograniczen). Zanim zapłacisz, sprawdź w <span data-i18n-skip>[NAWA](https://nawa.gov.pl/uznawalnosc/podjecie-pracy-w-polsce/dyplom-z-innego-kraju)</span>, kiedy dyplomu nie da się uznać, np. z powodu braku akredytacji uczelni. **Lekarski Egzamin Weryfikacyjny (LEW)** to 200 pytań testowych po polsku; zdaje się go od 60% punktów, a liczba podejść nie jest ograniczona.[^lew] Zgłaszasz się przez [portal CEM](https://portalcem.ezdrowie.gov.pl/egzaminy-weryfikacyjne), a do nauki masz [pytania z egzaminów sprzed co najmniej 5 lat](https://www.cem.edu.pl/lew_testy.php) i [listę zalecanych podręczników](https://www.cem.edu.pl/lew_podreczniki.php).
 
-2. **Zdaj egzamin z języka polskiego** przed Naczelną Radą Lekarską, chyba że masz za sobą studia medyczne po polsku albo jesteś obywatelem UE i masz dokument z wykazu ministra.[^uzl-jezyk]
+2. **Zdaj egzamin z języka polskiego** przed Naczelną Radą Lekarską, chyba że masz za sobą studia medyczne po polsku albo jesteś obywatelem UE i masz dokument z wykazu ministra.[^uzl-jezyk] Przebieg egzaminu opisujemy [niżej](#jak-potwierdzic-znajomosc-polskiego).
 
-3. **Odbierz w izbie PWZ na czas stażu i odbądź staż.** Zaczyna się 1 marca albo 1 października, trwa 13 miesięcy i jest płatny: od 1 lipca 2026 r. 8458,38 zł brutto miesięcznie.[^uzl-start][^staz][^placa] Miejsce proponujesz we wniosku, a kieruje cię izba.[^uzl-start] Jeśli masz już za sobą staż lub praktykę poza UE, możesz wystąpić o uznanie ich w całości albo w części. Wniosek do ministra zdrowia składasz przez Centrum Medyczne Kształcenia Podyplomowego (CMKP).[^uzl-staz]
+3. **Odbierz w izbie PWZ na czas stażu i odbądź staż.** Zaczyna się 1 marca albo 1 października, trwa 13 miesięcy i jest płatny: od 1 lipca 2026 r. 8458,38 zł brutto miesięcznie.[^uzl-start][^staz][^placa] Miejsce proponujesz we wniosku, a kieruje cię izba.[^uzl-start] Jeśli masz już za sobą staż lub praktykę poza UE, możesz wystąpić o uznanie ich w całości albo w części. Wniosek do ministra zdrowia składasz przez Centrum Medyczne Kształcenia Podyplomowego (CMKP).[^uzl-staz] Potrzebne dokumenty wymienia [opis usługi na gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-stazu-podyplomowego-lekarza-lekarza-dentysty-odbytego-poza-unia-europejska1).
 
-4. **Zdaj Lekarski Egzamin Końcowy (LEK).** To 200 pytań, a próg wynosi 56%.[^lek]
+4. **Zdaj Lekarski Egzamin Końcowy (LEK).** To 200 pytań, a próg wynosi 56%.[^lek] CEM udostępnia bazę pytań [po polsku](https://www.cem.edu.pl/lek_testy.php) i [po angielsku](https://www.cem.edu.pl/lek_testy_a.php).
 
 5. **Złóż w izbie wniosek o pełne PWZ.** Nie ogranicza cię ono do jednej placówki ani do wybranych czynności.[^uzl-pwz]
 
@@ -178,7 +192,7 @@ Weryfikacja dyplomu, staż i LEK są takie same bez względu na obywatelstwo, ta
 
 **Od dyplomu minęło ponad 5 lat?** Jeśli dopiero teraz podejmujesz pracę w zawodzie, przed przyznaniem PWZ musisz odbyć przeszkolenie teoretyczne. Program, miejsce i czas określa izba, a koszt ponosisz sam. Nie dotyczy to obywateli UE z dyplomem z wykazu, którzy nie mieli jeszcze polskiego PWZ.[^uzl-5lat]
 
-**Dokumenty.** Do LEW i do uznania stażu potrzebny jest dyplom z apostille i tłumaczenia przysięgłe.[^lew][^uzl-staz] Apostille wydają państwa, które przystąpiły do konwencji haskiej ([lista](https://www.hcch.net/en/instruments/conventions/status-table/?cid=41)). Jeśli twojego kraju na niej nie ma, dyplom legalizuje polski konsul.
+**Dokumenty.** Do LEW i do uznania stażu potrzebny jest dyplom z apostille i tłumaczenia przysięgłe.[^lew][^uzl-staz] Tłumacza znajdziesz na [liście Ministerstwa Sprawiedliwości](https://arch-bip.ms.gov.pl/pl/rejestry-i-ewidencje/tlumacze-przysiegli/lista-tlumaczy-przysieglych/search.html). Apostille wydają państwa, które przystąpiły do konwencji haskiej ([lista](https://www.hcch.net/en/instruments/conventions/status-table/?cid=41)). Jeśli twojego kraju na niej nie ma, dyplom legalizuje polski konsul.
 
 **Nie masz dyplomu z powodu wojny lub ucieczki?** Uchodźcy, osoby z ochroną uzupełniającą i czasową mogą wystąpić do uczelni o potwierdzenie, że ukończyły studia. Dołączają dokumenty, które mają, np. o zaliczonych zajęciach, egzaminach i pracy.[^potwierdzenie]
 
@@ -213,6 +227,8 @@ Specjalista z dyplomem spoza UE może zacząć pracę bez nostryfikacji, stażu 
 - ma zaświadczenie z polskiego szpitala lub przychodni, która chce go zatrudnić;
 - ma dyplom lekarza i dyplom specjalisty z apostille albo legalizacją.[^uzl-zgoda]
 
+Pełną listę dokumentów i sposób złożenia wniosku podaje [opis usługi na gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-prawo-wykonywania-zawodu-lekarzalekarza-dentysty-na-okreslony-zakres-czynnosci-zawodowych-czas-i-miejsce-zatrudnienia-w-polsce).
+
 Po zgodzie ministra izba wydaje PWZ ograniczone do wskazanej placówki, zakresu czynności i okresu, najwyżej na 5 lat i bez przedłużenia. Placówka zatrudnia cię wtedy **wyłącznie na umowę o pracę**, więc kontrakt nie wchodzi w grę. Wcześniej trzeba pokazać dokument potwierdzający polski na poziomie B1.[^b1] Przez pierwszy rok lekarz pracuje pod nadzorem opiekuna.[^uzl-zgoda]
 
 Równolegle można starać się o pełne PWZ: przez nostryfikację albo LEW, potem LEK i egzamin z polskiego. Zamiast stażu minister może uznać **2 lata pracy w Polsce** z ostatnich 4 lat, w wymiarze pełnego etatu, w placówce finansowanej ze środków publicznych i z pozytywną opinią jej kierownika.[^uzl-2lata]
@@ -227,17 +243,19 @@ Ten sam projekt skraca staż do 6 miesięcy, ale tylko staże rozpoczęte od 1 p
 
 ## Wiza, pobyt i zezwolenie na pracę
 
-**Obywatel UE** nie potrzebuje wizy ani zezwolenia na pracę. Jeśli zostaje dłużej niż 3 miesiące, musi zarejestrować pobyt.[^pobyt-ue]
+**Obywatel UE** nie potrzebuje wizy ani zezwolenia na pracę. Jeśli zostaje dłużej niż 3 miesiące, musi <span data-i18n-skip>[zarejestrować pobyt](https://mos.cudzoziemcy.gov.pl/kategorie-informacji/mozliwosci-legalizacji/posiadam-obywatelstwo-ue-no-li-is-ch-i-cz-onkow-ich-rodzin/pobyt-tymczasowy-90-dni/rejestracja-pobytu-obywatela-ue/)</span>.[^pobyt-ue]
 
 **Obywatel innego kraju** potrzebuje podstawy pobytu, która pozwala pracować, np. wizy wydanej w celu wykonywania pracy albo zezwolenia na pobyt czasowy. Lekarz z PWZ nie musi mieć osobnego zezwolenia na pracę.[^praca-lekarz] Zwolnienie nie zastępuje wizy, a bez PWZ nie działa.
 
-O wizę występuje się do polskiego konsula, a o zezwolenie na pobyt czasowy do wojewody. Uchodźcy, osoby z ochroną uzupełniającą lub czasową i posiadacze pobytu stałego mogą pracować bez dodatkowych zezwoleń, ale jako lekarze dopiero po uzyskaniu PWZ.[^wolny-dostep]
+O <span data-i18n-skip>[wizę](https://www.gov.pl/web/dyplomacja/wizy)</span> występuje się do polskiego konsula, a o <span data-i18n-skip>[zezwolenie na pobyt czasowy i pracę](https://mos.cudzoziemcy.gov.pl/kategorie-informacji/mozliwosci-legalizacji/spoza-ue-kontynuacja-pobytu/zezwolenie-czasowy/praca/zezwolenie-jednolite/)</span> do wojewody. Uchodźcy, osoby z ochroną uzupełniającą lub czasową i posiadacze pobytu stałego mogą pracować bez dodatkowych zezwoleń, ale jako lekarze dopiero po uzyskaniu PWZ.[^wolny-dostep]
 
 ## Jak potwierdzić znajomość polskiego
 
-Egzamin Naczelnej Rady Lekarskiej ma cztery części: dyktando, rozumienie ze słuchu, czytanie i rozmowę z pacjentem odgrywaną przed komisją. Z każdej trzeba zdobyć co najmniej 55%. Zaliczone części przechodzą na kolejne podejście, możliwe po 6 miesiącach.[^egz-jezyk]
+Egzamin Naczelnej Rady Lekarskiej ma cztery części: dyktando, rozumienie ze słuchu, czytanie i rozmowę z pacjentem odgrywaną przed komisją. Z każdej trzeba zdobyć co najmniej 55%. Zaliczone części przechodzą na kolejne podejście, możliwe po 6 miesiącach.[^egz-jezyk] Jak się zapisać, zapłacić i jakie dokumenty wysłać, opisuje [Naczelna Izba Lekarska](https://nil.org.pl/aktualnosci/4282-egzaminy-z-jezyka-polskiego).
 
 Obywatel UE może zamiast tego przedstawić dokument z wykazu ministra, np. polską maturę, LEK lub LEW zdany po polsku albo dokument z innego kraju UE, który potwierdza znajomość polskiego w zakresie potrzebnym do pracy.[^wykaz-jezyk] Zwykły certyfikat B1 wystarcza tylko przy zgodzie ministra.[^b1]
+
+Certyfikat B1 daje osobny egzamin państwowy. W 2027 r. ten poziom można zdawać w każdej z pięciu sesji: [terminy](https://certyfikatpolski.pl/terminy-sesji-egzaminacyjnych-w-2027-roku/). Do nauki polskiego, także przed egzaminem Naczelnej Rady Lekarskiej, możesz użyć jego [przykładowych testów](https://certyfikatpolski.pl/o-egzaminie/przykladowe-testy-zbiory-zadan/) z nagraniami i kluczem.
 
 ## Ile to kosztuje i ile trwa
 
@@ -251,7 +269,7 @@ Górną granicę opłaty za nostryfikację wyliczyliśmy z przepisów: to połow
 
 ## Jeśli masz już specjalizację
 
-Tytuł specjalisty z UE, który jest w wykazie, obywatelowi UE uznaje się za równoważny z polskim.[^uzl-spec-ue] Przy tytule spoza UE najpierw potrzebne jest PWZ, a potem decyzja ministra. Wniosek składa się przez CMKP, które porównuje czas i program szkolenia z polskim.[^uzl-spec]
+Tytuł specjalisty z UE, który jest w wykazie, obywatelowi UE uznaje się za równoważny z polskim.[^uzl-spec-ue] Przy tytule spoza UE najpierw potrzebne jest PWZ, a potem decyzja ministra. Wniosek składa się przez CMKP, które porównuje czas i program szkolenia z polskim.[^uzl-spec] Dokumenty wymienia [opis usługi na gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-tytulu-specjalisty-uzyskanego-poza-unia-europejska1).
 
 Lekarz bez specjalizacji może po uzyskaniu PWZ ubiegać się o miejsce szkoleniowe. Wnioski przyjmuje się w lutym i we wrześniu.[^uzl-nabor] Jak wygląda nabór i szkolenie, opisujemy w tekście [Specjalizacja lekarska](/analizy/specjalizacja-lekarska/).
 
@@ -267,8 +285,8 @@ Prognoza jest oceną ekspertów w każdym powiecie, a nie liczbą wolnych etató
 ## Gdzie pytać i szukać pracy
 
 - **Izba lekarska** przyjmuje dokumenty, wydaje PWZ i kieruje na staż. Wybierz tę, na której terenie chcesz pracować: [okręgowe izby lekarskie](https://nil.org.pl/dzialalnosc/izby-okregowe).
-- **Centrum Egzaminów Medycznych** prowadzi [LEW](https://www.cem.edu.pl/lew_info.php) i [LEK](https://www.cem.edu.pl/lek_info.php), a **CMKP** przyjmuje wnioski o uznanie stażu i specjalizacji.
-- **Oferty pracy** publikują szpitale i przychodnie na swoich stronach, a urzędy pracy w rządowej bazie [ePraca](https://oferty.praca.gov.pl/).
+- **Centrum Egzaminów Medycznych** prowadzi [LEW](https://www.cem.edu.pl/lew_info.php) i [LEK](https://www.cem.edu.pl/lek_info.php), a **CMKP** przyjmuje wnioski o uznanie stażu i specjalizacji: [Biuro Uznawania Kwalifikacji](https://www.cmkp.edu.pl/uznawanie-kwalifikacji-w-ksztalceniu-podyplomowym).
+- **Oferty pracy** publikują szpitale i przychodnie na swoich stronach, a urzędy pracy w rządowej bazie [ePraca](https://oferty.praca.gov.pl/). Ogłoszenia dla lekarzy ma też [„Gazeta Lekarska”](https://ogloszenia.gazetalekarska.pl/), pismo samorządu lekarskiego.
 
 ## Grafiki do pobrania
 
@@ -379,5 +397,9 @@ Znasz lekarza, który myśli o pracy w Polsce? Wyślij mu jedną z tych grafik. 
 [^barometr]: Barometr zawodów, [prognoza na 2027 r. dla zawodu „lekarze”, mapa powiatów](https://barometrzawodow.pl/modul/prognozy-na-mapach-wyniki?map_type=country&map_details=counties&profession%5B%5D=13956&year%5B%5D=2027&relation=1), odczyt 24.12.2026 — deficyt w 266 powiatach, duży deficyt w 33, równowaga w 81; zestawienie według województw — obliczenia własne. Rok wcześniej deficyt lub duży deficyt prognozowano w 323 powiatach.
 
 [^gus-kadry]: GUS, [„Zasoby kadrowe w wybranych zawodach medycznych na podstawie źródeł administracyjnych w 2025 r.”](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2025-r-,28,5.html), 27.08.2026 — lekarze pracujący bezpośrednio z pacjentem na 10 tys. ludności, stan na 31 grudnia 2025 r.
+
+[^polsat]: Polsat News, [Ilu mamy lekarzy-milionerów w Polsce? Pierwsze takie dziennikarskie śledztwo](https://pnu.polsatnews.pl/reportaz/2026-10-25/ilu-mamy-lekarzy-milionerow-w-polsce-pierwsze-takie-dziennikarskie-sledztwo/), 25.10.2026 — reportaż „Sztuka milczenia”, wypowiedź prezesa szpitala; [nagranie](https://www.youtube.com/watch?v=kEn5lP2wX2M&t=1200s), od ok. 20. minuty.
+
+[^nil-sady]: Naczelna Izba Lekarska, [Dane liczbowe dotyczące sądów lekarskich](https://nil.org.pl/izba/naczelny-sad-lekarski/sprawozdania/dane-liczbowe-dotyczace-sadow-lekarskich) — sprawozdania okręgowych sądów lekarskich i Naczelnego Sądu Lekarskiego za lata 2010–2025; kary według orzeczeń pierwszej instancji, zestawienie własne.
 
 [^cmkp-nabor]: CMKP, [ostateczne wyniki rekrutacji na specjalizacje w sesji jesień 2026](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026), [wykaz miejsc](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) i [lista zakwalifikowanych](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) — obsada według dziedzin policzona przez redakcję; łącznie lekarze i lekarze dentyści.

@@ -6,6 +6,8 @@
 //   pl    — pozostałe polskie litery (ąćęłńśźż), 3–6 KB zamiast całego latin-ext (46–88 KB)
 //   ext   — reszta latin-ext (np. „ř”, „ő” w porównaniach krajów); przeglądarka pobiera go
 //           tylko na stronie, która ma taki znak
+//   sym   — sam znak „≈” (kwoty w euro na stronach /en/), tylko dla kroju tekstu; Fontsource go nie ma,
+//           pochodzi z pełnego IBM Plex Sans (github.com/IBM/plex)
 // Preload tylko latin + pl grubości z pierwszego ekranu każdej strony. Preload wszystkiego
 // (8 pełnych plików variable, ~300 KB) wydłużał LCP na telefonie o ~1,5 s — rywalizował z CSS o łącze.
 //
@@ -13,7 +15,7 @@
 // „ZL Sans” / „ZL Mono” (licencje obok plików). Nowa grubość w CSS wymaga nowego pliku — bez niego
 // przeglądarka weźmie najbliższą istniejącą.
 
-type Part = 'latin' | 'pl' | 'ext';
+type Part = 'latin' | 'pl' | 'ext' | 'sym';
 
 const RANGES: Record<Part, [string, ...string[]]> = {
   latin: [
@@ -26,6 +28,7 @@ const RANGES: Record<Part, [string, ...string[]]> = {
     'U+02C7-02CC', 'U+02CE-02D7', 'U+02DD-02FF', 'U+1D00-1DBF', 'U+1E00-1E9F', 'U+1EF2-1EFF', 'U+2020',
     'U+20A0-20AB', 'U+20AD-20C0', 'U+2113', 'U+2C60-2C7F', 'U+A720-A7FF',
   ],
+  sym: ['U+2248'],
 };
 
 export interface FontVariant {
@@ -48,14 +51,18 @@ export interface FontFamily {
 export const localVariants = ({ variants }: FontFamily) =>
   variants.map(({ preload: _, ...variant }) => variant) as [Omit<FontVariant, 'preload'>, ...Omit<FontVariant, 'preload'>[]];
 
+const variant = (file: string, weight: string, part: Part, preload: boolean): FontVariant => ({
+  src: [`./src/assets/fonts/${file}-${part}.woff2`],
+  weight,
+  style: 'normal',
+  unicodeRange: RANGES[part],
+  preload,
+});
+
 const variants = (file: string, weight: string, preload: boolean) =>
-  (['latin', 'pl', 'ext'] as const).map((part): FontVariant => ({
-    src: [`./src/assets/fonts/${file}-${part}.woff2`],
-    weight,
-    style: 'normal',
-    unicodeRange: RANGES[part],
-    preload: preload && part !== 'ext',
-  })) as [FontVariant, FontVariant, FontVariant];
+  (['latin', 'pl', 'ext'] as const).map((part) => variant(file, weight, part, preload && part !== 'ext')) as [
+    FontVariant, FontVariant, FontVariant,
+  ];
 
 export const fontFamilies: FontFamily[] = [
   {
@@ -70,7 +77,7 @@ export const fontFamilies: FontFamily[] = [
     name: 'ZL Sans',
     cssVariable: '--font-plex-sans',
     fallbacks: ['Helvetica Neue', 'Arial', 'sans-serif'],
-    variants: variants('plex-sans', '400 700', true),
+    variants: [...variants('plex-sans', '400 700', true), variant('plex-sans', '400 700', 'sym', false)],
   },
   {
     // Etykiety na każdej stronie w 500; 400 w tabelach i liczbach

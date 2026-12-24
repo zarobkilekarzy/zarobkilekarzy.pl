@@ -50,7 +50,7 @@ const internship = (diploma: Diploma): RouteStep => ({
   title: 'Complete the internship',
   text: `It starts on 1 March or 1 October. The chamber issues a separate licence for this period.${diploma === 'pl' ? '' : ' The minister may recognise an internship or practice completed outside Poland.'}`,
   meta: '13 months',
-  metaNote: `you earn ${both(INTERN_FLOOR.monthly)} a month`,
+  metaNote: `monthly pay: ${both(INTERN_FLOOR.monthly)}`,
 });
 
 const FINAL_EXAM: RouteStep = {

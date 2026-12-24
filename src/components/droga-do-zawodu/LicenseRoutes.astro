@@ -5,6 +5,8 @@
  * Bez skryptu: serwer renderuje wszystkie 12 dróg, a CSS (`:has(:checked)`) pokazuje jedną. Odhaczone
  * dokumenty zostają więc po zmianie odpowiedzi. Klasa `lr__route--other` (wszystkie poza domyślną) jest dla
  * eksportu do Markdownu (`integrations/markdown/convert.ts`); atrybut `hidden` blokowałby je na stałe (base.css).
+ * Pytania to grupy ARIA (role="radiogroup" + aria-labelledby), nie <fieldset>/<legend>: Safari nie wstawia legendy
+ * do siatki i ściska odpowiedzi w wąskiej kolumnie pytania. Ta sama zasada: `egzamin/ExamSetup.astro`.
  */
 import type { HTMLAttributes } from 'astro/types';
 import * as pl from '@/data/droga-do-pwz';
@@ -23,8 +25,8 @@ const isDefault = (r: pl.LicenseRoute) =>
 <div class:list={['lr', className]} {...rest}>
   <div class="lr__form">
     {QUESTIONS.map((q) => (
-      <fieldset class="lr__q">
-        <legend>{q.legend}</legend>
+      <div class="lr__q" role="radiogroup" aria-labelledby={`lr-${q.name}`}>
+        <p class="lr__legend" id={`lr-${q.name}`}>{q.legend}</p>
         <div class="lr__opts">
           {q.options.map(([value, label]) => (
             <label class="lr__opt">
@@ -32,7 +34,7 @@ const isDefault = (r: pl.LicenseRoute) =>
             </label>
           ))}
         </div>
-      </fieldset>
+      </div>
     ))}
   </div>
   {ROUTES.map((r) => (
@@ -76,8 +78,8 @@ const isDefault = (r: pl.LicenseRoute) =>
   .lr p, .lr dl, .lr dd, .lr ol, .lr ul { margin: 0; padding: 0; }
 
   .lr__form { display: grid; gap: 18px; padding-bottom: 24px; }
-  .lr__q { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 8px 16px; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
-  .lr__q legend { float: left; padding: 0; font: 500 1rem/1.35 var(--f-display); color: var(--ink); }
+  .lr__q { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 8px 16px; align-items: center; }
+  .lr__legend { font: 500 1rem/1.35 var(--f-display); color: var(--ink); }
   .lr__opts { display: flex; flex-wrap: wrap; gap: 8px; }
   .lr__opt {
     position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px;
@@ -131,7 +133,7 @@ const isDefault = (r: pl.LicenseRoute) =>
 
   @container (max-width: 560px) {
     .lr__q { display: block; }
-    .lr__q legend { float: none; margin-bottom: 8px; }
+    .lr .lr__legend { margin-bottom: 8px; }
     .lr .lr__title { font-size: 1.5rem; }
     .lr .lr__facts, .lr .lr__docs { grid-template-columns: minmax(0, 1fr); }
     .lr__facts > div { padding: 12px 0; }

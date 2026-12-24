@@ -132,11 +132,15 @@ const EURO_SKIP = /^(?:h[1-6]|figure|table|svg|sup)$/;
 // `(?<![A-Z])` zamiast `\b`: tekst bloków bywa sklejony bez spacji („placementPLN 500”), a kwota nadal jest kwotą
 const PLN_AMOUNT = /(?<![A-Z])PLN[\s\u00a0]\d[\d,.]*(?:[–-]\d[\d,.]*)?(?:[\s\u00a0](?:thousand|million|billion|trillion|bn|m|k)\b)?/g;
 
-/** Kwoty „PLN …” w zwykłym tekście strony EN bez przybliżenia w euro zaraz po nich. */
+/** Euro przed kwotą: „€1,910 (PLN 8,458)” albo „€1,910” i „PLN 8,458” w sąsiednim elemencie. */
+const EUR_BEFORE = /€\d[\d,.]*(?:–\d[\d,.]*)?(?:[\s\u00a0](?:thousand|million|billion|trillion))?[\s\u00a0]*\(?$/;
+
+/** Kwoty „PLN …” w zwykłym tekście strony EN bez przybliżenia w euro zaraz po nich albo tuż przed nimi. */
 function euroMissing(en: ReturnType<typeof extract>): QaIssue[] {
   const missing = [...en.euro.matchAll(PLN_AMOUNT)]
     // euro w nawiasie albo zaraz za kwotą w osobnym elemencie („PLN 11,654.76” + „≈ €2,610; …” na karcie dziedziny)
     .filter((m) => !/^[\s\u00a0]*\(?≈/.test(en.euro.slice(m.index! + m[0].length, m.index! + m[0].length + 8)))
+    .filter((m) => !EUR_BEFORE.test(en.euro.slice(Math.max(0, m.index! - 40), m.index!)))
     .map((m) => m[0].replace(/[.,]$/, '').replace(/\u00a0/g, ' '));
   return missing.length ? [{ rule: 'euro', detail: `${missing.length}: ${[...new Set(missing)].slice(0, 12).join('; ')}${new Set(missing).size > 12 ? '; …' : ''}` }] : [];
 }

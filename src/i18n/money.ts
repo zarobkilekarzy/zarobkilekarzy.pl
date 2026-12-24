@@ -9,6 +9,7 @@
  *   money(3300, 'PLN', { to: 8300 })           → „PLN 3,300–8,300”
  *   money(7552.19, 'EUR')                      → „€7,552.19”
  *   withEur(12910.16, 'PLN', rates)            → „PLN 12,910.16 (≈ €2,930)”
+ *   eurFirst(12910.16, 'PLN', rates)           → „€2,930 (PLN 12,910.16)” — strony dla czytelnika spoza Polski (przewodnik dla lekarzy)
  */
 import { formatDateIn, formatEN } from '@/lib/format';
 import { getRatesFor, toEur, type Rates } from './rates';
@@ -76,9 +77,16 @@ export function eurApprox(amount: number, currency: string, rates: Rates, to?: n
 export const withEur = (amount: number, currency: string, rates: Rates, options?: MoneyOptions) =>
   currency === 'EUR' ? money(amount, currency, options) : `${money(amount, currency, options)} (${eurApprox(amount, currency, rates, options?.to)})`;
 
+/** Samo euro bez „≈” — tam, gdzie o przybliżeniu mówi nota pod treścią: „€2,930”, „€5,410–5,860”. */
+export const eurOnly = (amount: number, currency: string, rates: Rates, to?: number) => eurApprox(amount, currency, rates, to).replace(/^≈\s/, '');
+
+/** Euro na pierwszym miejscu, waluta źródła w nawiasie; kwoty w euro bez nawiasu. */
+export const eurFirst = (amount: number, currency: string, rates: Rates, options?: MoneyOptions) =>
+  currency === 'EUR' ? money(amount, currency, options) : `${eurOnly(amount, currency, rates, options?.to)} (${money(amount, currency, options)})`;
+
 /* ---------- Znaczniki kwot w napisach z frontmattera (keyPoints) ---------- */
 
-const TOKEN = /\{\{([^{}|]+?)(?:\|([^{}]+?))?\}\}/g;
+const TOKEN = /\{\{([^{}|]+?)(?:\|([^{}|]+?))?(\|eur)?\}\}/g;
 const AMOUNT = /^(?:([A-Z]{3})\s|(£|US\$|€))([\d,]+(?:\.\d+)?)(?:[–-]([\d,]+(?:\.\d+)?))?(?:\s(thousand|million|billion|trillion))?$/;
 /** waluty pisane w znaczniku symbolem: „{{£60.0 billion|2024-2025}}” */
 const BY_SYMBOL: Record<string, string> = { '£': 'GBP', 'US$': 'USD', '€': 'EUR' };
@@ -92,10 +100,11 @@ const amountOf = (raw: string) => {
 /**
  * Frontmatter nie przyjmuje komponentów, więc kwotę w keyPoints oznacza znacznik `{{PLN 189.8 billion|2020-2022}}`
  * (rok albo okres po kresce; bez niego — kurs z buildu). Napis kwoty zostaje taki, jak go napisano, euro dochodzi w nawiasie.
+ * Końcówka `|eur` odwraca kolejność: `{{PLN 23,666|2026|eur}}` → „€5,330 (PLN 23,666)”.
  */
 export async function moneyTokens(text: string): Promise<string> {
   const parts = await Promise.all(
-    [...text.matchAll(TOKEN)].map(async ([, raw, period]) => {
+    [...text.matchAll(TOKEN)].map(async ([, raw, period, first]) => {
       const m = amountOf(raw);
       if (!m) throw new Error(`[kwoty] nieczytelna kwota w znaczniku „${raw}” (np. {{PLN 189.8 billion|2020-2022}}, {{£164,200|2025}})`);
       const { currency, from, to, scale } = m;
@@ -103,7 +112,8 @@ export async function moneyTokens(text: string): Promise<string> {
       const num = (s: string) => Number(s.replace(/,/g, '')) * factor;
       if (currency === 'EUR') return raw;
       const rates = await getRatesFor(period?.trim(), currency);
-      return `${raw} (${eurApprox(num(from), currency, rates, to === undefined ? undefined : num(to))})`;
+      const upper = to === undefined ? undefined : num(to);
+      return first ? `${eurOnly(num(from), currency, rates, upper)} (${raw})` : `${raw} (${eurApprox(num(from), currency, rates, upper)})`;
     }),
   );
   let i = 0;

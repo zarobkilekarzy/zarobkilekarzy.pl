@@ -5,16 +5,16 @@
  */
 import { FEES, type Citizenship, type Diploma, type Fact, type LicenseRoute, type Question, type RouteStep, type RouteTexts, type Specialist } from '@/data/droga-do-pwz';
 import { INTERN_FLOOR, MEDIANS, NON_SPECIALIST_FLOOR, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
-import { eurApprox, money, withEur } from '@/i18n/money';
+import { eurFirst, eurOnly, money } from '@/i18n/money';
 import { getRatesFor } from '@/i18n/rates';
 
 const rates = await getRatesFor(2026);
 
-/** „PLN 8,458” — kwota duża na karcie; euro stoi w dopisku pod nią */
+/** „PLN 8,458” — dopisek; dużą kwotą na karcie jest euro (narzędzie jest dla lekarzy spoza Polski) */
 const pln = (n: number, to?: number) => money(Math.round(n), 'PLN', { to });
-const eur = (n: number, to?: number) => eurApprox(n, 'PLN', rates, to);
-/** „PLN 8,458 (≈ €1,990)” — kwota w zdaniu */
-const both = (n: number) => withEur(Math.round(n), 'PLN', rates);
+const eur = (n: number, to?: number) => eurOnly(n, 'PLN', rates, to);
+/** „€1,990 (PLN 8,458)” — kwota w zdaniu */
+const both = (n: number) => eurFirst(Math.round(n), 'PLN', rates);
 
 export const QUESTIONS: Question[] = [
   { name: 'dyplom', legend: 'Where is your diploma from?', options: [['pl', 'Poland'], ['ue', 'Another EU country'], ['non', 'Outside the EU']] },
@@ -28,7 +28,7 @@ export const TEXTS: RouteTexts = {
   yourRoute: (r) => `Your route: ${FROM_DIPLOMA[r.diploma]}, ${FROM_CITIZENSHIP[r.citizenship]}`,
   documents: 'Documents to prepare',
   more: 'Details and sources:',
-  note: 'Pay is gross. The time does not include learning Polish.',
+  note: 'Pay is gross. Euro amounts are approximate. The time does not include learning Polish.',
 };
 
 const languageStep = (eu: boolean): RouteStep =>
@@ -36,14 +36,14 @@ const languageStep = (eu: boolean): RouteStep =>
     ? {
         title: 'Prove your knowledge of Polish',
         text: 'A document from the minister’s list, medical studies in Polish or the examination at the Supreme Medical Council.',
-        meta: `Free or ${pln(FEES.language)}`,
-        metaNote: eur(FEES.language),
+        meta: `Free or ${eur(FEES.language)}`,
+        metaNote: pln(FEES.language),
       }
     : {
         title: 'Pass the Polish language examination',
         text: 'Before the Supreme Medical Council. You do not need it if you completed medical studies in Polish.',
-        meta: pln(FEES.language),
-        metaNote: eur(FEES.language),
+        meta: eur(FEES.language),
+        metaNote: pln(FEES.language),
       };
 
 const internship = (diploma: Diploma): RouteStep => ({
@@ -78,8 +78,8 @@ const facts = (time: [string, string], cost: [string, string], pay: [string, str
   { label: 'Exams and fees', value: cost[0], note: cost[1] },
   { label: 'First salary', value: pay[0], note: pay[1] },
 ];
-const LANGUAGE_COST: [string, string] = [pln(0, FEES.language), `${eur(0, FEES.language)}, depending on whether you sit the Polish examination`];
-const INTERN_PAY: [string, string] = [pln(INTERN_FLOOR.monthly), `${eur(INTERN_FLOOR.monthly)} a month during the internship; then from ${both(NON_SPECIALIST_FLOOR.monthly)}`];
+const LANGUAGE_COST: [string, string] = [eur(0, FEES.language), `${pln(0, FEES.language)}, depending on whether you sit the Polish examination`];
+const INTERN_PAY: [string, string] = [eur(INTERN_FLOOR.monthly), `${pln(INTERN_FLOOR.monthly)} a month during the internship; then from ${both(NON_SPECIALIST_FLOOR.monthly)}`];
 
 function route(diploma: Diploma, citizenship: Citizenship, specialist: Specialist): LicenseRoute {
   const eu = citizenship === 'ue';
@@ -98,8 +98,8 @@ function route(diploma: Diploma, citizenship: Citizenship, specialist: Specialis
         ['up to 1 month', 'from submitting a complete set of documents'],
         LANGUAGE_COST,
         isSpecialist
-          ? [`from ${pln(SPECIALIST_FLOOR.monthly)}`, `${eur(SPECIALIST_FLOOR.monthly)}, minimum for a salaried specialist; hospital median ${both(MEDIANS.specEtat)}`]
-          : [`from ${pln(NON_SPECIALIST_FLOOR.monthly)}`, `${eur(NON_SPECIALIST_FLOOR.monthly)}, minimum for a salaried doctor`],
+          ? [`from ${eur(SPECIALIST_FLOOR.monthly)}`, `${pln(SPECIALIST_FLOOR.monthly)}, minimum for a salaried specialist; hospital median ${both(MEDIANS.specEtat)}`]
+          : [`from ${eur(NON_SPECIALIST_FLOOR.monthly)}`, `${pln(NON_SPECIALIST_FLOOR.monthly)}, minimum for a salaried doctor`],
       ),
       steps: [
         { title: 'Check your diploma on the minister’s list', text: 'If its name is missing, you need a certificate from the country that issued it.' },
@@ -136,7 +136,7 @@ function route(diploma: Diploma, citizenship: Citizenship, specialist: Specialis
       facts: facts(
         ['up to the minister', 'after consent, up to 30 days for the licence from the chamber'],
         ['Free', 'application; translations and the B1 document are extra'],
-        [`from ${pln(NON_SPECIALIST_FLOOR.monthly)}`, `${eur(NON_SPECIALIST_FLOOR.monthly)}, minimum for a salaried doctor; you agree the rate with the facility`],
+        [`from ${eur(NON_SPECIALIST_FLOOR.monthly)}`, `${pln(NON_SPECIALIST_FLOOR.monthly)}, minimum for a salaried doctor; you agree the rate with the facility`],
       ),
       steps: [
         { title: 'Find a facility that will employ you', text: 'The hospital or clinic issues a certificate stating the scope of your work.' },
@@ -167,7 +167,7 @@ function route(diploma: Diploma, citizenship: Citizenship, specialist: Specialis
     title: 'First recognition of the diploma, then the internship and examinations',
     facts: facts(
       ['about 1.5 years', 'at least; our estimate'],
-      [pln(from, to), `${eur(from, to)}, the LEW or nostrification and the Polish language examination`],
+      [eur(from, to), `${pln(from, to)}, the LEW or nostrification and the Polish language examination`],
       INTERN_PAY,
     ),
     steps: [

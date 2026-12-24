@@ -8,12 +8,13 @@
  *   <Money value={1600000} scale="million" />          → PLN 1.6 million (≈ €363,000)
  *   <Money value={161.3e6} scale="million" year={2020} />   → PLN 161.3 million (≈ €36.3 million) — średnia NBP z 2020
  *   <Money value={3300} to={8300} year="2020-2022" />  → PLN 3,300–8,300 (≈ €723–1,820)
+ *   <Money value={8458} year={2026} eurFirst />        → €1,910 (PLN 8,458) — strona dla czytelnika spoza Polski
  *
  * `year` = rok albo okres, którego dotyczy kwota: zamknięty → średnia roczna NBP (src/i18n/rates.ts, getRatesFor),
  * bieżący, przyszły albo brak → kurs z buildu. Linijkę z użytymi kursami składa ArticleLayout (translations.ts, euroPeriods).
  */
 import { getRatesFor, type Period } from '@/i18n/rates';
-import { withEur, type Scale } from '@/i18n/money';
+import { eurFirst as withEurFirst, withEur, type Scale } from '@/i18n/money';
 
 interface Props {
   value: number;
@@ -25,12 +26,14 @@ interface Props {
   scale?: Scale;
   /** rok albo okres kwoty: 2022, "2020-2022" */
   year?: Period;
+  /** euro na pierwszym miejscu, waluta źródła w nawiasie */
+  eurFirst?: boolean;
 }
 
-const { value, to, currency = 'PLN', decimals, scale, year } = Astro.props;
+const { value, to, currency = 'PLN', decimals, scale, year, eurFirst = false } = Astro.props;
 const rates = await getRatesFor(year, currency);
 ---
-<span class="money">{withEur(value, currency, rates, { decimals, scale, to })}</span>
+<span class="money">{(eurFirst ? withEurFirst : withEur)(value, currency, rates, { decimals, scale, to })}</span>
 
 <style>
   .money { font-variant-numeric: tabular-nums; }

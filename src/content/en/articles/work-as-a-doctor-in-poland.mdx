@@ -4,7 +4,7 @@ seoTitle: "Working in Poland as a foreign doctor"
 summary: "Two things decide your route to working as a doctor in Poland: the country that issued your diploma and your citizenship. An EU citizen with a diploma from another EU country submits documents to a medical chamber, while a doctor with a non-EU diploma goes through verification, an internship and examinations."
 description: "EU, non-EU, Ukrainian or Belarusian diploma: the exams, documents, fees and deadlines that stand between a foreign doctor and a licence in Poland."
 keyPoints:
-  - "Pay: the median for a hospital specialist is {{PLN 23,666|2026}} gross a month on an employment contract and {{PLN 25,595|2026}} on a civil-law (B2B) contract, from a single contract. That is more than 3 times the median wage in Poland."
+  - "Pay: the median for a hospital specialist is {{PLN 23,666|2026|eur}} gross a month on an employment contract and {{PLN 25,595|2026|eur}} on a civil-law (B2B) contract, from a single contract. That is more than 3 times the median wage in Poland."
   - "Diploma from another EU country and EU citizenship: no internship and no final examination, but you must know Polish. The medical chamber has one month to decide once your documents are complete."
   - "Non-EU diploma: nostrification at a university or the LEW examination in Polish, then an internship, the LEK examination and a Polish language examination."
   - "Ukraine and Belarus: there is no separate procedure today. The route for doctors from Ukraine accepted applications until 24 October 2024."
@@ -34,7 +34,7 @@ import { PENALTIES, PENALTIES_MILD, PENALTIES_TOTAL, total as revocations } from
 import { PROMO, PROMO_PLN, PROMO_SHARE } from '@/data/promo-praca-lekarza';
 import { AUTUMN_2026, field } from '@/data/puste-miejsca-specjalizacyjne';
 import { B2B, GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
-import { chartRates, money } from '@/i18n/money';
+import { chartRates, eurFirst, eurOnly, money } from '@/i18n/money';
 import { getRatesFor } from '@/i18n/rates';
 import { formatEN } from '@/lib/format';
 
@@ -49,15 +49,15 @@ export const payRows = [
   { label: 'Specialist, salaried', note: 'statutory minimum', value: SPECIALIST_FLOOR.monthly },
   { group: 'Median from a single hospital contract', label: 'Specialist, salaried', value: MEDIANS.specEtat, highlight: true },
   { label: 'Specialist, contractor', value: MEDIANS.specKontrakt, highlight: true },
-].map((row) => ({ ...row, display: money(Math.round(row.value), 'PLN') }));
-export const payCaption = `Doctors’ gross monthly pay in Poland in 2026: ${payRows.map((row) => `${row.label}${row.note ? ` (${row.note})` : ''} — ${row.display}`).join('; ')}.`;
+].map((row) => { const zl = money(Math.round(row.value), 'PLN'); return { ...row, note: row.note ? `${row.note}, ${zl}` : zl, display: eurOnly(row.value, 'PLN', r2026) }; });
+export const payCaption = `Doctors’ gross monthly pay in Poland in 2026: ${payRows.map((row) => `${row.label} — ${row.display} (${row.note})`).join('; ')}.`;
 export const thousands = (value) => Math.round(value / 1000) * 1000;
 export const pitTop = [...PIT].sort((a, b) => b.count.total - a.count.total).slice(0, 10).sort((a, b) => b.d[4] - a.d[4]);
 export const pitRows = [
-  ...pitTop.map((row) => ({ label: row.name, note: `top 10%: from ${money(thousands(row.d[8]), 'PLN')}`, value: row.d[4], highlight: true })),
-  { label: 'Median wage in Poland', note: 'times 12 months', value: POLISH_MEDIAN * 12, secondary: true },
-].map((row) => ({ ...row, display: money(thousands(row.value), 'PLN') }));
-export const pitCaption = `Median annual total in tax returns for ${PIT_SOURCE.year} in the ten largest specialties: ${pitRows.map((row) => `${row.label} ${row.display} (${row.note})`).join('; ')}.`;
+  ...pitTop.map((row) => ({ label: row.name, note: `top 10%: from ${eurOnly(thousands(row.d[8]), 'PLN', r2025)}`, top: `top 10%: from ${eurFirst(thousands(row.d[8]), 'PLN', r2025)}`, rates: r2025, value: row.d[4], highlight: true })),
+  { label: 'Median wage in Poland', note: 'times 12 months', top: 'times 12 months', rates: r2026, value: POLISH_MEDIAN * 12, secondary: true },
+].map((row) => ({ ...row, display: eurOnly(thousands(row.value), 'PLN', row.rates) }));
+export const pitCaption = `Median annual total in tax returns for ${PIT_SOURCE.year} in the ten largest specialties: ${pitRows.map((row) => `${row.label} ${eurFirst(thousands(row.value), 'PLN', row.rates)}, ${row.top}`).join('; ')}.`;
 export const pitMedian = (name) => {
   const row = pitTop.find((r) => r.name === nameEn(name));
   if (!row) throw new Error(`[work-as-a-doctor-in-poland] brak specjalizacji: ${name}`);
@@ -81,10 +81,10 @@ export const contractTable = {
 export const fees = {
   columns: ['Stage', 'Fee', 'When'],
   rows: [
-    { cells: ['Nostrification', 'Set by the university, PLN 4,825 at most', 'According to the university’s calendar'] },
-    { cells: ['LEW examination', 'PLN 700', 'Twice a year; registration by 28 February and by 31 July'] },
-    { cells: ['LEK examination', 'First registration in Polish free, in a foreign language PLN 400', 'Twice a year; registration by 15 July and by 30 November'] },
-    { cells: ['Polish language examination', 'PLN 500', 'Dates are announced by the Supreme Medical Chamber'] },
+    { cells: ['Nostrification', `Set by the university, ${eurFirst(4825, 'PLN', r2026)} at most`, 'According to the university’s calendar'] },
+    { cells: ['LEW examination', eurFirst(700, 'PLN', r2026), 'Twice a year; registration by 28 February and by 31 July'] },
+    { cells: ['LEK examination', `First registration in Polish free, in a foreign language ${eurFirst(400, 'PLN', r2026)}`, 'Twice a year; registration by 15 July and by 30 November'] },
+    { cells: ['Polish language examination', eurFirst(500, 'PLN', r2026), 'Dates are announced by the Supreme Medical Chamber'] },
     { cells: ['Minister’s consent for a scope of activities', 'Free', 'No fixed dates; a draft act provides for an end to applications'] },
   ],
 };
@@ -98,17 +98,17 @@ Here “EU” also covers Norway, Iceland, Liechtenstein and Switzerland. The ac
 ## Why work as a doctor in Poland
 
 - **Doctors are in short supply.** For 2027, labour market experts forecast a shortage in **299 of 380** counties and a surplus in none.[^barometr] So there is work outside the large cities too: [see where the shortage is greatest](#where-doctors-are-needed).
-- **Pay is high.** The median for a hospital specialist is more than **3 times** the median wage in Poland.[^rp-aotmit][^gus-placa] We estimate that [around 1 in 10 doctors](#graphics-to-download) on the ministry’s list reported more than <Money value={1000000} scale="million" decimals={0} year={2025} /> in tax returns.[^mf-pit]
-- **You can negotiate your on-call rate early in your career.** The head of a hospital told Polsat News that doctors with two years of work behind them expect <Money value={300} to={350} year={2026} /> for an hour on call, and even **<Money value={400} year={2026} />**. He himself called it pathological.[^polsat] This is an account from one hospital, not a price list, and rates for NFZ-funded services [will be limited by an act](#b2b-contract-a-negotiable-rate).
+- **Pay is high.** The median for a hospital specialist is more than **3 times** the median wage in Poland.[^rp-aotmit][^gus-placa] We estimate that [around 1 in 10 doctors](#graphics-to-download) on the ministry’s list reported more than <Money eurFirst value={1000000} scale="million" decimals={0} year={2025} /> in tax returns.[^mf-pit]
+- **You can negotiate your on-call rate early in your career.** The head of a hospital told Polsat News that doctors with two years of work behind them expect <Money eurFirst value={300} to={350} year={2026} /> for an hour on call, and even **<Money eurFirst value={400} year={2026} />**. He himself called it pathological.[^polsat] This is an account from one hospital, not a price list, and rates for NFZ-funded services [will be limited by an act](#b2b-contract-a-negotiable-rate).
 - **Emergency departments have room for beginners.** In autumn 2026 only {filledOf('Medycyna ratunkowa')} residency places in emergency medicine were filled. These are paid training places for doctors without a specialty.[^cmkp-nabor]
 - **Doctors rarely lose their licence.** In 2010–2025 the medical courts revoked it with final effect for **{revocations('pl')} doctors**, and {mildShare}% of the penalties in {PENALTIES.period} were an admonition, a reprimand or a fine.[^nil-sady] Crimes are tried separately by the criminal courts, which can also ban a doctor from practising. More in the analysis [Poland’s harshest penalty for doctors is almost never imposed](/en/analysis/doctor-discipline-licence-revocation/).
 
 ## Pay at each stage
 
-You earn from the internship onwards, and pay rises with each stage. A specialist in a hospital receives about **<Money value={24000} to={26000} year={2026} /> gross a month**, more than 3 times the median wage in Poland.[^rp-aotmit][^gus-placa]
+You earn from the internship onwards, and pay rises with each stage. A specialist in a hospital receives about **<Money eurFirst value={24000} to={26000} year={2026} /> gross a month**, more than 3 times the median wage in Poland.[^rp-aotmit][^gus-placa]
 
 <Figure
-  title="From PLN 8,500 as an intern to about PLN 25,000 as a specialist"
+  title={`From ${eurFirst(8500, 'PLN', r2026)} as an intern to about ${eurFirst(25000, 'PLN', r2026)} as a specialist`}
   note={`Gross amounts per month. Base salaries from 1 July 2026, medians from February 2026, median wage in Poland from May 2026. ${chartRates([r2026])}`}
   source={[
     { label: 'M.P. 2026 item 192 and Dz.U. 2022 item 2139 (intern, specialist)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' },
@@ -117,10 +117,10 @@ You earn from the internship onwards, and pay rises with each stage. A specialis
     { label: 'GUS, May 2026', href: GUS_MAY_2026.href },
   ]}
 >
-  <BarChart rows={payRows} max={30000} unit="PLN" caption={payCaption} />
+  <BarChart rows={payRows} max={30000} unit="EUR" caption={payCaption} />
 </Figure>
 
-- **A resident** is a doctor in specialist training, employed under an employment contract. Pay starts at <Money value={10595.24} year={2026} /> and is higher in priority fields such as internal medicine, paediatrics and psychiatry: <Money value={11654.76} year={2026} /> for the first two years, then <Money value={12714.29} year={2026} />.[^rez-placa]
+- **A resident** is a doctor in specialist training, employed under an employment contract. Pay starts at <Money eurFirst value={10595.24} year={2026} /> and is higher in priority fields such as internal medicine, paediatrics and psychiatry: <Money eurFirst value={11654.76} year={2026} /> for the first two years, then <Money eurFirst value={12714.29} year={2026} />.[^rez-placa]
 - **An employment contract** gives you a salary no lower than the statutory minimum, plus paid holiday and sick pay.[^najnizsze]
 - **A civil-law (B2B) contract** (*kontrakt*) is an arrangement between a hospital and a doctor who runs their own business. About 73% of specialists work under a B2B contract or a contract of mandate (*umowa zlecenie*).[^rp-aotmit]
 
@@ -128,7 +128,7 @@ This is what you can earn once you have a licence. Before that, during nostrific
 
 ## B2B contract: a negotiable rate
 
-Hospitals pay specialists on B2B contracts **<Money value={B2B.mid.from} to={B2B.mid.to} year={2026} /> an hour** in medium-sized cities, <Money value={B2B.big.from} to={B2B.big.to} year={2026} /> in large ones, and up to <Money value={B2B.max} year={2026} /> in emergency departments and intensive care.[^wds] At {FULL_TIME} hours a month, the lowest range gives <Money value={B2B.mid.from * FULL_TIME} to={B2B.mid.to * FULL_TIME} year={2026} />. This is our calculation and the amount on the invoice: you pay tax, contributions and insurance out of it yourself.
+Hospitals pay specialists on B2B contracts **<Money eurFirst value={B2B.mid.from} to={B2B.mid.to} year={2026} /> an hour** in medium-sized cities, <Money eurFirst value={B2B.big.from} to={B2B.big.to} year={2026} /> in large ones, and up to <Money eurFirst value={B2B.max} year={2026} /> in emergency departments and intensive care.[^wds] At {FULL_TIME} hours a month, the lowest range gives <Money eurFirst value={B2B.mid.from * FULL_TIME} to={B2B.mid.to * FULL_TIME} year={2026} />. This is our calculation and the amount on the invoice: you pay tax, contributions and insurance out of it yourself.
 
 <Comparison table={contractTable} />
 
@@ -136,21 +136,21 @@ You can sign contracts with several hospitals and clinics, or combine a B2B cont
 
 **Who can set up a business?** An EU citizen, on the same terms as a Pole. Among other people: holders of permanent residence, of EU long-term resident status, of the EU Blue Card and of the Pole’s Card (*Karta Polaka*), spouses of Polish citizens with a temporary residence permit, and people with refugee status, subsidiary protection or temporary protection.[^firma] If you do not belong to any of the groups listed in the act, you are left with an employment contract or a contract of mandate. A doctor working [with the minister’s consent](#ministerial-consent-for-specialists) may be engaged only under an employment contract.[^uzl-zgoda] What to prepare for registration is explained by the government service [Biznes.gov.pl](https://www.biznes.gov.pl/en/portal/001823).
 
-**What will change.** An act signed on 11 December 2026 limits the base rate for services financed by the National Health Fund (NFZ), the public payer, to 1/20 of the minimum wage per hour. In 2027 that is **<Money value={247.5} decimals={2} year={2027} />**. The limit does not cover services paid for privately. For details, see the guide [Pay limits for health professionals](/en/guides/medical-pay-limits-act-explained/); the differences between the forms of work are described in [Contract or employment](/en/mechanisms/contract-vs-employment/).
+**What will change.** An act signed on 11 December 2026 limits the base rate for services financed by the National Health Fund (NFZ), the public payer, to 1/20 of the minimum wage per hour. In 2027 that is **<Money eurFirst value={247.5} decimals={2} year={2027} />**. The limit does not cover services paid for privately. For details, see the guide [Pay limits for health professionals](/en/guides/medical-pay-limits-act-explained/); the differences between the forms of work are described in [Contract or employment](/en/mechanisms/contract-vs-employment/).
 
 ## What doctors report in tax returns
 
-A personal income tax return (PIT) adds up earnings from the whole year and from all places of work. In the ten largest specialties the median for {PIT_SOURCE.year} ranges from **<Money value={pitMedian('Pediatria')} year={2025} />** in paediatrics to **<Money value={pitMedian('Radiologia i diagnostyka obrazowa')} year={2025} />** in radiology. In six of them the top 10% reported more than **<Money value={1000000} scale="million" decimals={0} year={2025} />**.[^mf-pit]
+A personal income tax return (PIT) adds up earnings from the whole year and from all places of work. In the ten largest specialties the median for {PIT_SOURCE.year} ranges from **<Money eurFirst value={pitMedian('Pediatria')} year={2025} />** in paediatrics to **<Money eurFirst value={pitMedian('Radiologia i diagnostyka obrazowa')} year={2025} />** in radiology. In six of them the top 10% reported more than **<Money eurFirst value={1000000} scale="million" decimals={0} year={2025} />**.[^mf-pit]
 
 <Figure
-  title="Median in tax returns: from PLN 298,000 to 618,000 a year"
+  title={`Median in tax returns: ${eurFirst(pitMedian('Pediatria'), 'PLN', r2025, { to: pitMedian('Radiologia i diagnostyka obrazowa') })} a year`}
   note={`Total for 2025 before tax: income from employment, contracts of mandate and a business, and under the lump-sum tax, revenue before costs. Median wage in Poland: May 2026 times 12, a different measure, for rough comparison only. Changes from the source: selection of specialties, rounding and translation. ${chartRates([r2025, r2026])}`}
   source={[
     { label: `Ministry of Finance, letter ${PIT_SOURCE.sign}; compilation © 2026 KR Consulting, licence CC BY-NC-SA 4.0`, href: PIT_LINKS.krc },
     { label: 'GUS, May 2026', href: GUS_MAY_2026.href },
   ]}
 >
-  <BarChart rows={pitRows} max={700000} unit="PLN" caption={pitCaption} />
+  <BarChart rows={pitRows} max={700000} unit="EUR" caption={pitCaption} />
 </Figure>
 
 These amounts are higher than the pay from one hospital, because many doctors combine several places of work and some run a private practice. They are not take-home pay, however. In most of these specialties at least half of the people pay the lump-sum tax, so the total includes their revenue before costs. Nor does the list used by the ministry cover all doctors: it is dominated by people with their own business.[^mf-pit] All 59 specialties, including dental ones, are in [Doctors’ income in tax returns](/en/data/doctor-income-tax-returns/).
@@ -180,7 +180,7 @@ Verification of the diploma, the internship and the LEK are the same regardless 
 
 2. **Pass the Polish language examination** before the Supreme Medical Council, unless you completed medical studies in Polish or you are an EU citizen with a document from the minister’s list.[^uzl-jezyk] The examination is described [below](#how-to-prove-your-knowledge-of-polish).
 
-3. **Collect a licence for the internship from the chamber and complete the internship.** It starts on 1 March or 1 October, lasts 13 months and is paid: <Money value={8458.38} year={2026} /> gross a month from 1 July 2026.[^uzl-start][^staz][^placa] You propose the place in your application, and the chamber refers you.[^uzl-start] If you have already completed an internship or practice outside the EU, you may apply for it to be recognised in full or in part. You submit the application to the minister of health through the Centre of Postgraduate Medical Education (CMKP).[^uzl-staz] The documents you need are listed in the [description of the procedure on gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-stazu-podyplomowego-lekarza-lekarza-dentysty-odbytego-poza-unia-europejska1) (in Polish).
+3. **Collect a licence for the internship from the chamber and complete the internship.** It starts on 1 March or 1 October, lasts 13 months and is paid: <Money eurFirst value={8458.38} year={2026} /> gross a month from 1 July 2026.[^uzl-start][^staz][^placa] You propose the place in your application, and the chamber refers you.[^uzl-start] If you have already completed an internship or practice outside the EU, you may apply for it to be recognised in full or in part. You submit the application to the minister of health through the Centre of Postgraduate Medical Education (CMKP).[^uzl-staz] The documents you need are listed in the [description of the procedure on gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-stazu-podyplomowego-lekarza-lekarza-dentysty-odbytego-poza-unia-europejska1) (in Polish).
 
 4. **Pass the Medical Final Examination (LEK).** It has 200 questions, and the pass mark is 56%.[^lek] CEM provides a question database [in Polish](https://www.cem.edu.pl/lek_testy.php) and [in English](https://www.cem.edu.pl/lek_testy_a.php).
 
@@ -259,7 +259,7 @@ The B1 certificate comes from a separate state examination. In 2027 this level c
 
 <Comparison table={fees} />
 
-We calculated the upper limit of the nostrification fee from the regulations: it is half of a professor’s minimum salary, which in 2026 is <Money value={9650} year={2026} />.[^nostryfikacja][^profesor] Wroclaw Medical University, for example, charges the maximum.[^umw] Translations and the apostille are extra. The other amounts and dates are given by the Medical Examinations Centre and the regulation on the Polish language examination.[^lew][^lek][^egz-jezyk]
+We calculated the upper limit of the nostrification fee from the regulations: it is half of a professor’s minimum salary, which in 2026 is <Money eurFirst value={9650} year={2026} />.[^nostryfikacja][^profesor] Wroclaw Medical University, for example, charges the maximum.[^umw] Translations and the apostille are extra. The other amounts and dates are given by the Medical Examinations Centre and the regulation on the Polish language examination.[^lew][^lek][^egz-jezyk]
 
 **Diploma from another EU country and EU citizenship:** the decision is made no later than one month after a complete set of documents is submitted.[^uzl-termin] So the length of the whole route depends on learning Polish.
 
@@ -292,7 +292,7 @@ Do you know a doctor who is thinking about working in Poland? Send them one of t
 
 <PromoGraphics items={PROMO} />
 
-**Where the figure comes from.** We estimate that about {(PROMO_SHARE * 100).toFixed(1)}% of the doctors on the ministry’s list, or around 1 in 10, reported more than **<Money value={PROMO_PLN} year={2025} />** in tax returns for {PIT_SOURCE.year}. On the graphics the amount is rounded down to €235,000. The data give only the thresholds for every 10% in 59 specialties, including dental ones, so the share for all doctors has to be estimated. The amount is before tax, and under the lump-sum tax it is revenue before costs.[^mf-pit]
+**Where the figure comes from.** We estimate that about {(PROMO_SHARE * 100).toFixed(1)}% of the doctors on the ministry’s list, or around 1 in 10, reported more than **<Money eurFirst value={PROMO_PLN} year={2025} />** in tax returns for {PIT_SOURCE.year}. On the graphics the amount is rounded down to €235,000. The data give only the thresholds for every 10% in 59 specialties, including dental ones, so the share for all doctors has to be estimated. The amount is before tax, and under the lump-sum tax it is revenue before costs.[^mf-pit]
 
 [^uzl-pwz]: Act of 5 December 1996 on the professions of doctor and dentist, [consolidated text Dz.U. 2026 item 37](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (Journal of Laws, in Polish) — Article 5(1)–(4) and (7) (EU citizens), Article 6(1) (competent chamber), Article 7(1) and (2) (other foreigners).
 

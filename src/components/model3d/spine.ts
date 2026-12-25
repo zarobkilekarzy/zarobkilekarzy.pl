@@ -15,6 +15,11 @@ export const scene: Scene = {
     { target: [0, 1, 1], timing: [[200, 700], [0, 200], [700, 3100]] },
     { target: [1, 0, 0], timing: [[600, 1700], [1700, 3000], [0, 600]] },
   ],
+  // implant powstaje od koszyczka (do 0,25 stanu), przez śruby (0,25–0,7), po pręty (0,75–1); żel narasta, gdy igła już stoi
+  appears: {
+    cage: ([, , implant]) => implant >= 0.2, screws: ([, , implant]) => implant >= 0.9,
+    needle: ([needle]) => needle >= 0.5, gel: ([needle, left]) => needle >= 0.95 && left <= 0.5,
+  },
   draw(brush, [needle, , implant]) {
     brush.solid(0, mesh.disc);
     if (implant < 0.01) brush.solid(mesh.disc, mesh.implant); // krążek L4/L5: na miejsce koszyczka znika

@@ -55,8 +55,8 @@ export interface Scene {
   /** dla każdej opcji przełącznika: stan końcowy i czas zmiany każdej z liczb [od, do] w ms */
   options: { target: number[]; timing: [number, number][] }[];
   draw(brush: Brush, state: number[]): void;
-  /** podpis pojawia się razem ze swoją częścią: [która liczba stanu, od jakiej wartości]; bez wpisu — od razu po wyborze opcji */
-  appears?: Record<string, [number, number]>;
+  /** podpis pojawia się razem ze swoją częścią: przy jakim stanie część już widać; bez wpisu — od razu po wyborze opcji */
+  appears?: Record<string, (state: number[]) => boolean>;
 }
 
 const rgb = (hex: string) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -198,8 +198,8 @@ export async function startModel(box: HTMLElement, scene: Scene): Promise<() => 
     const option = chosen();
     const seen = tags.flatMap((tag) => {
       const { el, id } = tag;
-      const point = spec.labels[id], [part, from] = scene.appears?.[id] ?? [0, -Infinity];
-      const shown = (point.only ?? option) === option && state[part] >= from && isSeen(point.seen, yaw, pitch);
+      const point = spec.labels[id], ready = scene.appears?.[id]?.(state) ?? true;
+      const shown = (point.only ?? option) === option && ready && isSeen(point.seen, yaw, pitch);
       el.style.visibility = shown ? '' : 'hidden';
       if (!shown || !el.offsetWidth) return []; // na wąskim polu część podpisów ukrywa CSS
       const { x, y } = frame.project(point.at);
@@ -284,8 +284,11 @@ export async function startModel(box: HTMLElement, scene: Scene): Promise<() => 
   play();
 
   return () => {
-    ({ yaw, pitch } = spec.start);
-    for (const tag of tags) tag.left = null;
+    // Model obrócony przez czytelnika odtwarza animację z tego samego kąta; bez animacji (ograniczony ruch) przycisk wraca do widoku startowego
+    if (sway || reduced.matches) {
+      ({ yaw, pitch } = spec.start);
+      for (const tag of tags) tag.left = null;
+    }
     state = [...scene.begin];
     play();
   };

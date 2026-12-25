@@ -16,7 +16,7 @@ export const scene: Scene = {
     { target: [0, 1, 1], timing: [[0, 400], [0, 1], [300, 3100]] },
   ],
   // endoproteza powstaje od panewki (do 0,28 stanu), przez trzpień (0,36–0,74), po główkę (0,88–1)
-  appears: { wear: [0, 0.5], cup: [2, 0.2], stem: [2, 0.65], head: [2, 0.95] },
+  appears: { wear: ([wear]) => wear >= 0.5, cup: ([, , implant]) => implant >= 0.2, stem: ([, , implant]) => implant >= 0.65, head: ([, , implant]) => implant >= 0.95 },
   draw(brush, [wear, , implant]) {
     brush.solid(0, mesh.naturalHead);
     if (implant < 0.01) brush.solid(mesh.naturalHead, mesh.implant); // głowa kości udowej: na miejsce endoprotezy znika

@@ -22,6 +22,10 @@ export const LINKS = {
   katalog: 'https://baw.nfz.gov.pl/NFZ/document/43566/Zarzadzenie-48_2025_DSOZ',
   /** Centrum e-Zdrowia, „Liczba pacjentów JGP” — wartość jednostek rozliczonych per świadczeniodawca, zakres, grupa, rok */
   ezdrowie: 'https://ezdrowie.gov.pl/portal/home/badania-i-dane/zdrowe-dane/zestawienia/liczba-pacjentow-jgp',
+  /** Wirtualna Polska, 26.11.2026 — ustalenia obu kontroli według NFZ */
+  wp: 'https://wiadomosci.wp.pl/28-tys-zl-za-minutowy-zabieg-zamiast-implantow-zastrzyk-z-zelem-7354827693942944a',
+  /** licencja modelu kręgosłupa (BodyParts3D) */
+  ccBy: 'https://creativecommons.org/licenses/by/4.0/',
   /** NFZ, „Szczegółowe wyniki kontroli” — wpisy DK.TWK-X.4840.006.2024 i DK.TWK-X.4840.026.2025 */
   kontrole: 'https://www.nfz.gov.pl/o-nfz/kontrole/kontrole-nfz/szczegolowe-wyniki-kontroli/',
   kontroleXlsx: 'https://www.nfz.gov.pl/download/gfx/nfz/pl/defaultstronaopisowa/1087/1/12/szczegolowe_informacje_o_wynikach_kontroli_7.xlsx',

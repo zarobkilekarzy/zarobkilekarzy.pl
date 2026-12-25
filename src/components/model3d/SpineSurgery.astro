@@ -1,0 +1,30 @@
+---
+/**
+ * Operacja z implantem a podanie żelu do krążka na modelu odcinka lędźwiowego: koszyczek ze śrubami albo igła
+ * i żel w tym samym miejscu (L4/L5). Mechanika: ./ModelSwitch.astro. Pierwszy: `kontrola-nfz`.
+ *
+ *   <SpineSurgery legend="Rozliczenie i dokumentacja" labels={{ … }} alt={['…', '…']} options={[implant, żel]} />
+ */
+import implantDay from '@/assets/kregoslup/kregoslup-implant-dzien.webp';
+import implantNight from '@/assets/kregoslup/kregoslup-implant-noc.webp';
+import gelDay from '@/assets/kregoslup/kregoslup-zel-dzien.webp';
+import gelNight from '@/assets/kregoslup/kregoslup-zel-noc.webp';
+import { SPINE } from '@/lib/model3d/specs';
+import { localeOf } from '@/i18n/locales';
+import ModelSwitch, { type Option } from './ModelSwitch.astro';
+
+interface Props {
+  legend: string;
+  /** `cage` jako para [krótki, dopisek] — dopisek znika na wąskim ekranie */
+  labels: Record<'l4' | 'l5' | 'sacrum' | 'disc' | 'screws' | 'needle' | 'gel', string> & { cage: [string, string] };
+  /** opisy ilustracji: [z implantem, z żelem] */
+  alt: [string, string];
+  /** [operacja z implantem, podanie żelu] */
+  options: [Option, Option];
+}
+const ui = localeOf(Astro.url.pathname) === 'en'
+  ? { run: 'Click the spine to rotate it', canvas: 'Model of the lumbar spine. Arrow keys rotate it.' }
+  : { run: 'Kliknij kręgosłup, aby go obracać', canvas: 'Model odcinka lędźwiowego kręgosłupa. Strzałki obracają model.' };
+const posters = [{ day: implantDay, night: implantNight }, { day: gelDay, night: gelNight }];
+---
+<ModelSwitch model="spine" spec={SPINE} posters={posters} size="365 KB" {...ui} {...Astro.props} />

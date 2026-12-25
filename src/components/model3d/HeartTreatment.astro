@@ -1,0 +1,29 @@
+---
+/**
+ * Dwa sposoby leczenia ostrego zespołu wieńcowego i ich wycena na modelu serca: cewnik z balonikiem w zwężonej
+ * tętnicy albo samo zwężenie, a obok widełki kwot na wspólnej skali. Mechanika: ./ModelSwitch.astro. Pierwszy: `wycena-swiadczen`.
+ *
+ *   <HeartTreatment legend="Sposób leczenia" labels={{ … }} alt={['…', '…']} options={[inwazyjnie, zachowawczo]} />
+ */
+import catheterDay from '@/assets/serce/serce-cewnik-dzien.webp';
+import catheterNight from '@/assets/serce/serce-cewnik-noc.webp';
+import drugsDay from '@/assets/serce/serce-leki-dzien.webp';
+import drugsNight from '@/assets/serce/serce-leki-noc.webp';
+import { HEART } from '@/lib/model3d/specs';
+import { localeOf } from '@/i18n/locales';
+import ModelSwitch, { type Option } from './ModelSwitch.astro';
+
+interface Props {
+  legend: string;
+  labels: Record<'aorta' | 'right' | 'circumflex' | 'anterior' | 'narrowing', string>;
+  /** opisy ilustracji: [z cewnikiem, z lekami] */
+  alt: [string, string];
+  /** [inwazyjnie, zachowawczo] */
+  options: [Option, Option];
+}
+const ui = localeOf(Astro.url.pathname) === 'en'
+  ? { run: 'Click the heart to rotate it', canvas: 'Heart model. Arrow keys rotate it.' }
+  : { run: 'Kliknij serce, aby je obracać', canvas: 'Model serca. Strzałki obracają model.' };
+const posters = [{ day: catheterDay, night: catheterNight }, { day: drugsDay, night: drugsNight }];
+---
+<ModelSwitch model="heart" spec={HEART} posters={posters} size="340 KB" {...ui} {...Astro.props} />

@@ -17,6 +17,8 @@ editorial:
   - >-
     As long as the price remains opaque, the dispute over whether we pay too little or too much has no common measure.
 changelog:
+  - date: 2026-12-25
+    text: "Added an illustration of the heart: treating acute coronary syndrome with a catheter and with drugs, with the prices from the NIK audit. Data and conclusions unchanged."
   - date: 2026-12-21
     text: "Added: the published financial statements of network hospitals have been collected by funduszdanych.pl — in a report on hospital finances and in hospital profiles, next to the amounts billed in JGP groups."
   - date: 2026-12-16
@@ -31,8 +33,8 @@ changelog:
 translation:
   of: wycena-swiadczen
   files: []
-  hash: "f3bbc37da875"
-  date: 2026-12-21
+  hash: "ec6d5b0b9810"
+  date: 2026-12-25
 ---
 import StatRow from '@/components/blocks/StatRow.astro';
 import Comparison from '@/components/blocks/Comparison.astro';
@@ -40,14 +42,16 @@ import TwoLists from '@/components/blocks/TwoLists.astro';
 import Aside from '@/components/blocks/Aside.astro';
 import Figure from '@/components/blocks/Figure.astro';
 import BillingSwitch from '@/components/wycena/BillingSwitch.astro';
+import HeartTreatment from '@/components/model3d/HeartTreatment.astro';
 import Money from '@/components/ui/Money.astro';
 import { getRatesFor } from '@/i18n/rates';
-import { chartRates, eurStat } from '@/i18n/money';
+import { chartRates, eurOnly, eurStat, money } from '@/i18n/money';
 
 {/* Tłumaczenie src/content/articles/wycena-swiadczen.mdx; adresy przy liczbach w blokach, te same publikacje są w przypisach. Tabele w złotych: kursy euro w podpisie (chartRates). */}
 export const cataractRates = await Promise.all([2013, 2014].map((year) => getRatesFor(year)));
 export const scanRates = await Promise.all([2017, 2024].map((year) => getRatesFor(year)));
 export const cardioRates = [await getRatesFor(2014)];
+export const r2015 = await getRatesFor(2015);
 export const pointRates = [await getRatesFor(2025)];
 export const r2023 = await getRatesFor(2023);
 export const r2026 = await getRatesFor(2026);
@@ -57,6 +61,8 @@ export const LINKS = {
   rz2023: 'https://www.rynekzdrowia.pl/Finanse-i-zarzadzanie/Zmiana-grup-i-taryf-w-leczeniu-szpitalnym-W-zycie-wchodzi-nowe-zarzadzenie-NFZ,241443,1.html',
   rp2026: 'https://www.rp.pl/zdrowie/art44765471-nfz-wyda-miliardy-na-podwyzki-w-ochronie-zdrowia-minister-zdrowia-zatwierdzila-wyceny',
   nikKardio: 'https://nik.gov.pl/kontrole/wyniki-kontroli-nik/pobierz,lka~p_14_078_201509250758001443167880~01,typ,kk.pdf',
+  mpPci: 'https://www.mp.pl/pacjent/choroby-ukladu-krazenia/badania/164306,przezskorne-interwencje-wiencowe',
+  ccBy: 'https://creativecommons.org/licenses/by/4.0/',
   z48: 'https://baw.nfz.gov.pl/NFZ/document/43566/Zarzadzenie-48_2025_DSOZ',
   statJgp: 'https://statystyki.nfz.gov.pl/Benefits/1a',
   ezdrowie: 'https://ezdrowie.gov.pl/portal/home/badania-i-dane/zdrowe-dane/zestawienia/liczba-pacjentow-jgp',
@@ -136,6 +142,29 @@ The NFZ then increased the value of its cataract contracts, that is, the pool fr
 ## The same disease, two prices: cardiology
 
 Both gaps at once, in the treatment of the same disease, were described by NIK in an audit of cardiology covering 2011–2015.[^nik-kardio] A patient with acute coronary syndrome, that is, among others, with a heart attack, can be treated invasively — by opening the artery with a catheter in a haemodynamics laboratory — or conservatively, with drugs. For invasive treatment of a patient admitted as an emergency the hospital received <Money value={9400} to={16400} scale="thousand" decimals={1} year={2015} />, and for conservative treatment <Money value={1600} to={2900} scale="thousand" decimals={1} year={2015} />. According to the Office, invasive treatment was thus priced on average **five to six times higher**. In Lithuania this ratio was about 2.5, and in Germany about 2.
+
+<Figure
+  title="For treatment with a catheter the hospital received on average five to six times more than for treatment with drugs"
+  note={`Amounts: one stay of a patient with acute coronary syndrome admitted as an emergency, audit covering 2011–2015. The narrowing, catheter and balloon are drawn in schematically, and the place of the narrowing is an example. The model shows access from the femoral artery; a catheter can also be inserted through the arm. After a click, the heart can be rotated by dragging. ${chartRates([r2015])}`}
+  source={[
+    { label: 'NIK, audit report P/14/078, pp. 47–50 (in Polish)', href: LINKS.nikKardio },
+    { label: 'course of the procedure — mp.pl, percutaneous coronary interventions (in Polish)', href: LINKS.mpPci },
+    { label: 'heart model — BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International, simplified and supplemented', href: LINKS.ccBy },
+  ]}
+>
+  <HeartTreatment
+    legend="Type of treatment"
+    labels={{ aorta: 'aorta', right: 'right coronary artery', circumflex: 'circumflex branch', anterior: 'anterior interventricular branch', narrowing: 'narrowing (example)' }}
+    alt={[
+      'A heart with its coronary arteries. A catheter runs through the aorta to the anterior interventricular branch, and a balloon at its end expands in the narrowed place.',
+      'The same heart without the catheter: the artery stays narrowed at the marked place.',
+    ]}
+    options={[
+      { label: 'Invasive, with a catheter', amount: eurOnly(9400, 'PLN', r2015, 16400), detail: money(9400, 'PLN', { to: 16400, scale: 'thousand' }), range: [9.4, 16.4], text: 'The catheter reaches the coronary artery through the aorta. A balloon at its end widens the narrowed place, and a stent is often left there.' },
+      { label: 'Conservative, with drugs', amount: eurOnly(1600, 'PLN', r2015, 2900), detail: money(1600, 'PLN', { to: 2900, scale: 'thousand' }), range: [1.6, 2.9], text: 'The patient receives drugs, with no procedure in the artery. The hospital bears the cost of the stay, and the price is several times lower.' },
+    ]}
+  />
+</Figure>
 
 What this means for a hospital, the Office calculated on the data of two providers:
 

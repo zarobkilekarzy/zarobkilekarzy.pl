@@ -41,6 +41,9 @@ const allRedirects: Redirect[] = [
   // Gra o sądach lekarskich: prototyp wydany pod docelowym adresem (21.10.2026); katalog i sprawy nie miały wersji pod /prototypy/
   { from: '/prototypy/sad-lekarski/', to: '/sad-lekarski/', note: 'prototyp gry „Czy orzekasz jak sąd lekarski” wydany 21.10.2026 pod docelowym adresem' },
 
+  // Gra „Następny, proszę”: wersja testowa stała pod /prototypy/ i linki do niej dostali testujący
+  { from: '/prototypy/sala-operacyjna/', to: '/nastepny-prosze/', note: 'wersja testowa gry „Następny, proszę” przeniesiona pod docelowy adres' },
+
   // Działaj: narzędzie „Napisz do polityka” jest sekcją strony /dzialaj/ (przepisane od zera 16.10.2026)
   { from: '/dzialaj/napisz/', to: '/dzialaj/#napisz', note: 'narzędzie „Napisz do polityka” to dziś sekcja #napisz strony /dzialaj/ (redesign v2, 16.10.2026)' },
 

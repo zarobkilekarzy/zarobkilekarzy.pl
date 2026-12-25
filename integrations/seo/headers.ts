@@ -79,10 +79,9 @@ export function headersFile(files: Iterable<string>): string {
       `Content-Security-Policy: ${contentSecurityPolicy({ frames: true })}`,
       'X-Frame-Options: SAMEORIGIN',
     ],
-    // Gra w wersji testowej (public/prototypy/sala-operacyjna/, poza indeksem i bez linków w serwisie): lista misji
-    // osadza każdą misję w ramce z tej domeny. Musi stać po regule /*: odpina jej nagłówki i podaje swoje.
+    // Gra „Następny, proszę” (public/nastepny-prosze/): lista misji osadza każdą misję w ramce z tej domeny. Musi stać po regule /*: odpina jej nagłówki i podaje swoje.
     [
-      '/prototypy/sala-operacyjna/*',
+      '/nastepny-prosze/*',
       '! Content-Security-Policy',
       '! X-Frame-Options',
       `Content-Security-Policy: ${contentSecurityPolicy({ frames: true })}`,

@@ -16,6 +16,7 @@ import { frozenLayer } from '@/lib/sor/map';
 import { pusteMiejscaMapEn } from '@/lib/puste-miejsca/map';
 import { columnChart, FAULT_CARD_H, faultCard, FRONT_PAGE_H, frontPage, svg, visitList } from '@/lib/og/charts';
 import { gradeTwo } from '@/lib/og/ocena';
+import { SEARCH_CARD_H, searchCard } from '@/lib/og/szukaj';
 import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { globeOgBody } from '@/lib/swiat/og';
@@ -102,6 +103,16 @@ export const ogArticleMediaEn: Record<string, Pick<OgPage, 'bars' | 'panels' | '
     columns: [['NIK: 134 shifts', 'of over 40 hours'], ['NFZ: 858 of 860', 'operations disputed']],
   })) }] },
   // artykuły
+  '/przewodnik/gdzie-sprawdzic-zarobki-lekarza/': {
+    panels: [{
+      height: SEARCH_CARD_H,
+      svg: svg(MEDIA_W, SEARCH_CARD_H, searchCard('how much does my doctor earn', [
+        ['Asset declarations', 'only doctors holding public posts'],
+        ['Central Register of Contracts', 'single contracts, not the total'],
+        ['Hospital payroll lists', 'amounts without names'],
+      ], MEDIA_W)),
+    }],
+  },
   '/analizy/puste-miejsca-specjalizacyjne/': { map: EMPTY_PLACES_MAP },
   '/mechanizmy/no-fault/': { panels: [{ head: 'A system that does not rule on fault', height: FAULT_CARD_H, svg: svg(MEDIA_W, FAULT_CARD_H, faultCard([['Harm', 'established'], ['Money', 'paid to the patient']], ['Fault', 'not determined'], MEDIA_W)) }] },
   '/analizy/kanada-lekarze-ustawa-specjalna/': {

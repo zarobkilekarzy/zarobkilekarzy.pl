@@ -42,6 +42,7 @@ import { createHmac } from 'node:crypto';
 import { gradeTwo } from '@/lib/og/ocena';
 import { nurseCap } from '@/lib/og/czepek';
 import { podium } from '@/lib/og/podium';
+import { SEARCH_CARD_H, searchCard } from '@/lib/og/szukaj';
 import { speedSign } from '@/lib/og/znak';
 import { KANADA } from '@/lib/siatka/kraje';
 import { COUNTRIES as HUB_COUNTRIES } from '@/data/kraje';
@@ -257,6 +258,17 @@ export const ogArticleMedia: Record<string, Pick<OgPage, 'bars' | 'panels' | 'do
   // podium z pucharami jak na infografice, bez kwot (te się zmieniają) — lib/og/podium.ts
   '/dane/rekordy/': { panels: [{ height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, podium(MEDIA_W, PANEL_H)) }] },
   '/dane/dochody-w-pit/': { panels: pitPanels() },
+  // pole wyszukiwania i trzy źródła, z których każde pokazuje tylko część — lib/og/szukaj.ts
+  '/przewodnik/gdzie-sprawdzic-zarobki-lekarza/': {
+    panels: [{
+      height: SEARCH_CARD_H,
+      svg: svg(MEDIA_W, SEARCH_CARD_H, searchCard('ile zarabia mój lekarz', [
+        ['Oświadczenia majątkowe', 'tylko lekarze na funkcjach'],
+        ['Centralny Rejestr Umów', 'pojedyncze umowy, nie suma'],
+        ['Listy płac szpitali', 'kwoty bez nazwisk'],
+      ], MEDIA_W)),
+    }],
+  },
   '/dane/budzet-nfz/': {
     panels: [{ head: 'Koszty w planie NFZ, mld zł', height: PANEL_H, svg: svg(MEDIA_W, PANEL_H, columnChart(costCols, MEDIA_W, PANEL_H)) }],
   },

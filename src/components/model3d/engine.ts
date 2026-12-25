@@ -1,6 +1,6 @@
 /**
  * Silnik modeli 3D do ./ModelSwitch.astro — czysty WebGL2, pobierany po kliknięciu w obraz. Rysuje tylko przy zmianie.
- * Co i kiedy się porusza, mówi scena (./heart.ts, ./spine.ts); kadr i podpisy: lib/model3d.
+ * Co i kiedy się porusza, mówi scena (./heart.ts, ./spine.ts, ./hip.ts); kadr i podpisy: lib/model3d.
  */
 import { isDarkTheme, onThemeChange } from '@/scripts/site-theme';
 import { isSeen, type ModelSpec, view } from '@/lib/model3d/view';
@@ -19,10 +19,10 @@ void main() {
 }`;
 const FRAGMENT = `#version 300 es
 precision highp float;
-in vec3 vNormal, vEye, vColor; in float vLight, vAlong, vHeight; uniform float uAlong, uAlpha, uNight; uniform vec4 uFade; out vec4 color;
+in vec3 vNormal, vEye, vColor; in float vLight, vAlong, vHeight; uniform float uAlong, uAlpha, uNight, uFront; uniform vec4 uFade; out vec4 color;
 void main() {
   if (vAlong > uAlong) discard;
-  vec3 V = normalize(vEye), N = normalize(vNormal); if (dot(N, V) < 0.) N = -N;
+  vec3 V = normalize(vEye), N = normalize(vNormal); if (dot(N, V) < 0.) { if (uFront > 0.) discard; N = -N; }
   vec3 L = normalize(vec3(-.5, .75, .6)); float ao = pow(vLight, 1.2);
   float key = max(0., (dot(N, L) + .3) / 1.3), fill = max(0., dot(N, normalize(vec3(.85, .1, .35)))), rim = pow(1. - max(0., dot(N, V)), 3.);
   vec3 c = vColor * (key * .84 + fill * .18 + (.27 + .14 * N.y) * ao) * mix(.5, 1., ao)
@@ -30,13 +30,15 @@ void main() {
   float alpha = uAlpha * smoothstep(uFade.x, uFade.y, vHeight) * (1. - smoothstep(uFade.z, uFade.w, vHeight));
   color = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) * alpha, alpha);
 }`;
-const UNIFORMS = ['uOrigin', 'uSize', 'uColors', 'uCamera', 'uProjection', 'uShiftScale', 'uShift', 'uLift', 'uAlong', 'uAlpha', 'uNight', 'uFade'] as const;
+const UNIFORMS = ['uOrigin', 'uSize', 'uColors', 'uCamera', 'uProjection', 'uShiftScale', 'uShift', 'uLift', 'uAlong', 'uAlpha', 'uNight', 'uFront', 'uFade'] as const;
 
 /** Rysowanie kawałków siatki (zakresy indeksów). */
 export interface Brush {
   solid(from: number, to: number): void;
   /** narzędzie w tkance: na wierzchu pełne, zasłonięte prześwituje; `along` — do którego miejsca jest wprowadzone */
   tool(from: number, to: number, along: number, ghost: number, lift?: number): void;
+  /** jak `tool`, ale prześwit jest równy: tylko ścianka od strony widza i raz na piksel (duże bryły, części nachodzące na siebie) */
+  inlay(from: number, to: number, along: number, ghost: number): void;
   /** kawałek, który znika */
   veil(from: number, to: number, alpha: number): void;
 }
@@ -94,7 +96,7 @@ export async function startModel(box: HTMLElement, scene: Scene): Promise<() => 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const palette = { day: scene.colors.day.flatMap(rgb), night: scene.colors.night.flatMap(rgb) };
 
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, stencil: true, premultipliedAlpha: true });
   if (!gl) throw new Error('brak WebGL2');
   const mesh = await loadMesh(scene);
 
@@ -151,6 +153,18 @@ export async function startModel(box: HTMLElement, scene: Scene): Promise<() => 
       pass(along, ghost, lift, true); triangles(from, to);
       pass(along, 1, lift, false); triangles(from, to);
     },
+    inlay(from, to, along, ghost) {
+      if (along < 0.002) return;
+      pass(along, ghost, 0, true);
+      gl.uniform1f(uniforms.uFront, 1);
+      gl.enable(gl.STENCIL_TEST);
+      gl.stencilFunc(gl.EQUAL, 0, 255);
+      gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+      triangles(from, to);
+      gl.disable(gl.STENCIL_TEST);
+      gl.uniform1f(uniforms.uFront, 0);
+      pass(along, 1, 0, false); triangles(from, to);
+    },
     veil(from, to, alpha) { pass(2, alpha, 0, false); gl.enable(gl.CULL_FACE); triangles(from, to); gl.disable(gl.CULL_FACE); },
   };
 
@@ -167,7 +181,7 @@ export async function startModel(box: HTMLElement, scene: Scene): Promise<() => 
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
     gl.depthMask(true);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.uniformMatrix4fv(uniforms.uCamera, false, frame.camera);
     gl.uniformMatrix4fv(uniforms.uProjection, false, frame.projection);
     gl.uniform3fv(uniforms.uColors, palette[night ? 'night' : 'day']);

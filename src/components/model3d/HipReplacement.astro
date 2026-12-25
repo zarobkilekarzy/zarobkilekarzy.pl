@@ -1,0 +1,30 @@
+---
+/**
+ * Staw biodrowy przed operacją i z endoprotezą: zużyta powierzchnia stawu albo panewka, główka i trzpień.
+ * Mechanika: ./ModelSwitch.astro. Pierwszy: `kolejki-w-innych-krajach` (kogo obejmuje każda z miar czasu oczekiwania).
+ *
+ *   <HipReplacement legend="Kogo dotyczy pomiar" labels={{ … }} alt={['…', '…']} options={[czekają, po operacji]} />
+ */
+import waitingDay from '@/assets/biodro/biodro-przed-dzien.webp';
+import waitingNight from '@/assets/biodro/biodro-przed-noc.webp';
+import doneDay from '@/assets/biodro/biodro-po-dzien.webp';
+import doneNight from '@/assets/biodro/biodro-po-noc.webp';
+import { HIP } from '@/lib/model3d/specs';
+import { localeOf } from '@/i18n/locales';
+import ModelSwitch, { type Option } from './ModelSwitch.astro';
+
+interface Props {
+  legend: string;
+  /** pary [krótki, dopisek] — dopisek znika na wąskim ekranie */
+  labels: Record<'pelvis' | 'femur' | 'head', string> & Record<'wear' | 'cup' | 'stem', [string, string]>;
+  /** opisy ilustracji: [przed operacją, z endoprotezą] */
+  alt: [string, string];
+  /** [przed operacją, z endoprotezą] */
+  options: [Option, Option];
+}
+const ui = localeOf(Astro.url.pathname) === 'en'
+  ? { run: 'Click the hip joint to rotate it', canvas: 'Model of the left hip joint. Arrow keys rotate it.' }
+  : { run: 'Kliknij staw, aby go obracać', canvas: 'Model lewego stawu biodrowego. Strzałki obracają model.' };
+const posters = [{ day: waitingDay, night: waitingNight }, { day: doneDay, night: doneNight }];
+---
+<ModelSwitch model="hip" spec={HIP} posters={posters} size="290 KB" {...ui} {...Astro.props} />

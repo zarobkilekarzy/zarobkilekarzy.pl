@@ -52,6 +52,8 @@ export default defineConfig({
     // (bez nieużywanych przestrzeni nazw: wersji językowych, wideo i Google News);
     // o obecności strony i lastmod decyduje jej HTML (noindex wypada, data z grafu JSON-LD)
     sitemap({
+      // gra leży w public/, więc Astro nie zna jej adresu
+      customPages: ['https://zarobkilekarzy.pl/nastepny-prosze/'],
       namespaces: { news: false, video: false, xhtml: false, image: false },
       serialize: seoIntegration.serializeSitemapItem,
     }),

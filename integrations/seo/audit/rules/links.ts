@@ -33,7 +33,7 @@ export const links: Rule = (ctx) => {
 
       // kotwica: element o tym id musi istnieć na stronie docelowej (zmiana nagłówka zrywa link)
       const hash = href.indexOf('#');
-      if (hash >= 0 && href.length > hash + 1 && !isFilePath(path)) {
+      if (hash >= 0 && href.length > hash + 1 && !isFilePath(path) && !href.startsWith('#/', hash)) {
         const id = decodeURIComponent(href.slice(hash + 1));
         const target = ctx.pages.get(canonical);
         if (target && !target.refresh && !target.ids.includes(id)) badAnchors.push([`${canonical}#${id}`, p.path]);

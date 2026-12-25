@@ -7,11 +7,14 @@ import { film as defaultFilm, type FilmData } from '@/data/film';
 import { typo } from '@/lib/format';
 import { localeOf } from '@/i18n/locales';
 
+/** To, czego potrzebuje odtwarzacz; bez `youtube` nie ma linku pod filmem (np. trailer gry, src/data/film-gra.ts). */
+export type FilmClip = Pick<FilmData, 'title' | 'src' | 'hls' | 'poster' | 'download' | 'width' | 'height' | 'seconds' | 'size' | 'transcript'> & { youtube?: string };
+
 interface Props {
   /** prefiks id — komponent może stać na stronie raz, ale id opisu musi być unikalne w serwisie */
   id: string;
   /** domyślnie „Brak odczytu” */
-  film?: FilmData;
+  film?: FilmClip;
 }
 
 const { id, film = defaultFilm } = Astro.props;
@@ -27,7 +30,7 @@ const text = localeOf(Astro.url.pathname) === 'en'
     <source src={film.src} type="video/mp4" />
     <a href={film.src} download={film.download}>{text.download} (MP4, {film.size})</a>
   </video>
-  <p class="film__yt"><a href={`https://www.youtube.com/watch?v=${film.youtube}`} aria-label={`${text.youtube}: ${film.title}`}>{text.youtube}</a></p>
+  {film.youtube && <p class="film__yt"><a href={`https://www.youtube.com/watch?v=${film.youtube}`} aria-label={`${text.youtube}: ${film.title}`}>{text.youtube}</a></p>}
   <details class="film__napisy" id={descId}>
     <summary>{text.summary}</summary>
     <ol>

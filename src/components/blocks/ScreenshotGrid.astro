@@ -1,0 +1,48 @@
+---
+/**
+ * Galeria zrzutów z gry albo aplikacji: pierwszy na całą szerokość, kolejne po dwa w wierszu (ostatni bez pary też na całą szerokość), z podpisem pod każdym.
+ * Kliknięcie otwiera zrzut w pełnym rozmiarze (zwykły link do pliku, bez skryptu). Bez filtra, jak <Screenshot>.
+ */
+import type { ImageMetadata } from 'astro';
+import { Image, getImage } from 'astro:assets';
+import { variantWidths } from '@/lib/images';
+import { typo } from '@/lib/format';
+import { localeOf } from '@/i18n/locales';
+
+interface Props {
+  shots: { src: ImageMetadata; alt: string; title: string; text: string }[];
+}
+
+const { shots } = Astro.props;
+const open = localeOf(Astro.url.pathname) === 'en' ? 'open full size' : 'otwórz w pełnym rozmiarze';
+const wide = (i: number) => !i || (i === shots.length - 1 && i % 2 === 1);
+const full = await Promise.all(shots.map((s) => getImage({ src: s.src, width: s.src.width, format: 'webp', quality: 84 })));
+---
+<ul class="shots">
+  {shots.map((s, i) => (
+    <li class:list={{ wide: wide(i) }}>
+      <figure>
+        <a href={full[i].src} aria-label={`${s.title}: ${open}`}>
+          <Image src={s.src} alt={s.alt} widths={variantWidths(s.src, wide(i) ? [480, 960, 1440] : [480, 720, 1200])} sizes={wide(i) ? '(min-width: 1281px) 1200px, calc(100vw - 32px)' : '(min-width: 1281px) 590px, (min-width: 721px) 50vw, calc(100vw - 32px)'} format="webp" quality={80} />
+        </a>
+        <figcaption><strong>{typo(s.title)}</strong> {typo(s.text)}</figcaption>
+      </figure>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; margin: 32px 0 0; padding: 0; list-style: none; }
+  .shots li { margin: 0; padding: 0; }
+  .shots li::before { content: none; }
+  .shots .wide { grid-column: 1 / -1; }
+  figure { margin: 0; }
+  a { display: block; }
+  a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .shots :global(img) { display: block; width: 100%; height: auto; filter: var(--photo-filter); }
+  figcaption { margin-top: 10px; max-width: 72ch; font: 400 0.9375rem/1.5 var(--f-body); color: var(--text); }
+  figcaption strong { font-weight: 600; color: var(--ink); }
+  @media (max-width: 720px) {
+    .shots { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  }
+</style>

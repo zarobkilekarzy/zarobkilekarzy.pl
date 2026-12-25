@@ -1,0 +1,87 @@
+---
+/**
+ * Strona główna: reklama gry „Następny, proszę” — scena z gry na całą szerokość, pod nią cztery misje z linkiem prosto do gry.
+ * Tylko na polskiej głównej (gra jest po polsku). Scena jest zawsze ciemna, jak sama gra, więc nie reaguje na tryb strony.
+ * Link do trailera pojawia się, gdy wpis o grze jest opublikowany.
+ */
+import { Image } from 'astro:assets';
+import Section from '@/components/layout/Section.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Button from '@/components/ui/Button.astro';
+import LinkArrow from '@/components/ui/LinkArrow.astro';
+import { getNews, newsHref } from '@/lib/news';
+import { typo } from '@/lib/format';
+import logo from '@/assets/home/gra/logo.svg?url';
+import serce from '@/assets/home/gra/serce.webp';
+import rogowka from '@/assets/home/gra/rogowka.webp';
+import pecherzyk from '@/assets/home/gra/robot-pecherzyk.webp';
+import kosc from '@/assets/home/gra/kosc.webp';
+import znieczulenie from '@/assets/home/gra/znieczulenie.webp';
+
+const HREF = '/nastepny-prosze/';
+const missions = [
+  { id: 'rogowka', label: 'Przeszczep rogówkę', src: rogowka },
+  { id: 'robot-pecherzyk', label: 'Usuń pęcherzyk', src: pecherzyk },
+  { id: 'kosc', label: 'Złóż złamaną kość', src: kosc },
+  { id: 'znieczulenie', label: 'Uśpij i obudź pacjenta', src: znieczulenie },
+];
+const news = (await getNews()).find((e) => e.id === 'gra-nastepny-prosze');
+---
+<Section id="gra" space="none" wrap={false} class="game" aria-labelledby="game-title">
+  <div class="game__scene">
+    <Image src={serce} alt="" widths={[960, 1600, 2400]} sizes="(min-width: 721px) 100vw, 160vw" class="game__bg" />
+    <div class="wrap game__in">
+      <img src={logo} alt="Następny, proszę" width="387" height="170" class="game__logo" loading="lazy" />
+      <Heading tone="light" punct="" id="game-title" class="game__title">Wejdź na salę operacyjną</Heading>
+      <p class="game__text">{typo('Nowa gra: 19 misji i nocny dyżur, na którym decydujesz, kto wejdzie pierwszy. Nie musisz znać się na medycynie.')}</p>
+      <div class="game__cta">
+        <Button href={HREF}>Zagraj teraz</Button>
+        {news && <LinkArrow href={newsHref(news)} tone="light">Zobacz trailer</LinkArrow>}
+      </div>
+      <p class="game__small">{typo('Za darmo, w przeglądarce, bez instalacji. Od 13 lat.')}</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <ul class="game__missions">
+      {missions.map((m) => (
+        <li>
+          <a href={`${HREF}#/odprawa/${m.id}`}>
+            <Image src={m.src} alt="" widths={[320, 480, 960]} sizes="(min-width: 1281px) 290px, (min-width: 721px) 25vw, 50vw" />
+            <span>{m.label}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="game__credit">Modele anatomiczne: <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D</a>, © The Database Center for Life Science, CC BY 4.0</p>
+  </div>
+</Section>
+
+<style>
+  /* kolor-stały: początek — scena z gry, ciemna w obu trybach */
+  .game { background: #021a1c; color: rgba(255, 255, 255, .78); margin-bottom: var(--section); padding-bottom: 28px; }
+  .game__scene { position: relative; overflow: hidden; }
+  .game__scene :global(.game__bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .game__in { position: relative; padding-block: clamp(56px, 6vw, 96px); }
+  .game__logo { display: block; width: clamp(210px, 24vw, 320px); height: auto; }
+  .game__in :global(.game__title) { margin-top: 32px; max-width: 9em; font-size: clamp(2.25rem, 4.2vw, 3.625rem); }
+  .game__text { margin-top: 20px; max-width: 26em; font-size: 1.0625rem; line-height: 1.6; color: rgba(255, 255, 255, .86); }
+  .game__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 28px; }
+  .game__small { margin-top: 18px; font-size: 0.875rem; }
+
+  .game__missions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 24px 0 0; list-style: none; }
+  .game__missions a { display: block; color: #fff; }
+  .game__missions :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; outline: 1px solid rgba(255, 255, 255, .14); outline-offset: -1px; }
+  .game__missions span { display: inline-block; margin-top: 10px; font: 500 0.9375rem/1.35 var(--f-body); }
+  .game__missions a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .game a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .game__credit { margin-top: 22px; font-size: 0.75rem; line-height: 1.5; color: rgba(255, 255, 255, .62); }
+  .game__credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+  @media (max-width: 720px) {
+    /* serce nad tekstem: kadr z prawej części sceny, tekst na jednolitym tle */
+    .game__scene :global(.game__bg) { position: static; height: 260px; object-position: 82% 30%; }
+    .game__in { padding-block: 28px 32px; }
+    .game__missions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  }
+  /* kolor-stały: koniec */
+</style>

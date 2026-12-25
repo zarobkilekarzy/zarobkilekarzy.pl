@@ -79,6 +79,15 @@ export function headersFile(files: Iterable<string>): string {
       `Content-Security-Policy: ${contentSecurityPolicy({ frames: true })}`,
       'X-Frame-Options: SAMEORIGIN',
     ],
+    // Gra w wersji testowej (public/prototypy/sala-operacyjna/, poza indeksem i bez linków w serwisie): lista misji
+    // osadza każdą misję w ramce z tej domeny. Musi stać po regule /*: odpina jej nagłówki i podaje swoje.
+    [
+      '/prototypy/sala-operacyjna/*',
+      '! Content-Security-Policy',
+      '! X-Frame-Options',
+      `Content-Security-Policy: ${contentSecurityPolicy({ frames: true })}`,
+      'X-Frame-Options: SAMEORIGIN',
+    ],
     // Porównywarka krajów rysuje grafikę w przeglądarce (Satori: WebAssembly, obrazki blob:) — tylko ta strona.
     // Musi stać po regule /*: odpina jej CSP i podaje swój.
     ['/kraje/porownaj/*', '! Content-Security-Policy', `Content-Security-Policy: ${contentSecurityPolicy({ graphics: true })}`],

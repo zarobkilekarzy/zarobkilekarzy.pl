@@ -20,6 +20,8 @@ export const links: Rule = (ctx) => {
         placeholders.push(['#', p.path]);
         continue;
       }
+      // „#/…” to widok aplikacji w obrębie strony (gra w public/prototypy/), nie kotwica do elementu
+      if (href.startsWith('#/')) continue;
       if (href.startsWith('#')) {
         const id = decodeURIComponent(href.slice(1));
         if (!p.ids.includes(id)) badAnchors.push([`${p.path}#${id}`, p.path]);

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl" data-odmiana="pecherzyk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="description" content="Misja z gry 3D „Wejdź na salę operacyjną”: Usuń pęcherzyk."><link rel="canonical" href="https://zarobkilekarzy.pl/prototypy/sala-operacyjna/"><title>Usuń pęcherzyk</title><link rel="preload" as="fetch" crossorigin href="../dane/siatki-4bb36fde.bin"><link rel="modulepreload" href="../js/wspolne-7OUUODQI.js"><link rel="modulepreload" href="../js/wspolne-VK2DHMIQ.js"><link rel="modulepreload" href="../js/wspolne-RASTERH5.js"><link rel="modulepreload" href="../js/wspolne-2BY72E5T.js"><link rel="modulepreload" href="../js/wspolne-QOWHIJIQ.js"><link rel="modulepreload" href="../js/wspolne-6DRB4PV2.js"><link rel="modulepreload" href="../js/wspolne-LKSIKCDC.js"><script type="module" src="../js/robot-W7ESAFVM.js"></script><style>@font-face{font-family:'Inter Tight';font-weight:300 500;font-display:swap;src:url(../fonty/inter-tight-latin-ad410421.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:'Inter Tight';font-weight:300 500;font-display:swap;src:url(../fonty/inter-tight-pl-94c3a182.woff2) format('woff2');unicode-range:U+0104-0107,U+0118-0119,U+0141-0144,U+015A-015B,U+0179-017C}
+@font-face{font-family:'ZL Sans';font-weight:400 700;font-display:swap;src:url(../fonty/plex-sans-latin-5c9f8fde.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:'ZL Sans';font-weight:400 700;font-display:swap;src:url(../fonty/plex-sans-pl-1b2b9fc7.woff2) format('woff2');unicode-range:U+0104-0107,U+0118-0119,U+0141-0144,U+015A-015B,U+0179-017C}
+/* Kolory, fonty i zerowanie: wspólne dla wszystkich ekranów gry */
+:root { --ink: #eef2f8; --text: #c6cedb; --soft: #8f9bb1; --blue: #2664ec; --blue-j: #9bbbff; --tlo: #05070d; --linia: rgb(155 187 255 / 0.16); }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--tlo); color: var(--text); font: 400 16px/1.5 'ZL Sans', system-ui, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#plotno { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+h1, h2 { font-family: 'Inter Tight', system-ui, sans-serif; font-weight: 500; color: var(--ink); letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+.gwiazdki { display: flex; gap: 6px; margin-bottom: 10px; } .gwiazdki svg { width: 34px; height: 34px; fill: none; stroke: #8f9bb1; stroke-width: 1.5; stroke-linejoin: round; } .gwiazdki .pelna { fill: #ffd257; stroke: #ffd257; }/* Ekran zabiegu: krok, obraz, „Co się dzieje”, monitor */
+#uklad { position: fixed; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#krok { grid-area: 1 / 1; padding: 22px 32px 16px; min-height: 122px; }
+#krok h2 { font-size: 29px; margin-bottom: 6px; }
+#krok p { max-width: 74ch; }
+#licz { display: flex; justify-content: space-between; gap: 16px; color: var(--blue-j); font-weight: 600; font-size: 15px; min-height: 22px; max-width: none !important; } #pomylki { color: #f2b84b; }
+#postep { grid-area: 1 / 1; align-self: end; height: 4px; background: rgb(155 187 255 / 0.16); overflow: hidden; }
+#postep i { display: block; height: 100%; background: var(--blue-j); transform-origin: left; transform: scaleX(0); transition: transform 0.15s; }
+#obraz { grid-area: 2 / 1; position: relative; cursor: none; touch-action: none; overflow: hidden; }
+#obraz::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 72% 78% at 50% 48%, transparent 62%, rgb(5 4 8 / 0.82) 100%); }
+#cialo { grid-area: 1 / 2 / 3 / 3; position: relative; border-left: 1px solid var(--linia); }
+#cialo span { position: absolute; left: 22px; bottom: 18px; right: 22px; font-size: 15px; text-shadow: 0 1px 6px #000; }
+#stery { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(300px, 70%); display: flex; align-items: center; gap: 14px; cursor: default; }
+label { font-size: 15px; color: var(--ink); text-shadow: 0 1px 6px #000; white-space: nowrap; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; display: block; cursor: grab; touch-action: none; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgb(238 242 248 / 0.5); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgb(238 242 248 / 0.5); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 8px #0009; }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; }
+button { font: 600 16px/1.2 'ZL Sans', system-ui, sans-serif; min-height: 48px; border: 1.5px solid var(--blue); border-radius: 6px; background: var(--blue); color: #fff; padding: 10px 14px; cursor: pointer; touch-action: manipulation; width: 100%; }
+button:hover { background: #1c52d4; }
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blue-j); outline-offset: 2px; border-radius: 6px; }
+#kolko { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #fff; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px rgb(5 7 13 / 0.55), inset 0 0 0 2px rgb(5 7 13 / 0.4); }
+#wskaznik { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+#wskaznik::before { content: ''; position: absolute; width: 30px; height: 30px; left: -15px; top: -15px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 2px rgb(5 7 13 / 0.65), inset 0 0 0 2px rgb(5 7 13 / 0.5); transition: transform 0.12s; }
+#wskaznik.wcisniety::before { transform: scale(0.68); background: rgb(38 100 236 / 0.75); }
+#co { position: absolute; left: 24px; top: 18px; background: #fff; color: #0b1220; font-weight: 600; font-size: 15px; line-height: 1.25; padding: 5px 10px; border-radius: 4px; white-space: nowrap; box-shadow: 0 2px 10px #0008; }
+#wskaznik.lewo #co { left: auto; right: 24px; }
+#pokaz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+#szlak { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #05070d) drop-shadow(0 0 2px #05070d); }
+#raczka path { fill: #fff; stroke: #05070d; stroke-width: 1.6; stroke-linejoin: round; } #raczka circle { fill: rgb(38 100 236 / 0.55); stroke: #fff; stroke-width: 2; opacity: 0; } #raczka.wcisnieta circle { opacity: 1; }
+#uwaga { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: max-content; max-width: min(560px, calc(100% - 28px)); background: rgb(10 15 28 / 0.92); color: var(--ink); border: 1px solid var(--linia); border-radius: 6px; padding: 10px 16px; pointer-events: none; z-index: 2; }
+#uwaga.zle { background: #f2b84b; border-color: #f2b84b; color: #1c1304; }
+.etykieta { position: absolute; left: 0; top: 0; background: rgb(5 7 13 / 0.88); color: var(--ink); font-size: 15px; padding: 3px 10px; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+.okno { position: fixed; z-index: 5; background: rgb(12 18 34 / 0.94); border: 1px solid var(--linia); border-radius: 8px; padding: 28px 30px 30px; }
+#start { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 28px)); max-height: calc(100dvh - 28px); overflow: auto; }
+#start h1 { font-size: 40px; margin-bottom: 14px; } #start p + p { margin-top: 10px; } #start button { margin: 20px 0 14px; }
+#koniec { right: 24px; bottom: 24px; width: calc(100% / 2.9 - 48px); padding: 20px 24px 22px; } #koniec button { margin-top: 14px; }
+.tryby { display: grid; gap: 10px; margin: 20px 0 16px; } #start .tryby button { margin: 0; text-align: left; background: rgb(38 100 236 / 0.16); border-color: rgb(155 187 255 / 0.5); padding: 11px 16px 12px; } #start .tryby button:hover, #start .tryby button:focus-visible { background: var(--blue); border-color: var(--blue); }
+.tryby b { display: block; font-size: 17px; font-weight: 600; } .tryby span { display: block; font-weight: 400; font-size: 15px; line-height: 1.35; margin-top: 2px; }
+button.drugi { background: none; border-color: rgb(155 187 255 / 0.5); } #koniec button.drugi { margin-top: 10px; }
+.palec { display: none; } @media (pointer: coarse) { .palec { display: block; } .mysz { display: none; } }
+.drobne { font-size: 14px; color: var(--soft); }
+@media (max-aspect-ratio: 1/1) {
+  #uklad { grid-template: auto minmax(0, 1.75fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  #krok { padding: 12px 18px 12px; min-height: 132px; } #krok h2 { font-size: 22px; margin-bottom: 3px; } #krok p { font-size: 15px; line-height: 1.42; }
+  #cialo { grid-area: 3 / 1; border-left: 0; border-top: 1px solid var(--linia); } #cialo span { display: none; }
+  #start { padding: 22px; } #start h1 { font-size: 33px; }
+  #koniec { left: 10px; right: 10px; width: auto; bottom: max(10px, env(safe-area-inset-bottom)); padding: 14px 18px 16px; }
+  #uwaga { top: 10px; width: calc(100% - 20px); max-width: none; font-size: 15px; line-height: 1.4; padding: 8px 12px; }
+  #stery { bottom: 4px; }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { #krok { padding: 8px 18px 8px; min-height: 76px; } #krok h2 { font-size: 20px; } #krok p { font-size: 14px; line-height: 1.35; } #start { padding: 16px 22px; } #start h1 { font-size: 28px; } #cialo span { display: none; } }
+#czynnosc { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; background: #fff; color: #0b1220; border-radius: 6px; padding: 12px 22px 12px 16px; max-width: calc(100% - 32px); width: max-content; pointer-events: none; z-index: 2; box-shadow: 0 6px 30px #000a; } #czynnosc[hidden] { display: none; }
+#czynnosc strong { font: 600 20px/1.3 'ZL Sans', sans-serif; } #czynnosc svg { width: 46px; height: 44px; flex: none; fill: none; stroke: #0b1220; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #czynnosc .pel { fill: var(--blue); stroke: none; } #czynnosc .fala, #czynnosc .ruch { stroke: var(--blue); stroke-width: 3; }
+#prowadzenie { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; } .p-linia, .p-tlo, .p-obszar { fill: none; stroke: #ffd257; stroke-width: 4; stroke-linecap: round; } .p-tlo { stroke: rgb(5 7 13 / 0.6); stroke-width: 9; } .p-obszar { stroke-dasharray: 2 11; }
+.p-cel { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; } .p-cel b { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%; border: 4px solid #ffd257; box-shadow: 0 0 0 3px rgb(5 7 13 / 0.6), inset 0 0 0 3px rgb(5 7 13 / 0.45); display: grid; place-items: center; color: #fff; font: 700 19px/1 'ZL Sans', sans-serif; text-shadow: 0 0 4px #000, 0 0 4px #000; }
+.p-cel span { position: absolute; left: 33px; top: 0; transform: translateY(-50%); background: #ffd257; color: #0b1220; font-weight: 600; font-size: 17px; line-height: 1.2; padding: 6px 11px; border-radius: 4px; white-space: nowrap; } .p-cel span:empty { display: none; } .p-cel.lewo span { left: auto; right: 33px; } .p-cel.teraz b { animation: puls 1.2s ease-in-out infinite; } .p-cel:not(.teraz) { opacity: 0.72; }
+@keyframes puls { 50% { transform: scale(1.16); } } @media (prefers-reduced-motion: reduce) { .p-cel.teraz b { animation: none; } }
+.nazwa { position: absolute; left: 0; top: 0; color: #fff; font-weight: 600; font-size: 16px; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 10px #000; pointer-events: none; white-space: nowrap; }
+#monitor { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 12px 18px 14px; background: rgb(5 7 13 / 0.86); border-top: 1px solid var(--linia); } #monitor canvas { width: 100%; height: 74px; display: block; } #monitor dl { display: flex; gap: 6px clamp(10px, 1.2vw, 18px); flex-wrap: wrap; grid-column: 1; grid-row: 2; } #monitor dl div { display: grid; } #monitor dt { font-size: 13px; color: var(--soft); } #monitor dd { font: 500 25px/1.15 'Inter Tight', sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 2.6ch; } #monitor .hr dd { color: var(--blue-j); } #monitor.wysokie .hr dd { color: #f2b84b; }
+#monitor button { width: auto; min-height: 44px; background: none; border-color: rgb(155 187 255 / 0.5); font-size: 15px; grid-column: 2; grid-row: 2; } #monitor button[aria-pressed=true] { background: #1743ae; } #monitor canvas { grid-column: 1 / -1; }
+#mowa { position: absolute; left: 14px; right: 14px; top: 14px; background: rgb(10 15 28 / 0.9); border: 1px solid var(--linia); border-radius: 6px; padding: 14px 18px 16px; } #mowa b { display: block; color: var(--blue-j); font-weight: 600; font-size: 15px; margin-bottom: 4px; } #mowa p { color: var(--ink); font-size: 17px; line-height: 1.48; }
+#monitor.kryzys { border-top-color: #f2b84b; } #monitor.kryzys dd { color: #f2b84b !important; }
+/*GWIAZDKI*/ #koniec { bottom: 190px; }
+@media (max-aspect-ratio: 1/1) { #czynnosc { bottom: 52px; padding: 8px 14px 8px 10px; gap: 10px; } #czynnosc strong { font-size: 16px; text-wrap: balance; } #czynnosc svg { width: 34px; height: 32px; } .p-cel span { font-size: 15px; padding: 4px 8px; } .p-cel span, .p-cel.lewo span { left: var(--bok, 0px); right: auto; top: -42px; transform: translate(-50%, -50%); } .p-cel.nizej span { top: 42px; } #monitor { padding: 4px 12px 6px; grid-template-columns: minmax(0, 1fr) auto auto; } #monitor canvas { height: 40px; grid-column: 1; } #monitor dl { grid-column: 2; grid-row: 1; gap: 12px; } #monitor dd { font-size: 19px; } #monitor dt { font-size: 12px; } #monitor .bp { display: none !important; } #monitor button { grid-column: 3; grid-row: 1; padding: 6px 10px; } #koniec { bottom: max(10px, env(safe-area-inset-bottom)); } #mowa { left: 8px; right: 8px; top: 8px; padding: 8px 12px 10px; } #mowa b { display: none; } #mowa p { font-size: 15px; line-height: 1.4; } }
+</style></head><body>
+<canvas id="plotno" aria-hidden="true"></canvas>
+<div id="uklad">
+  <div id="krok" role="status"><p id="licz"><span id="ktory"></span><span id="pomylki" hidden></span></p><h2 id="tytul"></h2><p id="opis-kroku"></p></div>
+  <div id="postep" aria-hidden="true"><i></i></div>
+  <div id="obraz" aria-label="Obraz z kamery w brzuchu pacjenta">
+    <svg id="pokaz" aria-hidden="true" style="display:none"><path id="szlak"/><g id="raczka"><circle r="17"/><path d="M0 0V21L5.4 16.2L9 24L12.8 22.3L9.3 14.7H16.4Z"/></g></svg>
+    <div id="kolko" hidden></div>
+    <div id="wskaznik" aria-hidden="true" hidden><span id="co" hidden></span></div>
+    <div id="uwaga" role="alert" hidden></div>
+    <div id="stery" hidden><label for="kat">Kamera</label><input type="range" id="kat" min="-43" max="43" step="1" value="0"></div>
+  </div>
+  <div id="cialo"><div id="mowa" role="status" hidden><b>Co się dzieje</b><p></p></div></div>
+</div>
+<section class="okno" id="start">
+  <h1>Usuń pęcherzyk</h1>
+  <p>Kamień jest już znaleziony na USG. Teraz trzeba usunąć pęcherzyk razem z nim.</p>
+  <p class="mysz"><strong>Narzędzie jest zawsze tam, gdzie kursor.</strong> Naciśnij i trzymaj przycisk myszy, żeby chwytać, ścierać i ciąć. Suwak pod obrazem obraca kamerę.</p>
+  <p class="palec"><strong>Narzędzie jest zawsze tuż nad Twoim palcem.</strong> Dotknij i przesuwaj, żeby chwytać, ścierać i ciąć. Suwak pod obrazem obraca kamerę.</p>
+  <div class="tryby">
+    <button data-tryb="prosty" disabled><b>Prosty</b><span>Prowadzę za rękę: żółte cele pokazują, gdzie kliknąć i dokąd ciągnąć</span></button>
+    <button data-tryb="normalny" disabled><b>Normalny</b><span>Sama instrukcja, bez żółtych celów. Pomyłki się liczą</span></button>
+    <button data-tryb="lekarz" disabled><b>Jestem lekarzem</b><span>Tylko nazwy etapów. Trzy pomyłki i pacjent jest w stanie krytycznym</span></button>
+  </div>
+  <p class="drobne">Uproszczony model, nie służy do nauki zabiegu. Anatomia: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Tętnica pęcherzykowa, tłuszcz i włókna dorysowane.</p>
+</section>
+<section class="okno" id="koniec" hidden>
+  <p id="k-wynik"></p>
+  <button id="jeszcze">Jeszcze raz</button>
+  <button id="zmien" class="drugi">Zmień tryb</button>
+</section>
+
+<script type="application/json" id="opis" data-pliki='{"siatki":"../dane/siatki-4bb36fde.bin"}'>{"siatki":{"skora":{"v":0,"nv":4470,"i":26820,"ni":25923},"watroba":{"v":78666,"nv":20271,"i":200292,"ni":121488}},"osie":{"pecherzyk":[[-4.716,113.728,7.798,0.358],[-4.646,113.655,7.559,0.718],[-4.992,113.885,7.198,1.038],[-5.29,114.017,6.729,1.154],[-5.145,114.156,6.16,1.238],[-5.401,114.238,5.597,1.238],[-5.398,114.34,5.067,1.228],[-4.815,115.12,4.595,1.278],[-4.702,115.324,4.118,1.291],[-3.969,116.089,3.705,0.943],[-3.751,116.247,3.388,0.937]],"wspolny":[[-2.368,118.005,4.198,0.263],[-2.297,117.468,4.026,0.327],[-2.342,116.979,4.037,0.284],[-2.043,116.353,3.402,0.307],[-2.084,115.914,2.987,0.323],[-2.09,115.519,2.648,0.28],[-2.605,114.839,2.105,0.265],[-2.668,114.476,1.762,0.336],[-2.763,113.95,1.392,0.305],[-2.837,113.401,1.068,0.308],[-2.846,112.823,0.929,0.325],[-2.875,112.106,1.072,0.34],[-3.022,111.483,1.255,0.333],[-3.257,110.941,1.468,0.322],[-3.659,110.43,1.649,0.278],[-4.186,109.964,1.959,0.238]],"pecherzykowy":[[-2.845,116.865,3.66,0.125],[-2.797,116.739,3.591,0.159],[-2.564,116.475,3.254,0.123],[-2.358,116.226,3.145,0.099],[-2.258,116.095,3.034,0.123],[-2.16,115.808,2.925,0.094]],"tetnica":[[-1.33,116.096,4.06,0.191],[-1.474,116.513,4.134,0.248],[-1.604,116.859,4.217,0.184],[-1.653,117.504,4.605,0.229],[-1.681,117.891,4.661,0.272],[-1.813,118.357,4.891,0.262],[-2.03,118.835,4.943,0.216]],"prawa":[[-4.549,121.7,-2.645,0.019],[-4.946,121.463,-2.475,0.032],[-5.153,121.273,-2.343,0.089],[-5.313,121.173,-2.269,0.071],[-5.456,121.006,-2.124,0.035],[-5.559,120.959,-2.03,0],[-5.709,120.65,-1.819,0],[-5.805,120.553,-1.651,0.029]],"wrota":[[-1.035,114.246,2.691,0.316],[-1.178,114.995,2.826,0.427],[-1.245,115.643,2.927,0.4],[-1.385,116.574,3.445,0.393],[-1.502,117.192,3.654,0.424],[-1.54,117.828,3.847,0.385],[-1.825,118.717,4.121,0.312]]}}</script></body></html>

@@ -44,6 +44,7 @@
  * (ciemna: tło strony i liczba w kobalcie) i trzy przeliczenia pod nią, opcjonalnie dalsze miejsca na liście (zob. posterLayout).
  * „głębokość” (pole `depth`, ./glebokosc.ts): jedna skala od pni palm nad wodą po dno — niebo, woda i stopka na dnie to
  * jeden obraz, więc grafika ma jedną wersję kolorów (pole `single`: bez pary jasna/ciemna, po jednym pliku na format).
+ * „bombki” (pole `baubles`, ./bombki.ts): grafika świąteczna, kwoty jako bombki — jedna wersja kolorów i tylko pion (`formats`).
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
 import satori from 'satori';
@@ -59,6 +60,7 @@ import { BODY, DISPLAY, MONO, h, loadFonts, type Node } from '@/lib/og/render';
 import { site } from '@/data/navigation';
 import { svgToPng } from '@/lib/svg-png';
 import { CUP_VIEWBOX, METAL, cupShapes } from './puchar';
+import { baublesLayout, type Baubles } from './bombki';
 import { depthLayout, type Depth } from './glebokosc';
 import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type FrameSource, type Palette, type ThemeKey } from './rama';
 
@@ -423,6 +425,10 @@ export interface Infographic {
   poster?: Poster;
   /** zamiast wierszy: dwie wyspy nad wodą i poziomy pod nią w jednej skali (./glebokosc.ts); wymaga `single` */
   depth?: Depth;
+  /** zamiast wierszy: kwoty jako bombki na gałęzi (./bombki.ts); wymaga `single` i `formats: ['pion']` */
+  baubles?: Baubles;
+  /** formaty, w których grafika istnieje; domyślnie wszystkie. Pion musi być zawsze (miniatury) */
+  formats?: ['pion'];
   /** jedna wersja kolorów zamiast pary jasna/ciemna: po jednym pliku na format, w podglądzie bez wyboru wersji */
   single?: boolean;
   /** miara i okres, np. „na 100 tys. lekarzy rocznie · 2020–2025”; przy cytacie — etykieta obok logo */
@@ -482,6 +488,9 @@ export function setEntries(all: Record<string, InfographicSet>, refs: string[]) 
 /** Wersje kolorów grafiki: para jasna/ciemna albo jedna (`single`; plik bez przyrostka, jak jasna). */
 export const themesOf = (item: Infographic): ThemeKey[] => (item.single ? ['jasny'] : (Object.keys(THEMES) as ThemeKey[]));
 
+/** Formaty grafiki: pion i poziom albo tylko te z pola `formats`. */
+export const formatsOf = (item: Infographic): FormatKey[] => item.formats ?? (Object.keys(FORMATS) as FormatKey[]);
+
 /** Które wersje kolorów ma zestaw grafik — do opisów: każda dwie, część jedną, każda jedną. */
 export const versionsIn = (items: Infographic[]): 'pairs' | 'mixed' | 'single' =>
   items.every((x) => x.single) ? 'single' : items.some((x) => x.single) ? 'mixed' : 'pairs';
@@ -489,7 +498,7 @@ export const versionsIn = (items: Infographic[]): 'pairs' | 'mixed' | 'single' =
 /** Akapit nad siatką infografik: formaty i to, co jest na grafice. */
 const VERSIONS = { pairs: 'w wersji jasnej i ciemnej', mixed: 'w wersji jasnej i ciemnej (niektóre w jednej wersji kolorów)', single: 'w jednej wersji kolorów' };
 export const infographicsLead = (items: Infographic[]) =>
-  `${items.length > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use}), ${VERSIONS[versionsIn(items)]}. Źródła, adres strony i kod QR do niej są na grafice.`;
+  `${items.length > 1 ? 'Grafiki' : 'Grafika'} do udostępnienia w dwóch formatach: pionowym ${fileSize('pion')} (${FORMATS.pion.use}) i poziomym ${fileSize('poziom')} (${FORMATS.poziom.use})${items.some((x) => x.formats) ? ', niektóre tylko w pionie' : ''}, ${VERSIONS[versionsIn(items)]}. Źródła, adres strony i kod QR do niej są na grafice.`;
 
 /** Do czego pasuje format — po angielsku (strony /en/; po polsku `FORMATS[f].use`). */
 export const FORMAT_USE_EN: Record<FormatKey, string> = { pion: 'Instagram, Facebook, X', poziom: 'X, LinkedIn, presentations' };
@@ -497,7 +506,7 @@ export const FORMAT_USE_EN: Record<FormatKey, string> = { pion: 'Instagram, Face
 /** Akapit nad siatką infografik po angielsku (blocks/Infographics, /en/media/). */
 const VERSIONS_EN = { pairs: 'light and dark', mixed: 'light and dark (some in one colour version)', single: 'in one colour version' };
 export const infographicsLeadEn = (items: Infographic[]) =>
-  `${items.length > 1 ? 'Graphics' : 'A graphic'} to share in two formats — portrait ${fileSize('pion')} (${FORMAT_USE_EN.pion}) and landscape ${fileSize('poziom')} (${FORMAT_USE_EN.poziom}) — ${VERSIONS_EN[versionsIn(items)]}. The sources, the page address and a QR code to the page are on the graphic.`;
+  `${items.length > 1 ? 'Graphics' : 'A graphic'} to share in two formats — portrait ${fileSize('pion')} (${FORMAT_USE_EN.pion}) and landscape ${fileSize('poziom')} (${FORMAT_USE_EN.poziom})${items.some((x) => x.formats) ? ', some in portrait only' : ''} — ${VERSIONS_EN[versionsIn(items)]}. The sources, the page address and a QR code to the page are on the graphic.`;
 
 const setSlug = (set: InfographicSet) => set.slug ?? set.route.replace(/^\/|\/$/g, '').split('/').pop()!;
 
@@ -2434,6 +2443,7 @@ function posterLayout(set: InfographicSet, i: Infographic, p: Poster, f: FormatK
 export async function renderInfographic(set: InfographicSet, i: Infographic, f: FormatKey, theme: ThemeKey = 'jasny'): Promise<Buffer> {
   const { width, height } = FORMATS[f];
   if (i.depth && !i.single) throw new Error(`[infografiki] „${i.id}”: styl „głębokość” ma jedną wersję kolorów — dodaj \`single: true\``);
+  if (i.baubles && !(i.single && i.formats)) throw new Error(`[infografiki] „${i.id}”: styl „bombki” ma jedną wersję kolorów i tylko pion — dodaj \`single: true, formats: ['pion']\``);
   const tree = i.quote
     ? quoteLayout(set, i, i.quote, f, theme)
     : i.map
@@ -2478,6 +2488,8 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? posterLayout(set, i, i.poster, f, theme)
               : i.depth
               ? depthLayout(sourceOf(set, i), i, i.depth, f)
+              : i.baubles
+              ? baublesLayout(sourceOf(set, i), i, i.baubles)
               : layout(set, i, i.rows ?? [], f, theme);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze

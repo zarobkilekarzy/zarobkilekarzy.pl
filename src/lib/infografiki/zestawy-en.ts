@@ -36,7 +36,7 @@ import { countryNameEn } from '@/data/en/kraje';
 import { COUNTRIES as NURSE_COUNTRIES, EU23 as NURSE_EU, POLAND as NURSE_PL, YEAR as NURSE_YEAR, rank as nurseRank, type Measure as NurseMeasure } from '@/data/zarobki-pielegniarek';
 import { countryName as nurseCountryName } from '@/data/en/zarobki-pielegniarek';
 import { RAISES } from '@/data/ustawa-podwyzkowa';
-import { MAZOWSZE } from '@/data/rekordy';
+import { KALISZ_2025, MAZOWSZE } from '@/data/rekordy';
 import { DAYS_2024, FULL_TIME_2024, HOURS_2024, HOURS_RECORDS, type HoursRecord } from '@/data/rekordy-godzin';
 import { RANKING_EN } from '@/data/en/rekordy';
 import { wospFinal } from '@/data/wosp';
@@ -1197,6 +1197,7 @@ const records: InfographicSet = {
   page: 'Data: Record payments to doctors',
   filePrefix: 'zarobkilekarzy-record-payments',
   locale: 'en',
+  also: ['bombki-kalisz'],
   items: [
     {
       id: 'records-podium',
@@ -1225,6 +1226,46 @@ const records: InfographicSet = {
       },
       sources: 'Sources: Marshal’s Office in Poznań, hospitals via Watchdog Polska, Interia, WP, Rynek Zdrowia, GUS · Kalisz: all contracts, not stated if gross; averages: our calculation',
       alt: `Infographic “One doctor. One hospital. One year.” with a single large number: PLN ${recordM(recordTop.value)} million. It is the highest known pay of a doctor for 2025, at the regional hospital in Kalisz, exactly PLN ${formatEN(recordTop.value, 2)} from an employment contract and a B2B contract combined; the source does not say whether it is gross. On average PLN ${formatEN(recordTop.value / 12)} a month — more than the highest disclosed contract for a single month (PLN ${formatEN(recordMonth)}) — and PLN ${formatEN(recordTop.value / 365)} a day, weekends and public holidays included. The average wage in Poland in 2025 was PLN ${formatEN(BASE.amount, 2)} gross a month. Below, the next known amounts over PLN 2 million for 2025, one per hospital: ${recordList.slice(1).join(', ')}.`,
+    },
+  ],
+};
+
+// grafika świąteczna — jak po polsku, poza listą na /en/media/
+const KALISZ_WARDS = [['neurosurgery'], ['cardiology'], ['neurosurgery'], ['obstetrics and', 'gynaecology']];
+const kaliszSum = KALISZ_2025.amounts.reduce((a, b) => a + b, 0);
+const kaliszCount = KALISZ_2025.amounts.length;
+const kaliszFirst = KALISZ_2025.amounts.filter((v) => v > KALISZ_2025.regionNext).length;
+const kaliszBaubles: InfographicSet = {
+  route: '/en/data/record-doctor-payments/',
+  page: 'Data: Record payments to doctors',
+  filePrefix: 'zarobkilekarzy-record-payments',
+  locale: 'en',
+  items: [
+    {
+      id: 'baubles-from-kalisz',
+      single: true,
+      formats: ['pion'],
+      title: 'Baubles from Kalisz.',
+      titleAccent: 'Each worth over a million zlotys.',
+      titleAccentTone: 'blue',
+      measure: `Regional hospital · ${kaliszCount} doctors · pay for 2025`,
+      baubles: {
+        items: KALISZ_2025.amounts.map((value, k) => ({
+          value,
+          display: recordM(value),
+          ward: KALISZ_WARDS[k],
+          note: [['highest disclosed', 'yearly pay in Poland'], ['second-highest', 'disclosed in Poland']][k],
+        })),
+        unit: 'PLN m',
+        wish: 'Have a transparent Christmas.',
+        records: [
+          { display: `PLN ${f1(kaliszSum / 1e6)}m`, text: `in total for ${kaliszCount} doctors in one year` },
+          { display: `${kaliszCount} of ${KALISZ_2025.regionOverMillion}`, text: `doctors paid over a million in ${KALISZ_2025.regionUnits}\u00a0facilities run by the Wielkopolska region` },
+          { display: `Places 1–${kaliszFirst}`, text: `the four highest amounts in those ${KALISZ_2025.regionUnits}\u00a0facilities` },
+        ],
+      },
+      sources: 'Sources: Marshal’s Office of the Wielkopolska Region, reply to a councillor, 9 July 2026; Latarnik Kaliski, 24 December 2026; places in Poland: disclosed amounts for 2025, as of 22 December 2026 · B2B contract, or employment and B2B contracts combined; not stated if gross · bauble area matches the amount',
+      alt: `Christmas infographic “Baubles from Kalisz. Each worth over a million zlotys.” ${kaliszCount} baubles hang from a spruce branch, one for each doctor at the regional hospital in Kalisz paid over PLN 1 million for 2025; the area of a bauble corresponds to the amount. The four highest: ${KALISZ_2025.amounts.slice(0, 4).map((v, k) => `PLN ${formatEN(v, 2)} (${KALISZ_WARDS[k].join(' ')})`).join(', ')}. The first two are the highest disclosed yearly amounts in Poland for 2025. The others: PLN ${KALISZ_2025.amounts.slice(4).map((v) => recordM(v)).join('; ')} million. In total PLN ${f1(kaliszSum / 1e6)} million. In the ${KALISZ_2025.regionUnits} facilities run by the Wielkopolska region, ${KALISZ_2025.regionOverMillion} doctors were paid over a million zlotys, ${kaliszCount} of them in Kalisz, including the four highest amounts. Some doctors have only a B2B contract, some an employment contract and a B2B contract combined; the document does not say whether the amounts are gross.`,
     },
   ],
 };
@@ -1434,4 +1475,5 @@ export const infographicSetsEn: Record<string, InfographicSet> = {
   'rozklad-wynagrodzen': rozklad,
   wieloetatowosc: multipleJobs,
   rekordy: records,
+  'bombki-kalisz': kaliszBaubles,
 };

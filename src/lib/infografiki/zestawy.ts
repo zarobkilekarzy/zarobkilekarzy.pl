@@ -36,7 +36,7 @@ import { RAISES } from '@/data/ustawa-podwyzkowa';
 import { wospFinal } from '@/data/wosp';
 import { ROWS as PIT_ROWS, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
 import { MONTH_POINTS, MONTH_VALUE, NOTICE_DATE, ORDER as JGP_ORDER, PER_VISIT, POINT_PRICE, PROCEDURES, VISITS, WEEKS, visitValue } from '@/data/lekarze-walizkowi';
-import { MAZOWSZE, RANKING_2025 } from '@/data/rekordy';
+import { KALISZ_2025, MAZOWSZE, RANKING_2025 } from '@/data/rekordy';
 import { DAYS_2024, FULL_TIME_2024, HOURS_2024, HOURS_RECORDS, type HoursRecord } from '@/data/rekordy-godzin';
 import { AS_OF as SUCHA_AS_OF, EMPLOYEES as SUCHA_EMPLOYEES, LIABILITIES as SUCHA_DEBT, OVERDUE as SUCHA_OVERDUE, PAYROLL as SUCHA_PAY, SOCIAL_FUND_2026, SOURCES as SUCHA_SOURCES, TRIPS as SUCHA_TRIPS, TRIPS_TOTAL, suchaDebt, suchaDebtRange } from '@/data/sucha-beskidzka';
 import { formatPL, plural } from '@/lib/format';
@@ -1422,6 +1422,7 @@ const rekordy: InfographicSet = {
   route: '/dane/rekordy/',
   page: 'Dane: Rekordowe rozliczenia',
   filePrefix: 'zarobkilekarzy-rekordy',
+  also: ['bombki-kalisz'],
   items: [
     {
       id: 'podium-rekordow',
@@ -1449,6 +1450,45 @@ const rekordy: InfographicSet = {
       },
       sources: 'Źródła: Urząd Marszałkowski w Poznaniu, szpitale dla Watchdog Polska, Interia, WP, Rynek Zdrowia, GUS · Kalisz: etat i kontrakt razem, bez informacji, czy brutto; średnie: nasze obliczenia',
       alt: `Infografika „Jeden lekarz. Jeden szpital. Jeden rok.” z jedną dużą liczbą: ${recordMln(recordTop.value)} mln zł. To najwyższe znane wynagrodzenie lekarza za 2025 r., szpital wojewódzki w Kaliszu, dokładnie ${formatPL(recordTop.value, 2)} zł z umowy o pracę i kontraktu razem; źródło nie podaje, czy to brutto. Średnio ${formatPL(recordTop.value / 12)} zł na miesiąc — więcej niż najwyższy jawny kontrakt za jeden miesiąc (${formatPL(recordMonth)} zł) — i ${formatPL(recordTop.value / 365)} zł na dzień, z weekendami i świętami. Przeciętna płaca w Polsce w 2025 r. to ${formatPL(BASE.amount, 2)} zł brutto za miesiąc. Pod spodem kolejne znane kwoty powyżej 2 mln zł za 2025 r., po jednej ze szpitala: ${recordList.slice(1).join(', ')}.`,
+    },
+  ],
+};
+
+// grafika świąteczna do tej samej strony; osobny zestaw, bo user nie chce jej na liście na /media/ (decyzja 25.12.2026)
+const KALISZ_WARDS = [['neurochirurgia'], ['kardiologia'], ['neurochirurgia'], ['położnictwo', 'i ginekologia']];
+const kaliszSum = KALISZ_2025.amounts.reduce((a, b) => a + b, 0);
+const kaliszCount = KALISZ_2025.amounts.length;
+const kaliszFirst = KALISZ_2025.amounts.filter((v) => v > KALISZ_2025.regionNext).length;
+const bombkiKalisz: InfographicSet = {
+  route: '/dane/rekordy/',
+  page: 'Dane: Rekordowe rozliczenia',
+  filePrefix: 'zarobkilekarzy-rekordy',
+  items: [
+    {
+      id: 'bombki-z-kalisza',
+      single: true,
+      formats: ['pion'],
+      title: 'Bombki z Kalisza.',
+      titleAccent: 'Każda za ponad milion złotych.',
+      titleAccentTone: 'blue',
+      measure: `Szpital wojewódzki · ${kaliszCount} lekarzy · wynagrodzenie za 2025 r.`,
+      baubles: {
+        items: KALISZ_2025.amounts.map((value, k) => ({
+          value,
+          display: recordMln(value),
+          ward: KALISZ_WARDS[k],
+          note: [['najwyższa ujawniona', 'roczna kwota w Polsce'], ['druga najwyższa', 'ujawniona w Polsce']][k],
+        })),
+        unit: 'mln zł',
+        wish: 'Przejrzystych świąt.',
+        records: [
+          { display: `${formatPL(kaliszSum / 1e6, 1)} mln zł`, text: `razem dla ${kaliszCount} lekarzy w ciągu jednego roku` },
+          { display: `${kaliszCount} z ${KALISZ_2025.regionOverMillion}`, text: `lekarzy z ponad milionem w ${KALISZ_2025.regionUnits}\u00a0placówkach samorządu Wielkopolski` },
+          { display: `Miejsca 1–${kaliszFirst}`, text: `cztery najwyższe kwoty w tych ${KALISZ_2025.regionUnits}\u00a0placówkach` },
+        ],
+      },
+      sources: 'Źródła: Urząd Marszałkowski Woj. Wielkopolskiego, odpowiedź z 9.07.2026 dla radnego; Latarnik Kaliski, 24.12.2026; miejsca w kraju: ujawnione kwoty za 2025 r., stan na 22.12.2026 · kontrakt albo etat i kontrakt razem; dokument nie podaje, czy brutto · pole bombki odpowiada kwocie',
+      alt: `Świąteczna infografika „Bombki z Kalisza. Każda za ponad milion złotych.” Na gałęzi świerku wisi ${kaliszCount} bombek, po jednej na lekarza szpitala wojewódzkiego w Kaliszu z wynagrodzeniem powyżej 1 mln zł za 2025 r.; pole bombki odpowiada kwocie. Cztery najwyższe: ${KALISZ_2025.amounts.slice(0, 4).map((v, k) => `${formatPL(v, 2)} zł (${KALISZ_WARDS[k].join(' ')})`).join(', ')}. Dwie pierwsze to najwyższe ujawnione roczne kwoty w Polsce za 2025 r. Pozostałe: ${KALISZ_2025.amounts.slice(4).map((v) => recordMln(v)).join('; ')} mln zł. Razem ${formatPL(kaliszSum / 1e6, 1)} mln zł. W ${KALISZ_2025.regionUnits} placówkach samorządu Wielkopolski ponad milion złotych miało ${KALISZ_2025.regionOverMillion} lekarzy, z tego ${kaliszCount} w Kaliszu, w tym cztery najwyższe kwoty. Część lekarzy ma sam kontrakt, część etat i kontrakt razem; dokument nie podaje, czy to kwoty brutto.`,
     },
   ],
 };
@@ -1545,4 +1585,5 @@ export const infographicSets: Record<string, InfographicSet> = {
   'rozklad-wynagrodzen': rozklad,
   wieloetatowosc,
   rekordy,
+  'bombki-kalisz': bombkiKalisz,
 };

@@ -9,6 +9,7 @@
  * wersji otwiera się podgląd. Własny wybór formatu i wersji zostaje przy następnej grafice, aż do przeładowania strony.
  * Grafika w jednej wersji kolorów (`single` w lib/infografiki/render.ts) ma jeden obraz i podgląd bez wyboru wersji; grafika
  * bez własnej strony (`slug` zestawu) pokazuje w podglądzie źródła z linkami.
+ * Grafika tylko w pionie (`formats`) nie ma w podglądzie wyboru formatu.
  * Każda grafika ma kotwicę #ig-<zestaw>-<id> — link do niej otwiera podgląd (i zwiniętą sekcję, w której leży).
  *
  *   <InfographicBrowser sets={mediaPage.sets} topics={mediaPage.topics} />
@@ -18,7 +19,7 @@
  * Bez JS: miniatura to zwykły link do pliku PNG (pion, wersja jasna), filtr i podpowiedź są ukryte; `files` dokłada wtedy
  * linki do wszystkich plików grafiki (pod artykułami; na /media/ nie, bo to 150 linków).
  */
-import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, graphicRoute, infographicUrl, previewId, setEntries, themesOf, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
+import { FORMATS, FORMAT_USE_EN, THEMES, fileSize, formatsOf, graphicRoute, infographicUrl, previewId, setEntries, themesOf, type FormatKey, type InfographicSet, type ThemeKey } from '@/lib/infografiki/render';
 import { infographicSets } from '@/lib/infografiki/zestawy';
 import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { typo } from '@/lib/format';
@@ -59,6 +60,9 @@ const text = (s: string) => (en ? s : typo(s));
 const fileName = (set: InfographicSet, id: string, f: FormatKey, t: ThemeKey) =>
   `${set.filePrefix}-${infographicUrl(set, id, f, t).split('/').pop()}`;
 
+type Versions = { jasny: [string, string]; ciemny?: [string, string] };
+type Files = { pion: Versions; poziom?: Versions };
+
 const topicOf = (key: string) => topics.find((t) => t.sets.includes(key))?.key ?? '';
 const firstKey = sets[0]?.split('#')[0];
 const entries = sets.flatMap((ref) => {
@@ -73,10 +77,11 @@ const entries = sets.flatMap((ref) => {
     route: set.route === Astro.url.pathname ? '' : graphicRoute(set, item.id),
     links: item.links ?? [],
     themes: themesOf(item),
+    formats: formatsOf(item),
     source: source === true || (source === 'others' && key !== firstKey),
     // url i nazwa pliku dla każdej pary format × wersja: { pion: { jasny: […], ciemny: […] }, poziom: … };
-    // grafika w jednej wersji kolorów (`single`) ma tylko „jasny”
-    files: Object.fromEntries(formats.map((f) => [f, Object.fromEntries(themesOf(item).map((t) => [t, [infographicUrl(set, item.id, f, t), fileName(set, item.id, f, t)]]))])) as Record<FormatKey, { jasny: [string, string]; ciemny?: [string, string] }>,
+    // grafika w jednej wersji kolorów (`single`) ma tylko „jasny”, a z `formats` — tylko te formaty
+    files: Object.fromEntries(formatsOf(item).map((f) => [f, Object.fromEntries(themesOf(item).map((t) => [t, [infographicUrl(set, item.id, f, t), fileName(set, item.id, f, t)]]))])) as Files,
   }));
 });
 const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) => e.topic === t.key).length]));
@@ -105,7 +110,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
         {e.source && e.route && <p class="igb__from"><a class="igb__source" href={e.route}>{text(e.page)}</a></p>}
         {files && (
           <noscript>
-            <p class="igb__files">PNG: {e.themes.flatMap((t) => formats.map((f) => <a href={e.files[f][t]![0]} download={e.files[f][t]![1]}>{e.themes.length > 1 ? `${formatLabel(f)}, ${themeLabel(t).toLowerCase()}` : formatLabel(f)}</a>))}</p>
+            <p class="igb__files">PNG: {e.themes.flatMap((t) => e.formats.map((f) => <a href={e.files[f]![t]![0]} download={e.files[f]![t]![1]}>{e.themes.length > 1 ? `${formatLabel(f)}, ${themeLabel(t).toLowerCase()}` : formatLabel(f)}</a>))}</p>
           </noscript>
         )}
         {e.links.length > 0 && (
@@ -120,7 +125,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
   <dialog class="igb__dialog" aria-labelledby="igb-dialog-title">
     <div class="igb__dialog-bar">
-      <div class="igb__switch" role="group" aria-label="Format">
+      <div class="igb__switch" role="group" aria-label="Format" data-formats>
         {formats.map((f) => (
           <button type="button" class="igb__opt" data-format-key={f} aria-pressed={f === 'pion' ? 'true' : 'false'} title={useOf(f)}>
             <Icon name={formatIcon[f]} size={18} />
@@ -161,12 +166,13 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
 
   type Format = 'pion' | 'poziom';
   type Theme = 'jasny' | 'ciemny';
+  interface Versions { jasny: [string, string]; ciemny?: [string, string] }
   interface Entry {
     key: string; title: string; alt: string; page: string; route: string;
     /** źródła z linkami — grafiki bez własnej strony */
     links?: { label: string; href: string }[];
-    /** bez `ciemny` = jedna wersja kolorów */
-    files: Record<Format, { jasny: [string, string]; ciemny?: [string, string] }>;
+    /** bez `ciemny` = jedna wersja kolorów, bez `poziom` = tylko pion */
+    files: { pion: Versions; poziom?: Versions };
   }
 
   const SIZE: Record<Format, [number, number]> = { pion: [1080, 1350], poziom: [1200, 675] };
@@ -186,6 +192,7 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       const title = dialog.querySelector<HTMLElement>('[data-title]')!;
       const route = dialog.querySelector<HTMLAnchorElement>('[data-route]')!;
       const versions = dialog.querySelector<HTMLElement>('[data-versions]')!;
+      const shapes = dialog.querySelector<HTMLElement>('[data-formats]')!;
       const links = dialog.querySelector<HTMLElement>('[data-links]')!;
 
       // wybór wspólny dla wszystkich grafik: kto pobiera kilka, ustawia format i wersję raz;
@@ -198,12 +205,15 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
       const renderDialog = () => {
         if (!current) return;
         const theme = picked ?? (isDarkTheme() ? 'ciemny' : 'jasny');
-        const files = current.files[format];
+        // wybrany poziom zostaje na następną grafikę, nawet gdy ta jest tylko w pionie
+        const shape: Format = current.files[format] ? format : 'pion';
+        const files = current.files[shape] ?? current.files.pion;
+        shapes.hidden = !current.files.poziom;
         const [url, file] = files[theme] ?? files.jasny;
         versions.hidden = !files.ciemny;
         img.src = url;
         img.alt = current.alt;
-        [img.width, img.height] = SIZE[format];
+        [img.width, img.height] = SIZE[shape];
         download.href = url;
         download.download = file;
         title.textContent = current.title;
@@ -217,8 +227,8 @@ const counts = Object.fromEntries(topics.map((t) => [t.key, entries.filter((e) =
           a.textContent = l.label;
           return [k ? ' · ' : `${links.dataset.label}: `, a];
         }));
-        dialog.dataset.format = format;
-        formatBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.formatKey === format)));
+        dialog.dataset.format = shape;
+        formatBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.formatKey === shape)));
         themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeKey === theme)));
       };
 

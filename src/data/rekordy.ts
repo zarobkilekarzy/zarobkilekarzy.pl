@@ -548,6 +548,23 @@ export const RANKING_2025 = YEARLY.flatMap((r) => {
   return [{ id: r.id, city: label[0], kind: label[1], value }];
 }).sort((a, b) => b.value - a.value);
 
+/**
+ * Szpital wojewódzki w Kaliszu: wszystkie wynagrodzenia lekarzy powyżej 1 mln zł za 2025 r., od najwyższego, i ile takich
+ * osób było łącznie w podmiotach leczniczych samorządu województwa (LINKS.umwwZalacznik; kwoty w PDF są obrazem).
+ */
+export const KALISZ_2025 = {
+  amounts: [4_041_639.96, 3_497_936.2, 2_717_898.32, 2_618_653.37, 1_625_700.15, 1_614_428.36, 1_242_355, 1_231_552.05, 1_205_909.93, 1_177_490.98, 1_172_163.58, 1_116_405, 1_087_961.46, 1_029_209.4, 1_020_776.38, 1_011_676.08],
+  /** lekarze z kwotą powyżej 1 mln zł we wszystkich podmiotach: Kalisz 16, Poznań 7 i 2, Konin 3, Leszno 3 */
+  regionOverMillion: 31,
+  regionUnits: 19,
+  /** najwyższa kwota poza Kaliszem (Konin) */
+  regionNext: 2_306_161.89,
+};
+
+/** Dwie najwyższe kwoty z Kalisza są zarazem dwiema najwyższymi znanymi w kraju — inaczej podpisy na infografice kłamią. */
+if (RANKING_2025[0].value !== KALISZ_2025.amounts[0] || RANKING_2025[1].value >= KALISZ_2025.amounts[1])
+  throw new Error('[rekordy] Kalisz nie ma już dwóch najwyższych kwot za 2025 r. — popraw infografikę „Bombki z Kalisza”');
+
 /** Wiersze tabeli rocznej z pucharem: pierwsze trzy miejsca rankingu, te same co na infografice „podium”. */
 export const TROPHIES = RANKING_2025.slice(0, 3).map((r) => r.id);
 

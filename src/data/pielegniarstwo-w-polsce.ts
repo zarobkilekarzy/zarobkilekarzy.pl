@@ -6,7 +6,8 @@
  * Aktualizacja:
  * - REGISTRY i EMPLOYED_2021: tabela CRPiP na nipip.pl (aktualizowana w styczniu za koniec roku);
  * - NEW_LICENSES: dopisz rok na końcu (ta sama strona NIPiP co liczba PWZ);
- * - AGE_LADDER: tylko gdy NIPiP opublikuje nowy rozkład wieku (ostatni: styczeń 2023).
+ * - AGE_LADDER: tylko gdy NIPiP opublikuje nowy rozkład wieku (ostatni: styczeń 2023);
+ * - WITH_PATIENTS: tylko gdy GUS wróci do tablic wieku (ostatnie za 2024 r.; edycja za 2025 r. podaje sam średni wiek).
  * Liczby wpisane w treść artykułu trzeba poprawić ręcznie.
  */
 import type { BarRow, CompareTable } from '@/types';
@@ -26,6 +27,8 @@ export const LINKS = {
     'https://www.oecd.org/en/publications/2025/11/health-at-a-glance-2025_a894f72e/full-report/international-migration-of-nurses_9f4ba769.html',
   gus2024:
     'https://stat.gov.pl/files/gfx/portalinformacyjny/pl/defaultaktualnosci/5468/40/5/1/sytuacja_demograficzna_polski_do_2024.pdf',
+  gusStaff2024:
+    'https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2024-r-,28,4.html',
   gusProjection:
     'https://stat.gov.pl/files/gfx/portalinformacyjny/pl/defaultaktualnosci/5469/12/1/1/prognoza_ludnosci_rezydujacej_dla_polski_na_lata_2023-2060.pdf',
   bgk: 'https://www.bgk.pl/files/public/Pliki/Raporty/Opieka_d%C5%82ugoterminowa_w_Polsce_raport_BGK_luty_2026.pdf',
@@ -44,6 +47,9 @@ export const AGE_LADDER = [
 ] as const;
 
 export const AGE_BASE = { nurses: 315_670, date: 'styczeń 2023' } as const;
+
+/** −317 / +288 — ze znakiem minus typograficznym */
+export const signed = (n: number) => (n > 0 ? `+${formatPL(n)}` : n < 0 ? `−${formatPL(-n)}` : '0');
 
 const share = (pick: (g: (typeof AGE_LADDER)[number]) => boolean) =>
   Math.round(AGE_LADDER.filter(pick).reduce((sum, g) => sum + g.pct, 0) * 10) / 10;
@@ -69,6 +75,44 @@ export const ageRows: BarRow[] = AGE_LADDER.map((g) => ({
   display: `${formatPL(g.pct, 1)}%`,
   highlight: 'over60' in g,
 }));
+
+/* ---------- Pielęgniarki pracujące bezpośrednio z pacjentem według wieku: GUS, stan na 31 grudnia ---------- */
+
+/** Liczba osób; 2019 — edycja za lata 2019–2020, tabl. 7 (w tysiącach z jednym miejscem), 2024 — tabl. 12. */
+export const WITH_PATIENTS = {
+  years: [2019, 2024],
+  total: [214_100, 219_881],
+  groups: [
+    { group: 'poniżej 40 lat', people: [35_900, 50_389] },
+    { group: '40–49 lat', people: [64_200, 37_821] },
+    { group: '50–59 lat', people: [81_300, 84_048] },
+    { group: '60 lat i więcej', people: [32_600, 47_623] },
+  ],
+} as const;
+
+/** Wiersze tabeli: udział w obu latach, liczba osób w tysiącach i zmiana w procentach. */
+export const withPatientsStats = WITH_PATIENTS.groups.map(({ group, people: [before, after] }) => ({
+  group,
+  before,
+  after,
+  shareBefore: (before / WITH_PATIENTS.total[0]) * 100,
+  shareAfter: (after / WITH_PATIENTS.total[1]) * 100,
+  change: Math.round((after / before - 1) * 100),
+}));
+
+export const withPatientsTable: CompareTable = {
+  columns: ['', 'Udział w 2019 r.', 'Udział w 2024 r.', 'Liczba w 2019 r.', 'Liczba w 2024 r.', 'Zmiana liczby'],
+  rows: withPatientsStats.map((r) => ({
+    cells: [
+      r.group,
+      `${formatPL(r.shareBefore, 1)}%`,
+      `${formatPL(r.shareAfter, 1)}%`,
+      `${formatPL(r.before / 1000, 1)} tys.`,
+      `${formatPL(r.after / 1000, 1)} tys.`,
+      `${signed(r.change)}%`,
+    ],
+  })),
+};
 
 /* ---------- Rejestr i zatrudnienie: CRPiP, stan na 31.12.2025 (aktualizacja 14.01.2026) ---------- */
 
@@ -137,9 +181,6 @@ export const MODEL_RETIREMENTS = [
 /** Suma różnic „nowe PWZ − osiągający 60 lat” w latach od–do przy zamrożonym dopływie (ujemna = ubytek). */
 export const modelGap = (from: number, to: number) =>
   MODEL_RETIREMENTS.filter((r) => r.year >= from && r.year <= to).reduce((sum, r) => sum + MODEL_INFLOW - r.people, 0);
-
-/** −317 / +288 — ze znakiem minus typograficznym */
-export const signed = (n: number) => (n > 0 ? `+${formatPL(n)}` : n < 0 ? `−${formatPL(-n)}` : '0');
 
 /** Lata, za które są już faktyczne liczby nowych PWZ. */
 const CHECKED = MODEL_RETIREMENTS.filter((r) => NEW_LICENSES.some((l) => l.year === r.year));

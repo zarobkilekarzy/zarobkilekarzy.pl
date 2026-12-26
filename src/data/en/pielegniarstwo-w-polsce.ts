@@ -13,6 +13,7 @@ import {
   NEW_LICENSES,
   checkedYears,
   licensesTotal,
+  withPatientsStats,
 } from '@/data/pielegniarstwo-w-polsce';
 
 export {
@@ -61,6 +62,35 @@ export const ageRows: BarRow[] = AGE_LADDER.map((g) => ({
   display: `${formatEN(g.pct, 1)}%`,
   highlight: 'over60' in g,
 }));
+
+/* ---------- Nurses working directly with patients by age (GUS) ---------- */
+
+const STAFF_GROUP: Record<string, string> = {
+  'poniżej 40 lat': 'under 40',
+  '40–49 lat': '40–49',
+  '50–59 lat': '50–59',
+  '60 lat i więcej': '60 and over',
+};
+const staffGroup = (group: string) => {
+  const en = STAFF_GROUP[group];
+  if (!en) throw new Error(`[en] brak angielskiej nazwy grupy wieku „${group}”`);
+  return en;
+};
+
+export const withPatientsTable: CompareTable = {
+  columns: ['', 'Share in 2019', 'Share in 2024', 'Number in 2019', 'Number in 2024', 'Change in number'],
+  rows: withPatientsStats.map((r) => ({
+    cells: [
+      staffGroup(r.group),
+      `${formatEN(r.shareBefore, 1)}%`,
+      `${formatEN(r.shareAfter, 1)}%`,
+      // zaokrąglenie do 0,1 tys. jak po polsku
+      formatEN(Math.round(r.before / 100) * 100),
+      formatEN(Math.round(r.after / 100) * 100),
+      `${signed(r.change)}%`,
+    ],
+  })),
+};
 
 /* ---------- Density: practising nurses per 1,000 population, 2023 (OECD) ---------- */
 

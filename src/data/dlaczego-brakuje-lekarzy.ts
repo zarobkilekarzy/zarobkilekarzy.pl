@@ -22,6 +22,8 @@ export const LINKS = {
   nilRegister: 'https://nil.org.pl/uploaded_files/1768208069_31122025-zestawienie-nr-3.pdf',
   /** GUS, „Zasoby kadrowe w wybranych zawodach medycznych… w 2024 r.” — tablice */
   gus2024: 'https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2024-r-,28,4.html',
+  /** GUS, ta sama publikacja za 2025 r. — bez rozkładu wieku, dlatego wiek nadal z edycji za 2024 r. */
+  gus2025: 'https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2025-r-,28,5.html',
 };
 
 /**

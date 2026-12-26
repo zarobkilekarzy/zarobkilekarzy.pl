@@ -8,6 +8,7 @@ import { footnotes } from './src/lib/markdown/footnotes';
 import { typography } from './src/lib/markdown/typography';
 import seo, { astroRedirects } from './integrations/seo';
 import markdown from './integrations/markdown';
+import gameAnalytics from './integrations/gra-statystyki';
 import i18nQa from './integrations/i18n';
 import mobywatel from './src/mobywatel/integracja';
 import { fontFamilies, localVariants } from './src/lib/fonts';
@@ -61,6 +62,8 @@ export default defineConfig({
     seoIntegration,
     // strona.md dla każdej strony — treść w Markdownie dla agentów (llms.txt)
     markdown(),
+    // Cloudflare Web Analytics w grze (pliki z public/ omijają layout ze skryptem)
+    gameAnalytics(),
     // kontrola tłumaczeń PL↔EN na gotowym HTML — same ostrzeżenia (raport w .astro/i18n-qa.json)
     i18nQa(),
   ],

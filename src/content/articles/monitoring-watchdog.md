@@ -3,6 +3,8 @@ title: Przeglądarka monitoringu płac lekarzy
 category: Dane
 date: "2026-10-12"
 changelog:
+  - date: 2026-12-27
+    text: "Dane odświeżone: 127 pełnych list płac zamiast 126 i 15 198 rozliczeń zamiast 14 737. Nowa lista ze Szpitala Wojewódzkiego w Bielsku-Białej, pełniejsza z ZOZ w Oławie (78 pozycji zamiast 10 najwyższych). Wojskowy Instytut Medycyny Lotniczej i szpital w Lesznie ujawniły dane w plikach, których nie odczytujemy."
   - date: 2026-10-28
     text: "Dane odświeżone: pełne listy płac ze 126 placówek zamiast 97 i 14 737 rozliczeń zamiast 11 113 — nowe odpowiedzi szpitali i pełniejszy odczyt przysłanych list."
   - date: 2026-10-20

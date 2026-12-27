@@ -162,6 +162,7 @@ function detail(row: Row, ctx: RenderContext<Stats>): Html {
       (n, i) =>
         `<li${s.high[i] ? ' class="is-hi"' : ''}><span class="mon-h__lab">${s.labels[i]}</span><span class="mon-h__bar"><i style="width:${((n / top) * 100).toFixed(1)}%"></i></span><span class="mon-h__n">${formatPL(n)}</span><span class="mon-h__pct">${Math.round((n / p.doctors) * 100)}%</span></li>`,
     )
+    .reverse() // najwyższe wypłaty na górze, jak na grafice do udostępnienia
     .join('');
   const n = s.dist.total.length;
   const ranks = METRICS.map((m) => {

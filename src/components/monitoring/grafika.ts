@@ -3,8 +3,8 @@
  * bez serwera. Język wizualny infografik (lib/infografiki/render.ts): logo, nazwa jako tytuł, miara
  * w kobalcie, duże liczby, wiersze z paskami, stopka z adresem strony, źródłem i kodem QR.
  * Treść: fundusz płac, mediana i najwyższa wypłata, każda z pozycją na tle wszystkich list płac
- * (ten sam pasek co w szczegółach wiersza), oraz rozkład wypłat w przedziałach — od 500 tys. zł
- * w kobalcie, jak na stronie.
+ * (ten sam pasek co w szczegółach wiersza), oraz rozkład wypłat w przedziałach, od najwyższych
+ * kwot na górze — od 500 tys. zł w kobalcie, jak na stronie.
  *
  * Dwa formaty jak infografiki: pion 1080×1350 (Instagram, Facebook, X) i poziom 1200×675
  * (X, LinkedIn), każdy w wersji jasnej (białe tło jak obrazki OG) i ciemnej (nocne wartości tokenów).
@@ -67,7 +67,7 @@ const upper = (s: string) => s.toLocaleUpperCase('pl');
 export function cardAlt(c: CardInput): string {
   const p = c.payroll;
   const n = c.dist.total.length;
-  const bins = c.labels.map((label, i) => `${label}: ${p.histogram[i]}`).join(', ');
+  const bins = c.labels.map((label, i) => `${label}: ${p.histogram[i]}`).reverse().join(', ');
   return `${c.name}, ${c.city}: roczne wypłaty brutto dla lekarzy w ${c.year} r. Fundusz płac ${moneyText(p.total)} (${rankOf(c.dist.total, p.total)}. miejsce wśród ${n} placówek), mediana ${moneyText(p.median)} (${rankOf(c.dist.median, p.median)}.), najwyższa wypłata ${moneyText(p.max)} (${rankOf(c.dist.max, p.max)}.). Lekarze według rocznej wypłaty: ${bins}. To kwoty z listy płac tej placówki, nie łączne zarobki lekarzy.`;
 }
 
@@ -289,7 +289,7 @@ function kpiSize(p: Pen, c: CardInput, max: number, width: number) {
   return size;
 }
 
-/** Rozkład: wiersze = przedziały, liczba lekarzy i pasek we wspólnej skali, udział na końcu. */
+/** Rozkład: wiersze = przedziały od najwyższych kwot, liczba lekarzy i pasek we wspólnej skali, udział na końcu. */
 function histogram(p: Pen, c: CardInput, h: Geometry['hist'], C: Palette, x: number, y: number, w: number, rowH: number) {
   const pay = c.payroll;
   const g = p.g;
@@ -301,8 +301,9 @@ function histogram(p: Pen, c: CardInput, h: Geometry['hist'], C: Palette, x: num
   const barW = w - h.labelW - h.numW - h.barGap - h.pctW;
   const num = Math.min(h.num, Math.round(rowH * 0.62));
   const barH = Math.round(rowH * 0.3);
+  const last = pay.histogram.length - 1;
   pay.histogram.forEach((n, i) => {
-    const ry = y + h.headH + i * rowH;
+    const ry = y + h.headH + (last - i) * rowH;
     const mid = ry + rowH / 2;
     const hi = c.high[i];
     g.fillStyle = C.line;

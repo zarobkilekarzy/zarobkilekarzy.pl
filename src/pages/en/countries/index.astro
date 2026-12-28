@@ -36,6 +36,7 @@ const translationOf = (plHref: string) => translations.get(plHref.split('/').fil
 // kraje z tekstem (kafle) i kraje z liczbami (wykres, tabela); Polska jest punktem odniesienia, Unia — średnią
 // kraj poza statystykami (Kuba) wchodzi na hub dopiero z tłumaczeniem tekstu
 const described = COUNTRIES.filter((c) => c.text && (!c.outsideStats || translationOf(c.text.href)));
+const outsideStats = described.flatMap((c) => countryEn(c.code).outsideStats ?? []);
 const measured = COUNTRIES.filter((c) => c.code !== 'EU' && metricValue(c.code, 'healthGdp'));
 const TABLE: CountryCode[] = [...measured.map((c) => c.code), 'EU'];
 
@@ -48,7 +49,7 @@ const tiles = described.map((c) => {
     href: translated ? enHref(translated) : c.text!.href,
     tag: `${c.text!.draft ? 'Draft' : TAG[c.text!.kind]}${translated ? '' : ui.en.inPolish}`,
     text: countryEn(c.code).model ?? '',
-    stats: metricValue(c.code, 'healthGdp')
+    stats: c.outsideStats ? (countryEn(c.code).outsideStats?.tile ?? []) : metricValue(c.code, 'healthGdp')
       ? [
           { value: formatMetricEn(c.code, 'healthGdp'), label: 'of GDP on health' },
           ...(metricValue(c.code, 'oopShare')
@@ -139,6 +140,7 @@ const seo: SeoInput = {
     <SectionHead eyebrow="Countries" title="Choose a country" id="kraje-title" aside="A system profile always has the same layout: payer, cost, payment of providers, patient charges, doctors’ pay, transparency, workforce, access and outcomes." />
     <CountryGrid items={tiles} />
     <p class="kr-star">{typo(STAR)} Where each of these figures comes from is shown in <a href="#tabela">the table below</a>.</p>
+    {outsideStats.map((c) => <p class="kr-star">{typo(c.note)}</p>)}
     {topics.length > 0 && (
       <>
         <h3 class="kr-sub">Comparisons and other texts</h3>

@@ -6,7 +6,7 @@
  */
 import {
   COUNTRIES, METRICS, OECD_NOTE_PL, TOPIC_TEXTS, cellNote, country, metricValue,
-  type CountryCode, type Metric, type MetricKey,
+  type Country, type CountryCode, type Metric, type MetricKey,
 } from '@/data/kraje';
 import { transparencyEn } from '@/data/en/swiat/jawnosc';
 import { formatEN } from '@/lib/format';
@@ -56,6 +56,8 @@ interface CountryText {
   sources?: string[];
   /** zdanie `alt.scope` (kraj częściowo spoza Eurostatu) */
   scope?: string;
+  /** kraj poza statystykami (`outsideStats` w data/kraje.ts): te same dwie liczby na kafel i nota pod kaflami */
+  outsideStats?: Country['outsideStats'];
 }
 
 const OECD_SHA_EN = 'OECD, System of Health Accounts (2024)';
@@ -203,6 +205,10 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
     name: 'Cuba',
     model: 'The state owns the facilities, employs the doctors and pays for care; treatment of residents is free by law and private medical practice is banned.',
     openness: 'The ministry publishes an extensive statistical yearbook, and doctors’ pay scales are in the official gazette. There are no regular data on waiting lists, the availability of medicines or how money from missions abroad is divided.',
+    outsideStats: {
+      tile: [{ value: '10.03%', label: 'of GDP on health' }, { value: '19.9%', label: 'out of pocket' }],
+      note: 'The figures for Cuba (WHO, 2024) are given as a curiosity, not for comparison. Cuba is not in the chart, the tables or the comparison tool: it is not covered by Eurostat or the OECD, and most of the data come from its ministry of health, without independent confirmation.',
+    },
   },
   EU: { name: 'EU-27' },
 };

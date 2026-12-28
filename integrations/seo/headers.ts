@@ -5,7 +5,6 @@
  * Generowany z listy plików buildu, bo endpointy JSON (np. sesje egzaminu) powstają z danych.
  * Limit Cloudflare: 100 reguł.
  */
-import { TRANSLATE_ORIGIN } from '../../src/data/egzamin-zaproszenie';
 import { newsletter, newsletterOn } from '../../src/data/newsletter';
 import { SOR_DATA_ORIGIN } from '../../src/lib/sor/source';
 
@@ -55,12 +54,10 @@ export function contentSecurityPolicy({ frames = false, graphics = false } = {})
 export function headersFile(files: Iterable<string>): string {
   const json = [...files].filter((f) => f.endsWith('.json') && !f.startsWith('/egzamin/dane/')).sort();
   const rules: string[][] = [
-    // Tłumacz Google pokazuje stronę pod swoim adresem, a skrypty, fonty i pytania testu bierze wprost od nas: bez zgody
-    // CORS przetłumaczony egzamin się nie uruchamia (przycisk w egzamin/ExamInvite). To pliki publiczne, zgoda tylko dla tego adresu.
-    ['/_astro/*', 'Cache-Control: public, max-age=31536000, immutable', `Access-Control-Allow-Origin: ${TRANSLATE_ORIGIN}`],
+    ['/_astro/*', 'Cache-Control: public, max-age=31536000, immutable'],
     // Pliki sesji egzaminu: moduł pobiera je z ?v=<hash treści>, więc zmiana danych = nowy adres.
     // Jedna reguła na katalog zamiast reguły na plik — każda nowa sesja CEM nie zużywa limitu.
-    ['/egzamin/dane/*', 'Cache-Control: public, max-age=31536000, immutable', 'X-Robots-Tag: noindex', `Access-Control-Allow-Origin: ${TRANSLATE_ORIGIN}`],
+    ['/egzamin/dane/*', 'Cache-Control: public, max-age=31536000, immutable', 'X-Robots-Tag: noindex'],
     // Prototypy (np. gry przed wydaniem pod docelowym adresem) — poza indeksem także nagłówkiem, nie tylko meta.
     ['/prototypy/*', 'X-Robots-Tag: noindex'],
     // Markdown dla agentów (integrations/markdown): typ z kodowaniem dla polskich znaków, poza indeksem — to kopia strony

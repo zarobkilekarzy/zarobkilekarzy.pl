@@ -28,6 +28,8 @@ const UI = [
   '[data-js-only]', '.igb__img--ciemny',
   // wybór drogi do PWZ: same pytania oraz 11 z 12 dróg, które pokazuje dopiero odpowiedź (treść jest w sekcjach artykułu)
   '.lr__form', '.lr__route--other',
+  // „Trzy drogi” (izby/PowerShift): przyciski; nazwy stanów stoją przy odpowiedziach
+  '.ps__form',
   // pod treścią: stanowisko redakcji (PostulatCta w ostatniej sekcji layoutu; „Czytaj dalej” to `nav` w kolumnie tekstu);
   // nie całe `section--space-both` — z takich sekcji są zbudowane strony jak /postulat/
   'main > section:last-child:has(.cta-status)',

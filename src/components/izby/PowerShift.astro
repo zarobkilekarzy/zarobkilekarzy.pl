@@ -1,0 +1,133 @@
+---
+/**
+ * Kto ma zadania: przełącznik stanów (dziś i kolejne drogi), a pod nim dwie ramki — zadania przesuwają się z pierwszej
+ * do drugiej. Pod ramkami pytania z odpowiedzią dla wybranego stanu. Działa bez JS: pola radio i :has().
+ * Odpowiedzi wszystkich stanów leżą w jednym polu siatki, więc wysokość nie skacze przy zmianie.
+ * Schemat jest `aria-hidden`; czytnik i eksport do Markdownu dostają nazwę stanu, zdanie `tasksAt` i odpowiedzi.
+ * Najwyżej 4 stany (reguły `--0…--3`). Układ przyjęty przez usera ze szkicu 28.12.2026.
+ *
+ *   <PowerShift legend="Wybierz drogę" boxes={['Izba lekarska', 'Państwo']} tasks={[…]} questions={['…', '…']} states={[…]} />
+ */
+import type { HTMLAttributes } from 'astro/types';
+import { typo } from '@/lib/format';
+
+interface State {
+  /** podpis przycisku */
+  label: string;
+  /** zadania w drugiej ramce */
+  moved?: boolean;
+  /** pierwszej ramki w tym stanie nie ma: nazwa przekreślona, obrys przerywany */
+  gone?: boolean;
+  /** dopiski pod nazwami ramek */
+  roles: [string, string];
+  /** kto ma zadania — zdanie dla czytnika ekranu i Markdownu */
+  tasksAt: string;
+  /** odpowiedzi na `questions`: krótka (większy stopień) i zdanie */
+  answers: [string, string];
+}
+interface Props extends HTMLAttributes<'div'> {
+  legend: string;
+  boxes: [string, string];
+  tasks: string[];
+  questions: [string, string];
+  states: State[];
+}
+
+const { legend, boxes, tasks, questions, states, class: className, ...rest } = Astro.props;
+if (states.length > 4) throw new Error('PowerShift: najwyżej 4 stany');
+---
+<div class:list={['ps', className]} {...rest}>
+  <div class="ps__form" role="radiogroup" aria-label={legend}>
+    {states.map((s, i) => (
+      <label class="ps__opt">
+        <input
+          class:list={[`ps__in--${i}`, s.moved && 'ps__in--moved', s.gone && 'ps__in--gone']}
+          type="radio" name="power-shift" value={String(i)} checked={i === 0} autocomplete="off"
+        />{typo(s.label)}
+      </label>
+    ))}
+  </div>
+  <div class="ps__board" aria-hidden="true">
+    {boxes.map((box, b) => (
+      <div class={`ps__box ps__box--${b}`} style={`grid-row: 1 / ${tasks.length + 3}`}>
+        <span class="ps__who">{typo(box)}</span>
+        <span class="ps__stack">
+          {states.map((s, i) => <span class={`ps__role ps__state ps__state--${i}`}>{typo(s.roles[b]!)}</span>)}
+        </span>
+      </div>
+    ))}
+    {tasks.map((t, i) => <div class="ps__task" style={`grid-row: ${i + 2}; --i: ${i}`}>{typo(t)}</div>)}
+  </div>
+  <div class="ps__stack ps__answers">
+    {states.map((s, i) => (
+      <div class={`ps__state ps__state--${i}`}>
+        <p class="ps__name">{typo(`${s.label}. ${s.tasksAt}`)}</p>
+        <dl class="ps__facts">
+          <div><dt>{typo(questions[0])}</dt><dd class="ps__short">{typo(s.answers[0])}</dd></div>
+          <div><dt>{typo(questions[1])}</dt><dd class="ps__text">{typo(s.answers[1])}</dd></div>
+        </dl>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .ps { container-type: inline-size; --gap: 20px; --in: 12px; }
+  .ps p, .ps dl, .ps dd { margin: 0; padding: 0; }
+
+  .ps__form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ps__opt {
+    position: relative; display: flex; align-items: center; min-height: 52px; padding: 9px 14px;
+    border: 1px solid var(--line-2); background: var(--surface); color: var(--text-strong);
+    font: 500 0.9375rem/1.3 var(--f-body); cursor: pointer;
+  }
+  .ps__opt:hover { border-color: var(--blue); }
+  .ps__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ps__opt:has(input:checked) { border-color: var(--blue); background: var(--blue-50); color: var(--ink); box-shadow: inset 0 -3px 0 var(--blue); }
+  .ps__opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .ps__board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; column-gap: var(--gap); margin-top: 24px; }
+  .ps__board::before { content: ''; grid-area: 1 / 1; height: 76px; }
+  .ps__board::after { content: ''; grid-column: 1; height: 4px; }
+  .ps__box { padding: 16px; border: 1px solid var(--line-2); }
+  .ps__box--0 { grid-column: 1; }
+  .ps__box--1 { grid-column: 2; }
+  .ps__who { display: block; font: 400 1.25rem/1.2 var(--f-display); letter-spacing: -.01em; color: var(--ink); }
+  .ps__role { margin-top: 4px; font: 500 0.6875rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .ps__task {
+    grid-column: 1; z-index: 1; display: flex; align-items: center; min-height: 48px; margin: 0 var(--in) 8px; padding: 10px 12px;
+    border-left: 3px solid var(--blue); background: var(--blue-50); color: var(--ink); font: 500 0.9375rem/1.3 var(--f-body);
+    transition: transform .6s var(--ease) calc(var(--i) * 60ms);
+  }
+  .ps:has(.ps__in--moved:checked) .ps__task { transform: translateX(calc(100% + 2 * var(--in) + var(--gap))); }
+  .ps:has(.ps__in--gone:checked) .ps__box--0 { border-style: dashed; }
+  .ps:has(.ps__in--gone:checked) .ps__box--0 .ps__who { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  /* Stany w jednym polu siatki: widoczny wybrany, a wysokość daje najdłuższy */
+  .ps__stack { display: grid; }
+  .ps__state { grid-area: 1 / 1; visibility: hidden; }
+  .ps:has(.ps__in--0:checked) .ps__state--0,
+  .ps:has(.ps__in--1:checked) .ps__state--1,
+  .ps:has(.ps__in--2:checked) .ps__state--2,
+  .ps:has(.ps__in--3:checked) .ps__state--3 { visibility: visible; }
+
+  .ps__answers { position: relative; margin-top: 20px; border-top: 1px solid var(--line); }
+  .ps__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ps__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap); }
+  .ps__facts > div { padding: 16px 0 4px; }
+  .ps__facts dt { font: 500 0.6875rem/1.4 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .ps .ps__short { margin-top: 6px; font: 400 1.25rem/1.3 var(--f-display); letter-spacing: -.01em; color: var(--ink); }
+  .ps .ps__text { margin-top: 6px; font: 400 0.9375rem/1.5 var(--f-body); color: var(--text-strong); }
+
+  @container (max-width: 560px) {
+    .ps__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ps__board { --gap: 10px; --in: 6px; }
+    .ps__board::before { height: 72px; }
+    .ps__box { padding: 12px 8px; }
+    .ps__who { font-size: 1.0625rem; }
+    .ps__role { letter-spacing: .02em; }
+    .ps__task { min-height: 56px; padding: 8px; font-size: 0.8125rem; overflow-wrap: anywhere; }
+    .ps__facts { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .ps__task { transition: none; } }
+</style>

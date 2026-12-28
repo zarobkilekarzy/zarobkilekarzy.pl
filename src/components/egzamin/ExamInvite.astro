@@ -1,0 +1,76 @@
+---
+/**
+ * „Sprawdź się” — baner egzaminu w przewodniku o pracy z zagranicznym dyplomem (PL, EN, ES): prawdziwe pytanie LEK
+ * w języku strony i przycisk do całego testu (EN i ES przez Tłumacza Google). Teksty: `data/egzamin-zaproszenie.ts`.
+ * Bez skryptu: po wyborze odpowiedzi CSS (`:has(:checked)`) pokazuje klucz. Do pytania w pełnej oprawie
+ * (statystyka każdej odpowiedzi, werdykt), tylko po polsku, jest `QuestionTeaser`.
+ */
+import Button from '@/components/ui/Button.astro';
+import { BANK, question } from '@/data/egzamin';
+import { INVITE, INVITE_QUESTION, translated } from '@/data/egzamin-zaproszenie';
+import { langOf } from '@/i18n/locales';
+import { formatEN, formatES, formatPL, typo } from '@/lib/format';
+import { inline } from '@/lib/inline';
+
+const lang = langOf(Astro.url.pathname);
+const t = INVITE[lang];
+const format = { pl: formatPL, en: formatEN, es: formatES }[lang];
+const q = question(INVITE_QUESTION);
+const { text, answers } = t.question ?? q;
+const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+const href = lang === 'pl' ? '/egzamin/' : translated('/egzamin/', lang);
+---
+<div class="ei">
+  <p class="ei__label">{t.label}</p>
+  <p class="ei__title">{typo(t.title)}</p>
+  <p class="ei__question" id="ei-question">{typo(text)}</p>
+  <div class="ei__opts" role="radiogroup" aria-labelledby="ei-question">
+    {answers.map((answer, i) => (
+      <label class:list={['ei__opt', i === q.correct && 'ei__opt--ok']}>
+        <input type="radio" name="ei-answer" value={LETTERS[i]} />
+        <span class="ei__key">{LETTERS[i]}</span><span>{typo(answer)}</span>
+      </label>
+    ))}
+  </div>
+  <div role="status"><p class="ei__verdict" set:html={inline(t.verdict(LETTERS[q.correct], format(q.stats![q.correct], 1)), undefined, undefined, lang)} /></div>
+  <p class="ei__source">{typo(t.source)}</p>
+  <div class="ei__foot">
+    <Button href={href}>{t.cta}</Button>
+    <p class="ei__note">{typo(t.note(format(BANK.questions)))}</p>
+  </div>
+</div>
+
+<style>
+  .ei { container-type: inline-size; margin-block: 40px; padding: 28px 32px; border: 1px solid var(--line-2); background: var(--surface); }
+  .ei p { margin: 0; }
+  .ei .ei__label { font: 500 0.75rem/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blue); }
+  .ei .ei__title { margin-top: 8px; font: 400 1.625rem/1.2 var(--f-display); letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  .ei .ei__question { margin-top: 20px; font: 500 1rem/1.5 var(--f-body); color: var(--text-strong); }
+
+  .ei__opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+  .ei__opt {
+    position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
+    border: 1px solid var(--line-2); color: var(--text-strong); font: 400 0.9375rem/1.35 var(--f-body); cursor: pointer;
+  }
+  .ei__opt:hover { border-color: var(--ink); }
+  .ei__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ei__opt:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .ei__key { font: 500 0.8125rem/1 var(--f-mono); color: var(--muted); }
+  .ei__opt:has(input:checked) { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .ei__opt:has(input:checked) .ei__key { color: var(--bad); }
+  .ei__opts:has(input:checked) .ei__opt--ok { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); background: var(--ok-bg); }
+  .ei__opts:has(input:checked) .ei__opt--ok .ei__key { color: var(--ok); }
+
+  .ei .ei__verdict { display: none; margin-top: 14px; font-size: 0.9375rem; line-height: 1.55; color: var(--text); }
+  .ei:has(input:checked) .ei__verdict { display: block; }
+  .ei .ei__source { margin-top: 12px; font: 400 0.8125rem/1.45 var(--f-body); color: var(--muted); }
+
+  .ei__foot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px 24px; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .ei .ei__note { font-size: 0.875rem; line-height: 1.5; color: var(--text); }
+
+  @container (max-width: 600px) {
+    .ei__opts, .ei__foot { grid-template-columns: minmax(0, 1fr); }
+    .ei__foot { justify-items: start; }
+  }
+  @media (max-width: 600px) { .ei { padding: 20px; } .ei .ei__title { font-size: 1.375rem; } }
+</style>

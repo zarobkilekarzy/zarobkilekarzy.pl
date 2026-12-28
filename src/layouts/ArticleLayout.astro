@@ -55,8 +55,10 @@ const en = 'source' in props;
 const lang = langOf(Astro.url.pathname);
 const enLang = lang === 'es' ? 'en' : undefined;
 const source = 'source' in props ? props.source : (article as Article);
-const { updated, date } = source.data;
+const { date } = source.data;
 const changelog = article.data.changelog;
+// Data z oryginału, chyba że tłumaczenie ma nowszy wpis o fragmencie, którego w oryginale nie ma (np. Kuba w wersji hiszpańskiej)
+const updated = [source.data.updated, ...(changelog ?? []).map((entry) => entry.date)].reduce((a, b) => (b && (!a || b > a) ? b : a), undefined);
 // Tekst gościnny; etykieta `role` jest po polsku, a tłumaczeń takich tekstów jeszcze nie ma
 const author = en ? undefined : source.data.author;
 

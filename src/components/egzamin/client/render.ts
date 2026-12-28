@@ -102,7 +102,7 @@ function option(v: QuestionView, k: number) {
   ].filter(Boolean).join(', ');
   const inner = `
     ${share !== null ? `<span class="lq-opt__bar" style="--w:${share}%"></span>` : ''}
-    <span class="lq-key">${LETTERS[k]}</span>
+    <span class="lq-key" translate="no">${LETTERS[k]}</span>
     <span class="lq-opt__text">${txt(q.answers[k])}${sr ? `<span class="sr-only"> — ${sr}</span>` : ''}</span>
     <span class="lq-opt__end" aria-hidden="true">${you}${share !== null ? pct(share) : ''}${mark}</span>`;
 

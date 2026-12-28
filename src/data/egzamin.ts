@@ -156,12 +156,15 @@ export const egzaminSources = [
   { label: 'Projekt likwidacji jawnej bazy — Termedia', href: 'https://www.termedia.pl/mz/LEK-i-LDEK-bez-jawnej-bazy-pytan,65929.html' },
 ];
 
+/** Pytanie z bazy po identyfikatorze (np. `20262:4`), z kluczem i statystyką; brak go w danych zatrzymuje build. */
+export function question(id: string): ExamQuestion {
+  const q = ALL_QUESTIONS.find((x) => x.id === id);
+  if (!q || !isCounted(q) || !q.stats) throw new Error(`[egzamin] brak pytania ${id} w src/data/egzamin-lek`);
+  return q;
+}
+
 /**
  * Pytanie na stronie głównej — z tej samej bazy co test, więc wygląda i działa jak tryb nauki.
  * Prawdziwe pytanie CEM (LEK jesień 2026, nr 4); brak go w danych zatrzymuje build.
  */
-export const sampleQuestion: ExamQuestion = (() => {
-  const q = ALL_QUESTIONS.find((x) => x.id === '20262:4');
-  if (!q || !isCounted(q)) throw new Error('[egzamin] brak pytania 20262:4 w src/data/egzamin-lek');
-  return q;
-})();
+export const sampleQuestion: ExamQuestion = question('20262:4');

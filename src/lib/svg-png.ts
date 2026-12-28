@@ -15,6 +15,7 @@ import sharp from 'sharp';
 
 /** Paleta 8-bit: kolory marki i zdjęcia w skali szarości mieszczą się w niej bez widocznej straty. */
 const PNG = { palette: true, quality: 90, compressionLevel: 9 } as const;
+const FINE = { ...PNG, quality: 100, effort: 10 } as const;
 const DIR = path.join(process.cwd(), 'node_modules/.cache/zl-png');
 const { sharp: sharpVersion, vips, rsvg, imagequant, png } = sharp.versions as Record<string, string>;
 const ENGINE = [sharpVersion, vips, rsvg, imagequant, png].join('/');
@@ -25,17 +26,20 @@ export interface SvgToPngOptions {
   density?: number;
   /** drugi SVG nałożony na całość od lewego górnego rogu (ozdoba nakładki sezonowej) */
   overlay?: string;
+  /** nieprzezroczysty obraz z najdokładniejszą paletą: przy wielu nasyconych kolorach zwykła paleta zostawiała barwne plamy */
+  fine?: boolean;
 }
 
-export async function svgToPng(svg: string, { density = 72, overlay }: SvgToPngOptions = {}): Promise<Buffer> {
+export async function svgToPng(svg: string, { density = 72, overlay, fine = false }: SvgToPngOptions = {}): Promise<Buffer> {
+  const options = fine ? FINE : PNG;
   const render = () => {
     const image = sharp(Buffer.from(svg), { density });
     if (overlay) image.composite([{ input: Buffer.from(overlay), density, left: 0, top: 0 }]);
-    return image.png(PNG).toBuffer();
+    return fine ? image.removeAlpha().png(options).toBuffer() : image.png(options).toBuffer();
   };
   if (!enabled) return render();
 
-  const key = createHash('sha256').update(JSON.stringify([ENGINE, PNG, density, overlay ?? ''])).update('\0').update(svg).digest('hex');
+  const key = createHash('sha256').update(JSON.stringify([ENGINE, options, density, overlay ?? ''])).update('\0').update(svg).digest('hex');
   const file = path.join(DIR, key.slice(0, 2), `${key}.png`);
   const hit = await readFile(file).catch(() => null);
   if (hit) {

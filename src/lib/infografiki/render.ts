@@ -45,6 +45,7 @@
  * „głębokość” (pole `depth`, ./glebokosc.ts): jedna skala od pni palm nad wodą po dno — niebo, woda i stopka na dnie to
  * jeden obraz, więc grafika ma jedną wersję kolorów (pole `single`: bez pary jasna/ciemna, po jednym pliku na format).
  * „bombki” (pole `baubles`, ./bombki.ts): grafika świąteczna, kwoty jako bombki — jedna wersja kolorów i tylko pion (`formats`).
+ * „list z Hawany” (pole `letter`, ./list.ts): koperta lotnicza z danymi na znaczkach — gotowe rysunki serii Polska–Kuba–USA, jedna wersja kolorów.
  * Rama (nagłówek i stopka) wspólna dla wszystkich stylów — w ./rama.ts, razem z grafiką z porównywarki krajów (./porownanie.ts).
  */
 import satori from 'satori';
@@ -61,6 +62,7 @@ import { site } from '@/data/navigation';
 import { svgToPng } from '@/lib/svg-png';
 import { CUP_VIEWBOX, METAL, cupShapes } from './puchar';
 import { baublesLayout, type Baubles } from './bombki';
+import { letterFonts, letterLayout, type LetterKey } from './list';
 import { depthLayout, type Depth } from './glebokosc';
 import { COBALT, FORMATS, G, SCALE, THEMES, fileSize, flagBox, frame as frameBase, textWidth, type FormatKey, type FrameSource, type Palette, type ThemeKey } from './rama';
 
@@ -427,6 +429,8 @@ export interface Infographic {
   depth?: Depth;
   /** zamiast wierszy: kwoty jako bombki na gałęzi (./bombki.ts); wymaga `single` i `formats: ['pion']` */
   baubles?: Baubles;
+  /** zamiast wierszy: list z Hawany (./list.ts) — gotowy rysunek o tym kluczu; wymaga `single`, wiersze tytułu i źródeł łamane ręcznie (`\n`) */
+  letter?: LetterKey;
   /** formaty, w których grafika istnieje; domyślnie wszystkie. Pion musi być zawsze (miniatury) */
   formats?: ['pion'];
   /** jedna wersja kolorów zamiast pary jasna/ciemna: po jednym pliku na format, w podglądzie bez wyboru wersji */
@@ -2444,6 +2448,7 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
   const { width, height } = FORMATS[f];
   if (i.depth && !i.single) throw new Error(`[infografiki] „${i.id}”: styl „głębokość” ma jedną wersję kolorów — dodaj \`single: true\``);
   if (i.baubles && !(i.single && i.formats)) throw new Error(`[infografiki] „${i.id}”: styl „bombki” ma jedną wersję kolorów i tylko pion — dodaj \`single: true, formats: ['pion']\``);
+  if (i.letter && !i.single) throw new Error(`[infografiki] „${i.id}”: styl „list z Hawany” ma jedną wersję kolorów — dodaj \`single: true\``);
   const tree = i.quote
     ? quoteLayout(set, i, i.quote, f, theme)
     : i.map
@@ -2490,8 +2495,10 @@ export async function renderInfographic(set: InfographicSet, i: Infographic, f: 
               ? depthLayout(sourceOf(set, i), i, i.depth, f)
               : i.baubles
               ? baublesLayout(sourceOf(set, i), i, i.baubles)
+              : i.letter
+              ? letterLayout(i, i.letter, f)
               : layout(set, i, i.rows ?? [], f, theme);
-  const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: await loadFonts() });
+  const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width, height, fonts: i.letter ? [...(await loadFonts()), ...(await letterFonts())] : await loadFonts() });
   // SVG z Satori rasteryzowane w gęstości 72 × SCALE: wektorowy układ, plik SCALE razy większy w każdym wymiarze
-  return svgToPng(svg, { density: 72 * SCALE });
+  return svgToPng(svg, { density: 72 * SCALE, fine: !!i.letter });
 }

@@ -6,6 +6,7 @@
  * więc aktualizacja danych zmienia grafiki w następnym buildzie.
  */
 import { pearson } from '@/lib/stats';
+import * as cuba from '@/data/kuba-polska-usa';
 import { COUNTRIES, DE_RATE, DE_SURVEY, FIRST_YEAR, LAST_YEAR, REVOCATIONS, WINDOW, ratePer100k, total, type CountryKey } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
 import { EXAMS_2025, passRate } from '@/data/zdawalnosc-egzaminow';
 import { EARLY_LIMITS, LATEST, LIMITS } from '@/data/english-division';
@@ -1493,6 +1494,81 @@ const bombkiKalisz: InfographicSet = {
   ],
 };
 
+/* ---------- Listy z Hawany: Polska, Kuba i USA ---------- */
+
+const trioText = (d: cuba.Trio, digits = 1, unit = '') => ['Polska', 'Kuba', 'USA'].map((name, k) => `${name} ${formatPL(d.v[k], digits)}${unit}${d.year ? ` (${d.year[k]})` : ''}`).join(', ');
+const cubaDoctors = (year: number) => cuba.CUBA_DOCTORS.find(([y]) => y === year)![1];
+const cubaLastYear = cuba.CUBA_DOCTORS[cuba.CUBA_DOCTORS.length - 1][0];
+const L = cuba.CUBA_LINKS;
+
+const kuba: InfographicSet = {
+  route: '/analizy/kuba-ochrona-zdrowia/',
+  page: 'Jak działa kubańska ochrona zdrowia',
+  filePrefix: 'zarobkilekarzy-kuba',
+  items: [
+    {
+      id: 'wydatki',
+      single: true,
+      letter: 'wydatki',
+      title: 'Polska: najmniej\nPKB na zdrowie\ni najmniej\nzgonów niemowląt',
+      measure: 'Polska, Kuba, USA · 2024',
+      sources: 'Źródła: WHO (wydatki), ONZ (zgony niemowląt, szacunek),\nrocznik zdrowia Kuby 2025.',
+      alt: `Infografika w formie listu lotniczego z Hawany. Wydatki na zdrowie w 2024 r., procent PKB: ${trioText(cuba.SPENDING)}. Zgony niemowląt na 1000 żywych urodzeń w 2024 r.: ${trioText(cuba.INFANT_DEATHS)}. Na Kubie w 2025 r. ${formatPL(cuba.INFANT_DEATHS_CUBA_2025, 1)} według jej ministerstwa zdrowia.`,
+      links: [L.spending, L.infants, L.yearbook],
+    },
+    {
+      id: 'lekarze',
+      single: true,
+      letter: 'lekarze',
+      title: 'Kubie ubył\nco trzeci lekarz.\nNa głowę wciąż ma\nich więcej niż Polska',
+      measure: `Lekarze na Kubie ${cuba.CUBA_DOCTORS[0][0]}–${cubaLastYear}`,
+      sources: 'Źródła: rocznik zdrowia Kuby 2025, Eurostat, OECD.\nDane Kuby obejmują też część lekarzy na misjach za granicą.',
+      alt: `Infografika w formie listu lotniczego z Hawany. Lekarze na Kubie rok po roku, w tysiącach: ${cuba.CUBA_DOCTORS.map(([y, d]) => `${y}: ${formatPL(d / 1000, 1)}`).join(', ')}. Od ${cuba.CUBA_DOCTORS_PEAK} r. ubyło ${formatPL((1 - cubaDoctors(cubaLastYear) / cubaDoctors(cuba.CUBA_DOCTORS_PEAK)) * 100, 1)}%. Lekarze na 1000 mieszkańców: ${trioText(cuba.DOCTORS)}. Dane Kuby obejmują też część lekarzy na misjach za granicą.`,
+      links: [L.yearbook, L.eurostatDoctors, L.oecdDoctors],
+    },
+    {
+      id: 'mocne-strony',
+      single: true,
+      letter: 'mocne-strony',
+      title: 'W szczepieniach\ni podstawowej\nopiece Kuba\nwyprzedza Polskę',
+      measure: 'Szczepienia i dostęp do podstawowej opieki',
+      sources: 'Źródła: WHO i UNICEF (szacunki szczepień),\nWHO (wskaźnik, HIV), Diario de Cuba (leki).',
+      alt: `Infografika w formie listu lotniczego z Hawany. Dzieci po drugiej dawce szczepionki przeciw odrze w 2025 r.: ${trioText(cuba.MEASLES, 0, '%')}. Dostęp do podstawowej opieki, wskaźnik WHO od 0 do 100, 2023 r.: ${trioText(cuba.ACCESS, 0)}. W 2015 r. Kuba była pierwszym krajem, w którym WHO potwierdziła wyeliminowanie przenoszenia HIV i kiły z matki na dziecko. W 2025 r. minister zdrowia Kuby przyznał, że dostępnych jest tylko 30% podstawowych leków.`,
+      links: [L.measles, L.access, L.hiv, L.drugs],
+    },
+    {
+      id: 'lekarz-rodzinny',
+      single: true,
+      letter: 'lekarz-rodzinny',
+      title: 'Na Kubie\nlekarz rodzinny\nprzychodzi\ndo domu',
+      measure: 'Wizyty u lekarza i lekarz rodzinny na Kubie',
+      sources: 'Źródła: rocznik zdrowia Kuby 2025, OECD.\nKuba bez pomocy doraźnej, Polska z teleporadami, USA bez teleporad.',
+      alt: `Infografika w formie listu lotniczego z Hawany. Wizyty u lekarza na mieszkańca w roku: ${trioText(cuba.VISITS)}. Kuba w 2025 r.: ${formatPL(Math.round(cuba.FAMILY_DOCTOR.peoplePerDoctor))} mieszkańców na jednego lekarza rodzinnego, ${formatPL(cuba.FAMILY_DOCTOR.fieldVisits / 1e6, 1)} mln wizyt lekarzy rodzinnych poza gabinetem, ${formatPL(Math.round(cuba.FAMILY_DOCTOR.homeAdmissions / 1000))} tys. przyjęć na leczenie we własnym domu. Kuba bez pomocy doraźnej, Polska z teleporadami, USA bez teleporad.`,
+      links: [L.yearbook, L.oecdVisits],
+    },
+    {
+      id: 'sor',
+      single: true,
+      letter: 'sor',
+      title: 'Na Kubie ponad\npołowa nagłych\nwizyt odbywa się\npoza szpitalem',
+      measure: 'SOR i izby przyjęć',
+      sources: 'Źródła: GUS, CDC, rocznik zdrowia Kuby 2025 (obliczenie własne).\nKuba: dyżury w szpitalach. Polska: bez nocnej i świątecznej opieki.',
+      alt: `Infografika w formie listu lotniczego z Hawany. Wizyty na SOR i izbach przyjęć w roku na 1000 mieszkańców: ${trioText(cuba.EMERGENCY, 0)}. Kuba w 2025 r.: ${cuba.EMERGENCY_CUBA.outsideHospitals}% nagłych wizyt przyjmują przychodnie, ${formatPL(cuba.EMERGENCY_CUBA.visits, 1)} mln nagłych wizyt w roku (w 2012 r. ${formatPL(cuba.EMERGENCY_CUBA.visits2012, 1)} mln), ${cuba.EMERGENCY_CUBA.intensiveUnits} punktów intensywnej opieki poza szpitalami. Dane Polski bez nocnej i świątecznej opieki.`,
+      links: [L.gusEmergency, L.cdcEmergency, L.yearbook],
+    },
+    {
+      id: 'specjalisci',
+      single: true,
+      letter: 'specjalisci',
+      title: 'Polska ma więcej\nspecjalistów,\nKuba więcej lekarzy\nrodzinnych',
+      measure: 'Lekarze na 1000 mieszkańców',
+      sources: 'Źródła: OECD (Polska, USA), rocznik zdrowia Kuby 2025 (obliczenie własne).\nDane Kuby obejmują też część lekarzy na misjach za granicą.',
+      alt: `Infografika w formie listu lotniczego z Hawany. Specjaliści, np. kardiolodzy, chirurdzy i pediatrzy, na 1000 mieszkańców: ${trioText(cuba.SPECIALISTS)}. Lekarze rodzinni, liczeni osobno: ${trioText(cuba.FAMILY_DOCTORS)}. W polskiej podstawowej opiece pracują też interniści i pediatrzy, tu liczeni jako specjaliści. Dane Kuby obejmują też część lekarzy na misjach za granicą.`,
+      links: [L.oecdSpecialists, L.yearbook],
+    },
+  ],
+};
+
 /* ---------- Szpital w Suchej Beskidzkiej: wycieczki, najwyższe wynagrodzenie i zobowiązania w jednej skali ---------- */
 
 const suchaMln = (v: number, d = 1) => formatPL(v / 1e6, d);
@@ -1586,4 +1662,5 @@ export const infographicSets: Record<string, InfographicSet> = {
   wieloetatowosc,
   rekordy,
   'bombki-kalisz': bombkiKalisz,
+  'kuba-ochrona-zdrowia': kuba,
 };

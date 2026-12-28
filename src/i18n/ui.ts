@@ -121,8 +121,11 @@ const pl = {
     readOn: 'Czytaj dalej',
     /** legenda etykiet dokładności (ui/AccuracyLegend) */
     legend: { label: 'Oznaczenia liczb', exact: 'liczba z dokumentu źródłowego', est: 'przybliżenie lub wyliczenie z danych' },
-    /** słowniczek w zakładkach (blocks/Glossary) */
-    glossary: { title: 'Słowniczek', more: 'Cały słownik', terms: 'Pojęcia' },
+    /** słowniczek w zakładkach (blocks/Glossary) i nawigacja słownika (slownik/TermNav) */
+    glossary: {
+      title: 'Słowniczek', more: 'Cały słownik', terms: 'Pojęcia',
+      index: 'Spis haseł', filter: 'Znajdź hasło', found: 'Pasujące hasła:', none: 'Nie ma takiego hasła.', searchSite: 'Szukaj w całym serwisie',
+    },
   },
   /** mapa Polski (components/mapa): napisy skryptu idą do atrybutów data-* tylko poza polską wersją */
   map: {
@@ -246,7 +249,10 @@ const en: Ui = {
     aside: { note: 'Note', info: 'Good to know', editorial: 'Editorial position', warn: 'How to read these numbers' },
     readOn: 'Read more',
     legend: { label: 'Figure labels', exact: 'a figure taken from the source document', est: 'an approximation or a calculation from the data' },
-    glossary: { title: 'Glossary', more: 'Full glossary', terms: 'Terms' },
+    glossary: {
+      title: 'Glossary', more: 'Full glossary', terms: 'Terms',
+      index: 'Index of entries', filter: 'Find an entry', found: 'Matching entries:', none: 'No such entry.', searchSite: 'Search the whole site',
+    },
   },
   map: {
     layers: 'What to show on the map',

@@ -1,0 +1,142 @@
+---
+/**
+ * Nawigacja słownika (/slownik/, /en/glossary/): pole filtrujące hasła i spis z bieżącym hasłem.
+ * Szeroki ekran: kolumna przyklejona obok listy. Wąski: pole nad listą, a spis to przewijany w bok pasek
+ * przyklejony pod nagłówkiem strony. Lista haseł jest obok, w `.gl-list` (`.gl-group` → `.gl-entry`).
+ * Bez JS zostaje sam spis linków. Style: styles/strony/slownik.css.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { localeOf } from '@/i18n/locales';
+import { uiOf } from '@/i18n/ui';
+import { searchPageHref } from '@/lib/search/engine';
+
+interface Props {
+  groups: { letter: string; terms: { id: string; term: string }[] }[];
+  /** język haseł, gdy inny niż strony (hasła na /en/glossary/ są po polsku) */
+  termLang?: string;
+}
+
+const { groups, termLang } = Astro.props;
+const t = uiOf(Astro.url).blocks.glossary;
+---
+<zl-term-nav class="gl-nav" data-found={t.found} data-none={t.none}>
+  <div class="gl-filter" data-filter>
+    <label class="sr-only" for="gl-q">{t.filter}</label>
+    <Icon name="search" size={18} />
+    <input id="gl-q" type="search" placeholder={t.filter} autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="gl-status" />
+  </div>
+  <p class="gl-status" id="gl-status">
+    <span role="status" data-status></span>
+    <a href={searchPageHref('', localeOf(Astro.url.pathname))} data-site hidden>{t.searchSite}</a>
+  </p>
+  <nav class="gl-index" aria-label={t.index}>
+    <ul class="gl-index__groups">
+      {groups.map((g) => (
+        <li class="gl-index__group">
+          <span class="gl-index__letter" aria-hidden="true">{g.letter}</span>
+          <ul class="gl-index__terms">
+            {g.terms.map((term) => <li><a href={`#${term.id}`} lang={termLang}>{term.term}</a></li>)}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</zl-term-nav>
+
+<script>
+  import { pageLocale } from '@/i18n/client';
+  import { searchPageHref } from '@/lib/search/engine';
+  import { stem, words } from '@/lib/search/text';
+
+  class ZlTermNav extends HTMLElement {
+    connectedCallback() {
+      const layout = this.parentElement!;
+      const index = this.querySelector<HTMLElement>('.gl-index')!;
+      const input = this.querySelector<HTMLInputElement>('input')!;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      const site = this.querySelector<HTMLAnchorElement>('[data-site]')!;
+      const locale = pageLocale();
+      const links = [...index.querySelectorAll<HTMLAnchorElement>('a')];
+      const items = links.map((link) => {
+        const entry = document.getElementById(link.hash.slice(1))!;
+        const text = ['.gl-entry__term', '.gl-entry__full', '.gl-entry__def'].map((s) => entry.querySelector(s)?.textContent ?? '');
+        return { link, entry, words: words(text.join(' '), locale) };
+      });
+      this.dataset.ready = '';
+
+      // Bieżące hasło: ostatnie, które minęło linię tuż pod przyklejonym nagłówkiem
+      let current: HTMLAnchorElement | undefined;
+      const spy = () => {
+        const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 72;
+        const next = items.findLast(({ entry }) => !entry.hidden && entry.getBoundingClientRect().top <= line)?.link;
+        if (next === current) return;
+        current?.removeAttribute('aria-current');
+        next?.setAttribute('aria-current', 'true');
+        current = next;
+        if (next) follow(next);
+      };
+      // Bieżąca pozycja ma być widoczna w ramce spisu: w pionie z boku, w poziomie w pasku na wąskim ekranie
+      const follow = (link: HTMLElement) => {
+        const frame = index.getBoundingClientRect();
+        const box = link.getBoundingClientRect();
+        if (box.top < frame.top || box.bottom > frame.bottom) index.scrollTop += box.top - frame.top - frame.height / 2;
+        if (box.left < frame.left + 32 || box.right > frame.right - 32) index.scrollLeft += box.left - frame.left - 32;
+      };
+      let ticking = false;
+      const schedule = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { spy(); ticking = false; });
+      };
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule, { passive: true });
+
+      const filter = () => {
+        // jak w wyszukiwarce serwisu: bez polskich znaków i z odmianą („mediany” → „mediana”)
+        const roots = words(input.value, locale).map((word) => stem(word, locale));
+        let found = 0;
+        for (const { link, entry, words: own } of items) {
+          const hit = roots.every((root) => own.some((word) => word.startsWith(root)));
+          entry.hidden = !hit;
+          link.parentElement!.hidden = !hit;
+          if (hit) found += 1;
+        }
+        for (const group of layout.querySelectorAll<HTMLElement>('.gl-group, .gl-index__group')) {
+          group.hidden = !group.querySelector('.gl-entry:not([hidden]), .gl-index__terms > li:not([hidden])');
+        }
+        status.textContent = !roots.length ? '' : found ? `${this.dataset.found} ${found}` : this.dataset.none!;
+        site.hidden = found > 0;
+        site.href = searchPageHref(input.value.trim(), locale);
+        // lista się skróciła: wróć na jej początek, gdy czytelnik był niżej
+        if (layout.getBoundingClientRect().top < 0) layout.scrollIntoView({ block: 'start', behavior: 'instant' });
+        schedule();
+      };
+      const clear = () => {
+        input.value = '';
+        filter();
+      };
+      input.addEventListener('input', filter);
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && input.value) {
+          event.preventDefault();
+          clear();
+        } else if (event.key === 'Enter' && input.value.trim()) {
+          event.preventDefault();
+          (items.find(({ entry }) => !entry.hidden)?.link ?? site).click();
+        }
+      });
+      // Link do hasła ukrytego przez filtr (np. z wyszukiwarki serwisu): pokaż całą listę i przejdź do niego
+      window.addEventListener('hashchange', () => {
+        const target = items.find(({ link }) => link.hash === location.hash)?.entry;
+        if (!target?.hidden) return;
+        clear();
+        target.scrollIntoView();
+      });
+
+      if (input.value) filter(); // przeglądarka przywraca wpisany tekst po „Wstecz”
+      spy();
+    }
+  }
+
+  if (!customElements.get('zl-term-nav')) customElements.define('zl-term-nav', ZlTermNav);
+</script>

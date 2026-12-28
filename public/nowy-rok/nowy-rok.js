@@ -30,7 +30,7 @@
   if (location.pathname.startsWith('/mobywatel/')) return;
   const mq = (q) => matchMedia(q).matches;
   if (mq('(forced-colors: active)') || mq('(prefers-contrast: more)')) return;
-  const en = (root.lang || '').startsWith('en');
+  const en = !(root.lang || 'pl').startsWith('pl'); // także /es/: menu jest tam po angielsku
   const still = mq('(prefers-reduced-motion: reduce)');
 
   let off = false;

@@ -1,0 +1,419 @@
+---
+title: "Cómo trabajar como médico en Polonia con un título extranjero"
+seoTitle: "Trabajar como médico en Polonia"
+summary: "La vía para trabajar como médico en Polonia depende de dos cosas: el país que expidió tu título y tu ciudadanía. Un ciudadano de la UE con un título de otro país de la UE entrega sus documentos en un colegio médico; un médico con un título de fuera de la UE pasa por la verificación del título, unas prácticas de posgrado y varios exámenes."
+description: "Título de la UE o de fuera de la UE: exámenes, documentos, tarifas y plazos para que un médico extranjero obtenga la licencia en Polonia."
+keyPoints:
+  - "Salario: la mediana de un especialista de hospital es de {{PLN 23,666|2026}} brutos al mes con contrato laboral y de {{PLN 25,595|2026}} con contrato por servicios, por un solo contrato. Es más de 3 veces la mediana salarial de Polonia."
+  - "Título de otro país de la UE y ciudadanía de la UE: sin prácticas ni examen final, pero hay que saber polaco. El colegio médico tiene un mes para decidir desde que entregas todos los documentos."
+  - "Título de fuera de la UE: homologación en una universidad o examen LEW en polaco; después, prácticas de posgrado, examen LEK y examen de polaco."
+  - "Ucrania y Bielorrusia: hoy no existe un procedimiento aparte. La vía para médicos de Ucrania admitió solicitudes hasta el 24 de octubre de 2024."
+og:
+  image: ../../../assets/promo/praca-lekarza/karta-og-en.png
+changelog:
+  - date: 2026-12-24
+    text: "Añadidos: la sección «Por qué trabajar como médico en Polonia» y enlaces a las descripciones oficiales de los trámites, las listas y los materiales de examen en cada paso."
+  - date: 2026-12-24
+    text: "Añadida la sección «Gráficos para descargar», con una estimación de lo que declara uno de cada diez médicos."
+translation:
+  of: jak-zostac-lekarzem-w-polsce
+  files: [src/data/droga-do-pwz.ts]
+  hash: "0bac2c24a0fc"
+  date: 2026-12-28
+---
+import Aside from '@/components/blocks/Aside.astro';
+import BarChart from '@/components/blocks/BarChart.astro';
+import Comparison from '@/components/blocks/Comparison.astro';
+import Figure from '@/components/blocks/Figure.astro';
+import PromoGraphics from '@/components/blocks/PromoGraphics.astro';
+import Steps from '@/components/blocks/Steps.astro';
+import LicenseRoutes from '@/components/droga-do-zawodu/LicenseRoutes.astro';
+import Money from '@/components/ui/Money.astro';
+import { LINKS as PIT_LINKS, ROWS as PIT, SOURCE as PIT_SOURCE } from '@/data/dochody-w-pit';
+import { PENALTIES, PENALTIES_MILD, PENALTIES_TOTAL, total as revocations } from '@/data/odpowiedzialnosc-zawodowa-lekarzy';
+import { PROMO, PROMO_PLN, PROMO_SHARE } from '@/data/promo-praca-lekarza';
+import { AUTUMN_2026, field } from '@/data/puste-miejsca-specjalizacyjne';
+import { B2B, GUS_MAY_2026, LINKS as PAY_LINKS, MEDIANS, SPECIALIST_FLOOR } from '@/data/rozklad-wynagrodzen';
+import { chartRatesEs, eurEs, plnEs, withEurEs } from '@/i18n/money-es';
+import { getRatesFor } from '@/i18n/rates';
+import { formatES } from '@/lib/format';
+
+export const r2025 = await getRatesFor(2025); // Tłumaczenie src/content/articles/jak-zostac-lekarzem-w-polsce.mdx; wybór drogi — src/data/es/droga-do-pwz.ts
+export const r2026 = await getRatesFor(2026);
+export const POLISH_MEDIAN = GUS_MAY_2026.deciles[4];
+export const payRows = [
+  { group: 'Para comparar', label: 'Mediana salarial de Polonia', value: POLISH_MEDIAN, secondary: true },
+  { group: 'Salario base de un médico, sin guardias ni complementos', label: 'Médico en prácticas', value: 8458.38 },
+  { label: 'Residente', note: 'salario más bajo', value: 10595.24 },
+  { label: 'Residente', note: 'salario más alto', value: 12714.29 },
+  { label: 'Especialista con contrato laboral', note: 'mínimo legal', value: SPECIALIST_FLOOR.monthly },
+  { group: 'Mediana de un solo contrato en un hospital', label: 'Especialista con contrato laboral', value: MEDIANS.specEtat, highlight: true },
+  { label: 'Especialista con contrato por servicios', value: MEDIANS.specKontrakt, highlight: true },
+].map((row) => { const zl = plnEs(Math.round(row.value)); return { ...row, note: row.note ? `${row.note}, ${zl}` : zl, display: eurEs(row.value, r2026) }; });
+export const payCaption = `Salarios brutos mensuales de los médicos en Polonia en 2026: ${payRows.map((row) => `${row.label} — ${row.display} (${row.note})`).join('; ')}.`;
+export const SPECIALTIES = {
+  'Choroby wewnętrzne': 'Medicina interna',
+  Pediatria: 'Pediatría',
+  'Medycyna rodzinna': 'Medicina familiar',
+  'Anestezjologia i intensywna terapia': 'Anestesiología y cuidados intensivos',
+  'Położnictwo i ginekologia': 'Obstetricia y ginecología',
+  'Chirurgia ogólna': 'Cirugía general',
+  Kardiologia: 'Cardiología',
+  Okulistyka: 'Oftalmología',
+  'Radiologia i diagnostyka obrazowa': 'Radiología y diagnóstico por imagen',
+  'Ortopedia i traumatologia narządu ruchu': 'Ortopedia y traumatología',
+};
+export const nameEs = (name) => {
+  if (!SPECIALTIES[name]) throw new Error(`[trabajar-como-medico-en-polonia] brak hiszpańskiej nazwy specjalizacji: ${name}`);
+  return SPECIALTIES[name];
+};
+export const thousands = (value) => Math.round(value / 1000) * 1000;
+export const pitTop = [...PIT].sort((a, b) => b.count.total - a.count.total).slice(0, 10).sort((a, b) => b.d[4] - a.d[4]);
+export const pitRows = [
+  ...pitTop.map((row) => ({ label: nameEs(row.name), note: `10% superior: desde ${eurEs(thousands(row.d[8]), r2025)}`, top: `10% superior: desde ${withEurEs(thousands(row.d[8]), r2025)}`, rates: r2025, value: row.d[4], highlight: true })),
+  { label: 'Mediana salarial de Polonia', note: 'por 12 meses', top: 'por 12 meses', rates: r2026, value: POLISH_MEDIAN * 12, secondary: true },
+].map((row) => ({ ...row, display: eurEs(thousands(row.value), row.rates) }));
+export const pitCaption = `Mediana del total anual en las declaraciones de impuestos de ${PIT_SOURCE.year} en las diez especialidades más numerosas: ${pitRows.map((row) => `${row.label} ${withEurEs(thousands(row.value), row.rates)}, ${row.top}`).join('; ')}.`;
+export const pitMedian = (name) => {
+  const row = pitTop.find((r) => r.name === name);
+  if (!row) throw new Error(`[trabajar-como-medico-en-polonia] brak specjalizacji: ${name}`);
+  return thousands(row.d[4]);
+};
+export const mildShare = Math.round((PENALTIES_MILD / PENALTIES_TOTAL) * 100);
+export const FULL_TIME = 160; // godzin w miesiącu, pełny etat w przybliżeniu
+export const emptyResidencies = AUTUMN_2026.residency.offered - AUTUMN_2026.residency.filled;
+export const filledOf = (name) => { const f = field(name); return `${formatES(f.rezFilled)} de ${formatES(f.rez)}`; };
+export const contractTable = {
+  columns: ['', 'Contrato laboral', 'Contrato por servicios'],
+  rows: [
+    { cells: ['Qué eres', 'Empleado del hospital', 'Dueño de una empresa que emite facturas'] },
+    { cells: ['Pago', 'No inferior al mínimo legal', 'Negociable'] },
+    { cells: ['Horas', 'Límites de la ley sobre el tiempo de trabajo', 'Negociables, sin esos límites'] },
+    { cells: ['Vacaciones y enfermedad', 'Pagadas', 'Pagadas solo si lo pones en el contrato o contratas un seguro'] },
+    { cells: ['Impuestos y cotizaciones', 'Los tramita el hospital', 'Los tramitas tú; puedes elegir un impuesto simplificado (ryczałt) del 14% de los ingresos'] },
+  ],
+};
+
+export const fees = {
+  columns: ['Etapa', 'Tarifa', 'Cuándo'],
+  rows: [
+    { cells: ['Homologación', `La fija la universidad, ${withEurEs(4825, r2026)} como máximo`, 'Según el calendario de la universidad'] },
+    { cells: ['Examen LEW', withEurEs(700, r2026), 'Dos veces al año; inscripción hasta el 28 de febrero y hasta el 31 de julio'] },
+    { cells: ['Examen LEK', `Primera inscripción en polaco, gratis; en un idioma extranjero, ${withEurEs(400, r2026)}`, 'Dos veces al año; inscripción hasta el 15 de julio y hasta el 30 de noviembre'] },
+    { cells: ['Examen de polaco', withEurEs(500, r2026), 'Las fechas las anuncia el Colegio Médico Nacional'] },
+    { cells: ['Autorización del ministro para determinadas actividades', 'Gratis', 'Sin fechas fijas; un proyecto de ley prevé dejar de admitir solicitudes'] },
+  ],
+};
+
+Para atender pacientes en Polonia necesitas una **licencia para ejercer** (*prawo wykonywania zawodu*, PWZ). La concede el consejo regional del colegio médico (*izba lekarska*, la corporación profesional de los médicos) de la región donde quieres trabajar.[^uzl-pwz] Responde a tres preguntas y verás cuál es tu vía.
+
+<LicenseRoutes />
+
+Aquí, «UE» incluye también Noruega, Islandia, Liechtenstein y Suiza. La ley trata además como ciudadanos de la UE, entre otros, a sus familiares, a los residentes de larga duración de la UE, a los refugiados, a las personas con protección subsidiaria y a algunos extranjeros con un documento de residencia que les permite trabajar.[^uzl-ue] Antes de empezar, pregunta en el colegio médico a qué grupo perteneces.
+
+## Por qué trabajar como médico en Polonia
+
+- **Faltan médicos.** Para 2027, los expertos en el mercado laboral prevén escasez en **299 de los 380** distritos y no prevén exceso en ninguno.[^barometr] Por eso hay trabajo también fuera de las grandes ciudades: [mira dónde faltan más](#donde-faltan-medicos).
+- **Los salarios son altos.** La mediana de un especialista de hospital es más de **3 veces** la mediana salarial de Polonia.[^rp-aotmit][^gus-placa] Según nuestra estimación, [alrededor de 1 de cada 10 médicos](#graficos-para-descargar) de la lista del ministerio declaró más de <Money value={1000000} scale="million" decimals={0} year={2025} /> en su declaración de impuestos.[^mf-pit]
+- **Puedes negociar el pago de las guardias desde el comienzo de tu carrera.** El director de un hospital contó a Polsat News que médicos con dos años de trabajo piden <Money value={300} to={350} year={2026} /> por hora de guardia, e incluso **<Money value={400} year={2026} />**. Él mismo lo calificó de situación patológica.[^polsat] Es el testimonio de un solo hospital, no una lista de precios, y una ley [limitará el pago](#contrato-por-servicios-un-pago-negociable) por la atención financiada por el NFZ, el pagador público.
+- **En urgencias hay sitio para principiantes.** En otoño de 2026 solo se cubrieron {filledOf('Medycyna ratunkowa')} plazas de residencia en medicina de urgencias. Son plazas de formación pagadas para médicos sin especialidad.[^cmkp-nabor]
+- **Es raro que un médico pierda la licencia.** Entre 2010 y 2025 los tribunales médicos se la retiraron por resolución firme a **{revocations('pl')} médicos**, y el {mildShare}% de las sanciones de {PENALTIES.period} fueron un apercibimiento, una amonestación o una multa.[^nil-sady] Los delitos los juzgan aparte los tribunales penales, que también pueden prohibir el ejercicio de la profesión. Más información en el análisis [La sanción más dura que casi nunca se impone](/en/analysis/doctor-discipline-licence-revocation/) (en inglés).
+
+## Salario en cada etapa
+
+Cobras desde las prácticas, y el salario sube en cada etapa. Un especialista de hospital recibe unos **<Money value={24000} to={26000} year={2026} /> brutos al mes**, más de 3 veces la mediana salarial de Polonia.[^rp-aotmit][^gus-placa]
+
+<Figure
+  title={`De ${withEurEs(8500, r2026)} en las prácticas a unos ${withEurEs(25000, r2026)} como especialista`}
+  note={`Importes brutos mensuales. Salarios base desde el 1 de julio de 2026, medianas de febrero de 2026, mediana salarial de Polonia de mayo de 2026. ${chartRatesEs([r2026])}`}
+  source={[
+    { label: 'M.P. 2026, pos. 192 y Dz.U. 2022, pos. 2139 (médico en prácticas, especialista)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf' },
+    { label: 'Dz.U. 2026, pos. 856 (residentes)', href: 'https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf' },
+    { label: 'AOTMiT, según Rzeczpospolita, 27.05.2026', href: PAY_LINKS.aotmit },
+    { label: 'GUS, mayo de 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={payRows} max={30000} unit="EUR" caption={payCaption} />
+</Figure>
+
+- **Un residente** es un médico que se está formando como especialista, con contrato laboral. Empieza con <Money value={10595.24} year={2026} /> y cobra más en las especialidades prioritarias, como medicina interna, pediatría y psiquiatría: <Money value={11654.76} year={2026} /> los dos primeros años y después <Money value={12714.29} year={2026} />.[^rez-placa]
+- **El contrato laboral** (*etat*) garantiza un salario no inferior al mínimo legal, además de vacaciones y ausencias por enfermedad pagadas.[^najnizsze]
+- **El contrato por servicios** (*kontrakt*) es un acuerdo entre un hospital y un médico que tiene su propia empresa. Alrededor del 73% de los especialistas trabaja con un contrato por servicios o con un contrato de encargo (*umowa zlecenie*).[^rp-aotmit]
+
+Esto es lo que se gana una vez que tienes la licencia. Antes, durante la homologación o mientras preparas el LEW y aprendes polaco, no puedes trabajar como médico.
+
+## Contrato por servicios: un pago negociable
+
+Los hospitales pagan a los especialistas con contrato por servicios **<Money value={B2B.mid.from} to={B2B.mid.to} year={2026} /> por hora** en ciudades medianas, <Money value={B2B.big.from} to={B2B.big.to} year={2026} /> en las grandes y hasta <Money value={B2B.max} year={2026} /> en urgencias y cuidados intensivos.[^wds] Con {FULL_TIME} horas al mes, el tramo más bajo da <Money value={B2B.mid.from * FULL_TIME} to={B2B.mid.to * FULL_TIME} year={2026} />. Es un cálculo nuestro y el importe de la factura: de ahí pagas tú los impuestos, las cotizaciones y el seguro.
+
+<Comparison table={contractTable} />
+
+Puedes firmar contratos con varios hospitales y centros ambulatorios, o combinar un contrato por servicios con uno laboral. Necesitas una empresa inscrita en el registro de empresarios (CEIDG), la inscripción en el registro del colegio médico como médico por cuenta propia (*praktyka lekarska*) y un seguro de responsabilidad civil.[^praktyka] El impuesto simplificado del 14% (*ryczałt*) se aplica a todos los ingresos, sin descontar los gastos. Pierdes el derecho a él si en el mismo año o en el anterior hiciste el mismo trabajo como empleado de la misma entidad.[^ryczalt]
+
+**¿Quién puede abrir una empresa?** Un ciudadano de la UE, en las mismas condiciones que un polaco. De las demás personas pueden hacerlo, entre otras, quienes tienen residencia permanente, el estatuto de residente de larga duración de la UE, la Tarjeta Azul de la UE o la Carta del Polaco (*Karta Polaka*), los cónyuges de ciudadanos polacos, si tienen residencia temporal, y las personas con estatuto de refugiado, protección subsidiaria o protección temporal.[^firma] Si no perteneces a ninguno de los grupos que enumera la ley, te quedan el contrato laboral o el de encargo. Un médico que trabaja [con autorización del ministro](#autorizacion-del-ministro-para-especialistas) solo puede tener un contrato laboral.[^uzl-zgoda] El portal del Gobierno [Biznes.gov.pl](https://www.biznes.gov.pl/en/portal/001823) (en inglés) explica qué hay que preparar para el registro.
+
+**Qué va a cambiar.** Una ley firmada el 11 de diciembre de 2026 limita el pago base por la atención financiada por el Fondo Nacional de Salud (NFZ), el pagador público, a 1/20 del salario mínimo mensual por cada hora de trabajo. En 2027 son **<Money value={247.5} decimals={2} year={2027} />**. El límite no afecta a la atención que se paga de forma privada. Los detalles están en la guía [Límites salariales para el personal de salud](/en/guides/medical-pay-limits-act-explained/), y las diferencias entre los contratos, en [Contrato por servicios o laboral](/en/mechanisms/contract-vs-employment/) (ambas en inglés).
+
+## Cuánto declaran los médicos en sus impuestos
+
+La declaración anual de impuestos (PIT) suma lo que se gana en todo el año y en todos los lugares de trabajo. En las diez especialidades más numerosas, la mediana de {PIT_SOURCE.year} va de **<Money value={pitMedian('Pediatria')} year={2025} />** en pediatría a **<Money value={pitMedian('Radiologia i diagnostyka obrazowa')} year={2025} />** en radiología. En seis de ellas, el 10% superior declaró más de **<Money value={1000000} scale="million" decimals={0} year={2025} />**.[^mf-pit]
+
+<Figure
+  title={`Mediana en las declaraciones de impuestos: ${withEurEs(pitMedian('Pediatria'), r2025, { to: pitMedian('Radiologia i diagnostyka obrazowa') })} al año`}
+  note={`Total de 2025 antes de impuestos: rentas (ingresos menos gastos) del contrato laboral, de encargos y de la empresa; con el impuesto simplificado, ingresos antes de descontar los gastos. Mediana salarial de Polonia: mayo de 2026 por 12, una medida distinta, solo como comparación orientativa. Cambios respecto a la fuente: selección de especialidades, redondeo y traducción. ${chartRatesEs([r2025, r2026])}`}
+  source={[
+    { label: `Ministerio de Finanzas, escrito ${PIT_SOURCE.sign}; elaboración © 2026 KR Consulting, licencia CC BY-NC-SA 4.0`, href: PIT_LINKS.krc },
+    { label: 'GUS, mayo de 2026', href: GUS_MAY_2026.href },
+  ]}
+>
+  <BarChart rows={pitRows} max={700000} unit="EUR" caption={pitCaption} />
+</Figure>
+
+Estas cantidades son más altas que el salario de un solo hospital, porque muchos médicos combinan varios lugares de trabajo y algunos tienen consulta privada. Pero no son lo que queda en el bolsillo. En la mayoría de estas especialidades, al menos la mitad de las personas paga el impuesto simplificado, así que el total incluye sus ingresos antes de descontar los gastos. Además, la lista que usó el ministerio no abarca a todos los médicos: predominan los que tienen empresa propia.[^mf-pit] Las 59 especialidades, incluidas las de odontología, están en [Los ingresos de los médicos en las declaraciones de impuestos](/en/data/doctor-income-tax-returns/) (en inglés).
+
+## Título de otro país de la UE y ciudadanía de la UE
+
+Un título de médico de un país de la UE distinto de Polonia se reconoce sin homologación, prácticas ni examen final si figura en la [lista del ministro de Salud](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf) (en polaco). Para cada país, la lista indica el nombre del título y el certificado que debe acompañarlo.[^uzl-pwz][^wykaz-dyplomow] En el [colegio médico regional](https://www.gmc-uk.org/registration-and-licensing/join-our-registers/eea-countries/local-competent-authorities-in-poland) (direcciones en inglés) entregas:
+
+- el título y el certificado que lo acompaña, si la lista lo exige;
+- un documento sobre tu estado de salud y un certificado de un país de la UE sobre antecedentes penales y conducta ética, expedidos como máximo 3 meses antes;
+- una declaración de plena capacidad jurídica;
+- una prueba de que sabes polaco.[^uzl-dok]
+
+El colegio te avisa en un plazo de 14 días si falta algún documento y decide, como máximo, un mes después de recibirlos todos.[^uzl-termin]
+
+**¿El nombre de tu título no está en la lista?** Pide a la autoridad competente del país de la UE que expidió el título un certificado de que tus estudios cumplen los requisitos mínimos de la UE y de que allí el título se considera equivalente al de la lista. Para títulos más antiguos, de estudios iniciados antes de la fecha que la ley fija para cada país, necesitas un certificado de 3 años seguidos de ejercicio en los últimos 5 años.[^uzl-nabyte] Si el título está en la lista pero falta el certificado exigido, tienes que hacer las prácticas y aprobar el LEK.
+
+Un médico que viene a Polonia solo de forma temporal y ocasional puede trabajar sin licencia polaca tras presentar una declaración ante el Consejo Médico Nacional.[^uzl-uslugi]
+
+## Título de fuera de la UE paso a paso
+
+La verificación del título, las prácticas y el LEK son iguales para todas las ciudadanías, también para los polacos: lo que cuenta es el país que expidió el título.
+
+<Steps>
+
+1. **Verifica tu título.** Puedes elegir entre dos opciones. **La homologación** (*nostryfikacja*) la hace una universidad médica polaca: compara el plan de estudios y puede exigir exámenes o una formación práctica adicional. Tiene 90 días, sin contar el tiempo que duren esos exámenes y esa formación.[^nostryfikacja] Las universidades y sus direcciones están en una [lista del Ministerio de Salud](https://www.gov.pl/web/zdrowie/wykonywanie-zawodu-bez-zadnych-ograniczen) (en polaco). Antes de pagar, consulta en [NAWA](https://nawa.gov.pl/en/recognition/recognition-for-professional-purposes/degrees-obtained-in-other-countries) (en inglés), la agencia nacional de intercambio académico, cuándo no se puede reconocer un título, por ejemplo porque la universidad no estaba acreditada. **El Examen de Verificación para Médicos (LEW)** tiene 200 preguntas tipo test en polaco; se aprueba con el 60% de los puntos y el número de intentos no está limitado.[^lew] Te inscribes en el [portal del CEM](https://portalcem.ezdrowie.gov.pl/egzaminy-weryfikacyjne), y para estudiar tienes [preguntas de exámenes de hace al menos 5 años](https://www.cem.edu.pl/lew_testy.php) y una [lista de manuales recomendados](https://www.cem.edu.pl/lew_podreczniki.php) (todo en polaco).
+
+2. **Aprueba el examen de polaco** ante el Consejo Médico Nacional, salvo que hayas estudiado Medicina en polaco o seas ciudadano de la UE con un documento de la lista del ministro.[^uzl-jezyk] Explicamos cómo es el examen [más abajo](#como-acreditar-que-sabes-polaco).
+
+3. **Recoge en el colegio médico la licencia para las prácticas y complétalas.** Las prácticas de posgrado (*staż*) empiezan el 1 de marzo o el 1 de octubre, duran 13 meses y son pagadas: <Money value={8458.38} year={2026} /> brutos al mes desde el 1 de julio de 2026.[^uzl-start][^staz][^placa] Tú propones el lugar en la solicitud y el colegio te asigna la plaza.[^uzl-start] Si ya hiciste prácticas o ejerciste fuera de la UE, puedes pedir que te lo reconozcan por completo o en parte. La solicitud al ministro de Salud se presenta a través del Centro Médico de Formación de Posgrado (CMKP).[^uzl-staz] Los documentos necesarios figuran en la [descripción del trámite en gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-stazu-podyplomowego-lekarza-lekarza-dentysty-odbytego-poza-unia-europejska1) (en polaco).
+
+4. **Aprueba el Examen Final para Médicos (LEK).** Tiene 200 preguntas y se aprueba con el 56%.[^lek] El CEM ofrece una base de preguntas [en polaco](https://www.cem.edu.pl/lek_testy.php) y [en inglés](https://www.cem.edu.pl/lek_testy_a.php).
+
+5. **Solicita la licencia completa en el colegio médico.** No te limita a un solo centro ni a determinadas actividades.[^uzl-pwz]
+
+</Steps>
+
+**¿Han pasado más de 5 años desde que te graduaste?** Si es solo ahora cuando empiezas a trabajar en la profesión, debes hacer una formación teórica antes de recibir la licencia. El colegio fija el programa, el lugar y la duración, y el costo lo pagas tú. Esto no afecta a los ciudadanos de la UE con un título de la lista que aún no han tenido licencia polaca.[^uzl-5lat]
+
+**Documentos.** Para el LEW y para el reconocimiento de las prácticas necesitas el título con apostilla y traducciones juradas.[^lew][^uzl-staz] Puedes encontrar traductor en la [lista del Ministerio de Justicia](https://arch-bip.ms.gov.pl/pl/rejestry-i-ewidencje/tlumacze-przysiegli/lista-tlumaczy-przysieglych/search.html) (en polaco). La apostilla la expiden los Estados que se han adherido al Convenio de La Haya ([lista](https://www.hcch.net/en/instruments/conventions/status-table/?cid=41), en inglés). Si tu país no está en ella, el título lo legaliza un cónsul polaco.
+
+**¿No tienes el título a causa de una guerra o porque tuviste que huir?** Los refugiados y las personas con protección subsidiaria o temporal pueden pedir a una universidad que confirme que terminaron los estudios. Adjuntan los documentos que tengan, por ejemplo sobre asignaturas aprobadas, exámenes y trabajo.[^potwierdzenie]
+
+**¿Otro país de la UE ya reconoció tu título?** Si tienes ciudadanía de la UE y 3 años de trabajo como médico en ese país, puedes pedir al ministro de Salud que reconozca tu cualificación. El ministro puede exigir un período de adaptación o una prueba de aptitud.[^uzl-5c]
+
+Los resultados del LEW varían mucho entre convocatorias: el 4 de noviembre de 2026 aprobaron **179 de 279 personas (64%)**, mientras que antes solía aprobar alrededor del 10%.[^lew-wynik] En el análisis [Médicos del Este](/en/analysis/doctors-from-outside-the-eu/) (en inglés) explicamos por qué este examen es más difícil que el LEK.
+
+## Sin homologación, pero con prácticas
+
+No hacen falta la homologación ni el LEW, pero sí las prácticas, el LEK y saber polaco. Esta vía es para dos grupos:
+
+- **Graduados de universidades polacas**, sea cual sea su ciudadanía, es decir, también ciudadanos de la UE.[^uzl-staz-pl]
+- **Ciudadanos de países de fuera de la UE con un título de la UE**, incluso si ya pueden trabajar en otro país de la UE.[^uzl-cudz]
+
+Si empiezas a trabajar en la profesión más de 5 años después de graduarte, también debes hacer la formación teórica que fije el colegio médico.[^uzl-5lat]
+
+Quienes estudiaron Medicina en inglés en universidades polacas pueden hacer el LEK en el idioma en que estudiaron, pero para trabajar tienen que acreditar igualmente que saben polaco.[^uzl-lek-jezyk] Sobre esos estudios escribimos en [English Division](/en/analysis/english-division-medical-studies/) (en inglés).
+
+Un título británico expedido antes del 1 de enero de 2021 se trata como uno de la UE, y los ciudadanos del Reino Unido con ese título y el certificado que lo acompaña no tienen que hacer las prácticas ni aprobar el LEK.[^uzl-uk]
+
+## Ucrania y Bielorrusia
+
+**Ucrania.** Desde 2022 hubo una vía aparte: el ministro de Salud autorizaba a trabajar sin reconocer el título. Se admitieron solicitudes hasta el 24 de octubre de 2024,[^dz854] y la norma se derogó el 5 de marzo de 2026.[^ukr] A quienes llegan ahora se les aplican las mismas reglas que a los demás médicos con un título de fuera de la UE. En el análisis [Médicos del Este](/en/analysis/doctors-from-outside-the-eu/) (en inglés) contamos qué pasó con las autorizaciones ya concedidas y con el requisito del certificado B1. Quienes ya trabajan con una de esas autorizaciones pueden pedir que se les reconozcan 2 años de trabajo en lugar de las prácticas.[^uzl-2lata]
+
+**Bielorrusia.** Las normas sobre la profesión médica no prevén una vía aparte para Bielorrusia. El acuerdo de reconocimiento de estudios dejó de aplicarse el 3 de noviembre de 2023, y los títulos de médico requieren homologación.[^bialorus] En su lugar se puede hacer el LEW.
+
+## Autorización del ministro para especialistas
+
+Un especialista con un título de fuera de la UE puede empezar a trabajar sin homologación, prácticas ni LEK si:
+
+- ha trabajado como especialista al menos 3 de los últimos 5 años;
+- tiene un certificado de un hospital o un centro ambulatorio de Polonia que quiere contratarlo;
+- tiene el título de médico y el de especialista con apostilla o legalización.[^uzl-zgoda]
+
+La lista completa de documentos y la forma de presentar la solicitud están en la [descripción del trámite en gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-prawo-wykonywania-zawodu-lekarzalekarza-dentysty-na-okreslony-zakres-czynnosci-zawodowych-czas-i-miejsce-zatrudnienia-w-polsce) (en polaco).
+
+Tras la autorización del ministro, el colegio médico expide una licencia limitada al centro, a las actividades y al período indicados, por 5 años como máximo y sin prórroga. El centro te contrata entonces **solo con contrato laboral**, así que el contrato por servicios queda descartado. Antes tienes que presentar un documento que acredite el nivel B1 de polaco.[^b1] Durante el primer año el médico trabaja bajo la supervisión de un tutor.[^uzl-zgoda]
+
+Al mismo tiempo puedes tramitar la licencia completa: con la homologación o el LEW, y después el LEK y el examen de polaco. En lugar de las prácticas, el ministro puede reconocer **2 años de trabajo en Polonia** de los últimos 4, a jornada completa, en un centro financiado con dinero público y con un informe favorable de su director.[^uzl-2lata]
+
+<Aside variant="info" title="Esta vía puede cerrarse">
+
+El Ministerio de Salud quiere dejar de admitir solicitudes. Su proyecto de ley de junio de 2026 fija la fecha del 31 de diciembre de 2026, pero **el 24 de diciembre el proyecto seguía en fase de consultas**: el Gobierno no lo había aprobado y no había llegado al Sejm, la cámara baja del Parlamento.[^ud384] Hasta que el cambio entre en vigor, las solicitudes se presentan con las reglas actuales. Antes de entregar los documentos, consulta la situación con el ministerio.
+
+El mismo proyecto acorta las prácticas a 6 meses, pero solo para las que empiecen a partir del 1 de octubre de 2027.[^ud384]
+
+</Aside>
+
+## Visa, residencia y permiso de trabajo
+
+**Un ciudadano de la UE** no necesita visa ni permiso de trabajo. Si se queda más de 3 meses, debe [registrar su residencia](https://mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/i-hold-the-citizenship-of-the-eu-no-li-is-ch-and-their-family-members/temporary-stay-90-days/registration-of-residence-of-an-eu-citizen/) (en inglés).[^pobyt-ue]
+
+**Un ciudadano de otro país** necesita un documento de estancia que le permita trabajar, por ejemplo una visa expedida para trabajar o un permiso de residencia temporal. Un médico con licencia polaca no necesita un permiso de trabajo aparte.[^praca-lekarz] Esta exención no sustituye a la visa y no se aplica si no tienes la licencia.
+
+La [visa](https://www.gov.pl/web/diplomacy/visas) se pide a un cónsul polaco, y el [permiso de residencia temporal y trabajo](https://mos.cudzoziemcy.gov.pl/en/categories-information/possibilities-legalization/non-eu-continued-stay/permit-temporary/work/single-permit/), al *wojewoda*, el representante del Gobierno en la provincia (ambas páginas en inglés). Los refugiados, las personas con protección subsidiaria o temporal y quienes tienen residencia permanente pueden trabajar sin más permisos, pero como médicos solo después de obtener la licencia.[^wolny-dostep]
+
+## Cómo acreditar que sabes polaco
+
+El examen del Consejo Médico Nacional tiene cuatro partes: dictado, comprensión oral, lectura y una conversación con un paciente representada ante los examinadores. Necesitas al menos el 55% en cada una. Las partes aprobadas se conservan para el siguiente intento, que es posible después de 6 meses.[^egz-jezyk] El [Colegio Médico Nacional](https://nil.org.pl/aktualnosci/4282-egzaminy-z-jezyka-polskiego) (en polaco) explica cómo inscribirse, cómo pagar y qué documentos enviar.
+
+Un ciudadano de la UE puede presentar, en su lugar, un documento de la lista del ministro: por ejemplo, el examen polaco de fin de bachillerato (*matura*), el LEK o el LEW aprobados en polaco, o un documento de otro país de la UE que confirme que sabe el polaco necesario para trabajar.[^wykaz-jezyk] Un certificado B1 normal solo basta para la autorización del ministro.[^b1]
+
+El certificado B1 se obtiene en un examen estatal distinto. En 2027 habrá examen de ese nivel en las cinco convocatorias: [fechas](https://certyfikatpolski.pl/terminy-sesji-egzaminacyjnych-w-2027-roku/) (en polaco). Para aprender polaco, también antes del examen del Consejo Médico Nacional, puedes usar los [exámenes de muestra](https://certyfikatpolski.pl/o-egzaminie/przykladowe-testy-zbiory-zadan/) del examen estatal, con grabaciones y soluciones.
+
+## Cuánto cuesta y cuánto dura
+
+<Comparison table={fees} />
+
+Calculamos el límite máximo de la tarifa de homologación a partir de las normas: es la mitad del salario mínimo de un profesor titular, que en 2026 es de <Money value={9650} year={2026} />.[^nostryfikacja][^profesor] La Universidad Médica de Breslavia (Wrocław), por ejemplo, cobra el máximo.[^umw] Las traducciones y la apostilla se pagan aparte. Los demás importes y fechas los publican el Centro de Exámenes para Médicos y el reglamento del examen de polaco.[^lew][^lek][^egz-jezyk]
+
+**Título de otro país de la UE y ciudadanía de la UE:** la decisión llega, como máximo, un mes después de entregar todos los documentos.[^uzl-termin] Así que la duración total depende de lo que tardes en aprender polaco.
+
+**Título de fuera de la UE:** cuenta con al menos **un año y medio, aproximadamente**, sin incluir el aprendizaje del idioma. Es una estimación nuestra: hasta 90 días de homologación, 13 meses de prácticas y la espera hasta que empiecen en marzo o en octubre. Los exámenes adicionales en la universidad, repetir el LEW o esperar la convocatoria del LEK alargan el proceso.
+
+## Si ya eres especialista
+
+A un ciudadano de la UE se le reconoce como equivalente al polaco un título de especialista de la UE que figure en la lista.[^uzl-spec-ue] Con un título de fuera de la UE necesitas primero la licencia y después una decisión del ministro. La solicitud se tramita a través del CMKP, que compara la duración y el programa de la especialización con los polacos.[^uzl-spec] Los documentos figuran en la [descripción del trámite en gov.pl](https://www.gov.pl/web/zdrowie/uzyskaj-uznanie-tytulu-specjalisty-uzyskanego-poza-unia-europejska1) (en polaco).
+
+Un médico sin especialidad puede solicitar una plaza de especialización después de obtener la licencia. Las solicitudes se admiten en febrero y en septiembre.[^uzl-nabor] Describimos el proceso de admisión y la formación en [La especialización de los médicos](/en/analysis/specialist-training-for-doctors/) (en inglés).
+
+## Dónde faltan médicos
+
+- **En la mayoría de los distritos.** Para 2027, los expertos en el mercado laboral prevén que falten médicos en **299 de los 380** distritos (*powiaty*); en 33 de ellos, la escasez será grave. No prevén exceso en ninguno.[^barometr]
+- **En provincias enteras.** En los voivodatos (provincias) de Opolskie, Podlaskie y Świętokrzyskie se prevé escasez en todos los distritos. Donde menos se señaló fue en Łódzkie (13 de 24 distritos) y Dolnośląskie (18 de 30).[^barometr]
+- **Donde menos médicos hay.** En Lubuskie hay 27,1 médicos por cada 10 000 habitantes, en Opolskie 28,1 y en Warmińsko-Mazurskie 28,3, frente a 46,9 en Mazowieckie. La media del país es 38,5.[^gus-kadry]
+- **También en las grandes ciudades.** La previsión señala una escasez grave, entre otras, en Varsovia, Gdańsk, Bydgoszcz y Kielce.[^barometr]
+
+La previsión es la valoración de los expertos para cada distrito, no el número de vacantes, y no distingue por especialidades. Sobre estas dice más la admisión a la especialización: en otoño de 2026, tras dos rondas, quedaron vacías **{formatES(emptyResidencies)}** de las {formatES(AUTUMN_2026.residency.offered)} plazas de residencia. En medicina de urgencias se cubrieron {filledOf('Medycyna ratunkowa')}, y en medicina interna, {filledOf('Choroby wewnętrzne')}.[^cmkp-nabor] Son plazas para médicos que todavía no son especialistas. En [Por qué quedan vacías plazas de especialización](/en/analysis/empty-specialist-training-places/) (en inglés) hay un mapa en el que puedes elegir la especialidad.
+
+## Dónde preguntar y buscar trabajo
+
+- **El colegio médico** recibe los documentos, expide la licencia y te asigna las prácticas. Elige el de la zona donde quieres trabajar: el Consejo Médico General británico publica [direcciones y teléfonos en inglés](https://www.gmc-uk.org/registration-and-licensing/join-our-registers/eea-countries/local-competent-authorities-in-poland), y el Colegio Médico Nacional, [enlaces a las páginas de los colegios](https://nil.org.pl/dzialalnosc/izby-okregowe) (en polaco).
+- **El Centro de Exámenes para Médicos** (CEM) organiza el [LEW](https://www.cem.edu.pl/lew_info.php) y el [LEK](https://www.cem.edu.pl/lek_info.php) (ambas páginas en polaco), y el **CMKP** recibe las solicitudes de reconocimiento de prácticas y especialidades: [oficina de reconocimiento de cualificaciones](https://www.cmkp.edu.pl/uznawanie-kwalifikacji-w-ksztalceniu-podyplomowym) (en polaco).
+- **Las ofertas de trabajo** las publican los hospitales y los centros ambulatorios en sus páginas, y las oficinas de empleo, en la base de datos del Gobierno [ePraca](https://oferty.praca.gov.pl/). También *Gazeta Lekarska*, la revista del colegio médico, publica [anuncios de trabajo para médicos](https://ogloszenia.gazetalekarska.pl/) (en polaco).
+
+## Gráficos para descargar
+
+¿Conoces a algún médico que esté pensando en trabajar en Polonia? Envíale uno de estos gráficos. Están en inglés, y el código QR lleva a la versión en inglés de esta guía.
+
+<PromoGraphics items={PROMO} />
+
+**De dónde sale la cifra.** Estimamos que alrededor del {formatES(PROMO_SHARE * 100, 1)}% de los médicos de la lista del ministerio, es decir, más o menos 1 de cada 10, declaró más de **<Money value={PROMO_PLN} year={2025} />** en su declaración de impuestos de {PIT_SOURCE.year}. En los gráficos la cantidad está redondeada a la baja, a 235 000 €. Los datos solo dan los umbrales de cada 10% en 59 especialidades, incluidas las de odontología, por lo que la proporción entre todos los médicos hay que estimarla. La cantidad es antes de impuestos y, con el impuesto simplificado, son ingresos antes de descontar los gastos.[^mf-pit]
+
+[^uzl-pwz]: Ley de 5 de diciembre de 1996 de las profesiones de médico y dentista, [texto consolidado Dz.U. 2026, pos. 37](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (Diario de Leyes, en polaco) — art. 5, apdos. 1–4 y 7 (ciudadanos de la UE), art. 6, apdo. 1 (colegio competente), art. 7, apdos. 1 y 2 (otros extranjeros).
+
+[^uzl-ue]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 3, apdo. 2 (Estados de la AELC que son parte del Acuerdo EEE, y Suiza) y apdo. 3 (lista completa de personas tratadas como ciudadanos de la UE).
+
+[^uzl-dok]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 6, apdos. 1–5 y 9.
+
+[^uzl-termin]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 6a, apdos. 1 y 1a.
+
+[^uzl-nabyte]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 5, apdo. 6 (falta del certificado que acompaña al título), art. 5a, ptos. 1 y 2 (títulos más antiguos) y pto. 3 (título que no está en la lista).
+
+[^uzl-uslugi]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 9, apdos. 2–4.
+
+[^uzl-jezyk]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 6, apdo. 2a, y art. 7, apdo. 3.
+
+[^uzl-staz]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 15j: reconocimiento de prácticas hechas en el extranjero; apdo. 5 (traducciones juradas) y apdo. 6 (legalización o apostilla).
+
+[^uzl-staz-pl]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 5, apdos. 3 y 4 (prácticas y LEK con un título de una universidad polaca) y art. 7, apdo. 1 (extranjeros de fuera de la UE).
+
+[^uzl-cudz]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 7, apdo. 1.
+
+[^uzl-lek-jezyk]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 5, apdo. 4 (idioma del LEK), art. 7, apdo. 1, pto. 5, y apdo. 3 (idioma polaco).
+
+[^uzl-uk]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 5, apdo. 1, pto. 2, letra f; art. 7, apdo. 1, pto. 1, y apdo. 1c.
+
+[^uzl-zgoda]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 7, apdos. 2a–2k; descripción del trámite: Ministerio de Salud, [«<span lang="pl">Uzyskaj prawo wykonywania zawodu na określony zakres czynności, czas i miejsce zatrudnienia</span>»](https://www.gov.pl/web/zdrowie/uzyskaj-prawo-wykonywania-zawodu-lekarzalekarza-dentysty-na-okreslony-zakres-czynnosci-zawodowych-czas-i-miejsce-zatrudnienia-w-polsce) («Obtén la licencia para determinadas actividades, período y lugar de trabajo», en polaco).
+
+[^uzl-spec-ue]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 16a.
+
+[^uzl-spec]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 16n, apdos. 1–4.
+
+[^uzl-nabor]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 16c, apdo. 1a.
+
+[^nostryfikacja]: Ley de 20 de julio de 2018 de Educación Superior y Ciencia, [texto consolidado Dz.U. 2026, pos. 1362](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf) (en polaco), art. 327; [reglamento de homologación de títulos](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) (Dz.U. 2018, pos. 1881, en polaco).
+
+[^profesor]: Reglamento de 14 de abril de 2026 sobre el salario mínimo de un profesor titular en una universidad pública, [Dz.U. 2026, pos. 525](https://api.sejm.gov.pl/eli/acts/DU/2026/525/text.pdf) (en polaco).
+
+[^lew]: Centro de Exámenes para Médicos (CEM), [«<span lang="pl">Lekarski Egzamin Weryfikacyjny — informacje</span>»](https://www.cem.edu.pl/lew_info.php) («Examen de Verificación para Médicos: información», en polaco); [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco), art. 6c–6g.
+
+[^lew-wynik]: Express Ilustrowany, [«<span lang="pl">Aż 64 procent lekarzy obcokrajowców zdało Lekarski Egzamin Weryfikacyjny</span>»](https://expressilustrowany.pl/az-64-procent-lekarzy-obcokrajowcow-zdalo-lekarski-egzamin-weryfikacyjny-to-historyczny-wynik-zwykle-zdawalo-okolo-go-ok-10-piszacych/ar/c1p2-29539213) («Un 64 por ciento de los médicos extranjeros aprobó el Examen de Verificación para Médicos», en polaco), 23.11.2026.
+
+[^lek]: Centro de Exámenes para Médicos (CEM), [«<span lang="pl">Lekarski Egzamin Końcowy — informacje</span>»](https://www.cem.edu.pl/lek_info.php) («Examen Final para Médicos: información», en polaco).
+
+[^egz-jezyk]: Reglamento del examen de polaco para médicos, [Dz.U. 2025, pos. 446](https://api.sejm.gov.pl/eli/acts/DU/2025/446/text.pdf) (en polaco).
+
+[^wykaz-jezyk]: Anuncio del ministro de Salud sobre la lista de documentos que acreditan el conocimiento del polaco, [M.P. 2023, pos. 524](https://api.sejm.gov.pl/eli/acts/MP/2023/524/text.pdf) (en polaco).
+
+[^b1]: Ministerio de Salud, [«<span lang="pl">Wykaz dokumentów poświadczających znajomość języka polskiego minimum na poziomie B1</span>»](https://www.gov.pl/web/zdrowie/komunikat-w-sprawie-ogloszenia-wykazu-dokumentow-poswiadczajacych-znajomosc-jezyka-polskiego-minimum-na-poziomie-b1) («Lista de documentos que acreditan al menos el nivel B1 de polaco», en polaco), 24.10.2024; base legal: art. 7, apdo. 23, de la Ley de las profesiones de médico y dentista.
+
+[^bialorus]: Ministerio de Ciencia y Educación Superior, [«<span lang="pl">Umowy dwustronne dotyczące uznawalności wykształcenia</span>»](https://www.gov.pl/web/nauka/umowy-dwustronne-dotyczace-uznawalnosci-wyksztalcenia) («Acuerdos bilaterales sobre el reconocimiento de estudios», en polaco).
+
+[^dz854]: Ley de 15 de mayo de 2024 que modifica la Ley de ayuda a los ciudadanos de Ucrania en relación con el conflicto armado en el territorio de ese Estado y otras leyes, [Dz.U. 2024, pos. 854](https://api.sejm.gov.pl/eli/acts/DU/2024/854/text.pdf) (en polaco) — art. 1, pto. 46 (art. 61 de la ley especial: 32 meses en lugar de 28), art. 5 (nuevos apdos. 1d, 23 y 24 del art. 7 de la Ley de las profesiones de médico y dentista), art. 30, apdos. 1 y 4 (solicitudes presentadas hasta el 24 de octubre de 2024, certificado B1 hasta el 1 de mayo de 2026 bajo pena de perder la licencia).
+
+[^ukr]: Ley de 23 de enero de 2026 sobre la extinción de las soluciones derivadas de la Ley de ayuda a los ciudadanos de Ucrania en relación con el conflicto armado en el territorio de ese Estado, [Dz.U. 2026, pos. 203](https://api.sejm.gov.pl/eli/acts/DU/2026/203/text.pdf) (en polaco) — art. 17, pto. 44 (derogación, entre otros, del art. 61), art. 50, apdo. 1 (a las personas con autorización según el art. 61 se les aplican los apdos. 9–22 del art. 7 de la Ley de las profesiones de médico y dentista), art. 54 (entrada en vigor el 5 de marzo de 2026).
+
+[^ud384]: Cancillería del Primer Ministro, [«<span lang="pl">Projekt ustawy o zmianie ustawy o zawodach lekarza i lekarza dentysty oraz niektórych innych ustaw (UD384)</span>»](https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-zawodach-lekarza-i-lekarza-dentysty-oraz-niektorych-innych-ustaw8) («Proyecto de ley que modifica la Ley de las profesiones de médico y dentista y otras leyes», en polaco), lista de trabajos legislativos del Consejo de Ministros, versión del 18.08.2026 — fecha prevista de aprobación por el Consejo de Ministros: cuarto trimestre de 2026; Centro Legislativo del Gobierno, [ficha y documentos del proyecto](https://legislacja.gov.pl/projekt/12411050) (en polaco) — última fase en el registro: consultas públicas; no figura entre los [documentos del Sejm](https://api.sejm.gov.pl/sejm/term10/prints) (en polaco); consultado el 24.12.2026. En el proyecto del 3.06.2026: art. 1, pto. 7 (solicitudes hasta el 31 de diciembre de 2026), y art. 9 (nuevas reglas para las prácticas que empiecen después del 30 de septiembre de 2027).
+
+[^staz]: Reglamento del ministro de Salud de 24 de febrero de 2023 sobre las prácticas de posgrado de médicos y dentistas, [Dz.U. 2023, pos. 377](https://api.sejm.gov.pl/eli/acts/DU/2023/377/text.pdf) (en polaco), § 3 y anexo 1.
+
+[^placa]: Ministro de Salud, [anuncio de 22 de abril de 2026 sobre el salario base mensual de un médico en prácticas](https://www.gov.pl/web/zdrowie/obwieszczenie-ministra-zdrowia-w-sprawie-wysokosci-zasadniczego-wynagrodzenia-miesiecznego-lekarza-stazysty-i-lekarza-dentysty-stazysty6) (en polaco), pto. 2; la cantidad es el 95% del salario medio de 2025 (8903,56 PLN, [M.P. 2026, pos. 192](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf), en polaco) — coeficiente 0,95 para un médico en prácticas, del anexo de la Ley sobre la forma de fijar el salario base mínimo de determinados empleados de centros de salud, texto consolidado [Dz.U. 2022, pos. 2139](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (en polaco), fila 4.
+
+[^rez-placa]: Reglamento del ministro de Salud de 25 de junio de 2026 sobre el salario base mensual de los médicos y dentistas residentes, [Dz.U. 2026, pos. 856](https://api.sejm.gov.pl/eli/acts/DU/2026/856/text.pdf) (en polaco), §§ 1 y 2; especialidades prioritarias: Reglamento del ministro de Salud sobre las especialidades médicas prioritarias, texto consolidado [Dz.U. 2024, pos. 791](https://api.sejm.gov.pl/eli/acts/DU/2024/791/text.pdf) (en polaco).
+
+[^rp-aotmit]: Rzeczpospolita, [«<span lang="pl">625 lekarzy w Polsce zarabia powyżej 100 tys. zł. Dotarliśmy do wyliczeń</span>»](https://www.rp.pl/ochrona-zdrowia/art44466691-625-lekarzy-w-polsce-zarabia-powyzej-100-tys-zl-dotarlismy-do-wyliczen) («625 médicos en Polonia ganan más de 100 000 PLN. Hemos accedido a los cálculos», en polaco), 27.05.2026 — datos de la AOTMiT de febrero de 2026: medianas según el tipo de contrato, tramos salariales más frecuentes, 625 contratos por servicios (1,2%) y 49 contratos laborales (0,2%) por encima de 100 000 PLN, proporción de contratos civiles (73,16%) y laborales (25%) entre los especialistas. Los datos se refieren a contratos concretos con un hospital concreto.
+
+[^mf-pit]: Ministerio de Finanzas, respuesta de 17 de diciembre de 2026 a una solicitud de acceso a la información pública, ref. BMI1.0123.4169.2026, anexo «<span lang="pl">Tabele</span>» («Tablas»), hojas «<span lang="pl">decyle</span>» («deciles») y «<span lang="pl">liczebności</span>» («número de personas»); el escrito no está publicado, cifras tomadas de: KR Consulting, [«<span lang="pl">Zarobki lekarzy 2010–2025</span>»](https://krconsulting.pl/lekarze.html) («Ingresos de los médicos 2010–2025», en polaco), sección «<span lang="pl">Specjalizacje · 2025</span>», licencia CC BY-NC-SA 4.0, consultado el 18.12.2026.
+
+[^gus-placa]: Oficina Central de Estadística de Polonia (GUS), [«<span lang="pl">Rozkład wynagrodzeń w gospodarce narodowej w maju 2026 r.</span>»](https://stat.gov.pl/obszary-tematyczne/rynek-pracy/pracujacy-zatrudnieni-wynagrodzenia-koszty-pracy/rozklad-wynagrodzen-w-gospodarce-narodowej-w-maju-2026-r-,32,29.html) («Distribución de los salarios en la economía nacional en mayo de 2026», en polaco), 4.11.2026, tabla 15: límites superiores de los deciles del salario bruto mensual.
+
+[^najnizsze]: Ley de 8 de junio de 2017 sobre la forma de fijar el salario base mínimo de determinados empleados de centros de salud, [art. 3a y anexo](https://api.sejm.gov.pl/eli/acts/DU/2022/2139/text.pdf) (en polaco; texto consolidado Dz.U. 2022, pos. 2139) — coeficiente 1,45 para un médico especialista; base de cálculo: [anuncio del presidente de la GUS de 9.02.2026](https://api.sejm.gov.pl/eli/acts/MP/2026/192/text.pdf) (en polaco; M.P. 2026, pos. 192), salario medio de 2025: 8903,56 PLN.
+
+[^wykaz-dyplomow]: Anuncio del ministro de Salud de 26 de junio de 2013 sobre la lista de títulos, certificados y otros documentos que acreditan la formación para ejercer como médico o dentista, [M.P. 2013, pos. 567](https://api.sejm.gov.pl/eli/acts/MP/2013/567/text.pdf) (en polaco), publicado conforme al art. 6b de la Ley de las profesiones de médico y dentista.
+
+[^uzl-start]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 15, apdos. 8 y 9 (inicio de las prácticas; en casos justificados el colegio puede aceptar otra fecha) y art. 15d (solicitud y asignación de las prácticas).
+
+[^uzl-5lat]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 10, apdos. 1 y 4.
+
+[^potwierdzenie]: [Ley de Educación Superior y Ciencia](https://api.sejm.gov.pl/eli/acts/DU/2026/1362/text.pdf) (en polaco) — art. 327, apdos. 3 y 4; [reglamento de homologación de títulos](https://api.sejm.gov.pl/eli/acts/DU/2018/1881/text.pdf) (en polaco) — § 9.
+
+[^uzl-5c]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 5c, apdo. 1, pto. 2, y apdo. 2; art. 5f.
+
+[^uzl-2lata]: [Ley de las profesiones de médico y dentista](https://api.sejm.gov.pl/eli/acts/DU/2026/37/text.pdf) (en polaco) — art. 7, apdo. 1d.
+
+[^pobyt-ue]: Ley de 14 de julio de 2006 sobre la entrada, la residencia y la salida de Polonia de los ciudadanos de los Estados miembros de la Unión Europea y sus familiares, [texto consolidado Dz.U. 2025, pos. 1164](https://api.sejm.gov.pl/eli/acts/DU/2025/1164/text.pdf) (en polaco) — art. 15, 16, 20 y 21; sin necesidad de permiso de trabajo: Oficina de Extranjería, [«<span lang="pl">Wykonywanie pracy bez zezwolenia</span>»](https://mos.cudzoziemcy.gov.pl/kategorie-informacji/wykonywanie-pracy/wykonywanie-pracy-bez-koniecznosci-posiadania-zezwolenia-na-prace/) («Trabajar sin permiso», en polaco).
+
+[^praca-lekarz]: Reglamento del ministro de Familia, Trabajo y Política Social de 20 de noviembre de 2025, [Dz.U. 2025, pos. 1620](https://api.sejm.gov.pl/eli/acts/DU/2025/1620/text.pdf) (en polaco) — § 1, pto. 26; sobre el documento de estancia exigido: [respuesta del ministerio a la interpelación n.º 9866](https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDL5JBF/i09866-o1.pdf) (en polaco), dada con el reglamento anterior, en el que la exención era la misma.
+
+[^wolny-dostep]: Ley de 20 de marzo de 2025 sobre las condiciones para emplear a extranjeros, [Dz.U. 2025, pos. 621](https://api.sejm.gov.pl/eli/acts/DU/2025/621/text.pdf) (en polaco) — art. 3, apdo. 1; motivos por los que se expide una visa y permiso de residencia temporal y trabajo: Ley de 12 de diciembre de 2013 de extranjería, [texto consolidado Dz.U. 2025, pos. 1079](https://api.sejm.gov.pl/eli/acts/DU/2025/1079/text.pdf) (en polaco) — art. 60 y 114.
+
+[^umw]: Universidad Médica de Breslavia (Wrocław), [Orden n.º 68/XVI R/2026 de 13 de mayo de 2026](https://www.umw.edu.pl/sites/default/files/2026-05/ZR%202026__068.pdf) (en polaco) — tarifa por el procedimiento de homologación: 4825 PLN.
+
+[^wds]: Wsparcie dla Szpitala, [«<span lang="pl">Ile zarabia lekarz w szpitalu 2026?</span>»](https://wsparciedlaszpitala.pl/personel-medyczny/dyzur-lekarski-szpital-stawki-opt-out-czas-pracy/) («¿Cuánto gana un médico de hospital en 2026?», en polaco), situación en septiembre de 2026 — tramos de pago de los especialistas con contrato por servicios en hospitales. Son cifras de un portal del sector: ningún registro público recoge lo que se paga con estos contratos.
+
+[^praktyka]: Ley de 15 de abril de 2011 de la actividad médica, [texto consolidado Dz.U. 2026, pos. 156](https://api.sejm.gov.pl/eli/acts/DU/2026/156/text.pdf) (en polaco) — art. 18, apdos. 4 y 6 (ejercicio solo en un centro de salud en virtud de un contrato: licencia, inscripción en el CEIDG, seguro de responsabilidad civil), art. 106, apdo. 1, pto. 2 (el registro de médicos por cuenta propia lo lleva el consejo médico regional).
+
+[^ryczalt]: Ley de 20 de noviembre de 1998 del impuesto simplificado sobre determinados ingresos de las personas físicas, [texto consolidado Dz.U. 2025, pos. 843](https://api.sejm.gov.pl/eli/acts/DU/2025/843/text.pdf) (en polaco) — art. 12, apdo. 1, pto. 2a, letra a (servicios de salud), art. 8, apdo. 2 (servicios para la entidad que te emplea o te empleó).
+
+[^firma]: Ley de 6 de marzo de 2018 sobre la participación de empresarios extranjeros y otras personas extranjeras en el tráfico económico en el territorio de Polonia, [texto consolidado Dz.U. 2026, pos. 1313](https://api.sejm.gov.pl/eli/acts/DU/2026/1313/text.pdf) (en polaco) — art. 4, apdos. 1–3; la Tarjeta Azul de la UE es el permiso del art. 127 de la Ley de extranjería.
+
+[^barometr]: Barómetro de Profesiones (<span lang="pl">Barometr zawodów</span>), [previsión para 2027 de la profesión «<span lang="pl">lekarze</span>» (médicos), mapa de distritos](https://barometrzawodow.pl/modul/prognozy-na-mapach-wyniki?map_type=country&map_details=counties&profession%5B%5D=13956&year%5B%5D=2027&relation=1) (en polaco), consultado el 24.12.2026 — escasez en 266 distritos, escasez grave en 33, equilibrio en 81; reparto por voivodatos: cálculos nuestros. Un año antes se preveía escasez o escasez grave en 323 distritos.
+
+[^gus-kadry]: Oficina Central de Estadística de Polonia (GUS), [«<span lang="pl">Zasoby kadrowe w wybranych zawodach medycznych na podstawie źródeł administracyjnych w 2025 r.</span>»](https://stat.gov.pl/obszary-tematyczne/zdrowie/zdrowie/zasoby-kadrowe-w-wybranych-zawodach-medycznych-na-podstawie-zrodel-administracyjnych-w-2025-r-,28,5.html) («Personal en determinadas profesiones médicas según fuentes administrativas en 2025», en polaco), 27.08.2026 — médicos que trabajan directamente con pacientes por cada 10 000 habitantes, a 31 de diciembre de 2025.
+
+[^polsat]: Polsat News, [«<span lang="pl">Ilu mamy lekarzy-milionerów w Polsce? Pierwsze takie dziennikarskie śledztwo</span>»](https://pnu.polsatnews.pl/reportaz/2026-10-25/ilu-mamy-lekarzy-milionerow-w-polsce-pierwsze-takie-dziennikarskie-sledztwo/) («¿Cuántos médicos millonarios hay en Polonia? La primera investigación periodística de este tipo», en polaco), 25.10.2026 — reportaje «<span lang="pl">Sztuka milczenia</span>» («El arte de callar»), declaraciones del director de un hospital; [grabación](https://www.youtube.com/watch?v=kEn5lP2wX2M&t=1200s) (en polaco), aproximadamente desde el minuto 20.
+
+[^nil-sady]: Colegio Médico Nacional, [«<span lang="pl">Dane liczbowe dotyczące sądów lekarskich</span>»](https://nil.org.pl/izba/naczelny-sad-lekarski/sprawozdania/dane-liczbowe-dotyczace-sadow-lekarskich) («Cifras sobre los tribunales médicos», en polaco) — informes de los tribunales médicos regionales y del Tribunal Médico Supremo de 2010–2025; sanciones según las resoluciones de primera instancia, recuento nuestro.
+
+[^cmkp-nabor]: CMKP, [resultados definitivos de la admisión a la especialización en la convocatoria de otoño de 2026](https://www.cmkp.edu.pl/aktualnosci/opublikowano-ostateczne-wyniki-rekrutacji-na-specjalizacje-w-sesji-jesien-2026), [lista de plazas](https://www.cmkp.edu.pl/wp-content/uploads/2026/08/LICZBA-miejsc-na-postepowanie-jesien-2026.pdf) y [lista de médicos admitidos](https://www.cmkp.edu.pl/wp-content/uploads/2026/11/Lista-lekarzy-zakwalikowanych-wyniki-ostateczne-jesien-2026.pdf) (todo en polaco) — plazas cubiertas por especialidad, recuento de la redacción; médicos y dentistas juntos.

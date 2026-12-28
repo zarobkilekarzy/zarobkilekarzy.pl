@@ -13,7 +13,7 @@ import { withSlash } from '../../../../src/lib/seo/urls';
 const MAX_WAYS = 1;
 
 export const reading: Rule = (ctx) => {
-  const articles = contentPages(ctx).filter((p) => p.article && isIndexable(p) && !p.path.startsWith('/en/'));
+  const articles = contentPages(ctx).filter((p) => p.article && isIndexable(p) && !/^\/e[ns]\//.test(p.path));
   const from = new Map(articles.map((p) => [p.path, new Set<string>()]));
   for (const source of articles)
     for (const href of source.readingLinks) {

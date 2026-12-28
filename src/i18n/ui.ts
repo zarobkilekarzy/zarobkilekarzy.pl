@@ -6,7 +6,7 @@
  *   const t = uiOf(Astro.url);   // w komponencie .astro
  *   <p>{t.article.keyPoints}</p>
  */
-import { localeOf, type Locale } from './locales';
+import { langOf, type Lang } from './locales';
 import { plural } from '@/lib/format';
 
 const pl = {
@@ -280,7 +280,54 @@ const en: Ui = {
   },
 };
 
-export const ui: Record<Locale, Ui> = { pl, en };
+/** Hiszpański ma tylko artykuł: tłumaczymy napisy w treści i pod nią, reszta (menu, stopka, wyszukiwarka) jest po angielsku. */
+const es: Ui = {
+  ...en,
+  nav: { ...en.nav, selection: 'Fragmento seleccionado' },
+  copySource: 'fuente: ',
+  newTab: 'se abre en una pestaña nueva',
+  article: {
+    published: 'Publicado',
+    updated: 'Actualizado',
+    readingTime: 'Lectura',
+    notes: 'Notas',
+    notesWithSources: (n: number) => `${n} con fuentes`,
+    notesId: 'notas',
+    notesHint: 'leyes, datos y comunicados en los que nos basamos',
+    noteBack: (n: string) => `Volver al texto (nota ${n})`,
+    keyPoints: 'En resumen',
+    keyPointsCount: (n: number) => `${n} ${n === 1 ? 'punto' : 'puntos'}`,
+    toc: 'En este artículo',
+    editorial: 'Por qué tratamos este tema',
+    fixTitle: '¿Ves un error?',
+    fixText: 'Revisamos cada aviso. Las correcciones aparecen con fecha en el historial de cambios, debajo del texto. Describimos mecanismos, no a personas concretas.',
+    fixLink: 'Avisar de un error (en inglés)',
+    fixHref: '/en/about/#corrections',
+    share: 'Ayuda a difundirlo',
+    relatedTitle: 'Más artículos (en inglés)',
+    relatedMore: ({ label, count }: { label: string; count?: number }) =>
+      count === undefined ? `Más en la página «${label}»` : `Más en «${label}»\u00a0·\u00a0${count}\u00a0textos`,
+    changelog: 'Historial de cambios',
+    changelogId: 'historial-de-cambios',
+    changelogLatest: 'último cambio',
+    correction: 'Corrección',
+    byline: 'Elaboración',
+    bylineText: 'Redacción',
+    bylineHref: '/en/about/#how-we-work',
+    madeTitle: 'Cómo se hizo este texto.',
+    madeText: 'Las fuentes son documentos, datos y normas legales públicos, cada uno con su enlace en las notas. Las herramientas de IA ayudan a trabajar con ellos: ordenarlos, hacer cálculos y editar el texto. La redacción decide qué se afirma y aprueba cada publicación.',
+    updatedOn: (date: string) => `actualizado el ${date}`,
+  },
+  share: { label: 'Compartir', copy: 'Copiar enlace', copied: 'Copiado ✓', failed: 'No se pudo copiar' },
+  sources: { title: 'Fuentes', note: 'Solo enlazamos documentos y publicaciones de acceso público.' },
+  blocks: {
+    ...en.blocks,
+    source: 'Fuente:',
+    aside: { note: 'Nota', info: 'Conviene saberlo', editorial: 'Postura de la redacción', warn: 'Cómo leer estas cifras' },
+  },
+};
+
+export const ui: Record<Lang, Ui> = { pl, en, es };
 
 /** Napisy dla strony pod danym adresem — `uiOf(Astro.url)`. */
-export const uiOf = (url: URL) => ui[localeOf(url.pathname)];
+export const uiOf = (url: URL) => ui[langOf(url.pathname)];

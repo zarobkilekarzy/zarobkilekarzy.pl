@@ -32,7 +32,7 @@ import { getPopularSearches } from '@/lib/search/build';
 import { siteUpdated } from '@/lib/content';
 import { OG_HEIGHT, OG_WIDTH, ogImageFor } from '@/lib/og/registry';
 import { buildGraph, resolveSeo, type SeoInput } from '@/lib/seo';
-import { LOCALE_META, localeOf } from '@/i18n/locales';
+import { LOCALE_META, langOf, localeOf } from '@/i18n/locales';
 import { ui } from '@/i18n/ui';
 import { pageTranslations } from '@/i18n/pages';
 import { activeOverlays } from '@/data/nakladki';
@@ -66,18 +66,21 @@ const graph = buildGraph(input, seo, identity, Astro.site!);
 
 // Strony angielskie (/en/…): własna nawigacja, wyszukiwarka z indeksem tłumaczeń (lib/search/build-en.ts), bez ogłoszenia z paska
 const locale = localeOf(Astro.url.pathname);
+// Artykuł po hiszpańsku: treść i <html lang> po hiszpańsku, szkielet (menu, stopka, wyszukiwarka) po angielsku z własnym `lang`
+const lang = langOf(Astro.url.pathname);
+const shellLang = lang === locale ? undefined : LOCALE_META[locale].html;
 const t = ui[locale];
 const en = locale === 'en';
 const nav = en ? navEn : { mainNav, mobileExtras, topbarLinks, footerNav };
 const updated = await siteUpdated();
 const popularSearches = en ? await (await import('@/lib/search/build-en')).getPopularSearchesEn() : await getPopularSearches();
-// Przełącznik języka: odpowiednik strony, a gdy go nie ma — strona startowa drugiej wersji (dziś PL ↔ EN)
-const translation = input.translations?.[0] ?? (en ? { locale: 'pl' as const, path: '/' } : { locale: 'en' as const, path: '/en/' });
+// Przełącznik języka: odpowiedniki strony, a gdy ich nie ma — strona startowa drugiej wersji (PL ↔ EN)
+const translations = input.translations?.length ? input.translations : [en ? { locale: 'pl' as const, path: '/' } : { locale: 'en' as const, path: '/en/' }];
 // Nakładki sezonowe (np. świąteczna) z public/ — włączone datami w src/data/nakladki.ts
 const overlays = activeOverlays();
 ---
 <!doctype html>
-<html lang={LOCALE_META[locale].html}>
+<html lang={LOCALE_META[lang].html}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -111,17 +114,17 @@ const overlays = activeOverlays();
     {overlays.map((o) => <link rel="stylesheet" href={o.css} />)}
   </head>
   <body>
-    <a class="skip-link" href="#tresc">{t.skipLink}</a>
+    <a class="skip-link" href="#tresc" lang={shellLang}>{t.skipLink}</a>
     <Sprite />
-    <Topbar updated={updated} announcement={en ? undefined : site.announcement} links={nav.topbarLinks} />
-    <Header nav={nav.mainNav} mobileExtras={en ? [] : mobileExtras} translation={translation} mega={!en} />
+    <Topbar updated={updated} announcement={en ? undefined : site.announcement} links={nav.topbarLinks} lang={shellLang} />
+    <Header nav={nav.mainNav} mobileExtras={en ? [] : mobileExtras} translations={translations} mega={!en} lang={shellLang} />
 
     <main id="tresc">
       <slot />
     </main>
 
-    <Footer groups={nav.footerNav} newsletter={newsletterOn && !en ? newsletter : undefined} />
-    <SearchDialog popular={popularSearches} />
+    <Footer groups={nav.footerNav} newsletter={newsletterOn && !en ? newsletter : undefined} lang={shellLang} />
+    <SearchDialog popular={popularSearches} lang={shellLang} />
     {/* Linki do sekcji (ikona przy nagłówku) i do zaznaczonego fragmentu (pasek przy zaznaczeniu) */}
     <HeadingAnchors />
     <SelectionShare />

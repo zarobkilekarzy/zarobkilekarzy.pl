@@ -9,7 +9,13 @@
 export const LOCALES = ['pl', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 
-export const LOCALE_META: Record<Locale, {
+/**
+ * Język treści strony. Hiszpański ma tylko pojedyncze artykuły (src/content/es/articles, pod /es/): menu, stopka,
+ * wyszukiwarka i pozostałe strony są tam po angielsku, więc `localeOf()` daje dla /es/ „en”, a `langOf()` — „es”.
+ */
+export type Lang = Locale | 'es';
+
+export const LOCALE_META: Record<Lang, {
   /** atrybut lang na <html> */
   html: string;
   /** hreflang w <link rel="alternate"> */
@@ -26,6 +32,14 @@ export const LOCALE_META: Record<Locale, {
   pl: { html: 'pl', hreflang: 'pl', schema: 'pl-PL', og: 'pl_PL', prefix: '', name: 'Polski' },
   // brytyjska odmiana: pisownia jak w dokumentach UE i OECD („licence”, „programme”)
   en: { html: 'en-GB', hreflang: 'en', schema: 'en-GB', og: 'en_GB', prefix: '/en', name: 'English' },
+  // jedna wersja dla wszystkich krajów hiszpańskojęzycznych, słownictwo zrozumiałe w Ameryce Łacińskiej
+  es: { html: 'es', hreflang: 'es', schema: 'es', og: 'es_LA', prefix: '/es', name: 'Español' },
 };
 
-export const localeOf = (pathname: string): Locale => (pathname === '/en' || pathname.startsWith('/en/') ? 'en' : 'pl');
+const under = (prefix: string, pathname: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+/** Język szkieletu strony (menu, stopka, bloki wspólne). */
+export const localeOf = (pathname: string): Locale => (under('/en', pathname) || under('/es', pathname) ? 'en' : 'pl');
+
+/** Język treści strony: `<html lang>`, SEO i napisy artykułu. */
+export const langOf = (pathname: string): Lang => (under('/es', pathname) ? 'es' : localeOf(pathname));

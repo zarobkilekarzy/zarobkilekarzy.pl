@@ -5,7 +5,7 @@
  * Wartości liczy lib/seo/meta.ts — komponent tylko je drukuje.
  */
 import type { ResolvedSeo } from '@/lib/seo';
-import { LOCALES, LOCALE_META } from '@/i18n/locales';
+import { LOCALE_META } from '@/i18n/locales';
 
 interface Props {
   seo: ResolvedSeo;
@@ -19,7 +19,9 @@ const { seo, siteName, twitter } = Astro.props;
 const { social } = seo;
 const locale = Astro.props.locale ?? LOCALE_META[seo.locale].og;
 // og:locale:alternate tylko przy stronach z odpowiednikiem w indeksie (te same pary co hreflang)
-const otherLocales = seo.alternates.length ? LOCALES.filter((l) => l !== seo.locale).map((l) => LOCALE_META[l].og) : [];
+const otherLocales = Object.values(LOCALE_META)
+  .filter((l) => l !== LOCALE_META[seo.locale] && seo.alternates.some((a) => a.hreflang === l.hreflang))
+  .map((l) => l.og);
 ---
 <title>{seo.title}</title>
 <meta name="description" content={seo.description} />

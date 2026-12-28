@@ -9,14 +9,14 @@
 import type { ImageMetadata } from 'astro';
 import { getImage, Image } from 'astro:assets';
 import Icon from '@/components/ui/Icon.astro';
-import { localeOf } from '@/i18n/locales';
+import { langOf } from '@/i18n/locales';
 import { raw } from '@/lib/images';
 
 interface Props {
   items: { src: ImageMetadata; title: string; alt: string; file: string }[];
 }
 
-const en = localeOf(Astro.url.pathname) === 'en';
+const download = { pl: 'Pobierz', en: 'Download', es: 'Descargar' }[langOf(Astro.url.pathname)];
 const items = await Promise.all(Astro.props.items.map(async (item) => {
   const { width, height, format } = raw(item.src);
   const full = await getImage({ src: item.src, width, format: format === 'jpg' ? 'jpeg' : format, quality: 92 });
@@ -28,8 +28,8 @@ const items = await Promise.all(Astro.props.items.map(async (item) => {
     <li>
       <Image src={item.src} alt={item.alt} lang="en" widths={[480, 960]} sizes="(min-width: 640px) 460px, 100vw" loading="lazy" />
       <p class="promo__title" lang="en">{item.title}</p>
-      <a class="promo__dl" href={item.href} download={item.file} aria-label={`${en ? 'Download' : 'Pobierz'}: ${item.title}, ${item.label}`}>
-        <Icon name="doc" size={18} /><span>{en ? 'Download' : 'Pobierz'} {item.label}</span>
+      <a class="promo__dl" href={item.href} download={item.file} aria-label={`${download}: ${item.title}, ${item.label}`}>
+        <Icon name="doc" size={18} /><span>{download} {item.label}</span>
       </a>
     </li>
   ))}

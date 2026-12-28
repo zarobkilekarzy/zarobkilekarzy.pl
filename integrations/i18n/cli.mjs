@@ -15,6 +15,7 @@ import { lastChange, sourceHash } from './source.mjs';
 /** Katalogi tłumaczeń i ich polskich oryginałów: artykuły i aktualności */
 const DIRS = [
   { en: 'src/content/en/articles', pl: 'src/content/articles' },
+  { en: 'src/content/es/articles', pl: 'src/content/articles' },
   { en: 'src/content/en/news', pl: 'src/content/aktualnosci' },
 ];
 const PAGES = 'src/i18n/pages.json';

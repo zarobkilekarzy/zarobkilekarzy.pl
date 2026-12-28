@@ -6,26 +6,28 @@ import TextSizeToggle from './TextSizeToggle.astro';
 import MegaNav from './MegaNav.astro';
 import type { Link } from '@/types';
 import { isCurrent, isExternal, linkAttrs } from '@/lib/links';
-import { LOCALE_META, type Locale } from '@/i18n/locales';
+import { LOCALE_META, type Lang } from '@/i18n/locales';
 import { uiOf } from '@/i18n/ui';
 
 interface Props {
+  /** język szkieletu, gdy inny niż treści strony (artykuł po hiszpańsku) */
+  lang?: string;
   nav: Link[];
   /** pozycje dodatkowo pokazywane tylko w menu mobilnym */
   mobileExtras?: Link[];
-  /** ta sama strona w innym języku (albo strona startowa drugiej wersji) — przełącznik „EN”/„PL” obok wyszukiwarki */
-  translation?: { locale: Locale; path: string };
+  /** ta sama strona w innych językach (albo strona startowa drugiej wersji) — przełącznik „EN”/„PL”/„ES” obok wyszukiwarki */
+  translations?: { locale: Lang; path: string }[];
   /** jumbo menu (site/MegaNav) zamiast listy `nav` — na stronach polskich; `nav` zostaje dla okruszków i stron angielskich */
   mega?: boolean;
 }
 
-const { nav, mobileExtras = [], translation, mega = false } = Astro.props;
+const { nav, mobileExtras = [], translations = [], mega = false, lang } = Astro.props;
 const { pathname } = Astro.url;
 const t = uiOf(Astro.url);
 // bez pozycji w menu (strony angielskie na start) nie ma czego rozwijać
 const menu = nav.length + mobileExtras.length > 0;
 ---
-<header class:list={['header', { 'header--no-menu': !menu, 'header--mega': mega }]} data-header>
+<header class:list={['header', { 'header--no-menu': !menu, 'header--mega': mega, 'header--langs': translations.length > 1 }]} data-header lang={lang}>
   <div class="wrap header__inner">
     <Logo />
 
@@ -50,10 +52,10 @@ const menu = nav.length + mobileExtras.length > 0;
         <span class="search-trigger__label">{t.nav.searchShort}</span>
         <kbd>⌘K</kbd>
       </button>
-      {translation && (
-        <a class="lang" href={translation.path} hreflang={LOCALE_META[translation.locale].hreflang} lang={LOCALE_META[translation.locale].html}
+      {translations.map((translation, i) => (
+        <a class:list={['lang', { 'lang--extra': i > 0 }]} href={translation.path} hreflang={LOCALE_META[translation.locale].hreflang} lang={LOCALE_META[translation.locale].html}
           aria-label={LOCALE_META[translation.locale].name} title={LOCALE_META[translation.locale].name}>{translation.locale.toUpperCase()}</a>
-      )}
+      ))}
       <div class="display" role="group" aria-label={t.nav.display}>
         <TextSizeToggle class="display__text" />
         <ThemeToggle />
@@ -76,6 +78,9 @@ const menu = nav.length + mobileExtras.length > 0;
     </nav>}
     {/* Na telefonie nagłówek mieści tylko tryb nocny — „Większy tekst” jest tu, z podpisem */}
     <div class="mobile-menu__prefs">
+      {translations.length > 1 && <p class="mobile-menu__langs">
+        {translations.map((v) => <a href={v.path} hreflang={LOCALE_META[v.locale].hreflang} lang={LOCALE_META[v.locale].html}>{LOCALE_META[v.locale].name}</a>)}
+      </p>}
       <TextSizeToggle labelled />
     </div>
   </div>}
@@ -255,6 +260,17 @@ const menu = nav.length + mobileExtras.length > 0;
   :global(:root[data-text-size="lg"]) .header--mega .search-trigger kbd { display: none; }
   :global(:root[data-text-size="lg"]) .header--mega .search-trigger { width: auto; padding: 0 11px; }
 
+  /* Dwa przyciski języka obok jumbo menu: do 1320 px lupa bez napisu, a tuż nad menu mobilnym także ciaśniejsze odstępy */
+  @media (max-width: 1320px) {
+    .header--mega.header--langs .search-trigger__label,
+    .header--mega.header--langs .search-trigger kbd { display: none; }
+    .header--mega.header--langs .search-trigger { width: auto; padding: 0 11px; }
+  }
+  @media (min-width: 1025px) and (max-width: 1080px) {
+    .header--mega.header--langs .header__inner { gap: 12px; }
+    .header--mega.header--langs .header__tools { gap: 4px; }
+  }
+
   /* Telefon: logo i cztery przyciski (lupa, język, tryb nocny, menu) mieszczą się od 375 px tylko z mniejszymi odstępami */
   @media (max-width: 420px) {
     .header__inner { gap: 12px; }
@@ -264,6 +280,13 @@ const menu = nav.length + mobileExtras.length > 0;
   @media (max-width: 720px) {
     /* „Większy tekst” przechodzi do menu mobilnego — chyba że menu nie ma */
     .header:not(.header--no-menu) .display :global(.display__text) { display: none; }
+    /* Kolejne języki też — obok lupy i menu mieści się jeden przycisk */
+    .header:not(.header--no-menu) .lang--extra { display: none; }
+    .mobile-menu__langs { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+    .mobile-menu__langs a {
+      min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2);
+      font: 500 0.875rem/1 var(--f-mono); letter-spacing: 0;
+    }
     .mobile-menu__prefs {
       display: flex; flex-wrap: wrap; gap: 8px;
       width: min(100% - 2 * var(--gutter), var(--wrap)); margin-inline: auto; padding: 4px 0 24px;

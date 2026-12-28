@@ -2,7 +2,7 @@
  * Kolekcje treści. Artykuły i pojęcia słowniczka to jedno źródło prawdy
  * dla strony głównej, wyszukiwarki i podstron artykułów.
  */
-import { defineCollection, reference } from 'astro:content';
+import { defineCollection, reference, type SchemaContext } from 'astro:content';
 import { glob, file } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { CATEGORIES, DATA_FORMATS, TOPICS } from './types';
@@ -188,32 +188,40 @@ const news = defineCollection({
  * Stempel `translation.hash` porównuje build — po zmianie oryginału strona EN dostaje ramkę
  * „oryginał się zmienił” (src/i18n/translations.ts). Odświeżenie: `npm run i18n:stamp <plik>`.
  */
+const articleTranslation = ({ image }: SchemaContext) => z.object({
+  title: z.string(),
+  summary: z.string(),
+  keyPoints: z.array(z.string()).optional(),
+  editorial: z.array(z.string()).min(1).optional(),
+  /** „Change history” — tłumaczenie `changelog` oryginału (te same daty i poprawki, tekst po angielsku) */
+  changelog: z.array(changelogEntry).min(1).optional(),
+  seoTitle: z.string().optional(),
+  description: z.string().optional(),
+  /** obrazek OG: nadpisania jak w `articles` (tekst po angielsku); grafika bez tekstu z polskiego `og` przechodzi sama */
+  og: ogSchema({ image }),
+  translation: z.object({
+    /** polski oryginał */
+    of: reference('articles'),
+    /** inne polskie pliki, z których korzysta tłumaczenie (np. moduł danych strony) — też wchodzą do skrótu */
+    files: z.array(z.string()).default([]),
+    /** skrót źródła z chwili tłumaczenia (integrations/i18n/source.mjs) */
+    hash: z.string().regex(/^[0-9a-f]{12}$/),
+    /** dzień tłumaczenia albo ostatniego sprawdzenia oryginału */
+    date: z.coerce.date(),
+  }),
+  /** szkic albo tłumaczenie poza indeksem: noindex i bez hreflang (przełącznik języka działa) */
+  noindex: z.boolean().default(false),
+});
+
 const articlesEn = defineCollection({
   loader: glob({ base: './src/content/en/articles', pattern: '**/*.{md,mdx}' }),
-  schema: ({ image }) => z.object({
-    title: z.string(),
-    summary: z.string(),
-    keyPoints: z.array(z.string()).optional(),
-    editorial: z.array(z.string()).min(1).optional(),
-    /** „Change history” — tłumaczenie `changelog` oryginału (te same daty i poprawki, tekst po angielsku) */
-    changelog: z.array(changelogEntry).min(1).optional(),
-    seoTitle: z.string().optional(),
-    description: z.string().optional(),
-    /** obrazek OG: nadpisania jak w `articles` (tekst po angielsku); grafika bez tekstu z polskiego `og` przechodzi sama */
-    og: ogSchema({ image }),
-    translation: z.object({
-      /** polski oryginał */
-      of: reference('articles'),
-      /** inne polskie pliki, z których korzysta tłumaczenie (np. moduł danych strony) — też wchodzą do skrótu */
-      files: z.array(z.string()).default([]),
-      /** skrót źródła z chwili tłumaczenia (integrations/i18n/source.mjs) */
-      hash: z.string().regex(/^[0-9a-f]{12}$/),
-      /** dzień tłumaczenia albo ostatniego sprawdzenia oryginału */
-      date: z.coerce.date(),
-    }),
-    /** szkic albo tłumaczenie poza indeksem: noindex i bez hreflang (przełącznik języka działa) */
-    noindex: z.boolean().default(false),
-  }),
+  schema: articleTranslation,
+});
+
+/** Pojedyncze artykuły po hiszpańsku (/es/guias/<id>/) — te same pola; szkielet strony jest po angielsku (src/i18n/locales.ts → langOf). */
+const articlesEs = defineCollection({
+  loader: glob({ base: './src/content/es/articles', pattern: '**/*.{md,mdx}' }),
+  schema: articleTranslation,
 });
 
 /**
@@ -245,4 +253,4 @@ const newsEn = defineCollection({
   }),
 });
 
-export const collections = { articles, glossary, news, articlesEn, newsEn };
+export const collections = { articles, glossary, news, articlesEn, articlesEs, newsEn };

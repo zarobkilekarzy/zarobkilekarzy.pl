@@ -10,6 +10,10 @@ import { formatDateIn, isoDate } from '@/lib/format';
 interface Props {
   /** adres polskiego oryginału */
   original: string;
+  /** język tłumaczenia; nota jest w tym języku */
+  lang?: 'en' | 'es';
+  /** adres wersji angielskiej — link w nocie po hiszpańsku */
+  english?: string;
   /** dzień tłumaczenia (stempel) */
   translated: Date;
   stale?: boolean;
@@ -17,14 +21,22 @@ interface Props {
   changed?: Date;
 }
 
-const { original, translated, stale = false, changed } = Astro.props;
-const when = (d: Date) => ({ iso: isoDate(d), text: formatDateIn(d, 'en') });
+const { original, lang = 'en', english, translated, stale = false, changed } = Astro.props;
+const when = (d: Date) => ({ iso: isoDate(d), text: formatDateIn(d, lang) });
 const t = when(translated);
 const c = changed && when(changed);
 ---
 {/* data-translation-of: para PL↔EN ze stempla — po niej kontrola tłumaczeń po buildzie (integrations/i18n/qa.ts) łączy strony */}
-<aside class:list={['tnote', { 'tnote--stale': stale }]} data-translation-of={original} aria-label="About this translation">
-  {stale ? (
+<aside class:list={['tnote', { 'tnote--stale': stale }]} data-translation-of={original} aria-label={lang === 'es' ? 'Sobre esta traducción' : 'About this translation'}>
+  {lang === 'es' ? (
+    <p>
+      {stale
+        ? <><strong>El original en polaco ha cambiado desde esta traducción</strong> (<time datetime={t.iso}>{t.text}</time>). Las cifras y las conclusiones pueden estar desactualizadas.</>
+        : <>Traducción del polaco hecha con IA y cotejada con el original por un agente de IA (<time datetime={t.iso}>{t.text}</time>).</>}
+      {' '}La versión de referencia es la polaca: <a href={original} hreflang="pl">leer el original</a>.
+      {english && <>{' '}También hay una <a href={english} hreflang="en">versión en inglés</a>. El resto del sitio está en inglés y en polaco.</>}
+    </p>
+  ) : stale ? (
     <p>
       <strong>The Polish original has changed since this translation.</strong>{' '}
       This text reflects the original as of <time datetime={t.iso}>{t.text}</time>{c && <>; the original was updated on <time datetime={c.iso}>{c.text}</time></>}.

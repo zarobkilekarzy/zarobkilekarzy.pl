@@ -10,14 +10,14 @@ import { typo } from './format';
 import { isExternal } from './links';
 import { noteRef, type Notes } from './notes';
 import { ui } from '../i18n/ui';
-import type { Locale } from '../i18n/locales';
+import type { Lang } from '../i18n/locales';
 
 const NOTE = /\[\^([\w-]+)\]/g;
 
 export type Resolve = (href: string) => string | undefined;
 
 /** `locale` — język strony: podpis dla czytników ekranu przy linkach zewnętrznych („otwiera się w nowej karcie”). */
-export function inline(text: string, resolve: Resolve = (href) => href, notes?: Notes, locale: Locale = 'pl'): string {
+export function inline(text: string, resolve: Resolve = (href) => href, notes?: Notes, locale: Lang = 'pl'): string {
   return esc(typo(text))
     // przed linkami: „[^id]” nie może zostać początkiem „[…](…)”
     .replace(NOTE, (_, id: string) => noteRef(notes, id))

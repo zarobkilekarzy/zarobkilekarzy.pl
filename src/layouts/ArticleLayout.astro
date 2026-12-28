@@ -8,7 +8,8 @@
  * i stopką: trzy teksty (lib/content → getRelated) i linia „Więcej” do domu tekstu (lib/hubs → homeOf).
  * SEO z frontmattera: Article (+ Dataset dla działu Dane), okruszki, daty — graf buduje lib/seo.
  * Tłumaczenia (/en/…, z `source`) dostają notę o tłumaczeniu, linijkę o kursie euro i hreflang do oryginału;
- * w „Read next” te same powiązania co po polsku, tylko z tekstów przetłumaczonych.
+ * w „Read next” te same powiązania co po polsku, tylko z tekstów przetłumaczonych. Artykuł po hiszpańsku (/es/…) ma tekst
+ * i napisy artykułu po hiszpańsku, a powiązane materiały, wezwanie i szkielet strony — angielskie (`lang="en"`).
  */
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -35,19 +36,24 @@ import { infographicSetsEn } from '@/lib/infografiki/zestawy-en';
 import { setEntries, withAlso } from '@/lib/infografiki/render';
 import type { Crumb, Entity, SeoInput } from '@/lib/seo';
 import { uiOf } from '@/i18n/ui';
+import { langOf } from '@/i18n/locales';
 import { moneyTokens } from '@/i18n/money';
-import { SECTIONS_EN, enHref, euroNote, freshnessOf, getTranslations, translationOf, type ArticleEn } from '@/i18n/translations';
+import { moneyEs } from '@/i18n/money-es';
+import { SECTIONS_EN, SECTION_ES, euroNote, freshnessOf, getTranslations, versionsOf, type ArticleEn, type ArticleEs } from '@/i18n/translations';
 
 type Props =
   | { article: Article; headings: MarkdownHeading[] }
-  /** tłumaczenie (/en/…): dział, daty i adres oryginału z polskiego `source` */
-  | { article: ArticleEn; headings: MarkdownHeading[]; source: Article };
+  /** tłumaczenie (/en/…, /es/…): dział, daty i adres oryginału z polskiego `source` */
+  | { article: ArticleEn | ArticleEs; headings: MarkdownHeading[]; source: Article };
 
 const props = Astro.props;
 const { article, headings } = props;
 const { title, summary, keyPoints, editorial } = article.data;
 const t = uiOf(Astro.url);
+// tłumaczenie: powiązania, infografiki i linki prowadzą do stron angielskich; `lang` — język samego tekstu
 const en = 'source' in props;
+const lang = langOf(Astro.url.pathname);
+const enLang = lang === 'es' ? 'en' : undefined;
 const source = 'source' in props ? props.source : (article as Article);
 const { updated, date } = source.data;
 const changelog = article.data.changelog;
@@ -55,11 +61,11 @@ const changelog = article.data.changelog;
 const author = en ? undefined : source.data.author;
 
 const sectionEn = en ? SECTIONS_EN[source.data.category] : undefined;
-const section = sectionEn ?? sectionOf(source);
+const section = lang === 'es' ? { label: SECTION_ES } : sectionEn ?? sectionOf(source);
 // Okruszek sekcji linkuje tam, gdzie prowadzi pozycja menu tej sekcji; po angielsku — strona działu /en/<dział>/, jeśli jest
 const sectionHref = sectionEn
   ? sectionEn.page === false ? undefined : `/en/${sectionEn.path}/`
-  : mainNav.find((link) => link.match === `/${section.path}/`)?.href;
+  : mainNav.find((link) => link.match === `/${sectionOf(source).path}/`)?.href;
 // „Czytaj dalej”: po angielsku te same teksty co pod oryginałem, jeśli mają tłumaczenie (na stronie w indeksie —
 // tylko tłumaczenia w indeksie), bez dobierania innych w miejsce brakujących
 const relatedPl = await getRelated(source);
@@ -95,22 +101,21 @@ if (source.data.category === 'Dane' || files.length) {
   entities.push({ kind: 'dataset', isBasedOn: citations, ...named, ...source.data.dataset, ...(files.length && { distribution: files }) });
 }
 
-// Para językowa: przełącznik pokazuje też tłumaczenie-szkic, hreflang dostają tylko pary w indeksie (lib/seo/meta.ts)
-const pair = en ? undefined : await translationOf(source);
-const translations: SeoInput['translations'] = en
-  ? [{ locale: 'pl', path: articleHref(source), indexable: !source.data.noindex }]
-  : pair
-    ? [{ locale: 'en', path: enHref(pair), indexable: !pair.article.data.noindex }]
-    : undefined;
+// Wersje językowe: przełącznik pokazuje też tłumaczenie-szkic, hreflang dostają tylko wersje w indeksie (lib/seo/meta.ts)
+const others = (await versionsOf(source)).filter((v) => v.locale !== lang);
+// Pierwsza wersja ma przycisk w nagłówku także na telefonie: po hiszpańsku to angielska, bo w niej jest reszta serwisu
+if (lang === 'es') others.sort((a) => (a.locale === 'en' ? -1 : 1));
+const translations: SeoInput['translations'] = others.length ? others : undefined;
 
 // Tłumaczenie: stan względem oryginału i kurs euro z buildu
 const freshness = en ? freshnessOf({ article: article as ArticleEn, source }) : undefined;
 const translated = en ? (article as ArticleEn).data.translation.date : undefined;
 // linijka o kursach tylko na stronach, które coś przeliczają na euro: średnie roczne dla kwot z zamkniętych lat
 // (`year` w Money, znaczniki w keyPoints i editorial), kurs z buildu dla reszty (i18n/translations, euroNote)
-const ratesLine = en ? await euroNote(article as ArticleEn) : '';
-const points = en && keyPoints ? await Promise.all(keyPoints.map(moneyTokens)) : keyPoints;
-const editorialText = en && editorial ? await Promise.all(editorial.map(moneyTokens)) : editorial;
+const ratesLine = en ? await euroNote(article as ArticleEn, lang) : '';
+const withEuro = async (text: string) => (lang === 'es' ? moneyEs(await moneyTokens(text)) : moneyTokens(text));
+const points = en && keyPoints ? await Promise.all(keyPoints.map(withEuro)) : keyPoints;
+const editorialText = en && editorial ? await Promise.all(editorial.map(withEuro)) : editorial;
 
 const seo: SeoInput = {
   title: article.data.seoTitle ?? title,
@@ -151,7 +156,7 @@ const seo: SeoInput = {
 
       <div class="article__main">
         {freshness && translated && (
-          <TranslationNote original={articleHref(source)} translated={translated} stale={freshness.stale} changed={freshness.changed} />
+          <TranslationNote lang={lang === 'es' ? 'es' : 'en'} original={articleHref(source)} english={others.find((v) => v.locale === 'en')?.path} translated={translated} stale={freshness.stale} changed={freshness.changed} />
         )}
         <Prose><slot /></Prose>
 
@@ -164,7 +169,7 @@ const seo: SeoInput = {
         {relatedCount > 0 && (
           <nav class="article__related" aria-labelledby="related-title">
             <h2 class="article__related-title" id="related-title" data-no-anchor>{t.article.relatedTitle}</h2>
-            {en ? <ArticleList translations={relatedEn} /> : <ArticleList articles={relatedPl} />}
+            {en ? <div lang={enLang}><ArticleList translations={relatedEn} /></div> : <ArticleList articles={relatedPl} />}
             {home && <p class="article__more"><LinkArrow href={home.href} tone="dark">{typo(t.article.relatedMore(home))}</LinkArrow></p>}
           </nav>
         )}
@@ -189,7 +194,7 @@ const seo: SeoInput = {
   </Section>
 
   <Section>
-    <PostulatCta />
+    <PostulatCta lang={enLang} />
   </Section>
 </BaseLayout>
 

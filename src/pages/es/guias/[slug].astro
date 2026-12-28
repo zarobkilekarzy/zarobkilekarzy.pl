@@ -1,0 +1,22 @@
+---
+/** Artykuł po hiszpańsku, np. /es/guias/trabajar-como-medico-en-polonia/ — z kolekcji articlesEs; menu i reszta serwisu po angielsku. */
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { render } from 'astro:content';
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
+import ProseLink from '@/components/article/ProseLink.astro';
+import { getTranslationsEs } from '@/i18n/translations';
+
+export const getStaticPaths = (async () =>
+  (await getTranslationsEs()).map(({ article, source }) => ({
+    params: { slug: article.id },
+    props: { article, source },
+  }))) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { article, source } = Astro.props;
+const { Content, headings } = await render(article);
+---
+<ArticleLayout article={article} source={source} headings={headings}>
+  <Content components={{ a: ProseLink }} />
+</ArticleLayout>

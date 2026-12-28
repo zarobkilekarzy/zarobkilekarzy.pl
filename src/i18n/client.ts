@@ -2,9 +2,15 @@
  * Napisy skryptów działających w przeglądarce (kotwice, zaznaczenie, kopiowanie). Język strony
  * czytamy z <html lang> — ustawia go BaseLayout z adresu (src/i18n/locales.ts).
  */
-import type { Locale } from './locales';
+import type { Lang, Locale } from './locales';
 
-export const pageLocale = (): Locale => (document.documentElement.lang.startsWith('en') ? 'en' : 'pl');
+/** Język treści; strony hiszpańskie mają szkielet po angielsku, stąd osobne `pageLocale()`. */
+const pageLang = (): Lang => {
+  const { lang } = document.documentElement;
+  return lang.startsWith('es') ? 'es' : lang.startsWith('en') ? 'en' : 'pl';
+};
+
+export const pageLocale = (): Locale => (pageLang() === 'pl' ? 'pl' : 'en');
 
 const strings = {
   pl: {
@@ -31,6 +37,18 @@ const strings = {
     quoteCopiedAnnounce: 'Link to the selected passage copied',
     quoteFailedAnnounce: 'Could not copy the link',
   },
-} satisfies Record<Locale, Record<string, string>>;
+  es: {
+    sectionLink: 'Copiar el enlace a esta sección',
+    sectionCopied: 'Enlace copiado',
+    sectionInBar: 'El enlace está en la barra de direcciones',
+    sectionCopiedAnnounce: 'Enlace a la sección copiado',
+    sectionInBarAnnounce: 'El enlace a la sección está en la barra de direcciones',
+    copyLink: 'Copiar enlace',
+    copied: 'Copiado ✓',
+    failed: 'No se pudo copiar',
+    quoteCopiedAnnounce: 'Enlace al fragmento seleccionado copiado',
+    quoteFailedAnnounce: 'No se pudo copiar el enlace',
+  },
+} satisfies Record<Lang, Record<string, string>>;
 
-export const clientUi = () => strings[pageLocale()];
+export const clientUi = () => strings[pageLang()];

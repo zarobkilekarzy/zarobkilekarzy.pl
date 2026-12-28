@@ -1,4 +1,4 @@
-import type { Locale } from '../i18n/locales';
+import type { Lang, Locale } from '../i18n/locales';
 import { round } from './stats';
 
 const NBSP = '\u00A0';
@@ -17,6 +17,12 @@ export function formatEN(n: number, decimals = 0): string {
   return frac ? `${grouped}.${frac}` : grouped;
 }
 
+/** Liczba w zapisie hiszpańskim: przecinek dziesiętny, twarda spacja w tysiącach dopiero od pięciu cyfr („8458”, „23 666”). */
+export function formatES(n: number, decimals = 0): string {
+  const text = formatPL(n, decimals);
+  return Math.abs(round(n, decimals)) < 10_000 ? text.replaceAll(NBSP, '') : text;
+}
+
 /** Liczba w zapisie języka strony (src/i18n/locales.ts). */
 export const formatNumber = (n: number, decimals: number, locale: Locale) =>
   locale === 'en' ? formatEN(n, decimals) : formatPL(n, decimals);
@@ -30,9 +36,12 @@ export const formatDate = (d: Date) =>
 
 export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** Data w zapisie języka strony: „12.10.2026” albo „12 October 2026” */
-export const formatDateIn = (d: Date, locale: Locale) =>
-  locale === 'en' ? `${d.getUTCDate()} ${MONTHS_EN[d.getUTCMonth()]} ${d.getUTCFullYear()}` : formatDate(d);
+const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Data w zapisie języka strony: „12.10.2026”, „12 October 2026” albo „12 de octubre de 2026” */
+export const formatDateIn = (d: Date, lang: Lang) =>
+  lang === 'es' ? `${d.getUTCDate()} de ${MONTHS_ES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`
+  : lang === 'en' ? `${d.getUTCDate()} ${MONTHS_EN[d.getUTCMonth()]} ${d.getUTCFullYear()}` : formatDate(d);
 
 /** „5.10.2026” → „5 October 2026” (daty zapisane w danych po polsku) */
 export function dateEN(dmy: string): string {

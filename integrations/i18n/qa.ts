@@ -11,6 +11,9 @@
  * polsku, demo pseudonimu z przetłumaczonym kluczem), ma atrybut `data-i18n-skip` i jest pomijany. Przeliczenia obcych
  * walut na złote po kursie z buildu (`<Pln>`, `plnApprox()`) kontrola pomija sama — `withoutPlnApprox`.
  *
+ * Artykuły po hiszpańsku (/es/…) przechodzą te same reguły poza `euro` i `terms`; liczby są tam zapisane jak po polsku
+ * (przecinek dziesiętny, spacja w tysiącach), więc czyta je `numbersEs`.
+ *
  * Reguły:
  * - liczby: każda wartość z polskiego tekstu występuje w angielskim. Zapis jest normalizowany („1 358” = „1,358”,
  *   „4,2” = „4.2”), skale rozwijane, także pisane słowem („132,7 tys.” = „132,700”, „10 tysięcy” = „10,000”, „1,6 mln”
@@ -68,9 +71,11 @@ const KNOWN_MISSING: Record<string, number[]> = {
 const ALLOWED = new Set(['złoty', 'złotys', 'e-Doręczenia']);
 
 const POLISH_LETTERS = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
+/** Po hiszpańsku „ó” jest zwykłą literą. */
+const POLISH_LETTERS_ES = /[ąćęłńśźżĄĆĘŁŃŚŹŻ]/;
 /** Polska nazwa objaśniona po angielsku: kursywą, w cudzysłowie albo w nawiasie — to nie wyciek. */
 const GLOSS_TAGS = new Set(['em', 'i', 'cite', 'q']);
-const GLOSSES = /“[^”]*”|„[^”]*”|"[^"]*"|\([^()]*\)/g;
+const GLOSSES = /“[^”]*”|«[^»]*»|„[^”]*”|"[^"]*"|\([^()]*\)/g;
 const SKIP_TAGS = new Set(['script', 'style', 'template', 'noscript']);
 const SHARE_OR_OWN = /(?:x\.com\/intent|twitter\.com\/intent|facebook\.com\/sharer|zarobkilekarzy\.pl)/;
 
@@ -192,6 +197,16 @@ function numbersEn(text: string): EnNumber[] {
   return out;
 }
 
+/** Liczby z hiszpańskiego tekstu: zapis jak po polsku, skala „millones”/„mil millones” i „mil” zamieniona na polską. */
+function numbersEs(text: string): EnNumber[] {
+  const pl = text.replace(/(?<=\d[\s\u00a0])mil\smillones\b/g, 'mld').replace(/(?<=\d[\s\u00a0])mill(?:ón|ones)(?!\p{L})/gu, 'mln').replace(/(?<=\d[\s\u00a0])mil\b/g, 'tys.');
+  return numbersPl(pl).flatMap(({ value, raw }) => {
+    const digits = String(raw);
+    const sig = (digits.includes('.') ? digits.replace('.', '') : digits.replace(/0+$/, '')).replace(/^0+/, '').length || 1;
+    return [...new Set([raw, value])].map((v) => ({ value: v, sig }));
+  });
+}
+
 interface EnNumber {
   value: number;
   /** cyfry znaczące w zapisie — do porównania z zaokrągloną wartością polską */
@@ -227,9 +242,9 @@ function withoutPlnApprox(text: string): string {
   return made.reduce((t, m) => t.replace(new RegExp(`(?<!\\d[\\s\\u00a0\\u202f]?|\\d[,–-])${pattern(m)}`, 'g'), ' '), text);
 }
 
-function compare(pl: ReturnType<typeof extract>, en: ReturnType<typeof extract>, knownMissing: number[] = []): QaIssue[] {
+function compare(pl: ReturnType<typeof extract>, en: ReturnType<typeof extract>, knownMissing: number[] = [], spanish = false): QaIssue[] {
   const issues: QaIssue[] = [];
-  const enValues = numbersEn(en.text);
+  const enValues = (spanish ? numbersEs : numbersEn)(en.text);
   const enSet = new Set([...enValues.map((e) => e.value), ...knownMissing]);
   const missing = [...new Set(numbersPl(withoutPlnApprox(pl.text)).filter(({ value, raw }) => significant(value) && !present(value, enSet, enValues) && !(raw !== value && present(raw, enSet, enValues))).map((n) => n.value))];
   if (missing.length) issues.push({ rule: 'numbers', detail: missing.map(fmt).join(', ') });
@@ -247,7 +262,7 @@ function compare(pl: ReturnType<typeof extract>, en: ReturnType<typeof extract>,
   const diff = (Object.keys(pl.counts) as (keyof typeof pl.counts)[]).filter((k) => pl.counts[k] !== en.counts[k]);
   if (diff.length) issues.push({ rule: 'structure', detail: diff.map((k) => `${k}: PL ${pl.counts[k]}, EN ${en.counts[k]}`).join('; ') });
 
-  const words = [...new Set(en.checked.replace(GLOSSES, ' ').split(/[^\p{L}-]+/u).filter((w) => POLISH_LETTERS.test(w) && /^\p{Ll}/u.test(w) && !ALLOWED.has(w)))];
+  const words = [...new Set(en.checked.replace(GLOSSES, ' ').split(/[^\p{L}-]+/u).filter((w) => (spanish ? POLISH_LETTERS_ES : POLISH_LETTERS).test(w) && /^\p{Ll}/u.test(w) && !ALLOWED.has(w)))];
   if (words.length) issues.push({ rule: 'polish', detail: words.join(', ') });
 
   for (const [re, fix] of TERMS) if (re.test(en.checked)) issues.push({ rule: 'terms', detail: `${re.source} → ${fix}` });
@@ -262,11 +277,14 @@ async function* htmlFiles(dir: string): AsyncGenerator<string> {
   }
 }
 
-/** Wszystkie strony /en/ w katalogu builda (`outDir` — ścieżka katalogu) z parami PL. */
+/** Wszystkie strony /en/ i /es/ w katalogu builda (`outDir` — ścieżka katalogu) z parami PL. */
 export async function checkTranslations(outDir: string): Promise<QaPage[]> {
   const pages: QaPage[] = [];
-  for await (const file of htmlFiles(path.join(outDir, 'en'))) {
+  const files: string[] = [];
+  for (const lang of ['en', 'es']) for await (const file of htmlFiles(path.join(outDir, lang))) files.push(file);
+  for (const file of files) {
     const enPath = `/${path.relative(outDir, path.dirname(file))}/`;
+    const spanish = enPath.startsWith('/es/');
     if (HUBS.has(enPath.replace(/(?<=\/)page\/\d+\/$/, ''))) continue;
     const html = await readFile(file, 'utf8');
     const en = extract(html);
@@ -281,8 +299,8 @@ export async function checkTranslations(outDir: string): Promise<QaPage[]> {
       en: enPath,
       pl: plPath,
       issues: [
-        ...(plHtml ? compare(extract(plHtml), en, KNOWN_MISSING[enPath]) : [{ rule: 'pair' as const, detail: `brak polskiej strony ${plPath} w buildzie` }]),
-        ...euroMissing(en),
+        ...(plHtml ? compare(extract(plHtml), en, KNOWN_MISSING[enPath], spanish) : [{ rule: 'pair' as const, detail: `brak polskiej strony ${plPath} w buildzie` }]),
+        ...(spanish ? [] : euroMissing(en)),
       ],
     });
   }

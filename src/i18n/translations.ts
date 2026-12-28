@@ -4,14 +4,17 @@
  */
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import type { Category } from '@/types';
-import type { Article } from '@/lib/content';
+import { articleHref, type Article } from '@/lib/content';
+import type { Lang } from './locales';
 import { readFileSync } from 'node:fs';
 import { ratesNoteFor, tokenPeriods } from '@/i18n/money';
+import { ratesNoteEs } from '@/i18n/money-es';
 import { getRates, getRatesFor } from '@/i18n/rates';
 import { formatDateIn } from '@/lib/format';
 import { lastChange, sourceHash } from '../../integrations/i18n/source.mjs';
 
 export type ArticleEn = CollectionEntry<'articlesEn'>;
+export type ArticleEs = CollectionEntry<'articlesEs'>;
 
 /**
  * Działy po angielsku: Analiza → /en/analysis/…. `page: false` — dział nie ma jeszcze strony /en/<path>/,
@@ -33,6 +36,12 @@ export interface Translated {
   source: Article;
 }
 
+/** Tłumaczenie na hiszpański (/es/…): pojedyncze artykuły, bez spisów, wyszukiwarki i stron działów. */
+export interface TranslatedEs {
+  article: ArticleEs;
+  source: Article;
+}
+
 let cached: Promise<Translated[]> | undefined;
 
 /**
@@ -42,15 +51,25 @@ let cached: Promise<Translated[]> | undefined;
 export const getTranslations = (): Promise<Translated[]> => (import.meta.env.DEV ? load() : (cached ??= load()));
 
 async function load(): Promise<Translated[]> {
-  const all = await getCollection('articlesEn');
-  return Promise.all(
+  return withSource(await getCollection('articlesEn'));
+}
+
+const withSource = <T extends ArticleEn | ArticleEs>(all: T[]) =>
+  Promise.all(
     all.map(async (article) => {
       const source = await getEntry(article.data.translation.of);
       if (!source) throw new Error(`[i18n] ${article.id}: brak polskiego oryginału „${article.data.translation.of.id}”`);
       return { article, source };
     }),
   );
-}
+
+let cachedEs: Promise<TranslatedEs[]> | undefined;
+const loadEs = async () => withSource(await getCollection('articlesEs'));
+export const getTranslationsEs = (): Promise<TranslatedEs[]> => (import.meta.env.DEV ? loadEs() : (cachedEs ??= loadEs()));
+
+/** Jedyny dział po hiszpańsku to na razie przewodniki. */
+export const SECTION_ES = 'Guías';
+export const esHref = ({ article }: TranslatedEs) => `/es/guias/${article.id}/`;
 
 export const enHref = ({ article, source }: Translated) => `/en/${SECTIONS_EN[source.data.category].path}/${article.id}/`;
 
@@ -59,8 +78,19 @@ export async function translationOf(source: Article): Promise<Translated | undef
   return (await getTranslations()).find((t) => t.source.id === source.id);
 }
 
+/** Wszystkie wersje językowe polskiego artykułu, od polskiej — do przełącznika języka i hreflang. */
+export async function versionsOf(source: Article): Promise<{ locale: Lang; path: string; indexable: boolean }[]> {
+  const en = await translationOf(source);
+  const es = (await getTranslationsEs()).find((t) => t.source.id === source.id);
+  return [
+    { locale: 'pl', path: articleHref(source), indexable: !source.data.noindex },
+    ...(en ? [{ locale: 'en' as const, path: enHref(en), indexable: !en.article.data.noindex }] : []),
+    ...(es ? [{ locale: 'es' as const, path: esHref(es), indexable: !es.article.data.noindex }] : []),
+  ];
+}
+
 /** Polskie pliki, z których powstało tłumaczenie: oryginał i pliki dodatkowe (np. moduł danych). */
-export const sourceFiles = ({ article, source }: Translated) => [source.filePath!, ...article.data.translation.files];
+export const sourceFiles = ({ article, source }: Translated | TranslatedEs) => [source.filePath!, ...article.data.translation.files];
 
 export interface Freshness {
   /** oryginał zmienił się od tłumaczenia */
@@ -72,7 +102,7 @@ export interface Freshness {
 const warned = new Set<string>();
 
 /** Porównanie stempla z bieżącym skrótem oryginału. Nieaktualne tłumaczenie to ostrzeżenie, nie błąd. */
-export function freshnessOf(t: Translated): Freshness {
+export function freshnessOf(t: Translated | TranslatedEs): Freshness {
   const files = sourceFiles(t);
   const stale = sourceHash(files) !== t.article.data.translation.hash;
   if (stale && !warned.has(t.article.id)) {
@@ -119,9 +149,9 @@ export function euroPeriods(article: EuroSource): { day: boolean; periods: strin
   }
   if (/\bgetRates\(\)/.test(body)) day = true;
   // moduły danych z src/data/en/, które same liczą euro: lata z `getRatesFor(<rok>)`, kurs z buildu z `getRates()`
-  for (const [, name] of body.matchAll(/from '@\/data\/en\/([^']+)'/g)) {
-    const code = readFileSync(`src/data/en/${name}.ts`, 'utf8');
-    if (!/\b(withEur|eurApprox|chartRates)\(/.test(code)) continue;
+  for (const [, name] of body.matchAll(/from '@\/data\/(e[ns]\/[^']+)'/g)) {
+    const code = readFileSync(`src/data/${name}.ts`, 'utf8');
+    if (!/\b(withEur|withEurEs|eurEs|eurApprox|chartRates)\(/.test(code)) continue;
     calls(code);
     if (/\bgetRates\(\)/.test(code)) day = true;
   }
@@ -135,13 +165,14 @@ const YEAR_CALL = /getRatesFor\(\s*["'`]?(\d{4}(?:\s*[–-]\s*\d{4})?)["'`]?\s*(
  * Linijka o kursach pod treścią strony angielskiej (artykuł, wpis aktualności): lata z `euroPeriods()`, ich średnie
  * roczne z kursami walut, z których liczono euro, i kurs z buildu, gdy coś liczy po nim. Pusta, gdy strona nie ma euro.
  */
-export async function euroNote(entry: EuroSource): Promise<string> {
+export async function euroNote(entry: EuroSource, lang: Lang = 'en'): Promise<string> {
   const { day, periods, currencies } = euroPeriods(entry);
   const yearRates = await Promise.all(periods.map((p) => getRatesFor(p, currencies[p] ?? [])));
   // okres niezamknięty (2026, 2024-2026) dostaje kurs z buildu — jego waluty też idą do kursu dnia
   const open = periods.filter((_, i) => !yearRates[i].period);
   const dayCurrencies = [...new Set([...(currencies[''] ?? []), ...open.flatMap((p) => currencies[p] ?? [])])];
   const dayRates = day || open.length ? await getRates() : undefined;
+  if (lang === 'es') return ratesNoteEs({ day: dayRates, periods: yearRates.filter((r) => r.period) });
   return ratesNoteFor({
     day: dayRates,
     dayDate: dayRates && formatDateIn(new Date(dayRates.date), 'en'),

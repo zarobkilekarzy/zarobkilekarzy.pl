@@ -11,7 +11,7 @@ import { ekgLines, frameLines } from '@/lib/siatka';
 import { articleHref, getFootnotes, readingMinutes, sectionOf, type Article } from '@/lib/content';
 import { formatDate, formatDateIn, plural } from '@/lib/format';
 import type { Locale } from '@/i18n/locales';
-import { SECTIONS_EN, enHref, type Translated } from '@/i18n/translations';
+import { SECTIONS_EN, enHref, esHref, type Translated, type TranslatedEs } from '@/i18n/translations';
 import { activeOverlays } from '@/data/nakladki';
 
 export const OG_WIDTH = 1200;
@@ -213,7 +213,7 @@ export function articleOg(article: Article, media: Pick<OgPage, 'bars' | 'panels
  * `media` — wykres z podpisami po angielsku (src/data/en/og.ts); z polskiego `og` przechodzi tylko grafika bez tekstu
  * (zdjęcie, ilustracja, kadr, piktogram), a tekst nadpisuje `og` tłumaczenia.
  */
-export function articleOgEn({ article, source }: Translated, media: Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'map'> = {}): OgEntry {
+export function articleOgEn({ article, source }: Translated | TranslatedEs, media: Pick<OgPage, 'bars' | 'panels' | 'dots' | 'stamps' | 'flags' | 'map'> = {}): OgEntry {
   const { updated, date, cover, coverPosition, category } = source.data;
   const when = updated ?? date;
   const notes = getFootnotes(article).count;
@@ -228,7 +228,7 @@ export function articleOgEn({ article, source }: Translated, media: Pick<OgPage,
   const visual = { photo: pl.photo, illustration: pl.illustration, position: pl.position, overhang: pl.overhang, pictogram: pl.pictogram, ...((pl.media === 'none' || pl.media === 'panels') && { media: pl.media }) };
 
   return compose(
-    enHref({ article, source }),
+    article.collection === 'articlesEs' ? esHref({ article, source }) : enHref({ article, source }),
     {
       title: article.data.title,
       eyebrow: SECTIONS_EN[category].label,

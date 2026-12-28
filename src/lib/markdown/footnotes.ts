@@ -13,8 +13,8 @@ import type { SatteriProcessorOptions } from '@astrojs/markdown-satteri';
 import type { HastPluginDefinition } from 'satteri';
 import type { Element, ElementContent } from 'hast';
 import { ui } from '../../i18n/ui';
-import { isEnglishSource } from '../../i18n/source-files';
-import type { Locale } from '../../i18n/locales';
+import { isEnglishSource, isSpanishSource } from '../../i18n/source-files';
+import type { Lang } from '../../i18n/locales';
 
 type HastPlugin = NonNullable<SatteriProcessorOptions['hastPlugins']>[number];
 
@@ -27,7 +27,7 @@ const el = (tagName: string, properties: Element['properties'], children: Elemen
 const text = (value: string): ElementContent => ({ type: 'text', value });
 
 /** Lista przypisów w języku pliku: treść z src/content/en/ dostaje angielskie etykiety (src/i18n/ui.ts). */
-const footnotesIn = (locale: Locale): HastPluginDefinition => {
+const footnotesIn = (locale: Lang): HastPluginDefinition => {
   const t = ui[locale].article;
   return {
     name: 'zl-footnotes',
@@ -38,7 +38,7 @@ const footnotesIn = (locale: Locale): HastPluginDefinition => {
         if (node.tagName === 'a') {
           const label = node.properties?.ariaLabel;
           const ref = typeof label === 'string' ? /\(przypis (.+)\)$/.exec(label)?.[1] : undefined;
-          if (locale === 'en' && node.properties?.dataFootnoteBackref !== undefined && ref) {
+          if (locale !== 'pl' && node.properties?.dataFootnoteBackref !== undefined && ref) {
             ctx.replaceNode(node, { ...node, properties: { ...node.properties, ariaLabel: t.noteBack(ref) } });
           }
           return;
@@ -68,5 +68,6 @@ const footnotesIn = (locale: Locale): HastPluginDefinition => {
 
 const pl = footnotesIn('pl');
 const en = footnotesIn('en');
+const es = footnotesIn('es');
 
-export const footnotes: HastPlugin = ({ fileURL }) => (isEnglishSource(fileURL) ? en : pl);
+export const footnotes: HastPlugin = ({ fileURL }) => (isEnglishSource(fileURL) ? en : isSpanishSource(fileURL) ? es : pl);

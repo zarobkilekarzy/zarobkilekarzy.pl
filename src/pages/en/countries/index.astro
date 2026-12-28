@@ -34,7 +34,8 @@ const translations = new Map((await getTranslations()).map((t) => [t.source.id, 
 const translationOf = (plHref: string) => translations.get(plHref.split('/').filter(Boolean).at(-1)!);
 
 // kraje z tekstem (kafle) i kraje z liczbami (wykres, tabela); Polska jest punktem odniesienia, Unia — średnią
-const described = COUNTRIES.filter((c) => c.text);
+// kraj poza statystykami (Kuba) wchodzi na hub dopiero z tłumaczeniem tekstu
+const described = COUNTRIES.filter((c) => c.text && (!c.outsideStats || translationOf(c.text.href)));
 const measured = COUNTRIES.filter((c) => c.code !== 'EU' && metricValue(c.code, 'healthGdp'));
 const TABLE: CountryCode[] = [...measured.map((c) => c.code), 'EU'];
 
@@ -101,7 +102,7 @@ const altSources = [...new Map(altCountries.flatMap((c) => altSourcesEn(c.code))
 const openness = {
   caption: 'System model and transparency of money in the countries described on the site',
   columns: ['', 'How the system works', 'What is public'],
-  rows: COUNTRIES.filter((c) => c.model).map((c) => ({ cells: [countryEn(c.code).name, countryEn(c.code).model ?? '—', opennessOfEn(c.code) ?? '—'], marked: c.code === 'PL' })),
+  rows: COUNTRIES.filter((c) => c.model && !c.outsideStats).map((c) => ({ cells: [countryEn(c.code).name, countryEn(c.code).model ?? '—', opennessOfEn(c.code) ?? '—'], marked: c.code === 'PL' })),
 };
 
 const jump = [

@@ -85,13 +85,13 @@ export function pointId(key: MetricKey | RuleKey): string {
 
 /**
  * Kraje w porównywarce w kolejności listy wyboru: Polska, kraje z opisem systemu (mają też zasady), pozostałe kraje Unii
- * alfabetycznie (same liczby) i na końcu średnia Unii.
+ * alfabetycznie (same liczby) i na końcu średnia Unii. Kraj poza statystykami (`outsideStats`: Kuba) nie wchodzi wcale.
  */
 const plCountry = COUNTRIES.find((c) => c.code === 'PL')!;
 const euAverage = COUNTRIES.find((c) => c.code === 'EU')!;
 export const COMPARE_COUNTRY_GROUPS = {
   pl: plCountry,
-  described: COUNTRIES.filter((c) => c.text && c.code !== 'EU' && c.code !== 'PL'),
+  described: COUNTRIES.filter((c) => c.text && !c.outsideStats && c.code !== 'EU' && c.code !== 'PL'),
   others: COUNTRIES.filter((c) => !c.text && c.code !== 'EU' && c.code !== 'PL').sort((a, b) => a.name.localeCompare(b.name, 'pl')),
   eu: euAverage,
 };

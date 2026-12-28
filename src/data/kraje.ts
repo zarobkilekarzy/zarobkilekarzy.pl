@@ -32,7 +32,7 @@ export const KRAJE_PUBLISHED = true;
 
 export type CountryCode = 'PL' | 'BE' | 'FR' | 'CZ' | 'DE' | 'AT' | 'SE' | 'DK' | 'NL' | 'HU' | 'IT' | 'ES'
   | 'BG' | 'HR' | 'CY' | 'EE' | 'FI' | 'GR' | 'IE' | 'LT' | 'LU' | 'LV' | 'MT' | 'PT' | 'RO' | 'SK' | 'SI'
-  | 'GB' | 'CH' | 'NO' | 'CA' | 'US' | 'TW' | 'JP' | 'SG' | 'EU';
+  | 'GB' | 'CH' | 'NO' | 'CA' | 'US' | 'TW' | 'JP' | 'SG' | 'CU' | 'EU';
 
 export type MetricKey =
   | 'healthGdp' | 'perCapitaPps' | 'perCapitaEur' | 'publicShare' | 'oopShare'
@@ -106,6 +106,12 @@ export interface Country {
   eurostat: Record<EurostatKey, number | null>;
   /** kraj spoza Unii, który Eurostat obejmuje (Szwajcaria): w tabeli i na wykresie jak inne, ale poza rankingiem „Polska wśród 27” (`hubRanking`) */
   outsideEu?: true;
+  /**
+   * Kraj opisany poza statystykami (Kuba, decyzja usera 28.12.2026): ma kafel i tekst, ale nie ma go na wykresie, w tabelach,
+   * w rankingach ani w porównywarce. `tile` — dwie liczby na kafel jako ciekawostka (najnowsze, własne źródło), `note` — powód
+   * i źródło tych liczb pod kaflami. Reszta liczb stoi tylko w tekście o kraju.
+   */
+  outsideStats?: { tile: { value: string; label: string }[]; note: string };
   /**
    * Kraj spoza Eurostatu: te same miary z innego źródła. Wartość dostaje gwiazdkę (formatMetric), szacunek — także „ok.”,
    * a strona hubu objaśnia źródła w metodzie (`note`). Wydatki (% PKB, udział źródeł publicznych, z kieszeni): OECD,
@@ -418,6 +424,18 @@ export const COUNTRIES: Country[] = [
       estimates: ['publicShare'],
       note: 'Singapur: wydatki według bazy WHO za 2024 r., liczonej tą samą metodą rachunków zdrowia (SHA) co Eurostat i OECD. Udział źródeł publicznych to szacunek: wydatki rządu i obowiązkowego ubezpieczenia (58,6%) plus obowiązkowe konta oszczędnościowe MediSave (3,9% w 2023 r., wydanie bazy z grudnia 2025 r.). Lekarze z ważnym prawem wykonywania zawodu na koniec 2025 r., długość życia obywateli i stałych rezydentów w 2025 r. (dane wstępne). Zgonów z przyczyn uleczalnych i porównywalnego pomiaru rezygnacji z wizyt dla Singapuru nie ma.',
     },
+  },
+  {
+    // poza statystykami (`outsideStats`): bez wspólnych miar i bez zasad w porównywarce — research/kraje/kuba.md
+    code: 'CU', iso: '192', name: 'Kuba', flag: 'cu', locative: 'na Kubie', outsideEu: true,
+    outsideStats: {
+      tile: [{ value: '10,03%', label: 'PKB na zdrowie' }, { value: '19,9%', label: 'z kieszeni pacjenta' }],
+      note: 'Liczby przy Kubie (WHO, 2024 r.) podajemy jako ciekawostkę, a nie do porównań. Nie ma jej na wykresie, w tabelach ani w porównywarce: nie obejmują jej Eurostat ani OECD, a większość danych pochodzi od jej ministerstwa zdrowia, bez niezależnego potwierdzenia.',
+    },
+    model: 'Państwo jest właścicielem placówek, pracodawcą lekarzy i płatnikiem; leczenie mieszkańców jest z mocy ustawy bezpłatne, a prywatna praktyka lekarska zakazana.',
+    openness: 'Ministerstwo wydaje obszerny rocznik statystyczny, a stawki płac lekarzy są w dzienniku urzędowym. Nie widać regularnych danych o kolejkach, dostępności leków i podziale pieniędzy z misji zagranicznych.',
+    text: { href: '/analizy/kuba-ochrona-zdrowia/', label: 'Jak działa kubańska ochrona zdrowia', kind: 'profil' },
+    eurostat: { healthGdp: null, perCapitaPps: null, perCapitaEur: null, publicShare: null, oopShare: null, doctors: null, unmet: null, unmetCost: null, unmetWait: null, lifeExp: null, treatable: null },
   },
   {
     code: 'EU', name: 'UE-27', flag: 'eu', locative: 'w Unii',

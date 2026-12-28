@@ -199,6 +199,11 @@ const COUNTRY_TEXT: Record<CountryCode, CountryText> = {
     ],
     note: 'Singapore: spending according to the WHO database for 2024, compiled with the same health accounts method (SHA) as Eurostat and the OECD. The share of public sources is an estimate: spending by the government and compulsory insurance (58.6%) plus the compulsory MediSave savings accounts (3.9% in 2023, December 2025 edition of the database). Doctors with a valid practising certificate at the end of 2025; life expectancy of citizens and permanent residents in 2025 (preliminary data). There are no data on deaths from treatable causes and no comparable measurement of unmet need for Singapore.',
   },
+  CU: {
+    name: 'Cuba',
+    model: 'The state owns the facilities, employs the doctors and pays for care; treatment of residents is free by law and private medical practice is banned.',
+    openness: 'The ministry publishes an extensive statistical yearbook, and doctors’ pay scales are in the official gazette. There are no regular data on waiting lists, the availability of medicines or how money from missions abroad is divided.',
+  },
   EU: { name: 'EU-27' },
 };
 

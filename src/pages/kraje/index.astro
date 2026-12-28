@@ -32,6 +32,7 @@ const lead = 'Jak inne kraje płacą za leczenie, ile to kosztuje, ile zarabiaj�
 // kraje z tekstem (kafle, tabela jawności) i kraje z liczbami (wykres, tabela: wszystkie kraje Unii i kraje spoza niej
 // opisane w serwisie); Polska jest punktem odniesienia, Unia — średnią
 const described = COUNTRIES.filter((c) => c.text);
+const outsideStats = described.filter((c) => c.outsideStats);
 const measured = COUNTRIES.filter((c) => c.code !== 'EU' && metricValue(c.code, 'healthGdp'));
 const TABLE: CountryCode[] = [...measured.map((c) => c.code), 'EU'];
 
@@ -42,7 +43,8 @@ const tiles = described.map((c) => ({
   href: c.text!.href,
   tag: c.text!.draft ? 'Szkic' : TAG[c.text!.kind],
   text: c.model ?? '',
-  stats: metricValue(c.code, 'healthGdp')
+  // kraj poza statystykami (Kuba) ma na kaflu własne dwie liczby, bez wspólnej definicji
+  stats: c.outsideStats ? c.outsideStats.tile : metricValue(c.code, 'healthGdp')
     ? [
         { value: formatMetric(c.code, 'healthGdp'), label: 'PKB na zdrowie' },
         // kraj spoza Eurostatu nie ma udziału wydatków z kieszeni — pokazujemy udział źródeł publicznych, jeśli jest
@@ -58,7 +60,7 @@ const tiles = described.map((c) => ({
 // albo gotowy zestaw; kraje z opisem systemu, potem pozostałe kraje Unii
 const pairOption = (c: (typeof COUNTRIES)[number]) => ({ value: `pl,${c.code.toLowerCase()}`, label: c.name, flag: c.flag });
 const pairOptions = [
-  { group: 'Kraje z opisem systemu', options: described.filter((c) => c.code !== 'PL').map(pairOption) },
+  { group: 'Kraje z opisem systemu', options: described.filter((c) => c.code !== 'PL' && !c.outsideStats).map(pairOption) },
   { group: 'Pozostałe kraje Unii — same liczby', options: measured.filter((c) => !c.text).sort((a, b) => a.name.localeCompare(b.name, 'pl')).map(pairOption) },
 ];
 const SETS: { label: string; codes: CountryCode[] }[] = [
@@ -104,7 +106,7 @@ const altSources = [...new Map(altCountries.flatMap((c) => c.alt!.sources).map((
 const openness = {
   caption: 'Model systemu i jawność pieniędzy w krajach opisanych w serwisie',
   columns: ['', 'Jak działa system', 'Co jest jawne'],
-  rows: COUNTRIES.filter((c) => c.model).map((c) => ({ cells: [c.name, c.model!, opennessOf(c.code) ?? '—'], marked: c.code === 'PL' })),
+  rows: COUNTRIES.filter((c) => c.model && !c.outsideStats).map((c) => ({ cells: [c.name, c.model!, opennessOf(c.code) ?? '—'], marked: c.code === 'PL' })),
 };
 
 const jump = [
@@ -147,6 +149,7 @@ const seo: SeoInput = { title, description: 'Systemy ochrony zdrowia innych kraj
     <SectionHead eyebrow="Kraje" title="Wybierz kraj" id="kraje-title" aside="Opis systemu ma zawsze ten sam układ: płatnik, koszt, rozliczenia, dopłaty pacjenta, zarobki lekarzy, jawność, kadry, dostęp i wyniki." />
     <CountryGrid items={tiles} />
     <p class="kr-star">{typo(STAR)} Skąd pochodzi każda z tych liczb, pokazuje <a href="#tabela">tabela niżej</a>.</p>
+    {outsideStats.map((c) => <p class="kr-star">{typo(c.outsideStats!.note)}</p>)}
     <h3 class="kr-sub">Porównania i inne teksty</h3>
     <ArticleTable articles={topics} />
   </Section>

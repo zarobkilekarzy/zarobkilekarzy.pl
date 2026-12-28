@@ -616,12 +616,14 @@ export interface CoverGrid {
   /** pola z kropką znaku okładki */
   lit: ReadonlySet<string>;
   night: boolean;
+  locale: Locale;
 }
-/** Co ozdoba zmienia: znaki do zdjęcia, pola bez plusa i własne SVG nad siatką. */
+/** Co ozdoba zmienia: znaki do zdjęcia, pola bez plusa, własne SVG nad siatką i życzenia (środek wiersza `y` w px). */
 export interface CoverDecor {
   drop?: readonly string[];
   bare?: ReadonlySet<string>;
   svg?: string;
+  greeting?: { text: string; color: string; y: number };
 }
 export type CoverDecorator = (grid: CoverGrid) => CoverDecor;
 /** Ozdoba białego obrazka z nakładki sezonowej: SVG na cały kadr, nakładane na gotowy obrazek. */
@@ -639,12 +641,12 @@ function coverMarks(): Set<string> {
   return lit;
 }
 
-function cover(c: OgCover, decorate?: CoverDecorator): Node {
+function cover(c: OgCover, decorate?: CoverDecorator, locale: Locale = 'pl'): Node {
   const night = c.theme === 'ciemny';
   const col = (name: string) => tokenColor(name, night);
   const cell = OG_WIDTH / COVER_COLS;
   const lit = coverMarks();
-  const decor = decorate?.({ cols: COVER_COLS, rows: COVER_ROWS, cell, field: COVER_FIELD, lit, night }) ?? {};
+  const decor = decorate?.({ cols: COVER_COLS, rows: COVER_ROWS, cell, field: COVER_FIELD, lit, night, locale }) ?? {};
   for (const key of decor.drop ?? []) lit.delete(key);
   const { c0, c1, r0, r1 } = COVER_FIELD;
   let plus = '', marks = '';
@@ -661,7 +663,8 @@ function cover(c: OgCover, decorate?: CoverDecorator): Node {
     h('div', { style: { position: 'absolute', top: 0, left: 0, width: OG_WIDTH, height: OG_HEIGHT, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' } },
       line(c.lines[0], col('ink')),
       line(c.lines[1], col('blue')),
-      h('div', { style: { marginTop: 28, fontFamily: MONO, fontSize: 19, letterSpacing: '0.08em', textTransform: 'uppercase', color: col('text') } }, c.label)));
+      h('div', { style: { marginTop: 28, fontFamily: MONO, fontSize: 19, letterSpacing: '0.08em', textTransform: 'uppercase', color: col('text') } }, c.label)),
+    decor.greeting && h('div', { style: { position: 'absolute', top: decor.greeting.y - 30, left: 0, width: OG_WIDTH, height: 60, alignItems: 'center', justifyContent: 'center', fontFamily: DISPLAY, fontWeight: 500, fontSize: 46, letterSpacing: '-0.02em', color: decor.greeting.color } }, decor.greeting.text));
 }
 
 /* ---------- Szablon ---------- */
@@ -692,7 +695,7 @@ export async function renderOg(entry: OgEntry): Promise<Buffer> {
   const spec = entry.spec!;
   // ozdoba z nakładki sezonowej: szukana po id wśród wszystkich nakładek (datę sprawdził już preset)
   const decor = spec.decor ? overlays.find((o) => o.og?.id === spec.decor)?.og : undefined;
-  const tree = spec.cover ? cover(spec.cover, decor?.cover) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
+  const tree = spec.cover ? cover(spec.cover, decor?.cover, spec.locale) : spec.media.kind === 'versus' ? await versus(spec, spec.media.sides) : await layout(spec, entry.route);
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: OG_WIDTH, height: OG_HEIGHT, fonts: await loadFonts() });
   return svgToPng(svg, { overlay: !spec.cover && decor?.page ? decor.page(OG_WIDTH, OG_HEIGHT) : undefined });
 }

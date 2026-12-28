@@ -1,0 +1,108 @@
+/* Nakładka noworoczna — style do nowy-rok.js (opis i wyłączanie: nagłówek nowy-rok.js).
+   Działa tylko z klasami, które dodaje skrypt (.ny na <html>, elementy .ny-*), więc sam plik niczego nie zmienia.
+   Barwy: złoto i kobalt; bez czerwieni (na stronie znaczy „źle”, wyjątek miała tylko nakładka świąteczna). */
+:root.ny {
+  /* w dzień ciemniejsze odcienie (jasne złoto na białym by znikło), w nocy ciepła biel i złoto */
+  --ny-c1: light-dark(#E9A62B, #FFE3A3);
+  --ny-c2: light-dark(#2664EC, #6E9BFF);
+  --ny-c3: light-dark(#C98A12, #F6B93B);
+  --ny-c4: light-dark(#8FB1F5, #DCE6FA);
+}
+.ny-c1 { --c: var(--ny-c1); }
+.ny-c2 { --c: var(--ny-c2); }
+.ny-c3 { --c: var(--ny-c3); }
+
+/* ---------- konfetti na boxach ---------- */
+.ny-rel { position: relative; }
+.ny-top { position: absolute; z-index: 2; pointer-events: none; left: -1px; top: -15px; line-height: 0; }
+.ny-top svg { display: block; overflow: visible; }
+.ny-p1 { fill: var(--ny-c1); }
+.ny-p2 { fill: var(--ny-c2); }
+.ny-p3 { fill: var(--ny-c3); }
+.ny-p4 { fill: var(--ny-c4); }
+
+/* ---------- serpentyna: wisi na zewnątrz prawej ramki ---------- */
+.ny-streamer { position: absolute; z-index: 3; pointer-events: none; line-height: 0; right: -17px; top: -8px; }
+.ny-streamer path { fill: none; stroke-width: 3.4; stroke-linecap: round; }
+.ny-st-front { stroke: var(--ny-c1); }
+.ny-st-back { stroke: color-mix(in srgb, var(--ny-c3) 72%, #000); }
+
+/* ---------- serpentyny pod nagłówkiem i licznik roku ---------- */
+.ny-party {
+  position: absolute; left: 0; right: 0; top: calc(var(--header-h, 72px) - 12px); height: 24px;
+  pointer-events: none; z-index: 1;
+  transition: transform .3s ease;
+}
+/* po przewinięciu nagłówek wisi nad tekstem: serpentyny chowają się w jego dolny pasek, żeby nie zasłaniać treści */
+.is-scrolled > .ny-party { transform: translateY(-8px); }
+.ny-ribbons svg { display: block; overflow: hidden; }
+.ny-ribbons path { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+.ny-r1 { --r: var(--ny-c1); }
+.ny-r2 { --r: var(--ny-c2); }
+.ny-front { stroke: var(--r); }
+.ny-back { stroke: color-mix(in srgb, var(--r) 68%, #000); }
+/* odliczanie: drobny, przygaszony napis na tle strony; po północy rok na ciemnych kafelkach */
+.ny-year {
+  position: absolute; left: 50%; top: 3px; transform: translateX(-50%);
+  padding: 5px 10px; white-space: nowrap; font: 500 12px/1 var(--f-mono); font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--muted); border: 1px solid var(--line-2);
+}
+.ny-year--done { display: flex; top: 1px; padding: 0; border: 0; background: none; }
+.ny-year--done b {
+  display: grid; place-items: center; width: 20px; height: 26px;
+  background: #0B1020; color: #fff; border: 1px solid #4A5877; font: 600 17px/1 var(--f-mono);
+}
+.ny-year--done b + b { margin-left: -1px; }
+.ny-year--done b:last-child { color: #FFD166; }
+.ny-year--now { animation: ny-in 1.2s ease-out; }
+
+/* ---------- fajerwerk przy mapach i globusach ---------- */
+.ny-fire { position: absolute; right: 10px; bottom: 10px; z-index: 2; pointer-events: none; line-height: 0; }
+.ny-fire svg { display: block; overflow: visible; }
+.ny-fire--sm { right: -4px; bottom: 0; } /* wąska mapa (telefon): mniejszy i w samym rogu, żeby nie zasłaniał danych */
+.ny-fire--sm svg { width: 44px; height: auto; }
+/* globusy: obok kuli, nie na niej — tylko gdy obok jest miejsce (szeroki ekran); na telefonie w rogu kwadratu */
+.wp__globe > .ny-fire:not(.ny-fire--sm) { right: -28px; bottom: 0; }
+.wg-box > .ny-fire:not(.ny-fire--sm) { right: -44px; bottom: 0; }
+.wp__globe > .ny-fire--sm, .wg-box > .ny-fire--sm { right: 0; bottom: 0; }
+.ny-fire--wait:not(.is-lit) svg { visibility: hidden; }
+.is-lit .ny-trail { animation: ny-rise .5s ease-out both; }
+.is-lit .ny-ring { animation: ny-burst .9s cubic-bezier(.16, .84, .44, 1) calc(.4s + var(--i) * .13s) both; }
+@keyframes ny-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ny-burst { from { opacity: 0; transform: scale(.1); } 40% { opacity: 1; } }
+
+/* ---------- spadające konfetti: za treścią (z-index -1), karty i sekcje z tłem je zasłaniają ---------- */
+.ny-fall { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; animation: ny-in 1s ease-out; }
+.ny-fall i { position: absolute; top: -10px; background: var(--c); opacity: .8; animation: ny-drop var(--dur) linear var(--dl) both; }
+@keyframes ny-in { from { opacity: 0; } }
+@keyframes ny-drop { to { transform: translate(var(--dx), calc(100vh + 20px)) rotate(var(--rot)); } }
+
+/* ---------- fajerwerki w tle: za treścią, przygaszone ---------- */
+.ny-sky { position: absolute; z-index: -1; pointer-events: none; opacity: .65; }
+
+/* ---------- przełącznik ---------- */
+.ny-toggle {
+  display: grid; place-items: center; width: 40px; height: 40px; margin-left: -1px;
+  border: 1px solid var(--line-2); color: var(--ink); background: none; cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.ny-toggle:hover { position: relative; z-index: 1; border-color: var(--ink); }
+.ny-toggle .ny-slash { display: none; }
+.ny-toggle[aria-pressed="false"] { color: var(--muted, var(--ink)); }
+.ny-toggle[aria-pressed="false"] .ny-slash { display: inline; }
+.ny-toggle--labelled {
+  display: none; align-items: center; gap: 10px; width: auto; height: 44px; padding: 0 14px; margin-left: 0;
+  font: 500 0.9375rem/1 var(--f-body);
+}
+@media (max-width: 1024px) { .ny-toggle:not(.ny-toggle--labelled) { width: 44px; height: 44px; } }
+@media (max-width: 720px) {
+  .header:not(.header--no-menu) .display > .ny-toggle { display: none; }
+  .ny-toggle--labelled { display: inline-flex; }
+}
+
+/* ---------- wyłączenia ---------- */
+.ny-off :is(.ny-top, .ny-party, .ny-fall, .ny-sky, .ny-fire, .ny-streamer) { display: none; }
+@media (prefers-reduced-motion: reduce) { .ny-fall { display: none; } }
+@media print {
+  :is(.ny-top, .ny-party, .ny-fall, .ny-sky, .ny-toggle, .ny-fire, .ny-streamer) { display: none !important; }
+}

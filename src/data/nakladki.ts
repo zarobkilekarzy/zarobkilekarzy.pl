@@ -1,4 +1,5 @@
 import type { CoverDecorator, PageDecorator } from '@/lib/og/render';
+import { newYearCover, newYearStreamers } from '@/lib/og/nowy-rok';
 import { christmasCover, christmasGarland } from '@/lib/og/swieta';
 
 /**
@@ -27,8 +28,17 @@ export const overlays: Overlay[] = [
     css: '/swieta/swieta.css',
     js: '/swieta/swieta.js',
     from: '2026-12-06',
-    to: '2027-01-06',
+    to: '2026-12-27',
     og: { id: 'swieta', cover: christmasCover, page: christmasGarland },
+  },
+  // Nowy Rok: serpentyny i odliczanie do północy pod nagłówkiem, rzadkie fajerwerki w tle, konfetti na boxach i za treścią, serpentyna, fajerwerk z kropek przy mapach;
+  // na okładce OG „2027”, życzenia i fajerwerki z kropek, na białych OG serpentyny u góry (src/lib/og/nowy-rok.ts)
+  {
+    css: '/nowy-rok/nowy-rok.css',
+    js: '/nowy-rok/nowy-rok.js',
+    from: '2026-12-28',
+    to: '2027-01-06',
+    og: { id: 'nowy-rok', cover: newYearCover, page: newYearStreamers },
   },
 ];
 

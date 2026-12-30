@@ -57,7 +57,7 @@ export const grid: GridConfig<SorHistoryRow, Data> = {
       short: 'Ponad normą',
       width: '6.5rem',
       bar: true,
-      hint: 'Odsetek odczytów z czasem powyżej normy. Odczyt to kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał czas. Normy: żółta do 60 min, zielona do 120, niebieska do 240 (rozporządzenie w sprawie SOR, § 6 ust. 9). „Powyżej 2 godzin” liczymy jako 121 minut, więc to dolna granica. Czerwona i pomarańczowa są poza liczbą — portal pokazuje w nich zawsze tekst normy, nie pomiar.',
+      hint: 'Odsetek odczytów z czasem powyżej normy. Odczyt to kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał czas. Normy: żółta do 60 min, zielona do 120, niebieska do 240 (rozporządzenie w sprawie SOR, § 6 ust. 9). „Powyżej 60 minut” w kategorii żółtej to czas ponad normą, choć portal nie podaje, o ile. Czerwona i pomarańczowa są poza liczbą — portal pokazuje w nich zawsze tekst normy, nie pomiar.',
     }),
     stat('tydzien', (s) => s.over, pct, {
       week: true,
@@ -83,7 +83,7 @@ export const grid: GridConfig<SorHistoryRow, Data> = {
     stat('powyzej', (s) => s.overCap, pct, {
       label: '„Powyżej…”',
       priority: 2,
-      hint: 'Odsetek odczytów, w których portal zamiast czasu podaje tylko „powyżej 2 godzin” (żółta), „powyżej 4 godzin” (zielona) albo „powyżej 6 godzin” (niebieska). To reguła portalu, ta sama dla wszystkich SOR: liczbę pokazuje do 119, 239 i 359 minut. Wysoki odsetek znaczy, że czas często przekracza dwukrotność normy (w niebieskiej półtorakrotność).',
+      hint: 'Odsetek odczytów, w których portal zamiast czasu podaje tylko „powyżej…”. To reguła portalu, ta sama dla wszystkich SOR. Od połowy grudnia 2026 r. liczba kończy się na normie („powyżej 60 minut” w żółtej, „120” w zielonej, „240” w niebieskiej). Wcześniej kończyła się na 119, 239 i 359 minutach („powyżej 2”, „4” i „6 godzin”), więc odsetków sprzed zmiany i po niej nie da się porównać.',
     }),
     stat('braki', (s) => s.missing, pct, {
       label: 'Braki danych',

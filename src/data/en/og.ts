@@ -319,7 +319,7 @@ export const ogPagesEn: Record<string, OgPage> = {
     lead: 'All hospital emergency departments on one map, refreshed every 10 minutes — with the time standards from the regulation.',
     footer: { text: 'TOPSOR system data, with sources' },
     // ta sama zamrożona migawka co na polskim obrazku — na OG nic się nie zmienia
-    map: { layer: frozenLayer(sorOgSnapshot), theme: 'ciemny', legend: [[1, 'within the standard'], [2, 'above the standard'], [3, 'over 2× the standard']] },
+    map: { layer: frozenLayer(sorOgSnapshot), theme: 'ciemny', legend: [[1, 'within the standard'], [2, 'above the standard']] },
   },
   '/en/search/': {
     eyebrow: 'Search',

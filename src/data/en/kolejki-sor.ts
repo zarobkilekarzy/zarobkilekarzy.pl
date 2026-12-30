@@ -90,7 +90,7 @@ export const gaps: Gap[] = [
   },
   {
     title: 'Long times are cut off — although the exact ones exist',
-    text: 'The portal shows at most “over 2 hours” in the yellow category, “over 4 hours” in green and “over 6 hours” in blue, so all that is known is that the standard has been exceeded. The Ministry knows the exact values: for the emergency department in Toruń it gave averages for the first half of 2026 to the second, for example 22 min 34 s in the yellow category.',
+    text: 'When a time exceeds the standard, the portal shows no figure, only “over 60 minutes” in the yellow category, “over 120 minutes” in green and “over 240 minutes” in blue. So it is known that the standard has been exceeded, but not by how much. Until mid-December 2026 the portal gave figures beyond that point: up to 2 hours in yellow, 4 in green and 6 in blue. The Ministry knows the exact values: for the emergency department in Toruń it gave averages for the first half of 2026 to the second, for example 22 min 34 s in the yellow category.',
     basis: 'zarobkilekarzy.pl measurement · Ministry of Health, reply to question No. 3725',
   },
   {
@@ -173,7 +173,7 @@ export const sorLiveText: SorText = {
   usualMore: 'More people than usual at this time.',
   usualLess: 'Fewer people than usual at this time.',
   usualSame: 'About as many people as usual at this time.',
-  waits: { overHours: 'over {n} hours', underMinutes: 'under {n} minutes', now: 'immediately' },
+  waits: { overMinutes: 'over {n} minutes', overHours: 'over {n} hours', underMinutes: 'under {n} minutes', now: 'immediately' },
 };
 
 const asOf = (iso: string) => formatDateIn(new Date(iso), 'en');
@@ -182,16 +182,16 @@ const asOf = (iso: string) => formatDateIn(new Date(iso), 'en');
 export const sorMapText: SorMapText = {
   live: sorLiveText,
   label: 'Now',
-  alt: (count) => `Map of Poland with ${count} hospital emergency departments. Point colour: the longest waiting time in the department compared with the standard in the regulation; size: the number of people waiting to see a doctor. Each department’s queue is in the pop-up shown on click, and the longest queues are in the list next to the map.`,
-  scale: { title: 'Longest wait compared with the standard', labels: ['nobody waiting for a doctor', 'within the standard', 'over the standard', 'over twice the standard'] },
+  alt: (count) => `Map of Poland with ${count} hospital emergency departments. Point colour: the longest waiting time in the department compared with the standard in the regulation; size: the number of people waiting to see a doctor. Each department’s queue is in the pop-up shown on click, and the departments with the most people waiting over the standard are in the list next to the map.`,
+  scale: { title: 'Longest wait compared with the standard', labels: ['nobody waiting for a doctor', 'within the standard', 'over the standard'] },
   summary: 'Loading queue data from the TOPSOR system…',
   size: 'People waiting to see a doctor',
   missing: 'no waiting-time measurement',
   pending: 'Loading queue data…',
-  top: 'Longest over the standard',
+  top: 'Over the standard: most people waiting',
   search: { label: 'Find an ED', placeholder: 'Town or hospital name', empty: 'No emergency department in that town or with that name.' },
   note:
-    'The colour is the worst result in the yellow, green and blue categories: the time from the TOPSOR system compared with the standard. Times are <b>average and approximate</b>, and the portal cuts them off — “over 2 hours” against a 60-minute standard is certainly more than twice the standard. ' +
+    'The colour is the worst result in the yellow, green and blue categories: the time from the TOPSOR system compared with the standard. Times are <b>average and approximate</b>, and the portal cuts them off at the standard: “over 60 minutes” in the yellow category means the standard has been exceeded, but not by how much. ' +
     'In the red category the portal always shows “immediately”, and in orange “under 10 minutes” — this is the text of the standard, not a measurement, so these categories do not affect the colour.',
   caption: 'Each point stands where the emergency department is, according to coordinates from pacjent.gov.pl; in towns with several departments, the points are moved apart.',
   warn: (where) => `In the pacjent.gov.pl data, the same number also covers an emergency department in ${where}. It is not known which department the queue refers to.`,
@@ -250,13 +250,13 @@ export function historyCharts(h: SorHistory) {
     caption: `Share of readings over the time standard in the emergency departments of each voivodeship: ${regions.map((r) => `${upper(r.region)} ${pct(r.over)}`).join(', ')}; all of Poland ${pct(over.window)}.`,
     note: 'Reading: the yellow, green or blue category in which someone is waiting and the portal gives a time.',
   } : null;
-  const colors = [['Yellow', 'over 2 hours'], ['Green', 'over 4 hours'], ['Blue', 'over 6 hours']] as const;
+  const colors = ['Yellow', 'Green', 'Blue'];
   const capped: HistoryChart | null = overCap[0] != null ? {
-    title: `${pct(Math.round(overCap[0]))} of readings in the yellow category say only “over 2 hours” — the portal does not say exactly how long`,
-    rows: colors.flatMap(([color, text], i) => (overCap[i] == null ? [] : [{ label: `${color}: “${text}”`, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
+    title: `${pct(Math.round(overCap[0]))} of readings in the yellow category say only “over…” — the portal does not say exactly how long`,
+    rows: colors.flatMap((label, i) => (overCap[i] == null ? [] : [{ label, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
     max: Math.ceil(Math.max(...overCap.map((v) => v ?? 0)) / 10) * 10,
-    caption: `Share of readings that give only “over…” instead of a time: ${colors.map(([c, t], i) => `${c.toLowerCase()} (“${t}”) ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
-    note: 'This is how the portal records any time above twice the standard (in blue — one and a half times), in every emergency department.',
+    caption: `Share of readings that give only “over…” instead of a time: ${colors.map((c, i) => `${c.toLowerCase()} ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
+    note: 'Since mid-December 2026 the portal has recorded every time over the standard this way, in every emergency department. Before that it gave a figure up to 2 hours in yellow, 4 in green and 6 in blue, so “over…” was less frequent.',
   } : null;
   const gap = outage
     ? `On ${warsaw(outage.from, { day: 'numeric', month: 'long' })}, from ${warsaw(outage.from, { hour: '2-digit', minute: '2-digit' })} to ${warsaw(outage.to, { hour: '2-digit', minute: '2-digit' })}, the pacjent.gov.pl portal did not respond correctly even once (${formatEN(outage.requests)} ${outage.requests === 1 ? 'request' : 'requests'}) — during that time there was no way to know what was happening in any emergency department in Poland.`
@@ -282,6 +282,11 @@ export const historyLabels = {
  * Nowy wpis po polsku = ten sam wpis tutaj.
  */
 export const changelog: { date: Date; text: string; correction?: boolean }[] = [
+  {
+    date: new Date('2026-12-30'),
+    correction: true,
+    text: 'In mid-December 2026 the pacjent.gov.pl portal changed how it shows long times: “over 60 minutes” instead of “over 2 hours”. This page did not read the new wording, so the map showed no emergency department over the standard, and the shares in the charts, the table and the CSV file were too low. The figures have been recalculated from the stored measurements. The portal no longer shows by how much the standard is exceeded, so the “over twice the standard” class has been removed from the map.',
+  },
   {
     date: new Date('2026-10-28'),
     text: 'Added the section “What the data show”, based on measurements collected every 10 minutes: a typical day in emergency departments, the share of readings above the norm by region, readings capped at “over 2 hours” and a table of all emergency departments.',

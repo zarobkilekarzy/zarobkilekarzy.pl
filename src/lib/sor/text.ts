@@ -56,10 +56,10 @@ export interface SorText {
   usualLess: string;
   usualSame: string;
   /**
-   * Czasy z portalu („powyżej 2 godzin”, „poniżej 10 minut”, „natychmiast”) w języku napisów: {n};
-   * bez tego pola zostają dosłownie jak w portalu. „60 min” nie wymaga tłumaczenia.
+   * Czasy z portalu („powyżej 60 minut”, „powyżej 2 godzin”, „poniżej 10 minut”, „natychmiast”) w języku
+   * napisów: {n}; bez tego pola zostają dosłownie jak w portalu. „60 min” nie wymaga tłumaczenia.
    */
-  waits?: { overHours: string; underMinutes: string; now: string };
+  waits?: { overMinutes: string; overHours: string; underMinutes: string; now: string };
 }
 
 export const SOR_TEXT_PL: SorText = {
@@ -119,11 +119,14 @@ export interface SorDayText {
   alt: string;
 }
 
+/** Czas ucięty przez portal: „powyżej 60 minut”, do połowy grudnia 2026 r. „powyżej 2 godzin” — liczba i jednostka. */
+export const OVER = /^powyżej\s+(\d+)\s+(minut|godzin)/;
+
 /** Czas oczekiwania z portalu w języku napisów (pole `waits`); bez niego — bez zmian. */
 export function waitText(wait: string, t: SorText): string {
   if (!t.waits) return wait;
-  const over = /^powyżej\s+(\d+)\s+godzin/.exec(wait);
-  if (over) return fill(t.waits.overHours, { n: over[1] });
+  const over = OVER.exec(wait);
+  if (over) return fill(over[2] === 'godzin' ? t.waits.overHours : t.waits.overMinutes, { n: over[1] });
   const under = /^poniżej\s+(\d+)\s+minut/.exec(wait);
   if (under) return fill(t.waits.underMinutes, { n: under[1] });
   return wait === 'natychmiast' ? t.waits.now : wait;

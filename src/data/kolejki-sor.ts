@@ -92,7 +92,7 @@ export const gaps: Gap[] = [
   },
   {
     title: 'Długie czasy są ucinane — choć dokładne istnieją',
-    text: 'Portal pokazuje najwyżej „powyżej 2 godzin” w kategorii żółtej, „powyżej 4 godzin” w zielonej i „powyżej 6 godzin” w niebieskiej, więc wiadomo tylko, że norma została przekroczona. Ministerstwo zna dokładne wartości: dla SOR w Toruniu podało średnie z pierwszego półrocza 2026 r. co do sekundy, na przykład 22 min 34 s w kategorii żółtej.',
+    text: 'Gdy czas przekracza normę, portal zamiast liczby pokazuje tylko „powyżej 60 minut” w kategorii żółtej, „powyżej 120 minut” w zielonej i „powyżej 240 minut” w niebieskiej. Wiadomo więc, że norma została przekroczona, ale nie wiadomo, o ile. Do połowy grudnia 2026 r. portal podawał liczby dalej: do 2 godzin w kategorii żółtej, 4 w zielonej i 6 w niebieskiej. Ministerstwo zna dokładne wartości: dla SOR w Toruniu podało średnie z pierwszego półrocza 2026 r. co do sekundy, na przykład 22 min 34 s w kategorii żółtej.',
     basis: 'pomiar zarobkilekarzy.pl · Ministerstwo Zdrowia, odpowiedź na zapytanie nr 3725',
   },
   {
@@ -186,13 +186,13 @@ export function historyCharts(h: SorHistory) {
     caption: `Odsetek odczytów ponad normą czasu w SOR-ach województw: ${regions.map((r) => `${r.region} ${pct(r.over)}`).join(', ')}; cała Polska ${pct(over.window)}.`,
     note: 'Odczyt: kategoria żółta, zielona albo niebieska, w której ktoś czeka i portal podał czas.',
   } : null;
-  const colors = [['Żółta', 'powyżej 2 godzin'], ['Zielona', 'powyżej 4 godzin'], ['Niebieska', 'powyżej 6 godzin']] as const;
+  const colors = ['Żółta', 'Zielona', 'Niebieska'];
   const capped: HistoryChart | null = overCap[0] != null ? {
-    title: `${pct(Math.round(overCap[0]))} odczytów w kategorii żółtej to tylko „powyżej 2 godzin” — ile dokładnie, portal nie podaje`,
-    rows: colors.flatMap(([color, text], i) => (overCap[i] == null ? [] : [{ label: `${color}: „${text}”`, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
+    title: `${pct(Math.round(overCap[0]))} odczytów w kategorii żółtej to tylko „powyżej…” — ile dokładnie, portal nie podaje`,
+    rows: colors.flatMap((label, i) => (overCap[i] == null ? [] : [{ label, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
     max: Math.ceil(Math.max(...overCap.map((v) => v ?? 0)) / 10) * 10,
-    caption: `Odsetek odczytów, w których zamiast czasu jest tylko „powyżej…”: ${colors.map(([c, t], i) => `${c.toLowerCase()} („${t}”) ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
-    note: 'Tak portal zapisuje każdy czas ponad dwukrotność normy (w niebieskiej — półtorakrotność), we wszystkich SOR.',
+    caption: `Odsetek odczytów, w których zamiast czasu jest tylko „powyżej…”: ${colors.map((c, i) => `${c.toLowerCase()} ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
+    note: 'Od połowy grudnia 2026 r. portal zapisuje tak każdy czas ponad normę, we wszystkich SOR. Wcześniej podawał liczbę do 2 godzin w żółtej, 4 w zielonej i 6 w niebieskiej, więc „powyżej…” zdarzało się rzadziej.',
   } : null;
   const gap = outage
     ? `${warsaw(outage.from, { day: 'numeric', month: 'long' })} od ${warsaw(outage.from, { hour: '2-digit', minute: '2-digit' })} do ${warsaw(outage.to, { hour: '2-digit', minute: '2-digit' })} portal pacjent.gov.pl nie odpowiedział poprawnie ani razu (${formatPL(outage.requests)} ${plural(outage.requests, ['zapytanie', 'zapytania', 'zapytań'])}) — przez ten czas nie było wiadomo, co dzieje się na żadnym SOR w Polsce.`

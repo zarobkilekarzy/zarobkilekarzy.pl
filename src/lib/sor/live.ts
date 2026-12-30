@@ -86,15 +86,15 @@ export const adapt: LiveAdapter = (data, { keys, tips, text }) => {
     const tip = queueTip(base, entry, m, note, t);
     if (stale) return { value: null, tip };
     if (m.cls == null) return { value: null, tip: { ...tip, foot: fill(t.onlyUrgent, { foot: tip.foot! }) } };
-    if (first && m.cls >= 2) ranked.push({ i, m });
+    if (first && m.busiest) ranked.push({ i, m });
     return { value: m.cls, size: m.before, tip };
   });
 
   const top = ranked
-    .sort((a, b) => b.m.cls! - a.m.cls! || b.m.worst!.ratio - a.m.worst!.ratio || b.m.worst!.count - a.m.worst!.count || b.m.before - a.m.before)
+    .sort((a, b) => b.m.busiest!.count - a.m.busiest!.count || b.m.before - a.m.before)
     .slice(0, TOP)
     .map(({ i, m }) => {
-      const w = m.worst!, s = STAGES[w.stage];
+      const w = m.busiest!, s = STAGES[w.stage];
       const detail = fill(t.topDetail, { count: num(w.count), people: formOf(w.count, t.people, t.locale), stage: t.stages[w.stage].label.toLowerCase(), norm: normText(s.norm!, t) });
       return { i, title: tips[i].title, meta: tips[i].meta?.split(' · ')[0] ?? '', value: waitText(w.wait, t), detail: typo(detail) };
     });

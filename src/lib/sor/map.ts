@@ -45,16 +45,16 @@ export interface SorMapText {
 
 const PL: SorMapText = {
   label: 'Teraz',
-  alt: (count) => `Mapa Polski z ${count} szpitalnymi oddziałami ratunkowymi. Kolor punktu: najdłuższy czas oczekiwania w SOR wobec normy z rozporządzenia; wielkość: liczba osób przed kontaktem z lekarzem. Kolejka każdego SOR jest w dymku po kliknięciu, a najdłuższe kolejki — na liście obok mapy.`,
-  scale: { title: 'Najdłuższy czas oczekiwania wobec normy', labels: ['nikt nie czeka na lekarza', 'czas w normie', 'ponad normę', 'ponad dwukrotność normy'] },
+  alt: (count) => `Mapa Polski z ${count} szpitalnymi oddziałami ratunkowymi. Kolor punktu: najdłuższy czas oczekiwania w SOR wobec normy z rozporządzenia; wielkość: liczba osób przed kontaktem z lekarzem. Kolejka każdego SOR jest w dymku po kliknięciu, a oddziały z największą liczbą czekających ponad normę — na liście obok mapy.`,
+  scale: { title: 'Najdłuższy czas oczekiwania wobec normy', labels: ['nikt nie czeka na lekarza', 'czas w normie', 'ponad normę'] },
   summary: 'Wczytuję stan kolejek z systemu TOPSOR…',
   size: 'Osób przed kontaktem z lekarzem',
   missing: 'brak pomiaru czasu',
   pending: 'Wczytuję stan kolejek…',
-  top: 'Najdłużej ponad normą',
+  top: 'Ponad normę: najwięcej czekających',
   search: { label: 'Znajdź SOR', placeholder: 'Miasto albo nazwa szpitala', empty: 'Nie ma SOR w takim mieście ani o takiej nazwie.' },
   note: typo(
-    'Kolor to najgorszy wynik w kategoriach żółtej, zielonej i niebieskiej: czas z systemu TOPSOR wobec normy. Czasy są <b>średnie i przybliżone</b>, a portal je ucina — „powyżej 2 godzin” przy normie 60 minut to na pewno ponad dwukrotność. ' +
+    'Kolor to najgorszy wynik w kategoriach żółtej, zielonej i niebieskiej: czas z systemu TOPSOR wobec normy. Czasy są <b>średnie i przybliżone</b>, a portal ucina je na normie: „powyżej 60 minut” w kategorii żółtej znaczy, że norma jest przekroczona, ale nie wiadomo, o ile. ' +
       'W kategorii czerwonej portal zawsze podaje „natychmiast”, w pomarańczowej „poniżej 10 minut” — to tekst normy, nie pomiar, więc te kategorie nie wpływają na kolor.',
   ),
   caption: typo('Punkt stoi w miejscu SOR według współrzędnych z pacjent.gov.pl; w miastach z kilkoma oddziałami punkty są rozsunięte.'),
@@ -111,9 +111,9 @@ function queuesOf(t: SorMapText): PointLayer {
     alt: t.alt(sor.length),
     scale: {
       title: t.scale.title,
-      edges: [1, 2, 3],
+      edges: [1, 2],
       labels: t.scale.labels,
-      tones: [0, 1, 3, 4],
+      tones: [0, 1, 3],
     },
     summary: { value: '–', text: t.summary },
     size: { title: t.size, samples: [1, 10, 40], radius: { base: 2.4, k: 0.75, min: 2.4 } },

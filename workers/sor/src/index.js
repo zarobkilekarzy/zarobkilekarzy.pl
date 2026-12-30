@@ -36,7 +36,7 @@
 //     t    — ISO UTC zapytania; ts — ISO UTC wygenerowania odpowiedzi (pole `t` źródła);
 //     w    — `expecting`: wszyscy pacjenci obecni na SOR;
 //     e    — 7 par [count, "wait"] w kolejności `etapy`; brakujący etap → [null, null];
-//            `wait` to tekst źródła („9 min”, „powyżej 2 godzin”, „-” = nikt nie czeka);
+//            `wait` to tekst źródła („9 min”, „powyżej 60 minut”, „-” = nikt nie czeka);
 //     inne — etapy spoza listy 7 (np. „Rejestracja Ginekologia”, „Triaż ZRM”), surowo:
 //            [[name, count, wait], …]; pole tylko, gdy takie etapy są.
 //   wpis błędu: { t, blad, ts?, poprzedni? }

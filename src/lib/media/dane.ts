@@ -172,9 +172,9 @@ const sorHint = (label: string) => {
   return text;
 };
 const SOR_COLORS = [
-  { label: 'żółta', of: 'żółtej', grid: 'Żółta', hours: 2 },
-  { label: 'zielona', of: 'zielonej', grid: 'Zielona', hours: 4 },
-  { label: 'niebieska', of: 'niebieskiej', grid: 'Niebieska', hours: 6 },
+  { label: 'żółta', of: 'żółtej', grid: 'Żółta', norm: 60, hours: 2 },
+  { label: 'zielona', of: 'zielonej', grid: 'Zielona', norm: 120, hours: 4 },
+  { label: 'niebieska', of: 'niebieskiej', grid: 'Niebieska', norm: 240, hours: 6 },
 ];
 /**
  * Historia zmian sama z archiwum: miesiąc zamknięty po publikacji (data = noc, w której doszedł pierwszy dzień
@@ -202,7 +202,7 @@ function sorDataset(a: SorArchive): Dataset {
   return {
     slug: 'kolejki-sor-miesiecznie',
     title: 'Kolejki na SOR miesiąc po miesiącu',
-    desc: `Kolejki na szpitalnych oddziałach ratunkowych miesiąc po miesiącu od początku pomiarów (${formatDate(d(first))} – ${formatDate(d(last))}), osobno dla każdego numeru TOPSOR: liczba pomiarów, osoby czekające przed kontaktem z lekarzem (średnio i najwięcej), odsetek odczytów ponad normą i odsetek odczytów „powyżej 2/4/6 godzin” w kategoriach żółtej, zielonej i niebieskiej, braki danych ze źródła. Bieżący miesiąc dochodzi z każdym dniem.`,
+    desc: `Kolejki na szpitalnych oddziałach ratunkowych miesiąc po miesiącu od początku pomiarów (${formatDate(d(first))} – ${formatDate(d(last))}), osobno dla każdego numeru TOPSOR: liczba pomiarów, osoby czekające przed kontaktem z lekarzem (średnio i najwięcej), odsetek odczytów ponad normą i odsetek odczytów „powyżej…” (bez liczby) w kategoriach żółtej, zielonej i niebieskiej, braki danych ze źródła. Bieżący miesiąc dochodzi z każdym dniem.`,
     route: '/prawa-pacjenta/sor/',
     page: 'Prawa pacjenta: Kolejki na SOR',
     source: 'pacjent.gov.pl, system TOPSOR — stan kolejki, który zgłaszają szpitale, zapisywany przez redakcję co 10 minut; obliczenia własne',
@@ -211,7 +211,7 @@ function sorDataset(a: SorArchive): Dataset {
       'miesiąc', 'numer TOPSOR', 'SOR', 'miasto', 'województwo', 'wspólna kolejka z SOR w',
       'dni z pomiarami', 'pomiary', 'pomiary bez danych ze źródła, %',
       'osoby przed lekarzem, średnio', 'osoby przed lekarzem, najwięcej', 'ponad normą, %',
-      ...SOR_COLORS.flatMap((c) => [`odczyty: ${c.label}`, `ponad normą: ${c.label}, %`, `powyżej ${c.hours} godzin: ${c.label}, %`]),
+      ...SOR_COLORS.flatMap((c) => [`odczyty: ${c.label}`, `ponad normą: ${c.label}, %`, `„powyżej…”: ${c.label}, %`]),
     ],
     rows: archiveMonths(a).map((m) => [
       m.month, m.key, m.title, m.city, m.region, m.twin,
@@ -233,16 +233,21 @@ function sorDataset(a: SorArchive): Dataset {
       ...SOR_COLORS.flatMap((c): [string, string][] => [
         [`odczyty: ${c.label}`, `Pomiary, w których w kategorii ${c.of} ktoś czekał i portal podał czas — z nich liczone są dwa następne odsetki.`],
         [`ponad normą: ${c.label}, %`, sorHint(c.grid)],
-        [`powyżej ${c.hours} godzin: ${c.label}, %`, `Odsetek odczytów, w których portal zamiast czasu podaje tylko „powyżej ${c.hours} godzin” (liczbę pokazuje do ${c.hours * 60 - 1} minut).`],
+        [`„powyżej…”: ${c.label}, %`, `Odsetek odczytów, w których portal zamiast czasu podaje tylko „powyżej ${c.norm} minut” (do połowy grudnia 2026 r. dopiero „powyżej ${c.hours} godzin”).`],
       ]),
     ],
     rounding: 'odsetki i średnia (obliczenia własne z liczby pomiarów) zaokrąglone do 0,1, pozostałe liczby bez zaokrągleń',
     caveats: [
       'TOPSOR pokazuje to, co zgłaszają szpitale: liczbę osób na kolejnych etapach i przybliżony czas oczekiwania. To deklaracje szpitali, nie niezależny pomiar.',
-      '„Powyżej 2/4/6 godzin” to reguła portalu, ta sama dla wszystkich SOR: ponad próg portal nie podaje liczby, więc wiadomo tylko, że czas go przekroczył — o ile, nie wiadomo.',
+      '„Powyżej…” to reguła portalu, ta sama dla wszystkich SOR: ponad próg portal nie podaje liczby, więc wiadomo tylko, że czas go przekroczył — o ile, nie wiadomo.',
+      'W połowie grudnia 2026 r. portal obniżył ten próg z 2, 4 i 6 godzin do normy: 60, 120 i 240 minut. Odsetków „powyżej…” sprzed zmiany i po niej nie da się więc porównać, a w grudniu są wymieszane. Odsetki ponad normą są porównywalne w całym okresie.',
       'Luki w pomiarach widać w kolumnach „dni z pomiarami” i „pomiary”. Miesiące z różną liczbą dni (pierwszy i bieżący są niepełne) porównuj odsetkami i średnimi, nie sumami.',
     ],
-    changelog: [...sorChanges(a), { date: SOR_PUBLISHED, text: PUBLISHED }],
+    changelog: [
+      ...sorChanges(a),
+      { date: d('2026-12-30'), text: 'Poprawka: od połowy grudnia 2026 r. brakowało odczytów z nowym zapisem portalu („powyżej 60 minut”), więc odsetki ponad normą były zaniżone. Cały plik jest przeliczony z zapisanych pomiarów; kolumny „powyżej 2/4/6 godzin” nazywają się teraz „powyżej…”.' },
+      { date: SOR_PUBLISHED, text: PUBLISHED },
+    ],
   };
 }
 

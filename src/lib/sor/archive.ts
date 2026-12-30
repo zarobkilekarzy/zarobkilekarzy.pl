@@ -25,13 +25,13 @@ export const COUNTERS = [
   'najwięcej osób przed lekarzem',
   'żółta: odczyty',
   'żółta: ponad normą',
-  'żółta: powyżej 2 godzin',
+  'żółta: „powyżej…”',
   'zielona: odczyty',
   'zielona: ponad normą',
-  'zielona: powyżej 4 godzin',
+  'zielona: „powyżej…”',
   'niebieska: odczyty',
   'niebieska: ponad normą',
-  'niebieska: powyżej 6 godzin',
+  'niebieska: „powyżej…”',
 ] as const;
 /** jedyny licznik, który się nie sumuje */
 const MAX = COUNTERS.indexOf('najwięcej osób przed lekarzem');

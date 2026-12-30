@@ -24,10 +24,12 @@
  *
  * Liczby (definicje dla czytelnika: legenda tabeli, components/sor/grid.ts):
  *   - odczyt = kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał
- *     czas; „ponad normą” = czas powyżej normy (lib/sor/measure), „powyżej 2 godzin” liczone jako 121 minut
- *     jak na mapie, więc to dolna granica. Czerwona i pomarańczowa mają w API zawsze tekst normy — poza liczbami;
- *   - „powyżej…” = portal nie podaje liczby: od 120 min w żółtej, 240 w zielonej, 360 w niebieskiej (reguła
- *     portalu, ta sama dla wszystkich SOR — sprawdzone na pomiarach z 17–28.10.2026);
+ *     czas; „ponad normą” = czas powyżej normy (lib/sor/measure), także „powyżej 60 minut” i dawne „powyżej
+ *     2 godzin”. Czerwona i pomarańczowa mają w API zawsze tekst normy — poza liczbami;
+ *   - „powyżej…” = portal nie podaje liczby (reguła portalu, ta sama dla wszystkich SOR). Do połowy grudnia
+ *     2026 r. od 120 min w żółtej, 240 w zielonej, 360 w niebieskiej („powyżej 2 (4, 6) godzin”, sprawdzone na
+ *     pomiarach z 17–28.10.2026), potem już od normy („powyżej 60 (120, 240) minut”) — odsetki „powyżej…” sprzed
+ *     zmiany i po niej są nieporównywalne, „ponad normą” są;
  *   - czeka = osoby przed kontaktem z lekarzem (suma etapów), jak w dymku mapy;
  *   - braki = pomiary bez danych ze źródła („brak danych”, „nieaktualne”, zły format); błędy połączenia
  *     po naszej stronie (limit czasu, HTTP) się nie liczą.
@@ -66,7 +68,7 @@ export interface SorStats {
   /** osoby przed kontaktem z lekarzem: średnio i najwięcej */
   waitingAvg: number | null;
   waitingMax: number | null;
-  /** % odczytów „powyżej 2 (4, 6) godzin” */
+  /** % odczytów „powyżej…” (portal nie podał liczby) */
   overCap: number | null;
   /** % pomiarów bez danych ze źródła */
   missing: number | null;

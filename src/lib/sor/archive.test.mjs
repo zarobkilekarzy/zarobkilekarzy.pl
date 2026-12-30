@@ -89,6 +89,33 @@ test('dopisanie dni do archiwum = archiwum liczone od zera; dzień niepełny i d
   assert.equal(row.days, 7);
 });
 
+test('czasy ucięte przez portal: zapis w minutach (od połowy grudnia 2026) i dawny w godzinach', async () => {
+  const { h, places } = await modules();
+  const m = await vite.ssrLoadModule('/src/lib/sor/measure.ts');
+  const { SOR_TEXT_PL, waitText } = await vite.ssrLoadModule('/src/lib/sor/text.ts');
+  for (const [wait, minutes] of [['58 min', 58], ['powyżej 60 minut', 61], ['powyżej 240 minut', 241], ['powyżej 2 godzin', 121], ['poniżej 10 minut', null], ['natychmiast', null], ['-', null], [null, null]])
+    assert.equal(m.lowerMinutes(wait), minutes, String(wait));
+
+  const queue = (yellow, green = [0, '-'], blue = [0, '-']) => [[0, '-'], [0, '-'], [0, '-'], [0, '-'], yellow, green, blue];
+  assert.equal(m.measure(queue([3, '60 min'])).cls, 1, 'równo norma = w normie');
+  assert.equal(m.measure(queue([3, 'powyżej 60 minut'])).cls, 2);
+  assert.equal(m.measure(queue([3, 'powyżej 2 godzin'])).cls, 2);
+  assert.equal(m.measure(queue([0, '-'])).cls, 0);
+  const both = m.measure(queue([3, 'powyżej 60 minut'], [8, 'powyżej 120 minut'], [20, '15 min']));
+  assert.deepEqual(both.busiest, { stage: 5, count: 8, wait: 'powyżej 120 minut' }, 'najwięcej osób spośród kategorii ponad normę');
+
+  const en = { ...SOR_TEXT_PL, waits: { overMinutes: 'over {n} minutes', overHours: 'over {n} hours', underMinutes: 'under {n} minutes', now: 'immediately' } };
+  assert.deepEqual(['powyżej 60 minut', 'powyżej 2 godzin', 'poniżej 10 minut', '58 min'].map((w) => waitText(w, en)), ['over 60 minutes', 'over 2 hours', 'under 10 minutes', '58 min']);
+  assert.equal(waitText('powyżej 60 minut', SOR_TEXT_PL), 'powyżej 60 minut');
+
+  // historia: każdy zapis to odczyt ponad normą i „powyżej…”
+  const key = [...places.sorByKey.keys()][0];
+  const at = Date.parse('2026-12-16T12:00:00+01:00');
+  const waits = ['45 min', '90 min', 'powyżej 2 godzin', 'powyżej 60 minut'];
+  const d = h.addRuns(h.newDays(), waits.map((wait, i) => ({ at: at + i * STEP, sor: { [key]: { t: '', e: queue([2, wait]) } } })));
+  assert.deepEqual(d.perDay.get('2026-12-16').get(key).byColor, [[4, 3, 2], [0, 0, 0], [0, 0, 0]], '[odczyty, ponad normą, „powyżej…”]');
+});
+
 test('odczyt od dnia zaczyna się przed jego północą czasu polskiego (także przy zmianie czasu)', async () => {
   const { h } = await modules();
   for (const day of ['2026-10-25', '2027-03-28', '2027-01-01', '2027-07-15']) {

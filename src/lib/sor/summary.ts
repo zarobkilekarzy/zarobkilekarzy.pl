@@ -27,8 +27,8 @@ export interface Summary {
   before: number;
   /** wszyscy pacjenci w SOR */
   total: number;
-  /** liczba SOR w klasach: nikt nie czeka, w normie, ponad normę, ponad dwukrotność */
-  counts: [number, number, number, number];
+  /** liczba SOR w klasach: nikt nie czeka, w normie, ponad normę */
+  counts: [number, number, number];
 }
 
 /** Czy migawka ma znany format (te same etapy w tej samej kolejności). */
@@ -38,7 +38,7 @@ export const isSnapshot = (data: unknown): data is Snapshot =>
 export function summarize(snap: Snapshot): Summary {
   const entries = Object.values(snap.sor).map(usable).filter((e): e is Entry & { e: NonNullable<Entry['e']> } => !!e?.e);
   const freshest = entries.reduce((max, e) => (e.t > max ? e.t : max), '');
-  const out: Summary = { freshest, measured: 0, before: 0, total: 0, counts: [0, 0, 0, 0] };
+  const out: Summary = { freshest, measured: 0, before: 0, total: 0, counts: [0, 0, 0] };
   for (const entry of entries) {
     if (isStale(entry.t, freshest)) continue;
     const m = measure(entry.e);

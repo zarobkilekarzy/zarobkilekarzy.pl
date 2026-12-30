@@ -20,7 +20,7 @@
  * Z tego samego odczytu build dopisuje zamknięte dni do archiwum miesięcy (lib/sor/archive, CSV na
  * /dane/do-pobrania/). Archiwum z produkcji urywa się zwykle na przedwczoraj, więc wystarcza okno 28 dni;
  * dłuższą przerwę odczyt zaczyna od pierwszego brakującego dnia, a bez archiwum (pierwszy deploy, zły plik,
- * zmiana liczników) przebieg nocny czyta raz od początku pomiarów: dziś ok. 40 tys. wierszy, po roku ok. 260 tys.
+ * zmiana liczników) albo po zmianie odczytu czasu (READING w lib/sor/measure) przebieg nocny czyta raz od początku pomiarów: dziś ok. 40 tys. wierszy, po roku ok. 260 tys.
  *
  * Odczyt sprawdza też zapisy czasu z ostatniej doby (lib/sor/unread): nieznane wypisuje w logu, a raport zapisuje
  * do pliku ze zmiennej SOR_RAPORT, z którego deploy.yml robi zgłoszenie.
@@ -44,9 +44,10 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { lowerMinutes, STAGES, type Entry } from './measure';
-import { isArchive, mergeArchive, type SorArchive } from './archive';
+import { isArchive, isCurrent, mergeArchive, type SorArchive } from './archive';
 import { sorByKey, sorCity, sorTitle } from './places';
-import { addUnread, newUnread, type UnreadReport } from './unread';
+import { OVER } from './text';
+import { addUnread, newUnread, unreadReport, type Unread } from './unread';
 
 export { usualCalm } from './usual';
 
@@ -218,7 +219,7 @@ export function addRuns(to: Days, runs: Iterable<Run>) {
         if (minutes == null) return;
         a.byColor[c][0]++;
         if (minutes > STAGES[stage].norm!) a.byColor[c][1]++;
-        if (/^powyżej/.test(wait!)) a.byColor[c][2]++;
+        if (OVER.test(wait!.trim())) a.byColor[c][2]++;
       });
     }
     to.health.push({ at: run.at, day, ok, all });
@@ -325,9 +326,10 @@ const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_S
 export const readFrom = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000 - DAY_S;
 
 /** Nieznane zapisy czasu: ostrzeżenie w logu i raport dla przebiegu nocnego. */
-function reportUnread(unread: UnreadReport) {
-  for (const x of unread.nieznane) console.warn(`[sor] nieznany zapis czasu: „${x.przyklad}” (${x.ile} ×, ${x.etapy.join(', ')})`);
-  if (process.env.SOR_RAPORT) writeFileSync(process.env.SOR_RAPORT, JSON.stringify(unread));
+function reportUnread(unread: Unread) {
+  const report = unreadReport(unread);
+  for (const x of report.nieznane) console.warn(`[sor] nieznany zapis czasu: „${x.przyklad}” (${x.ile} ×, ${x.etapy.join(', ')})`);
+  if (process.env.SOR_RAPORT) writeFileSync(process.env.SOR_RAPORT, JSON.stringify(report));
 }
 
 /**
@@ -459,9 +461,12 @@ async function load(): Promise<Loaded> {
   }
   if (mode === 'd1') {
     // Nocny i ręczny przebieg — jedyny, który zakłada archiwum od początku pomiarów, gdy produkcja go nie ma
+    // albo ma policzone innym odczytem czasu
     const prev = await fromProduction(ARCHIVE_URL, isArchive);
-    const days = fromD1(readStart(prev));
-    if (days) return { history: withHistory(days), archive: withDays(prev, days) };
+    const base = prev && isCurrent(prev) ? prev : null;
+    if (prev && !base) console.info('[sor] zmienił się odczyt czasu: archiwum liczone od początku pomiarów');
+    const days = fromD1(readStart(base));
+    if (days) return { history: withHistory(days), archive: withDays(base, days) };
     // nieudany odczyt: obie migawki z produkcji przechodzą dalej bez zmian, następna noc nadrobi dni z okna
     return { history: await fromSnapshot(), archive: prev };
   }

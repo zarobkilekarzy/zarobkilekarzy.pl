@@ -94,7 +94,9 @@ test('czasy ucięte przez portal: zapis w minutach (od połowy grudnia 2026) i d
   const { h, places } = await modules();
   const m = await vite.ssrLoadModule('/src/lib/sor/measure.ts');
   const { SOR_TEXT_PL, waitText } = await vite.ssrLoadModule('/src/lib/sor/text.ts');
-  for (const [wait, minutes] of [['58 min', 58], ['powyżej 60 minut', 61], ['powyżej 240 minut', 241], ['powyżej 2 godzin', 121], ['poniżej 10 minut', null], ['natychmiast', null], ['-', null], [null, null]])
+  for (const [wait, minutes] of [['58 min', 58], ['powyżej 60 minut', 61], ['powyżej 240 minut', 241], ['powyżej 2 godzin', 121], ['poniżej 10 minut', null], ['natychmiast', null], ['-', null], [null, null],
+    // spacje na brzegach nie zmieniają odczytu; zapis znajomy tylko na początku zostaje nieznany
+    [' powyżej 60 minut', 61], ['\u00a058 min ', 58], ['60 min i więcej', null], ['powyżej 1 godziny', 61], ['powyżej 1 godziny 30 minut', null]])
     assert.equal(m.lowerMinutes(wait), minutes, String(wait));
 
   const queue = (yellow, green = [0, '-'], blue = [0, '-']) => [[0, '-'], [0, '-'], [0, '-'], [0, '-'], yellow, green, blue];
@@ -103,7 +105,7 @@ test('czasy ucięte przez portal: zapis w minutach (od połowy grudnia 2026) i d
   assert.equal(m.measure(queue([3, 'powyżej 2 godzin'])).cls, 2);
   assert.equal(m.measure(queue([0, '-'])).cls, 0);
   const both = m.measure(queue([3, 'powyżej 60 minut'], [8, 'powyżej 120 minut'], [20, '15 min']));
-  assert.deepEqual(both.busiest, { stage: 5, count: 8, wait: 'powyżej 120 minut' }, 'najwięcej osób spośród kategorii ponad normę');
+  assert.equal(both.overCount, 11, 'suma osób z kategorii ponad normę');
 
   const en = { ...SOR_TEXT_PL, waits: { overMinutes: 'over {n} minutes', overHours: 'over {n} hours', underMinutes: 'under {n} minutes', now: 'immediately' } };
   assert.deepEqual(['powyżej 60 minut', 'powyżej 2 godzin', 'poniżej 10 minut', '58 min'].map((w) => waitText(w, en)), ['over 60 minutes', 'over 2 hours', 'under 10 minutes', '58 min']);
@@ -112,7 +114,7 @@ test('czasy ucięte przez portal: zapis w minutach (od połowy grudnia 2026) i d
   // historia: każdy zapis to odczyt ponad normą i „powyżej…”
   const key = [...places.sorByKey.keys()][0];
   const at = Date.parse('2026-12-16T12:00:00+01:00');
-  const waits = ['45 min', '90 min', 'powyżej 2 godzin', 'powyżej 60 minut'];
+  const waits = ['45 min', '90 min', 'powyżej 2 godzin', '\u00a0powyżej 60 minut'];
   const d = h.addRuns(h.newDays(), waits.map((wait, i) => ({ at: at + i * STEP, sor: { [key]: { t: '', e: queue([2, wait]) } } })));
   assert.deepEqual(d.perDay.get('2026-12-16').get(key).byColor, [[4, 3, 2], [0, 0, 0], [0, 0, 0]], '[odczyty, ponad normą, „powyżej…”]');
 });
@@ -122,11 +124,12 @@ test('nieznane zapisy czasu: raport zależy od etapu, liczby w zapisie nie tworz
   const u = await vite.ssrLoadModule('/src/lib/sor/unread.ts');
   // zapisy z portalu (30.12.2026) i dawne ucięte
   const known = [[2, '20 min'], [1, '5 min'], [1, 'natychmiast'], [1, 'poniżej 10 minut'], [3, 'powyżej 60 minut'], [2, 'powyżej 4 godzin'], [0, '-']];
-  const clean = u.addUnread(u.newUnread(), [{ sor: { a: { t: '', e: known, inne: [['Triaż ZRM', 1, '7 min'], ['Inny', 0, '-']] }, b: { t: '', blad: 'brak danych' }, c: { t: '', e: known.map(() => [null, null]) } } }]);
+  const report = (...runs) => u.unreadReport(u.addUnread(u.newUnread(), runs));
+  const clean = report({ sor: { a: { t: '', e: known, inne: [['Triaż ZRM', 1, '7 min'], ['Inny', 0, '-']] }, b: { t: '', blad: 'brak danych' }, c: { t: '', e: known.map(() => [null, null]) } } });
   assert.deepEqual(clean, { sprawdzone: 7, nieznane: [] });
 
   const odd = [[0, '-'], [0, '-'], [1, 'od razu'], [0, '-'], [3, '1 godz. 5 min'], [2, '2 godz. 10 min'], [1, 'poniżej 240 minut']];
-  assert.deepEqual(u.addUnread(u.newUnread(), [{ sor: { a: { t: '', e: odd } } }]), {
+  assert.deepEqual(report({ sor: { a: { t: '', e: odd } } }), {
     sprawdzone: 4,
     nieznane: [
       { wzor: 'od razu', przyklad: 'od razu', etapy: ['Najwyższy'], ile: 1 },
@@ -134,6 +137,52 @@ test('nieznane zapisy czasu: raport zależy od etapu, liczby w zapisie nie tworz
       { wzor: 'poniżej N minut', przyklad: 'poniżej 240 minut', etapy: ['Najniższy'], ile: 1 },
     ],
   });
+
+  // zapis znajomy tylko na początku
+  const yellow = (count, wait) => ({ sor: { a: { t: '', e: [[0, '-'], [0, '-'], [1, null], [1, null], [count, wait], [0, '-'], [0, null]] } } });
+  assert.deepEqual(report(yellow(2, '60 min i więcej')).nieznane.map((x) => x.wzor), ['N min i więcej']);
+  // brak czasu: tylko gdy ktoś czeka w kategorii, z której liczymy czas, i nie w pojedynczych odczytach
+  const none = { sprawdzone: 1, nieznane: [{ wzor: 'brak czasu, choć ktoś czeka', przyklad: '-', etapy: ['Średni'], ile: 1 }] };
+  assert.deepEqual(report(yellow(5, null)), none);
+  assert.deepEqual(report(yellow(5, ' - ')), none);
+  assert.deepEqual(report(yellow(0, null)), { sprawdzone: 0, nieznane: [] });
+  assert.deepEqual(report(yellow(5, null), ...Array.from({ length: 99 }, () => yellow(5, '20 min'))), { sprawdzone: 100, nieznane: [] });
+});
+
+test('lista SOR porządkuje według wszystkich czekających ponad normę', async () => {
+  await modules();
+  const { adapt } = await vite.ssrLoadModule('/src/lib/sor/live.ts');
+  const { ETAPY } = await vite.ssrLoadModule('/src/lib/sor/measure.ts');
+  const t = '2026-12-30T12:00:00Z';
+  const entry = (yellow, green, blue) => ({ t, w: 50, e: [[4, '5 min'], [0, '-'], [0, '-'], [0, '-'], yellow, green, blue] });
+  const sor = {
+    a: entry([31, 'powyżej 60 minut'], [9, '20 min'], [0, '-']),
+    b: entry([19, 'powyżej 60 minut'], [18, 'powyżej 120 minut'], [3, 'powyżej 240 minut']),
+    c: entry([40, '30 min'], [1, 'powyżej 120 minut'], [0, '-']),
+    d: entry([40, '30 min'], [0, '-'], [0, '-']),
+  };
+  const keys = Object.keys(sor);
+  const { top } = adapt({ zrodlo: '', aktualizacja: t, etapy: ETAPY, sor }, { keys, tips: keys.map((title) => ({ title, meta: 'Miasto · ulica' })) });
+  assert.deepEqual(top.map((x) => [x.title, x.value, x.detail.replaceAll('\u00a0', ' ')]), [
+    ['b', '40 osób', 'priorytet: średni 19, niski 18, najniższy 3'],
+    ['a', '31 osób', 'priorytet: średni 31'],
+    ['c', '1 osoba', 'priorytet: niski 1'],
+  ]);
+});
+
+test('okres ze zmianą w portalu: CSV bez kolumny 7 dni, uwagi przy tabeli i wykresach', async () => {
+  await modules();
+  const { grid } = await vite.ssrLoadModule('/src/components/sor/grid.ts');
+  const { historyLabels } = await vite.ssrLoadModule('/src/data/kolejki-sor.ts');
+  const en = await vite.ssrLoadModule('/src/data/en/kolejki-sor.ts');
+  const period = (from, to) => ({ rows: [], window: { from, to, days: 28 }, week: { from: to, to } });
+  const week = (h) => grid.csv.columns(h).some((c) => c.label.includes('7 dni'));
+  const mixed = period('2026-12-17', '2027-01-13'), after = period('2026-12-18', '2027-01-14');
+  assert.deepEqual([week(mixed), week(after)], [false, true]);
+  assert.match(historyLabels.table.lead(mixed), /nie należy porównywać/);
+  assert.doesNotMatch(historyLabels.table.lead(after), /nie należy porównywać/);
+  assert.match(en.historyLabels.table.text(mixed), /should not be compared/);
+  assert.doesNotMatch(en.historyLabels.table.text(after), /should not be compared/);
 });
 
 test('raport o zapisach powstaje po udanym odczycie, a po nieudanym odczycie D1 nie', async () => {
@@ -210,10 +259,17 @@ const HISTORY = { version: 1, asOf: '2026-12-12T00:00:00Z', rows: [], facts: { r
  * `load()` z podmienionym fetch i katalogiem roboczym bez node_modules — wrangler się nie uruchomi, więc odczyt D1
  * kończy się błędem i ostrzeżeniem „[sor] D1 niedostępne”, po którym poznajemy próbę odczytu.
  */
-async function load(env, files) {
+async function load(env, files, rows) {
   const saved = { fetch: globalThis.fetch, warn: console.warn, info: console.info, cwd: process.cwd(), env: { ...process.env } };
   const dir = mkdtempSync(join(tmpdir(), 'sor-test-'));
   const logs = [];
+  // atrapa wranglera: oddaje podane wiersze z przedziału czasu z zapytania
+  if (rows) {
+    const bin = join(dir, 'node_modules/wrangler/bin');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'wrangler.js'), `const [from, to] = process.argv.at(-1).match(/\\d{9,}/g).map(Number);
+      console.log(JSON.stringify([{ results: ${JSON.stringify(rows)}.filter((r) => r.uruchomienie >= from && r.uruchomienie < to) }]));`);
+  }
   globalThis.fetch = async (url) => {
     const body = files[new URL(url).pathname];
     return body === undefined ? new Response('', { status: 404 }) : Response.json(body);
@@ -257,4 +313,40 @@ test('nieudany odczyt nocny zostawia historię i archiwum z produkcji', async ()
   assert.equal(r.d1, true, 'próba odczytu');
   assert.deepEqual(r.history, HISTORY);
   assert.deepEqual(r.archive, archive);
+});
+
+test('po zmianie odczytu czasu archiwum liczy od nowa przebieg nocny, a build po pushu zostawia stare', async () => {
+  const { places, a } = await modules();
+  const key = [...places.sorByKey.keys()][0];
+  const e = [[0, '-'], [0, '-'], [0, '-'], [0, '-'], [2, 'powyżej 60 minut'], [0, '-'], [0, '-']];
+  const h = gzipSync(JSON.stringify({ sor: { [key]: { t: '', e } } })).toString('hex');
+  const now = Math.floor(Date.now() / 1000);
+  // co godzinę od czterech dób
+  const rows = Array.from({ length: 96 }, (_, i) => ({ uruchomienie: now - (96 - i) * 3600, h }));
+  const url = '/prawa-pacjenta/sor/archiwum.json';
+  const yellow = (x) => Object.values(x.months).reduce((sum, m) => sum + (m[key]?.[6] ?? 0), 0);
+
+  const fresh = clone((await load({ CI: 'true', SOR_HISTORIA: 'd1' }, {}, rows)).archive);
+  assert.ok(a.isArchive(fresh) && a.isCurrent(fresh) && yellow(fresh) > 0);
+
+  // te same dni policzone odczytem, który nie znał zapisu: bez odczytów i bez znaku
+  const old = clone(fresh);
+  delete old.reading;
+  for (const m of Object.values(old.months)) m[key] = m[key].map((v, i) => (i < 6 ? v : 0));
+  assert.ok(a.isArchive(old));
+  const push = await load({ CI: 'true', SOR_HISTORIA: undefined }, { [url]: old, '/prawa-pacjenta/sor/dane.json': HISTORY }, rows);
+  assert.deepEqual(push.archive, old, 'plik nie znika ze spisu do nocy');
+  assert.deepEqual((await load({ CI: 'true', SOR_HISTORIA: 'd1' }, { [url]: old }, rows)).archive, fresh);
+
+  // build, który nadrabia historię z D1, dopisuje dni, ale nie udaje, że stare są poprawione
+  const short = clone(old);
+  short.days = short.days.slice(0, -1);
+  const patched = (await load({ CI: 'true', SOR_HISTORIA: undefined }, { [url]: short }, rows)).archive;
+  assert.equal(patched.days.length, old.days.length);
+  assert.equal(a.isCurrent(patched), false);
+
+  // archiwum z obecnym odczytem nie jest liczone od nowa
+  const kept = clone(fresh);
+  for (const m of Object.values(kept.months)) m[key][6] += 1000;
+  assert.deepEqual((await load({ CI: 'true', SOR_HISTORIA: 'd1' }, { [url]: kept }, rows)).archive, kept);
 });

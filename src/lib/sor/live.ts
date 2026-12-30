@@ -70,7 +70,7 @@ export const adapt: LiveAdapter = (data, { keys, tips, text }) => {
   const snap = data;
   const sum = summarize(snap);
   const seen = new Set<string>();
-  const ranked: { i: number; m: ReturnType<typeof measure> }[] = [];
+  const ranked: { i: number; m: ReturnType<typeof measure>; e: NonNullable<Entry['e']> }[] = [];
 
   const points: LiveResult['points'] = keys.map((key, i) => {
     const base = tips[i];
@@ -86,17 +86,16 @@ export const adapt: LiveAdapter = (data, { keys, tips, text }) => {
     const tip = queueTip(base, entry, m, note, t);
     if (stale) return { value: null, tip };
     if (m.cls == null) return { value: null, tip: { ...tip, foot: fill(t.onlyUrgent, { foot: tip.foot! }) } };
-    if (first && m.busiest) ranked.push({ i, m });
+    if (first && m.overCount) ranked.push({ i, m, e: entry.e });
     return { value: m.cls, size: m.before, tip };
   });
 
   const top = ranked
-    .sort((a, b) => b.m.busiest!.count - a.m.busiest!.count || b.m.before - a.m.before)
+    .sort((a, b) => b.m.overCount - a.m.overCount || b.m.before - a.m.before)
     .slice(0, TOP)
-    .map(({ i, m }) => {
-      const w = m.busiest!, s = STAGES[w.stage];
-      const detail = fill(t.topDetail, { count: num(w.count), people: formOf(w.count, t.people, t.locale), stage: t.stages[w.stage].label.toLowerCase(), norm: normText(s.norm!, t) });
-      return { i, title: tips[i].title, meta: tips[i].meta?.split(' · ')[0] ?? '', value: waitText(w.wait, t), detail: typo(detail) };
+    .map(({ i, m, e }) => {
+      const stages = t.stages.flatMap((s, k) => (m.over[k] ? [`${s.label.toLowerCase()} ${num(e[k][0]!)}`] : [])).join(', ');
+      return { i, title: tips[i].title, meta: tips[i].meta?.split(' · ')[0] ?? '', value: `${num(m.overCount)} ${formOf(m.overCount, t.people, t.locale)}`, detail: typo(fill(t.topDetail, { stages })) };
     });
 
   return {

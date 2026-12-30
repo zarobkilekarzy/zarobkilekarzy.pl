@@ -20,7 +20,7 @@ export function tresc(nieznane, link) {
     '',
     ...nieznane.map(wiersz),
     '',
-    'Do poprawy: `lowerMinutes` w `src/lib/sor/measure.ts` i `waitText` w `src/lib/sor/text.ts`. Zgłoszenie zamknie się samo po dobie bez nieznanych zapisów.',
+    'Do poprawy: `READS` w `src/lib/sor/measure.ts` i `waitText` w `src/lib/sor/text.ts`. Dni z ostatniej doby są już w archiwum miesięcznym (plik CSV) bez tych odczytów; po zmianie `READS` najbliższy przebieg nocny policzy je od nowa. „Brak czasu” znaczy, że portal nie podał go albo podał w innym typie niż tekst (`workers/sor`). Zgłoszenie zamknie się samo po dobie bez nieznanych zapisów.',
     ...(link ? ['', `Przebieg: ${link}`] : []),
   ].join('\n');
 }

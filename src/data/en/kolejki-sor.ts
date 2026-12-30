@@ -11,6 +11,7 @@ import { formatDateIn, formatEN } from '@/lib/format';
 import type { SorHistory } from '@/lib/sor/history';
 import { geo } from '@/lib/mapa/geo';
 import type { SorMapText } from '@/lib/sor/map';
+import { isMixed } from '@/lib/sor/measure';
 import type { SorDayText, SorText } from '@/lib/sor/text';
 import type { Source } from '@/types';
 
@@ -162,7 +163,7 @@ export const sorLiveText: SorText = {
   staleNote: ' — more than {min} minutes older than the rest; does not colour the point',
   previousNote: ' (last successful measurement)',
   onlyUrgent: '{foot}. Only red and orange patients are waiting — the portal gives no time for them.',
-  topDetail: '{count} {people} · {stage} priority, standard {norm}',
+  topDetail: 'priority: {stages}',
   waited: ['person was waiting', 'people were waiting'],
   summary: '{waited} for a doctor in {measured} emergency departments; all patients in emergency departments: {total}',
   noFresh: 'No recent data from the TOPSOR system',
@@ -248,7 +249,7 @@ export function historyCharts(h: SorHistory) {
     average: over.window,
     averageLabel: `Poland ${pct(over.window)}`,
     caption: `Share of readings over the time standard in the emergency departments of each voivodeship: ${regions.map((r) => `${upper(r.region)} ${pct(r.over)}`).join(', ')}; all of Poland ${pct(over.window)}.`,
-    note: 'Reading: the yellow, green or blue category in which someone is waiting and the portal gives a time. In mid-December 2026, when the portal changed its wording, the share jumped although the number of people waiting did not rise. The reason is not known, so it should not be compared with earlier periods.',
+    note: 'Reading: the yellow, green or blue category in which someone is waiting and the portal gives a time. In mid-December 2026, when the portal changed its wording, the share jumped although the number of people waiting did not rise. The reason is not known, so it should not be compared with earlier periods.' + (isMixed(h.window) ? ' The figures in this chart cover days before and after the change.' : ''),
   } : null;
   const colors = ['Yellow', 'Green', 'Blue'];
   const capped: HistoryChart | null = overCap[0] != null ? {
@@ -256,7 +257,7 @@ export function historyCharts(h: SorHistory) {
     rows: colors.flatMap((label, i) => (overCap[i] == null ? [] : [{ label, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
     max: Math.ceil(Math.max(...overCap.map((v) => v ?? 0)) / 10) * 10,
     caption: `Share of readings that give only “over…” instead of a time: ${colors.map((c, i) => `${c.toLowerCase()} ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
-    note: 'Since mid-December 2026 the portal has recorded every time over the standard this way, in every emergency department. Before that it gave a figure up to 2 hours in yellow, 4 in green and 6 in blue, so “over…” was less frequent.',
+    note: 'Since mid-December 2026 the portal has recorded every time over the standard this way, in every emergency department. Before that it gave a figure up to 2 hours in yellow, 4 in green and 6 in blue, so “over…” was less frequent.' + (isMixed(h.window) ? ' The figures in this chart cover days before and after the change.' : ''),
   } : null;
   const gap = outage
     ? `On ${warsaw(outage.from, { day: 'numeric', month: 'long' })}, from ${warsaw(outage.from, { hour: '2-digit', minute: '2-digit' })} to ${warsaw(outage.to, { hour: '2-digit', minute: '2-digit' })}, the pacjent.gov.pl portal did not respond correctly even once (${formatEN(outage.requests)} ${outage.requests === 1 ? 'request' : 'requests'}) — during that time there was no way to know what was happening in any emergency department in Poland.`
@@ -272,7 +273,8 @@ export const historyLabels = {
     id: 'all-departments',
     title: 'All emergency departments',
     text: (h: SorHistory) =>
-      `A table of all ${h.rows.length} emergency departments for the last ${h.window.days} full days (${periodText(h.window.from, h.window.to)}): over the standard by colour, how many people usually wait, “over…” and missing data. Filter, sort, download as CSV.`,
+      `A table of all ${h.rows.length} emergency departments for the last ${h.window.days} full days (${periodText(h.window.from, h.window.to)}): over the standard by colour, how many people usually wait, “over…” and missing data. Filter, sort, download as CSV.` +
+      (isMixed(h.window) ? ` The shares over the standard for ${h.window.days} days and for the last 7 days should not be compared: in mid-December 2026, when the portal changed its wording, they jumped although the number of people waiting did not rise. The longer period covers days before and after the change; the last 7 days are all after it.` : ''),
     link: 'Open the table (in Polish)',
   },
 };
@@ -285,7 +287,7 @@ export const changelog: { date: Date; text: string; correction?: boolean }[] = [
   {
     date: new Date('2026-12-30'),
     correction: true,
-    text: 'In mid-December 2026 the pacjent.gov.pl portal changed how it shows long times: “over 60 minutes” instead of “over 2 hours”. This page did not read the new wording, so the map showed no emergency department over the standard, and the shares in the charts, the table and the CSV file were too low. The figures have been recalculated from the stored measurements. The portal no longer shows by how much the standard is exceeded, so the “over twice the standard” class has been removed from the map.',
+    text: 'In mid-December 2026 the pacjent.gov.pl portal changed how it shows long times: “over 60 minutes” instead of “over 2 hours”. This page did not read the new wording, so the map showed no emergency department over the standard, and the shares in the charts, the table and the CSV file were too low. The figures have been recalculated from the stored measurements. The portal no longer shows by how much the standard is exceeded, so the “over twice the standard” class has been removed from the map. The list next to the map now counts everyone waiting over the standard in a department, not only the largest category. When the wording changed, the shares over the standard also jumped, although the number of people waiting did not rise, so they should not be compared with the earlier period.',
   },
   {
     date: new Date('2026-10-28'),

@@ -65,14 +65,35 @@ export interface Snapshot {
   sor: Record<string, Entry>;
 }
 
+/**
+ * Zapisy, z których czytamy minuty: [wzorzec, minuty z dopasowania]. Wzorzec obejmuje cały zapis: „60 min i więcej”
+ * to nie 60 minut, więc ma zostać nieznany (lib/sor/unread go zgłosi). Nowy zapis portalu = nowa pozycja.
+ */
+const READS: [RegExp, (m: RegExpExecArray) => number][] = [
+  [/^(\d+)\s*min(?:ut[ay]?)?$/, (m) => Number(m[1])],
+  [OVER, (m) => Number(m[1]) * (m[2] === 'godzin' ? 60 : 1) + 1],
+];
+
+/** Znak odczytu dla archiwum (lib/sor/archive): inne wzorce = archiwum policzone od nowa z zapisanych pomiarów. */
+export const READING = READS.map(([re]) => re.source).join(' | ');
+
 /** Dolna granica czasu w minutach; null = „-”, brak albo tekst bez pomiaru („natychmiast”, „poniżej 10 minut”). */
 export function lowerMinutes(wait: string | null): number | null {
-  if (!wait) return null;
-  const min = /^(\d+)\s*min/.exec(wait);
-  if (min) return Number(min[1]);
-  const over = OVER.exec(wait);
-  return over ? Number(over[1]) * (over[2] === 'godzin' ? 60 : 1) + 1 : null;
+  const text = wait?.trim();
+  if (!text) return null;
+  for (const [re, minutes] of READS) {
+    const m = re.exec(text);
+    if (m) return minutes(m);
+  }
+  return null;
 }
+
+/**
+ * Pierwszy dzień w całości po zmianie w portalu (opis na górze pliku). W chwili zmiany odsetek ponad normą skoczył,
+ * choć liczba czekających nie wzrosła, więc okres, który zaczyna się wcześniej, miesza dwie nieporównywalne serie.
+ */
+const NEW_SERIES = '2026-12-18';
+export const isMixed = (period: { from: string; to: string }) => period.from < NEW_SERIES && period.to >= NEW_SERIES;
 
 export interface Measure {
   /**
@@ -82,15 +103,15 @@ export interface Measure {
   cls: 0 | 1 | 2 | null;
   /** osoby przed kontaktem z lekarzem (suma etapów) */
   before: number;
-  /** kategoria z czasem ponad normę, w której czeka najwięcej osób (przy równej liczbie — pilniejsza) */
-  busiest: { stage: number; count: number; wait: string } | null;
+  /** osoby we wszystkich kategoriach z czasem ponad normę */
+  overCount: number;
   /** czas ponad normę, po etapach */
   over: boolean[];
 }
 
 export function measure(e: NonNullable<Entry['e']>): Measure {
   let anyone = false, cls: 0 | 1 | 2 = 0;
-  let busiest: Measure['busiest'] = null;
+  let overCount = 0;
   const over = e.map(([count, wait], i) => {
     const norm = STAGES[i].norm;
     if (norm == null || !count) return false;
@@ -102,9 +123,9 @@ export function measure(e: NonNullable<Entry['e']>): Measure {
       return false;
     }
     cls = 2;
-    if (!busiest || count > busiest.count) busiest = { stage: i, count, wait: wait! };
+    overCount += count;
     return true;
   });
   const before = e.reduce((sum, [count]) => sum + (count ?? 0), 0);
-  return { cls: anyone && cls === 0 ? null : cls, before, busiest, over };
+  return { cls: anyone && cls === 0 ? null : cls, before, overCount, over };
 }

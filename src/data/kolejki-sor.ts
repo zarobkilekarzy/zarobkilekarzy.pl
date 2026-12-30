@@ -5,6 +5,7 @@
  */
 import { formatPL, plural } from '@/lib/format';
 import type { SorHistory } from '@/lib/sor/history';
+import { isMixed } from '@/lib/sor/measure';
 import type { SorDayText } from '@/lib/sor/text';
 import type { BarRow, Source } from '@/types';
 
@@ -184,7 +185,7 @@ export function historyCharts(h: SorHistory) {
     average: over.window,
     averageLabel: `Polska ${pct(over.window)}`,
     caption: `Odsetek odczytów ponad normą czasu w SOR-ach województw: ${regions.map((r) => `${r.region} ${pct(r.over)}`).join(', ')}; cała Polska ${pct(over.window)}.`,
-    note: 'Odczyt: kategoria żółta, zielona albo niebieska, w której ktoś czeka i portal podał czas. W połowie grudnia 2026 r., razem ze zmianą zapisu w portalu, odsetek skokowo wzrósł, choć liczba czekających nie wzrosła. Przyczyny nie znamy, więc nie należy go porównywać z wcześniejszym okresem.',
+    note: 'Odczyt: kategoria żółta, zielona albo niebieska, w której ktoś czeka i portal podał czas. W połowie grudnia 2026 r., razem ze zmianą zapisu w portalu, odsetek skokowo wzrósł, choć liczba czekających nie wzrosła. Przyczyny nie znamy, więc nie należy go porównywać z wcześniejszym okresem.' + (isMixed(h.window) ? ' Liczby na wykresie obejmują dni sprzed zmiany i po niej.' : ''),
   } : null;
   const colors = ['Żółta', 'Zielona', 'Niebieska'];
   const capped: HistoryChart | null = overCap[0] != null ? {
@@ -192,7 +193,7 @@ export function historyCharts(h: SorHistory) {
     rows: colors.flatMap((label, i) => (overCap[i] == null ? [] : [{ label, value: overCap[i]!, display: pct(overCap[i]!), highlight: i === 0 }])),
     max: Math.ceil(Math.max(...overCap.map((v) => v ?? 0)) / 10) * 10,
     caption: `Odsetek odczytów, w których zamiast czasu jest tylko „powyżej…”: ${colors.map((c, i) => `${c.toLowerCase()} ${overCap[i] == null ? '–' : pct(overCap[i]!)}`).join(', ')}.`,
-    note: 'Od połowy grudnia 2026 r. portal zapisuje tak każdy czas ponad normę, we wszystkich SOR. Wcześniej podawał liczbę do 2 godzin w żółtej, 4 w zielonej i 6 w niebieskiej, więc „powyżej…” zdarzało się rzadziej.',
+    note: 'Od połowy grudnia 2026 r. portal zapisuje tak każdy czas ponad normę, we wszystkich SOR. Wcześniej podawał liczbę do 2 godzin w żółtej, 4 w zielonej i 6 w niebieskiej, więc „powyżej…” zdarzało się rzadziej.' + (isMixed(h.window) ? ' Liczby na wykresie obejmują dni sprzed zmiany i po niej.' : ''),
   } : null;
   const gap = outage
     ? `${warsaw(outage.from, { day: 'numeric', month: 'long' })} od ${warsaw(outage.from, { hour: '2-digit', minute: '2-digit' })} do ${warsaw(outage.to, { hour: '2-digit', minute: '2-digit' })} portal pacjent.gov.pl nie odpowiedział poprawnie ani razu (${formatPL(outage.requests)} ${plural(outage.requests, ['zapytanie', 'zapytania', 'zapytań'])}) — przez ten czas nie było wiadomo, co dzieje się na żadnym SOR w Polsce.`
@@ -208,6 +209,7 @@ export const historyLabels = {
     eyebrow: 'Dane',
     id: 'wszystkie-sor',
     title: 'Wszystkie SOR',
-    lead: (h: SorHistory) => `${h.window.days} pełnych dni (${periodText(h.window.from, h.window.to)}), pomiar co 10 minut. Definicje pod znakiem zapytania w nagłówkach; całość w CSV.`,
+    lead: (h: SorHistory) => `${h.window.days} pełnych dni (${periodText(h.window.from, h.window.to)}), pomiar co 10 minut. Definicje pod znakiem zapytania w nagłówkach; całość w CSV.` +
+      (isMixed(h.window) ? ` Odsetków ponad normą z ${h.window.days} i z 7 dni nie należy porównywać: w połowie grudnia 2026 r., razem ze zmianą zapisu w portalu, skokowo wzrosły, choć liczba czekających nie wzrosła. Dłuższy okres obejmuje dni sprzed zmiany i po niej, a ostatnie 7 dni są już w całości po niej.` : ''),
   },
 };

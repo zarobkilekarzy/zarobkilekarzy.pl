@@ -7,6 +7,7 @@ import type { Column, GridConfig, Html } from '@/components/datagrid/types';
 import { formatPL, slug } from '@/lib/format';
 import { VOIVODESHIPS } from '@/lib/monitoring/codes';
 import type { SorHistory, SorHistoryRow, SorStats } from '@/lib/sor/history';
+import { isMixed } from '@/lib/sor/measure';
 
 type Data = Pick<SorHistory, 'window' | 'week'>;
 
@@ -57,13 +58,13 @@ export const grid: GridConfig<SorHistoryRow, Data> = {
       short: 'Ponad normą',
       width: '6.5rem',
       bar: true,
-      hint: 'Odsetek odczytów z czasem powyżej normy. Odczyt to kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał czas. Normy: żółta do 60 min, zielona do 120, niebieska do 240 (rozporządzenie w sprawie SOR, § 6 ust. 9). „Powyżej 60 minut” w kategorii żółtej to czas ponad normą, choć portal nie podaje, o ile. Czerwona i pomarańczowa są poza liczbą — portal pokazuje w nich zawsze tekst normy, nie pomiar.',
+      hint: 'Odsetek odczytów z czasem powyżej normy. Odczyt to kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał czas. Normy: żółta do 60 min, zielona do 120, niebieska do 240 (rozporządzenie w sprawie SOR, § 6 ust. 9). „Powyżej 60 minut” w kategorii żółtej to czas ponad normą, choć portal nie podaje, o ile. Czerwona i pomarańczowa są poza liczbą — portal pokazuje w nich zawsze tekst normy, nie pomiar. W połowie grudnia 2026 r., razem ze zmianą zapisu w portalu, odsetek skokowo wzrósł, choć liczba czekających nie wzrosła. Okres, który obejmuje tę zmianę, miesza odczyty sprzed niej i po niej.',
     }),
     stat('tydzien', (s) => s.over, pct, {
       week: true,
       label: '7 dni',
       priority: 2,
-      hint: 'Ten sam odsetek ponad normą, tylko z ostatnich 7 dni okresu.',
+      hint: 'Ten sam odsetek ponad normą, tylko z ostatnich 7 dni okresu. Dopóki cały okres zaczyna się przed zmianą w portalu z połowy grudnia 2026 r., wyższy wynik z 7 dni nie znaczy, że sytuacja się pogorszyła.',
     }),
     // bez grupy kolumn: wiersz grupy zostaje pusty, gdy wąska tabela chowa jej kolumny
     ...COLORS.map((c, i) =>
@@ -121,7 +122,8 @@ export const grid: GridConfig<SorHistoryRow, Data> = {
       { label: '„Powyżej…” (%)', value: (r) => r.window.overCap },
       { label: 'Braki danych (%)', value: (r) => r.window.missing },
       { label: 'Zapytania', value: (r) => r.window.requests },
-      { label: `Ponad normą, 7 dni ${data.week.from}–${data.week.to} (%)`, value: (r) => r.week.over },
+      // plik krąży bez opisu strony, więc bez kolumny, która obok okresu ze zmianą w portalu wygląda na pogorszenie
+      ...(isMixed(data.window) ? [] : [{ label: `Ponad normą, 7 dni ${data.week.from}–${data.week.to} (%)`, value: (r: SorHistoryRow) => r.week.over }]),
     ],
   },
 };

@@ -37,7 +37,7 @@ export interface SorText {
   previousNote: string;
   /** {foot} = stan z godziną */
   onlyUrgent: string;
-  /** lista najdłuższych kolejek: {count} {people} {stage} {norm} */
+  /** lista najdłuższych kolejek: {stages} = liczba czekających w każdej kategorii ponad normę */
   topDetail: string;
   /** „osoba czekała / osoby czekały / osób czekało” */
   waited: string[];
@@ -86,7 +86,7 @@ export const SOR_TEXT_PL: SorText = {
   staleNote: ' — o ponad {min} minut starszy od reszty, nie barwi punktu',
   previousNote: ' (ostatni udany pomiar)',
   onlyUrgent: '{foot}. Czekają tylko pacjenci czerwoni i pomarańczowi — dla nich portal nie podaje czasu.',
-  topDetail: '{count} {people} · {stage}, norma {norm}',
+  topDetail: 'priorytet: {stages}',
   waited: ['osoba czekała', 'osoby czekały', 'osób czekało'],
   summary: '{waited} na lekarza w {measured} SOR-ach; wszystkich pacjentów w SOR-ach: {total}',
   noFresh: 'Brak świeżych danych z systemu TOPSOR',
@@ -120,10 +120,11 @@ export interface SorDayText {
 }
 
 /** Czas ucięty przez portal: „powyżej 60 minut”, do połowy grudnia 2026 r. „powyżej 2 godzin” — liczba i jednostka. */
-export const OVER = /^powyżej\s+(\d+)\s+(minut|godzin)/;
+export const OVER = /^powyżej\s+(\d+)\s+(minut|godzin)y?$/;
 
 /** Czas oczekiwania z portalu w języku napisów (pole `waits`); bez niego — bez zmian. */
-export function waitText(wait: string, t: SorText): string {
+export function waitText(raw: string, t: SorText): string {
+  const wait = raw.trim();
   if (!t.waits) return wait;
   const over = OVER.exec(wait);
   if (over) return fill(over[2] === 'godzin' ? t.waits.overHours : t.waits.overMinutes, { n: over[1] });

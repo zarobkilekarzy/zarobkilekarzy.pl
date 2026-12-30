@@ -5,7 +5,8 @@
  * /prawa-pacjenta/sor/archiwum.json (pages/prawa-pacjenta/sor/archiwum.json.ts). Każdy build go publikuje,
  * a następny pobiera z produkcji i dopisuje tylko dni, których w nim nie ma — z okna 28 dni, które nocny
  * przebieg i tak czyta z D1, więc archiwum nie dokłada odczytów. Od początku pomiarów D1 czyta tylko przebieg
- * nocny i tylko wtedy, gdy produkcja nie ma ważnego archiwum (pierwszy deploy, uszkodzony plik, zmiana COUNTERS);
+ * nocny i tylko wtedy, gdy produkcja nie ma ważnego archiwum (pierwszy deploy, uszkodzony plik, zmiana COUNTERS)
+ * albo ma policzone innym odczytem czasu (READING w lib/sor/measure): dni raz dopisane same się nie poprawią;
  * przebieg odczytów: lib/sor/history.ts, `load()`.
  *
  * Plik trzyma liczniki, nie odsetki: miesiąc → numer TOPSOR → liczby w kolejności COUNTERS. Dzień raz
@@ -13,6 +14,7 @@
  * Definicje liczb — komentarz na górze lib/sor/history.ts.
  */
 import type { Acc, Days } from './history';
+import { READING } from './measure';
 import { sorByKey, sorCity, sorTitle } from './places';
 
 /** Liczniki w kolejności zapisu. Zmiana listy unieważnia archiwum — build liczy je wtedy od nowa z D1. */
@@ -41,6 +43,8 @@ export interface SorArchive {
   /** dni czasu polskiego w archiwum, RRRR-MM-DD, rosnąco */
   days: string[];
   counters: string[];
+  /** odczyt czasu, którym policzono dni (READING); inny albo brak = przebieg nocny liczy archiwum od nowa */
+  reading?: string;
   /** numer TOPSOR → [nazwa, miasto, województwo, miasto drugiego SOR z tym numerem?] — ostatnie znane; numery spoza listy zostają */
   places: Record<string, string[]>;
   /** RRRR-MM → numer TOPSOR → liczniki w kolejności `counters` */
@@ -49,7 +53,7 @@ export interface SorArchive {
 
 const counters = (a: Acc) => [1, a.requests, a.missing, a.waitN, a.waitSum, a.waitMax, ...a.byColor.flat()];
 
-/** Archiwum z dopisanymi dniami `closed`, których w nim jeszcze nie ma. */
+/** Archiwum z dopisanymi dniami `closed`, których w nim jeszcze nie ma. Starsze dni zostają, więc i ich `reading`. */
 export function mergeArchive(prev: SorArchive | null, d: Days, closed: string[]): SorArchive {
   const have = new Set(prev?.days);
   const months = structuredClone(prev?.months ?? {});
@@ -64,8 +68,12 @@ export function mergeArchive(prev: SorArchive | null, d: Days, closed: string[])
   }
   const places = { ...prev?.places };
   for (const [key, [first, twin]] of sorByKey) places[key] = [sorTitle(first), sorCity(first), first.wojewodztwo, ...(twin ? [sorCity(twin)] : [])];
-  return { version: 1, days: [...(prev?.days ?? []), ...added].sort(), counters: [...COUNTERS], places, months };
+  const reading = prev ? prev.reading : READING;
+  return { version: 1, days: [...(prev?.days ?? []), ...added].sort(), counters: [...COUNTERS], ...(reading && { reading }), places, months };
 }
+
+/** Czy wszystkie dni archiwum policzono obecnym odczytem czasu. */
+export const isCurrent = (a: SorArchive) => a.reading === READING;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

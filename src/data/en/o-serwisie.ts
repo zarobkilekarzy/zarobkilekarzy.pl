@@ -14,7 +14,7 @@ export const legalPages: typeof legalPagesPl = {
     lead: 'We do not run user accounts, do not use cookies and do not collect personal data. Here we describe everything that happens to data while you use the site.',
     leadNewsletter: 'We do not run user accounts and do not use cookies. The only personal data we accept are the addresses of people who have signed up for the newsletter. Here we describe everything that happens to data.',
     description: 'Privacy policy of zarobkilekarzy.pl: no accounts or cookies, aggregate Cloudflare analytics, settings stored only in your browser.',
-    updated: '16.10.2026',
+    updated: '30.12.2026',
   },
   oProjekcie: {
     title: 'About the project',

@@ -17,7 +17,7 @@ export const legalPages = {
     /** wersja leadu, gdy działa newsletter (data/newsletter.ts → newsletterOn) */
     leadNewsletter: 'Nie prowadzimy kont i nie używamy ciasteczek. Jedyne dane osobowe, jakie przyjmujemy, to adresy osób zapisanych na newsletter. Tu opisujemy wszystko, co dzieje się z danymi.',
     description: 'Polityka prywatności zarobkilekarzy.pl: bez kont i ciasteczek, zbiorcza analityka Cloudflare, ustawienia tylko w Twojej przeglądarce.',
-    updated: '16.10.2026',
+    updated: '30.12.2026',
   },
   oProjekcie: {
     title: 'O projekcie',

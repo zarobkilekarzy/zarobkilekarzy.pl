@@ -260,6 +260,7 @@ Wzorzec: `components/monitoring/` (`grid.ts` + `MonitoringGrid.astro`).
 | `integrations/seo` | Własna integracja: `dist/_redirects`, `dist/_headers`, sitemap z faktów HTML i audyt po buildzie (zob. „SEO”). |
 | `@astrojs/mdx` | Artykuły `.mdx` mogą osadzać bloki z `src/components` (np. `<BarChart />`, `<Callout />`). Proste teksty zostają w `.md`. |
 | Cloudflare Web Analytics | `src/components/site/Analytics.astro`: skrypt bez ciasteczek, renderowany tylko w buildzie produkcyjnym z ustawionym tokenem. |
+| Liczniki gry „Następny, proszę” | `worker/gra.js` (`POST /api/gra`) → Workers Analytics Engine, zbiór `gra_liczniki`: start, wynik i przerwanie misji (z etapem), początek i koniec nocnego dyżuru. Bez IP, ciasteczek i identyfikatorów, wiersze znikają po trzech miesiącach. Układ kolumn opisuje komentarz w pliku. Gra wysyła je tylko z `zarobkilekarzy.pl`. |
 
 Świadomie **bez** adaptera `@astrojs/cloudflare`, bo serwis jest statyczny. Adapter dodamy, gdy pojawi się backend (formularze, API). Wtedy trzeba ustawić `imageService: 'compile'`, żeby zachować kompresję zdjęć przy buildzie. Partytown nie jest potrzebny, bo skrypt Cloudflare jest lekki i ładuje się asynchronicznie.
 

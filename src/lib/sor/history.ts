@@ -29,7 +29,8 @@
  *   - „powyżej…” = portal nie podaje liczby (reguła portalu, ta sama dla wszystkich SOR). Do połowy grudnia
  *     2026 r. od 120 min w żółtej, 240 w zielonej, 360 w niebieskiej („powyżej 2 (4, 6) godzin”, sprawdzone na
  *     pomiarach z 17–28.10.2026), potem już od normy („powyżej 60 (120, 240) minut”) — odsetki „powyżej…” sprzed
- *     zmiany i po niej są nieporównywalne, „ponad normą” są;
+ *     zmiany i po niej są nieporównywalne. „Ponad normą” też: w chwili zmiany skoczyło (żółta z ok. 41% do ok. 68%),
+ *     choć liczba czekających nie wzrosła — portal zmienił coś więcej niż zapis, przyczyna nieznana (30.12.2026);
  *   - czeka = osoby przed kontaktem z lekarzem (suma etapów), jak w dymku mapy;
  *   - braki = pomiary bez danych ze źródła („brak danych”, „nieaktualne”, zły format); błędy połączenia
  *     po naszej stronie (limit czasu, HTTP) się nie liczą.

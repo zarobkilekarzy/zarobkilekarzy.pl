@@ -240,7 +240,7 @@ function sorDataset(a: SorArchive): Dataset {
     caveats: [
       'TOPSOR pokazuje to, co zgłaszają szpitale: liczbę osób na kolejnych etapach i przybliżony czas oczekiwania. To deklaracje szpitali, nie niezależny pomiar.',
       '„Powyżej…” to reguła portalu, ta sama dla wszystkich SOR: ponad próg portal nie podaje liczby, więc wiadomo tylko, że czas go przekroczył — o ile, nie wiadomo.',
-      'W połowie grudnia 2026 r. portal obniżył ten próg z 2, 4 i 6 godzin do normy: 60, 120 i 240 minut. Odsetków „powyżej…” sprzed zmiany i po niej nie da się więc porównać, a w grudniu są wymieszane. Odsetki ponad normą są porównywalne w całym okresie.',
+      'W połowie grudnia 2026 r. portal obniżył ten próg z 2, 4 i 6 godzin do normy: 60, 120 i 240 minut. Odsetków „powyżej…” sprzed zmiany i po niej nie da się więc porównać, a w grudniu są wymieszane. W tym samym momencie skokowo wzrósł odsetek ponad normą, choć liczba czekających nie wzrosła. Przyczyny nie znamy, więc także tych odsetków nie należy porównywać z okresem sprzed zmiany.',
       'Luki w pomiarach widać w kolumnach „dni z pomiarami” i „pomiary”. Miesiące z różną liczbą dni (pierwszy i bieżący są niepełne) porównuj odsetkami i średnimi, nie sumami.',
     ],
     changelog: [

@@ -184,7 +184,7 @@ export function historyCharts(h: SorHistory) {
     average: over.window,
     averageLabel: `Polska ${pct(over.window)}`,
     caption: `Odsetek odczytów ponad normą czasu w SOR-ach województw: ${regions.map((r) => `${r.region} ${pct(r.over)}`).join(', ')}; cała Polska ${pct(over.window)}.`,
-    note: 'Odczyt: kategoria żółta, zielona albo niebieska, w której ktoś czeka i portal podał czas.',
+    note: 'Odczyt: kategoria żółta, zielona albo niebieska, w której ktoś czeka i portal podał czas. W połowie grudnia 2026 r., razem ze zmianą zapisu w portalu, odsetek skokowo wzrósł, choć liczba czekających nie wzrosła. Przyczyny nie znamy, więc nie należy go porównywać z wcześniejszym okresem.',
   } : null;
   const colors = ['Żółta', 'Zielona', 'Niebieska'];
   const capped: HistoryChart | null = overCap[0] != null ? {

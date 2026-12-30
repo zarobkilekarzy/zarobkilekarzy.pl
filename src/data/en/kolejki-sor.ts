@@ -248,7 +248,7 @@ export function historyCharts(h: SorHistory) {
     average: over.window,
     averageLabel: `Poland ${pct(over.window)}`,
     caption: `Share of readings over the time standard in the emergency departments of each voivodeship: ${regions.map((r) => `${upper(r.region)} ${pct(r.over)}`).join(', ')}; all of Poland ${pct(over.window)}.`,
-    note: 'Reading: the yellow, green or blue category in which someone is waiting and the portal gives a time.',
+    note: 'Reading: the yellow, green or blue category in which someone is waiting and the portal gives a time. In mid-December 2026, when the portal changed its wording, the share jumped although the number of people waiting did not rise. The reason is not known, so it should not be compared with earlier periods.',
   } : null;
   const colors = ['Yellow', 'Green', 'Blue'];
   const capped: HistoryChart | null = overCap[0] != null ? {

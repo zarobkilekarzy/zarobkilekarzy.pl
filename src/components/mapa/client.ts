@@ -53,7 +53,10 @@ const GROW = 1.4;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const f1 = (v: number) => String(Math.round(v * 10) / 10);
 
-/** Element z tekstem — dane trafiają do DOM przez textContent, nigdy przez innerHTML. */
+/**
+ * Element z tekstem — dane trafiają do DOM przez textContent, nigdy przez innerHTML. Sam tekst dokładamy przez
+ * createTextNode: zdarza się bloker reklam, który podmienia append() na wersję przyjmującą tylko węzły.
+ */
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -157,7 +160,7 @@ class PolandMap extends HTMLElement {
       const li = el('li');
       const sw = el('span', '', 'pm-sw');
       sw.dataset.tone = String(tone);
-      li.append(sw, label);
+      li.append(sw, document.createTextNode(label));
       if (count !== null) {
         const n = el('span', count, 'pm-lg__n');
         n.dataset.c = String(k);
@@ -172,7 +175,7 @@ class PolandMap extends HTMLElement {
       for (const part of d.note.split(/(<b>.*?<\/b>)/)) {
         const b = /^<b>(.*)<\/b>$/.exec(part);
         if (b) note.append(el('b', b[1]));
-        else if (part) note.append(part);
+        else if (part) note.append(document.createTextNode(part));
       }
       panel.append(note);
     }
@@ -299,7 +302,7 @@ class PolandMap extends HTMLElement {
         const name = el('span', t.title, 'pm-top__name');
         if (t.meta) name.append(el('span', t.meta, 'pm-top__meta'));
         const value = el('span', '', 'pm-top__val');
-        value.append(el('b', t.value), t.detail);
+        value.append(el('b', t.value), document.createTextNode(t.detail));
         li.append(name, value);
         li.addEventListener('pointerenter', () => { if (!this.pinned) this.open({ point: t.i }); });
         li.addEventListener('pointerleave', () => this.close());

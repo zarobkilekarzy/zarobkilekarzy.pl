@@ -3,9 +3,10 @@
 // Uruchomienie z katalogu głównego repo:  node --test src/lib/sor/archive.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 
 const root = process.cwd();
@@ -114,6 +115,47 @@ test('czasy ucięte przez portal: zapis w minutach (od połowy grudnia 2026) i d
   const waits = ['45 min', '90 min', 'powyżej 2 godzin', 'powyżej 60 minut'];
   const d = h.addRuns(h.newDays(), waits.map((wait, i) => ({ at: at + i * STEP, sor: { [key]: { t: '', e: queue([2, wait]) } } })));
   assert.deepEqual(d.perDay.get('2026-12-16').get(key).byColor, [[4, 3, 2], [0, 0, 0], [0, 0, 0]], '[odczyty, ponad normą, „powyżej…”]');
+});
+
+test('nieznane zapisy czasu: raport zależy od etapu, liczby w zapisie nie tworzą osobnych pozycji', async () => {
+  await modules();
+  const u = await vite.ssrLoadModule('/src/lib/sor/unread.ts');
+  // zapisy z portalu (30.12.2026) i dawne ucięte
+  const known = [[2, '20 min'], [1, '5 min'], [1, 'natychmiast'], [1, 'poniżej 10 minut'], [3, 'powyżej 60 minut'], [2, 'powyżej 4 godzin'], [0, '-']];
+  const clean = u.addUnread(u.newUnread(), [{ sor: { a: { t: '', e: known, inne: [['Triaż ZRM', 1, '7 min'], ['Inny', 0, '-']] }, b: { t: '', blad: 'brak danych' }, c: { t: '', e: known.map(() => [null, null]) } } }]);
+  assert.deepEqual(clean, { sprawdzone: 7, nieznane: [] });
+
+  const odd = [[0, '-'], [0, '-'], [1, 'od razu'], [0, '-'], [3, '1 godz. 5 min'], [2, '2 godz. 10 min'], [1, 'poniżej 240 minut']];
+  assert.deepEqual(u.addUnread(u.newUnread(), [{ sor: { a: { t: '', e: odd } } }]), {
+    sprawdzone: 4,
+    nieznane: [
+      { wzor: 'od razu', przyklad: 'od razu', etapy: ['Najwyższy'], ile: 1 },
+      { wzor: 'N godz. N min', przyklad: '1 godz. 5 min', etapy: ['Średni', 'Niski'], ile: 2 },
+      { wzor: 'poniżej N minut', przyklad: 'poniżej 240 minut', etapy: ['Najniższy'], ile: 1 },
+    ],
+  });
+});
+
+test('raport o zapisach powstaje po udanym odczycie, a po nieudanym odczycie D1 nie', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sor-raport-'));
+  try {
+    const raport = join(dir, 'raport.json');
+    await load({ CI: 'true', SOR_HISTORIA: 'd1', SOR_RAPORT: raport }, {});
+    assert.equal(existsSync(raport), false);
+
+    const { places } = await modules();
+    const e = [[0, '-'], [0, '-'], [0, '-'], [0, '-'], [2, 'ponad godzinę'], [0, '-'], [0, '-']];
+    const h = gzipSync(JSON.stringify({ sor: { [[...places.sorByKey.keys()][0]]: { t: '', e } } })).toString('hex');
+    const dane = join(dir, 'dane');
+    mkdirSync(dane);
+    writeFileSync(join(dane, '1.json'), JSON.stringify([{ results: [{ uruchomienie: 1798700000, h }] }]));
+    await load({ SOR_HISTORIA: dane, SOR_RAPORT: raport }, {});
+    const text = readFileSync(raport, 'utf8');
+    assert.ok(!text.includes('\n'), 'jeden wiersz: tak przechodzi do GITHUB_OUTPUT');
+    assert.deepEqual(JSON.parse(text), { sprawdzone: 1, nieznane: [{ wzor: 'ponad godzinę', przyklad: 'ponad godzinę', etapy: ['Średni'], ile: 1 }] });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('odczyt od dnia zaczyna się przed jego północą czasu polskiego (także przy zmianie czasu)', async () => {

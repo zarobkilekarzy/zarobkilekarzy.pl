@@ -35,6 +35,8 @@ jobs:
     permissions:
       contents: read
       deployments: write
+    outputs:
+      sor_zapisy: ${{ steps.sor_zapisy.outputs.raport }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,11 +89,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           touch "$RUNNER_TEMP/build-start"
+          export SOR_RAPORT="$RUNNER_TEMP/sor-zapisy.json"
           npm run build:release
           # w pamięci PNG zostaje to, czego użył ten build (trafienie odświeża datę pliku)
           if [ -d node_modules/.cache/zl-png ]; then
             find node_modules/.cache/zl-png -type f ! -newer "$RUNNER_TEMP/build-start" -delete
           fi
+
+      - name: SOR wait texts
+        # Raport o nieznanych zapisach czasu powstaje tylko przy udanym odczycie D1 (src/lib/sor/unread.ts); czyta go job niżej.
+        id: sor_zapisy
+        run: |
+          if [ -f "$RUNNER_TEMP/sor-zapisy.json" ]; then echo "raport=$(cat "$RUNNER_TEMP/sor-zapisy.json")" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save build cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -108,3 +117,30 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+  # Zgłoszenie w Issues, gdy portal SOR poda czas w zapisie, którego kod nie rozumie (tools/sor/zgloszenie.mjs).
+  # Osobny job, żeby prawo do pisania w Issues nie trafiło do joba z kluczami Cloudflare.
+  sor-zapisy:
+    needs: deploy
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.deploy.outputs.sor_zapisy != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Report unknown wait texts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RAPORT: ${{ needs.deploy.outputs.sor_zapisy }}
+        run: node tools/sor/zgloszenie.mjs

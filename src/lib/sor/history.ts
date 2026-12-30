@@ -22,6 +22,9 @@
  * dłuższą przerwę odczyt zaczyna od pierwszego brakującego dnia, a bez archiwum (pierwszy deploy, zły plik,
  * zmiana liczników) przebieg nocny czyta raz od początku pomiarów: dziś ok. 40 tys. wierszy, po roku ok. 260 tys.
  *
+ * Odczyt sprawdza też zapisy czasu z ostatniej doby (lib/sor/unread): nieznane wypisuje w logu, a raport zapisuje
+ * do pliku ze zmiennej SOR_RAPORT, z którego deploy.yml robi zgłoszenie.
+ *
  * Liczby (definicje dla czytelnika: legenda tabeli, components/sor/grid.ts):
  *   - odczyt = kategoria żółta, zielona albo niebieska, w której w danym pomiarze ktoś czeka i portal podał
  *     czas; „ponad normą” = czas powyżej normy (lib/sor/measure), także „powyżej 60 minut” i dawne „powyżej
@@ -37,12 +40,13 @@
  * Dni i godziny — czasu polskiego, według chwili uruchomienia crona.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { lowerMinutes, STAGES, type Entry } from './measure';
 import { isArchive, mergeArchive, type SorArchive } from './archive';
 import { sorByKey, sorCity, sorTitle } from './places';
+import { addUnread, newUnread, type UnreadReport } from './unread';
 
 export { usualCalm } from './usual';
 
@@ -320,6 +324,12 @@ const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + DAY_S
 /** Początek odczytu, od którego `day` ma komplet pomiarów: północ UTC dzień wcześniej — zawsze jeszcze poprzedni dzień czasu polskiego. */
 export const readFrom = (day: string) => Date.parse(`${day}T00:00:00Z`) / 1000 - DAY_S;
 
+/** Nieznane zapisy czasu: ostrzeżenie w logu i raport dla przebiegu nocnego. */
+function reportUnread(unread: UnreadReport) {
+  for (const x of unread.nieznane) console.warn(`[sor] nieznany zapis czasu: „${x.przyklad}” (${x.ile} ×, ${x.etapy.join(', ')})`);
+  if (process.env.SOR_RAPORT) writeFileSync(process.env.SOR_RAPORT, JSON.stringify(unread));
+}
+
 /**
  * Uruchomienia z D1 od `from` (s unix) do teraz, prosto do liczników dzień po dniu (bez trzymania partii).
  * Tydzień na zapytanie: ok. 5 tys. wierszy, kilkanaście MB tekstu — jedna odpowiedź dla całego okna byłaby zbyt duża.
@@ -328,6 +338,7 @@ function fromD1(from: number): Days | null {
   const wrangler = resolve('node_modules/wrangler/bin/wrangler.js');
   const now = Math.floor(Date.now() / 1000);
   const days = newDays(nextDay(local(from * 1000).day));
+  const unread = newUnread();
   let rows = 0;
   try {
     for (let start = from; start <= now; start += 7 * DAY_S) {
@@ -335,27 +346,32 @@ function fromD1(from: number): Days | null {
       const out = execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'zarobki-sor', '--remote', '--json', '--command', sql], {
         encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000, maxBuffer: 256 * 1024 * 1024,
       });
-      const batch = parseWrangler(out);
+      const batch = parseWrangler(out).map(toRun);
       rows += batch.length;
-      addRuns(days, batch.map(toRun));
+      addRuns(days, batch);
+      addUnread(unread, batch.filter((r) => r.at >= (now - DAY_S) * 1000));
     }
   } catch (e) {
     console.warn(`[sor] D1 niedostępne (${(e as Error).message.split('\n')[0]})`);
     return null;
   }
   console.info(`[sor] D1: ${rows} uruchomień od ${days.fullFrom}`);
+  reportUnread(unread);
   return days;
 }
 
 function fromFiles(dir: string): Days {
   const days = newDays();
+  const unread = newUnread();
   let rows = 0;
   for (const f of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
-    const batch = parseWrangler(readFileSync(join(dir, f), 'utf8'));
+    const batch = parseWrangler(readFileSync(join(dir, f), 'utf8')).map(toRun);
     rows += batch.length;
-    addRuns(days, batch.map(toRun));
+    addRuns(days, batch);
+    addUnread(unread, batch);
   }
   console.info(`[sor] pliki ${dir}: ${rows} uruchomień`);
+  reportUnread(unread);
   return days;
 }
 
